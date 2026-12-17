@@ -28,7 +28,6 @@ MANAGED = (
 )
 SUFFIXES = (".json", ".sql", ".yaml", ".yml")
 
-# `*` is one path part, `**` is any number of parts.
 PATTERNS: tuple[tuple[str, str], ...] = (
     ("harness.yaml", "config"),
     ("standards/rules/*.yaml", "rules"),
@@ -109,15 +108,16 @@ CONTRACT_FOLDERS = {
 }
 
 
-def _regex(pattern: str) -> re.Pattern[str]:
+def path_regex(pattern: str) -> re.Pattern[str]:
+    """Compile a path pattern. `*` is one path part, `**` is any number of parts."""
     parts = re.split(r"(\*\*|\*)", pattern)
     replace = {"**": ".+", "*": "[^/]+"}
     return re.compile("".join(replace.get(part, re.escape(part)) for part in parts) + r"\Z")
 
 
-_KINDS = [(_regex(pattern), kind) for pattern, kind in PATTERNS]
-_UNCHECKED = [_regex(pattern) for pattern in UNCHECKED]
-_EXEMPT = [_regex(pattern) for pattern in EXEMPT]
+_KINDS = [(path_regex(pattern), kind) for pattern, kind in PATTERNS]
+_UNCHECKED = [path_regex(pattern) for pattern in UNCHECKED]
+_EXEMPT = [path_regex(pattern) for pattern in EXEMPT]
 
 
 def kind_of(path: str) -> str | None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -95,10 +95,10 @@ def custom_property(data: Any, key: str) -> Any:
     return None
 
 
-def _read(root: Path, path: str, kind: str) -> Artifact:
+def _parse(path: str, kind: str, read: Callable[[str], str]) -> Artifact:
     text = ""
     try:
-        text = read_text(root / path)
+        text = read(path)
         if kind == "canonical_sql":
             return Artifact(path, kind, text)
         document = parse_json(text) if path.endswith(".json") else parse_yaml(text)
@@ -119,15 +119,20 @@ class Project:
 
     @classmethod
     def load(cls, root: Path) -> Project:
-        """Read all artifacts. A broken file never stops the others."""
+        """Read the project on disk."""
+        return cls.build(root, _files(root), lambda path: read_text(root / path))
+
+    @classmethod
+    def build(cls, root: Path, files: Iterable[str], read: Callable[[str], str]) -> Project:
+        """Read all artifacts from any source. A broken file never stops the others."""
         artifacts: dict[str, Artifact] = {}
         unchecked: list[str] = []
         unknown: list[str] = []
-        files = _files(root)
+        files = sorted(files)
         for path in filter(is_managed, files):
             kind = kind_of(path)
             if kind is not None:
-                artifacts[path] = _read(root, path, kind)
+                artifacts[path] = _parse(path, kind, read)
             elif is_unchecked(path):
                 unchecked.append(path)
             elif not is_exempt(path):

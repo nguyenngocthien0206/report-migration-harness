@@ -135,12 +135,18 @@ def parse_json(text: str) -> Document:
     return Document(data)
 
 
+def decode(content: bytes) -> str:
+    """Decode a UTF-8 file. Lines end with LF afterwards."""
+    try:
+        return content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    except UnicodeDecodeError as error:
+        raise DocumentError("The file is not UTF-8 text.") from error
+
+
 def read_text(path: Path) -> str:
     """Read a UTF-8 file."""
     try:
-        return path.read_text(encoding="utf-8")
-    except UnicodeDecodeError as error:
-        raise DocumentError("The file is not UTF-8 text.") from error
+        return decode(path.read_bytes())
     except OSError as error:
         raise DocumentError(f"The file cannot be read: {error.strerror}.") from error
 
