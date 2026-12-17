@@ -1,10 +1,11 @@
 name: guard
 
-# A label changes the result, so adding or removing one must start a new run.
+# A label changes the result, so adding or removing one must start a new run. So does another base
+# branch, which GitHub reports as `edited`.
 # Re-running an old run does not help: it sees the labels of its own event.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
 
 permissions:
   contents: read

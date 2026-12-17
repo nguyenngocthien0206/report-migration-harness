@@ -17,6 +17,7 @@ from harness.core.lint.manifest import check_manifest
 from harness.core.lint.names import names_of
 from harness.core.lint.references import RULE, among, missing, missing_file
 from harness.core.loading import DataPath
+from harness.core.oracle import file_digest
 from harness.core.project import Artifact, Project, find, texts
 from harness.core.properties import harness_properties
 from harness.core.registry import LAYERS
@@ -203,6 +204,14 @@ def check_bundle(project: Project, bundle: Artifact) -> Iterator[Finding]:
     for pattern in ("object.definition_file", "workbooks.*.bundle"):
         for path, value in find(bundle.data, pattern):
             yield from missing_file(project, bundle, path, value, base)
+    for path, value in find(bundle.data, "object.definition_sha256"):
+        for file in texts(bundle.data, "object.definition_file"):
+            if project.has_file(f"{base}/{file}"):
+                # Line endings do not count, as in `oracle_hash` (D-046).
+                actual = file_digest(project.root / base / file)
+                if actual != value:
+                    message = f"`{file}` is not the extracted definition: its hash is {actual}."
+                    yield finding(bundle, path, RULE, message, "Restore it or extract it again.")
 
 
 def check_signoff(project: Project, signoff: Artifact) -> Iterator[Finding]:

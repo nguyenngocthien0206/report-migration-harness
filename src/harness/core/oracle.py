@@ -4,23 +4,33 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
-from harness.core.loading import DocumentError, decode
+from harness.core.artifacts.migration import STATES
+from harness.core.loading import DataPath, DocumentError, decode
 from harness.core.project import Artifact, Project, find, texts
 from harness.core.protection import MANIFEST_BLOCKS, main_state, reached, used_recons
-from harness.errors import ConfigError
+from harness.errors import CheckFailedError, ConfigError
 
 RECORDED_IN = ("analyzed", "specified")
+
+
+class Record(NamedTuple):
+    """An approval of the oracle: its history entry, the state, and the hash if there is one."""
+
+    entry: int | None
+    state: str
+    value: str | None
 
 
 def _digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def _file_digest(path: Path) -> str:
+def file_digest(path: Path) -> str:
     """Hash text with LF line endings, so that a checkout on another system gives the same."""
     try:
         content = path.read_bytes()
@@ -34,11 +44,14 @@ def _file_digest(path: Path) -> str:
 
 def find_migration(project: Project, name: str) -> Artifact:
     """Return the manifest of a migration."""
-    manifest = project.by_id("manifest").get(name)
-    if manifest is None:
+    manifests = project.named("manifest", name)
+    if len(manifests) > 1:
+        paths = ", ".join(manifest.path for manifest in manifests)
+        raise CheckFailedError(f"Two migrations have the id `{name}`: {paths}. Remove one.")
+    if not manifests:
         known = ", ".join(sorted(project.ids("manifest"))) or "none"
         raise ConfigError(f"There is no migration `{name}`. Known: {known}.")
-    return manifest
+    return manifests[0]
 
 
 def _parts(project: Project, manifest: Artifact, state: str) -> Iterator[tuple[str, str]]:
@@ -47,22 +60,25 @@ def _parts(project: Project, manifest: Artifact, state: str) -> Iterator[tuple[s
 
     def contract(pattern: str) -> Iterator[tuple[str, str]]:
         for name in texts(manifest.data, pattern):
-            artifact = project.by_id("contract").get(name)
-            yield f"contract:{name}", _file_digest(root / artifact.path) if artifact else "missing"
+            files = [artifact.path for artifact in project.named("contract", name)]
+            if not files:
+                yield f"contract:{name}", "missing"
+            for file in files:
+                yield f"contract:{name}", file_digest(root / file)
 
     folder = f"{manifest.folder}/"
     for path in project.files:
         if path.startswith(f"{folder}legacy/"):
-            yield f"file:{path.removeprefix(folder)}", _file_digest(root / path)
+            yield f"file:{path.removeprefix(folder)}", file_digest(root / path)
     yield from contract("legacy.contract")
     if reached(state, "specified"):
         yield from contract("target.contract")
         for recon in used_recons(project, manifest):
-            yield f"recon:{recon.data['id']}", _file_digest(root / recon.path)
+            yield f"recon:{recon.data['id']}", file_digest(root / recon.path)
             for side in ("left.ref", "right.ref"):
                 for path in texts(recon.data, side):
                     if path.startswith("reconciliations/"):
-                        yield f"control_figure:{path}", _file_digest(root / path)
+                        yield f"control_figure:{path}", file_digest(root / path)
     for block, since in MANIFEST_BLOCKS.items():
         if reached(state, since):
             values = [value for _, value in find(manifest.data, block)]
@@ -78,19 +94,61 @@ def oracle_hash(project: Project, migration: str | Artifact, state: str) -> str:
     if isinstance(migration, str):
         migration = find_migration(project, migration)
     parts = set(_parts(project, migration, state))
-    listing = "".join(f"{digest}  {name}\n" for name, digest in sorted(parts))
+    # Escaped, so that a file name with a line break cannot stand for two files.
+    lines = [(name.replace("\\", "\\\\").replace("\n", "\\n"), digest) for name, digest in parts]
+    listing = "".join(f"{digest}  {name}\n" for name, digest in sorted(lines))
     return f"sha256:{_digest(listing.encode())}"
 
 
-def recorded_hash(manifest: Artifact) -> tuple[int, str, str] | None:
-    """Return index, state and hash of the last record that still holds in the current state."""
+def recorded_hash(manifest: Artifact) -> Record | None:
+    """Return the last approval that still holds, or None before the first one.
+
+    Only entering a state from an earlier one approves the oracle. Moving back to it does not.
+    """
     current = main_state(manifest.data)
+    if current is None or not reached(current, "analyzed"):
+        return None
+    needed = "specified" if reached(current, "specified") else "analyzed"
+    found = Record(None, needed, None)
+    before = None
     history = manifest.data.get("history")
-    entries = list(enumerate(history if isinstance(history, list) else []))
-    for index, entry in reversed(entries):
-        if not isinstance(entry, dict) or current is None:
+    for index, entry in enumerate(history if isinstance(history, list) else []):
+        state = entry.get("to") if isinstance(entry, dict) else None
+        if not isinstance(state, str) or state not in STATES:
             continue
-        state, value = entry.get("to"), entry.get("oracle_hash")
-        if state in RECORDED_IN and isinstance(value, str) and reached(current, state):
-            return index, state, value
-    return None
+        entered = before is None or not reached(before, state)
+        if state in RECORDED_IN and entered and reached(current, state):
+            value = entry.get("oracle_hash")
+            found = Record(index, state, value if isinstance(value, str) else None)
+        before = state
+    # After a new analysis the old specification no longer counts.
+    return found if found.state == needed else Record(None, needed, None)
+
+
+def outside_legacy(project: Project, manifest: Artifact) -> Iterator[tuple[DataPath, str]]:
+    """Yield parts of the legacy side that nothing protects, as field and reason."""
+    home = f"{manifest.folder}/legacy"
+
+    def outside(base: str, name: str) -> bool:
+        return not os.path.normpath(f"{base}/{name}").startswith(f"{home}/")
+
+    for pattern in (
+        "legacy.bundle",
+        "legacy.workbooks.*",
+        "legacy.oracle.emulation",
+        "legacy.oracle.snapshot",
+    ):
+        for path, name in find(manifest.data, pattern):
+            if isinstance(name, str) and outside(manifest.folder, name):
+                yield path, f"`{name}` is outside `{home}/`, so nothing protects it."
+    for path, name in find(manifest.data, "legacy.bundle"):
+        bundle = project.artifacts.get(os.path.normpath(f"{manifest.folder}/{name}"))
+        for file in texts(bundle.data if bundle else {}, "object.definition_file"):
+            if outside(manifest.folder, file):
+                yield path, f"Its `definition_file` `{file}` is outside `{home}/`."
+    for folder, folders, files in os.walk(project.root / home):
+        for name in sorted([*folders, *files]):
+            link = Path(folder) / name
+            if link.is_symlink():
+                where = link.relative_to(project.root).as_posix()
+                yield ("legacy",), f"`{where}` is a link. Put the file itself there."

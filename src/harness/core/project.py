@@ -151,6 +151,10 @@ class Project:
         """Return the artifacts of one kind by id."""
         return self._by_id.get(kind, {})
 
+    def named(self, kind: str, name: str) -> list[Artifact]:
+        """Return every artifact with an id. Lint reports a second one, but it must not hide."""
+        return [artifact for artifact in self.of(kind) if artifact.data.get("id") == name]
+
     @cached_property
     def _by_id(self) -> dict[str, dict[str, Artifact]]:
         found: dict[str, dict[str, Artifact]] = {}
@@ -217,8 +221,8 @@ class Project:
 
 
 _HIDDEN = re.compile(r"(^|/)\.")
-# A hidden file there changes what the legacy returns like any other file (SPEC 9).
-_LEGACY = re.compile(r"migrations/[^/.][^/]*/legacy/")
+# A hidden file there counts like any other (SPEC 9), except the one that macOS adds to folders.
+_LEGACY = re.compile(r"migrations/[^/.][^/]*/legacy/(?!(.*/)?\.DS_Store\Z)")
 
 
 def _files(root: Path) -> list[str]:

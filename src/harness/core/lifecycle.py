@@ -14,7 +14,13 @@ from typing import Any, get_args
 from harness.core.artifacts.migration import STATES, State
 from harness.core.lint import check_artifact
 from harness.core.loading import DocumentError, parse_yaml
-from harness.core.oracle import RECORDED_IN, find_migration, oracle_hash
+from harness.core.oracle import (
+    RECORDED_IN,
+    find_migration,
+    oracle_hash,
+    outside_legacy,
+    recorded_hash,
+)
 from harness.core.project import Artifact, Project, find, texts
 from harness.core.protection import main_state, reached
 from harness.errors import CheckFailedError, ConfigError
@@ -26,6 +32,7 @@ BLOCKED, DROPPED = "blocked", "retire_without_migration"
 FINAL = ("retired", DROPPED)
 GATES = {
     "analyzed": "G1",
+    "ingestion_ready": "G2",
     "specified": "G2",
     "verified": "G3",
     "approved": "G4",
@@ -89,6 +96,13 @@ def blockers(
 
 def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
     """Check the entry criteria that depend on files."""
+    approved = recorded_hash(manifest)
+    if (
+        to in STATES
+        and approved
+        and approved.value != oracle_hash(project, manifest, approved.state)
+    ):
+        yield f"The oracle is not the one approved for `{approved.state}`. Restore it first."
     if to == "extracted":
         bundles = [f"{manifest.folder}/{name}" for name in texts(manifest.data, "legacy.bundle")]
         yield from _valid(project, bundles, "legacy bundle")
@@ -97,6 +111,7 @@ def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
         if not analysis.is_file() or not analysis.read_bytes().strip():
             yield f"`{manifest.folder}/analysis.md` is missing or empty."
         yield from _valid(project, _contracts(project, manifest, "legacy"), "legacy contract")
+        yield from (reason for _, reason in outside_legacy(project, manifest))
     elif to == "specified":
         yield from _valid(project, _contracts(project, manifest, "target"), "target contract")
         for block in ("parity", "reconciliations"):
@@ -105,9 +120,8 @@ def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
 
 
 def _contracts(project: Project, manifest: Artifact, side: str) -> list[str]:
-    known = project.by_id("contract")
     names = texts(manifest.data, f"{side}.contract")
-    return [known[name].path for name in names if name in known]
+    return [contract.path for name in names for contract in project.named("contract", name)]
 
 
 def _valid(project: Project, paths: list[str], what: str) -> Iterator[str]:

@@ -5,25 +5,30 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from harness.core.artifacts.migration import STATES
 from harness.core.git import changed_files, merge_base, project_at, resolve
 from harness.core.layout import path_regex
 from harness.core.modes import is_build, setting
-from harness.core.project import Project, find
+from harness.core.project import Project, find, texts
 from harness.core.protection import (
     AGENT_READ_ONLY,
     APPROVED_ON_BASE,
     HARNESS_ONLY,
+    INPUT_BLOCKS,
     MANIFEST_BLOCKS,
     ORACLE_FOLDERS,
+    OWNER_ONLY,
     closed_folders,
     drafts,
     main_state,
     matching,
     protected_by_state,
     reached,
+    reserved_ids,
 )
 from harness.errors import ConfigError
 from harness.interfaces import Finding
@@ -62,6 +67,7 @@ def check_changes(root: Path, base: str, labels: Sequence[str] = ()) -> GuardRep
     changed = changed_files(root, commit)
     protected = _approved_files(before)
     closed = closed_folders(before)
+    reserved = reserved_ids(before)
     approved = LABEL in labels
     findings: list[Finding] = []
     for path in changed:
@@ -70,6 +76,8 @@ def check_changes(root: Path, base: str, labels: Sequence[str] = ()) -> GuardRep
         reason = protected.get(path) or _closed(path, closed)
         if reason:
             findings.append(_finding("guard/oracle", path, f"Approved file changed. {reason}"))
+        else:
+            findings.extend(_check_id(after, path, reserved))
     if approved:
         findings = [replace(finding, severity="warning") for finding in findings]
     for path in changed:
@@ -85,6 +93,22 @@ def _finding(rule: str, location: str, message: str, hint: str = HINT) -> Findin
 
 def _closed(path: str, closed: Mapping[str, str]) -> str | None:
     return next((reason for folder, reason in closed.items() if path.startswith(folder)), None)
+
+
+def _check_id(
+    after: Project, path: str, reserved: Mapping[tuple[str, str], set[str]]
+) -> Iterator[Finding]:
+    """Refuse a file that takes the id of something approved."""
+    artifact = after.artifacts.get(path)
+    name = artifact.data.get("id") if artifact else None
+    if artifact is None or not isinstance(name, str):
+        return
+    owners = reserved.get((artifact.kind, name))
+    if owners is not None and path not in owners:
+        what = f"`{min(owners)}`" if owners else "a generated reconciliation"
+        message = f"The id `{name}` is approved for {what}. This file would replace it."
+        line = artifact.document.line(("id",)) if artifact.document else None
+        yield _finding("guard/oracle", f"{path}:{line}" if line else path, message)
 
 
 def _approved_files(project: Project) -> dict[str, str]:
@@ -116,7 +140,7 @@ def _check_manifest(before: Project, after: Project, path: str) -> Iterator[Find
         number = document.line(where) if document else None
         return f"{path}:{number}" if number else path
 
-    for block, since in MANIFEST_BLOCKS.items():
+    for block, since in {**MANIFEST_BLOCKS, **INPUT_BLOCKS}.items():
         if state is not None and not reached(state, since):
             continue
         if _values(old.data, block) != _values(new.data, block):
@@ -128,10 +152,30 @@ def _check_manifest(before: Project, after: Project, path: str) -> Iterator[Find
     ):
         message = "`history` is append-only, but an earlier entry changed."
         yield _finding("guard/history", line("history"), message)
+    elif state is not None and _moved_back(state, new.data, len(history or ())):
+        message = f"The migration moves back from `{state}`, which opens approved files."
+        yield _finding("guard/history", line("status"), message)
+
+
+def _moved_back(state: str, data: dict[str, Any], known: int) -> bool:
+    """Tell whether any step since the base goes to an earlier state."""
+    history = data.get("history")
+    steps = [
+        step
+        for entry in (history[known:] if isinstance(history, list) else [])
+        if isinstance(entry, dict) and (step := entry.get("to")) in STATES
+    ]
+    # `status` counts too: it decides what is protected, even when the history disagrees.
+    states = [state, *steps, main_state(data) or STATES[0]]
+    return any(not reached(after, before) for before, after in pairwise(states))
 
 
 def _values(data: dict[str, Any], block: str) -> list[str]:
-    return [_typed(value) for _, value in find(data, block)]
+    values = [value for _, value in find(data, block)]
+    if block == "transforms":
+        staging = "transforms/staging/"
+        values = [name for name in texts(data, "transforms.*") if name.startswith(staging)]
+    return [_typed(value) for value in values]
 
 
 def _typed(value: Any) -> str:
@@ -172,7 +216,7 @@ def _check_name(root: Path, name: str, env: Mapping[str, str]) -> str | None:
         return "SPEC and DECISIONS change only when a human asks for it."
     if is_build(root, env):
         return None
-    reason = matching(name, HARNESS_ONLY)
+    reason = matching(name, {**HARNESS_ONLY, **OWNER_ONLY})
     if reason:
         return reason
     fixed = matching(name, {**APPROVED_ON_BASE, **AGENT_READ_ONLY})

@@ -19,6 +19,11 @@ APPROVED_ON_BASE = {
     "reference_data/**": "Reference data belongs to its steward.",
     "catalog/contracts/reference/**": "Reference data belongs to its steward.",
 }
+# Only these people write them, so an agent adds no new file either.
+OWNER_ONLY = {
+    "reconciliations/control_figures/**": "Control figures come from the business.",
+    "governance/**": "Governance belongs to the governance board.",
+}
 # Read-only for agents too, but CI cannot tell a wrong change from a right one.
 AGENT_READ_ONLY = {
     "packs/*/metrics/**": "Metric definitions belong to the pack maintainer.",
@@ -48,9 +53,16 @@ MANIFEST_BLOCKS = {
     "reconciliations": "specified",
 }
 
+# Not part of `oracle_hash`, but they decide which approved files a migration reads.
+INPUT_BLOCKS = {
+    "ingestion": "ingestion_ready",
+    "target.inputs": "ingestion_ready",
+    "transforms": "ingestion_ready",  # only the staging ones
+}
+
 _REGEX = {
     pattern: path_regex(pattern)
-    for rules in (APPROVED_ON_BASE, AGENT_READ_ONLY, HARNESS_ONLY, ORACLE_FOLDERS)
+    for rules in (APPROVED_ON_BASE, OWNER_ONLY, AGENT_READ_ONLY, HARNESS_ONLY, ORACLE_FOLDERS)
     for pattern in rules
 }
 
@@ -96,6 +108,29 @@ def protected_by_state(project: Project, only: Artifact | None = None) -> dict[s
     return found
 
 
+def reserved_ids(project: Project) -> dict[tuple[str, str], set[str]]:
+    """Return kind and id of everything approved, with its files.
+
+    A second file with the same id would take the place of the approved one.
+    """
+    found: dict[tuple[str, str], set[str]] = {}
+    paths = set(protected_by_state(project))
+    for manifest in project.of("manifest"):
+        state = main_state(manifest.data) or STATES[-1]
+        if reached(state, "extracted"):
+            paths.add(manifest.path)
+        if reached(state, "specified"):
+            # An id without a file is generated. A file with that id overrides it (SPEC 25.1).
+            for name in texts(manifest.data, "reconciliations.*"):
+                found.setdefault(("recon", name), set())
+    for path in paths:
+        artifact = project.artifacts.get(path)
+        if artifact:
+            for name in texts(artifact.data, "id"):
+                found.setdefault((artifact.kind, name), set()).add(path)
+    return found
+
+
 def closed_folders(project: Project) -> dict[str, str]:
     """Return legacy folders that accept no new file, with the reason."""
     return {
@@ -135,8 +170,7 @@ def _used_files(project: Project, manifest: Artifact) -> Iterator[tuple[str, str
 
     def contracts(data: Any, pattern: str) -> Iterator[str]:
         for name in texts(data, pattern):
-            contract = project.by_id("contract").get(name)
-            if contract:
+            for contract in project.named("contract", name):
                 yield contract.path
 
     yield from _legacy_files(project, manifest)
@@ -166,6 +200,5 @@ def _used_files(project: Project, manifest: Artifact) -> Iterator[tuple[str, str
 
 def used_recons(project: Project, manifest: Artifact) -> list[Artifact]:
     """Return the hand-written recon specs of a migration. Generated ones have no file."""
-    known = project.by_id("recon")
     names = sorted(set(texts(manifest.data, "reconciliations.*")))
-    return [known[name] for name in names if name in known]
+    return [recon for name in names for recon in project.named("recon", name)]
