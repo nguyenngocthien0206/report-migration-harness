@@ -39,6 +39,7 @@ PENDING = {
     "implemented": ("that verify ran", "`verify-pipeline`"),
     "verified": ("that verify is green", "`verify-pipeline`"),
     "uat": ("the promotion to `uat`", "`uat-and-environments`"),
+    "approved": ("that the business reviewed the UAT cases", "`uat-and-environments`"),
     "shadow": ("the promotion to `prod`", "`uat-and-environments`"),
     "cut_over": ("the cutover and the consumer notice", "`operations`"),
     "retired": ("the decommission checklist", "`operations`"),
@@ -137,6 +138,9 @@ def set_state(
         raise ConfigError(
             f"There is no state `{to}`. States: {', '.join(get_args(State.__value__))}."
         )
+    by, note = by.strip(), (note or "").strip()
+    if not by:
+        raise ConfigError("Nobody is named. Add --by with the person who changes the state.")
     status = _checked_status(manifest)
     _check_move(project, manifest, to, by, note, gates or closed_gate)
     entry: dict[str, Any] = {"from": status, "to": to}
@@ -167,7 +171,7 @@ def _checked_status(manifest: Artifact) -> str:
 
 
 def _check_move(
-    project: Project, manifest: Artifact, to: str, by: str, note: str | None, gates: GateCheck
+    project: Project, manifest: Artifact, to: str, by: str, note: str, gates: GateCheck
 ) -> None:
     """Raise when the transition is not allowed."""
     status, current = manifest.data["status"], main_state(manifest.data)
@@ -190,7 +194,7 @@ def _check_move(
     expected = next_state(manifest)
     if to not in (expected, DROPPED):
         raise CheckFailedError(f"From `{status}` the next state is `{expected}`, not `{to}`.")
-    gate = gate_of(manifest, to)
+    gate = GATES.get(to)  # also after a block, where a human needs no new sign-off
     if gate and is_agent(by):
         raise CheckFailedError(f"State `{to}` is behind gate {gate}. An agent never passes a gate.")
     reasons = blockers(project, manifest, to, gates)

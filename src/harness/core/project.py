@@ -216,7 +216,13 @@ class Project:
         return target.is_relative_to(self.root) and target.is_file()
 
 
+_HIDDEN = re.compile(r"(^|/)\.")
+# A hidden file there changes what the legacy returns like any other file (SPEC 9).
+_LEGACY = re.compile(r"migrations/[^/.][^/]*/legacy/")
+
+
 def _files(root: Path) -> list[str]:
+    """Return the files of the managed folders, without hidden ones."""
     if not root.is_dir():
         raise ConfigError(f"Project folder {root} does not exist.")
     paths = []
@@ -227,6 +233,6 @@ def _files(root: Path) -> list[str]:
         folders.sort()
         for name in files:
             path = (Path(folder) / name).relative_to(root).as_posix()
-            if not re.search(r"(^|/)\.", path):
+            if not _HIDDEN.search(path) or _LEGACY.match(path):
                 paths.append(path)
     return sorted(paths)
