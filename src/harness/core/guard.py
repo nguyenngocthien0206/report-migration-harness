@@ -13,7 +13,7 @@ from harness.core.artifacts.migration import STATES
 from harness.core.git import changed_files, merge_base, project_at, resolve
 from harness.core.layout import path_regex
 from harness.core.modes import is_build, setting
-from harness.core.project import Project, find, texts
+from harness.core.project import Project, files_of, find
 from harness.core.protection import (
     AGENT_READ_ONLY,
     APPROVED_ON_BASE,
@@ -174,7 +174,7 @@ def _values(data: dict[str, Any], block: str) -> list[str]:
     values = [value for _, value in find(data, block)]
     if block == "transforms":
         staging = "transforms/staging/"
-        values = [name for name in texts(data, "transforms.*") if name.startswith(staging)]
+        values = [name for name in files_of(data, "transforms.*") if name.startswith(staging)]
     return [_typed(value) for value in values]
 
 

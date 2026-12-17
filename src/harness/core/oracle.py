@@ -11,7 +11,7 @@ from typing import Any, NamedTuple
 
 from harness.core.artifacts.migration import STATES
 from harness.core.loading import DataPath, DocumentError, decode
-from harness.core.project import Artifact, Project, find, texts
+from harness.core.project import Artifact, Project, files_of, find, texts
 from harness.core.protection import MANIFEST_BLOCKS, main_state, reached, used_recons
 from harness.errors import CheckFailedError, ConfigError
 
@@ -76,7 +76,7 @@ def _parts(project: Project, manifest: Artifact, state: str) -> Iterator[tuple[s
         for recon in used_recons(project, manifest):
             yield f"recon:{recon.data['id']}", file_digest(root / recon.path)
             for side in ("left.ref", "right.ref"):
-                for path in texts(recon.data, side):
+                for path in files_of(recon.data, side):
                     if path.startswith("reconciliations/"):
                         yield f"control_figure:{path}", file_digest(root / path)
     for block, since in MANIFEST_BLOCKS.items():
@@ -129,8 +129,10 @@ def outside_legacy(project: Project, manifest: Artifact) -> Iterator[tuple[DataP
     """Yield parts of the legacy side that nothing protects, as field and reason."""
     home = f"{manifest.folder}/legacy"
 
-    def outside(base: str, name: str) -> bool:
-        return not os.path.normpath(f"{base}/{name}").startswith(f"{home}/")
+    def outside(name: str) -> bool:
+        path = os.path.normpath(f"{manifest.folder}/{name}")
+        # `.DS_Store` is the one name that the hash leaves out.
+        return not path.startswith(f"{home}/") or path.endswith("/.DS_Store")
 
     for pattern in (
         "legacy.bundle",
@@ -139,16 +141,19 @@ def outside_legacy(project: Project, manifest: Artifact) -> Iterator[tuple[DataP
         "legacy.oracle.snapshot",
     ):
         for path, name in find(manifest.data, pattern):
-            if isinstance(name, str) and outside(manifest.folder, name):
-                yield path, f"`{name}` is outside `{home}/`, so nothing protects it."
+            if isinstance(name, str) and outside(name):
+                yield path, f"`{name}` is not a protected file of `{home}/`."
     for path, name in find(manifest.data, "legacy.bundle"):
         bundle = project.artifacts.get(os.path.normpath(f"{manifest.folder}/{name}"))
         for file in texts(bundle.data if bundle else {}, "object.definition_file"):
-            if outside(manifest.folder, file):
-                yield path, f"Its `definition_file` `{file}` is outside `{home}/`."
-    for folder, folders, files in os.walk(project.root / home):
-        for name in sorted([*folders, *files]):
-            link = Path(folder) / name
-            if link.is_symlink():
-                where = link.relative_to(project.root).as_posix()
-                yield ("legacy",), f"`{where}` is a link. Put the file itself there."
+            if outside(file):
+                yield path, f"Its `definition_file` `{file}` is not a protected file of `{home}/`."
+    below = [
+        Path(folder) / name
+        for folder, folders, files in os.walk(project.root / home)
+        for name in sorted([*folders, *files])
+    ]
+    for path_on_disk in (project.root / manifest.folder, project.root / home, *below):
+        if path_on_disk.is_symlink():
+            where = path_on_disk.relative_to(project.root).as_posix()
+            yield ("legacy",), f"`{where}` is a link. Put the files themselves there."

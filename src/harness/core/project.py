@@ -86,6 +86,11 @@ def texts(data: Any, pattern: str) -> list[str]:
     return [value for _, value in find(data, pattern) if isinstance(value, str)]
 
 
+def files_of(data: Any, pattern: str, folder: str = "") -> list[str]:
+    """Return the file names of a pattern as the project spells them, so `./a` is `a`."""
+    return [os.path.normpath(Path(folder) / name) for name in texts(data, pattern)]
+
+
 def custom_property(data: Any, key: str) -> Any:
     """Return the value of a custom property of one object, or None."""
     entries = data.get("customProperties") if isinstance(data, dict) else None

@@ -7,7 +7,7 @@ from typing import Any
 
 from harness.core.artifacts.migration import STATES
 from harness.core.layout import path_regex
-from harness.core.project import Artifact, Project, texts
+from harness.core.project import Artifact, Project, files_of, texts
 
 # Approved as soon as they are on the base branch, whatever the state of a migration.
 APPROVED_ON_BASE = {
@@ -154,9 +154,9 @@ def drafts(project: Project) -> set[str]:
 def _legacy_files(project: Project, manifest: Artifact) -> Iterator[tuple[str, str]]:
     """Yield the legacy side. Emulation and snapshots are drafted after the extraction."""
     later = {
-        f"{manifest.folder}/{name}"
+        name
         for field in ("emulation", "snapshot")
-        for name in texts(manifest.data, f"legacy.oracle.{field}")
+        for name in files_of(manifest.data, f"legacy.oracle.{field}", manifest.folder)
     }
     folder = f"{manifest.folder}/legacy/"
     for path in project.files:
@@ -178,18 +178,18 @@ def _used_files(project: Project, manifest: Artifact) -> Iterator[tuple[str, str
         yield "analyzed", path
     for path in contracts(manifest.data, "target.inputs.*"):
         yield "ingestion_ready", path
-    for name in texts(manifest.data, "ingestion.*"):
+    for name in files_of(manifest.data, "ingestion.*"):
         yield "ingestion_ready", name
         spec = project.artifacts.get(name)
         for pattern in ("source.contract", "landing.contract"):
             for path in contracts(spec.data if spec else {}, pattern):
                 yield "ingestion_ready", path
-    for name in texts(manifest.data, "transforms.*"):
+    for name in files_of(manifest.data, "transforms.*"):
         spec = project.artifacts.get(name)
         if name.startswith("transforms/staging/") and spec:
             yield "ingestion_ready", name
-            for file in texts(spec.data, "sql"):
-                yield "ingestion_ready", f"{spec.folder}/{file}"
+            for file in files_of(spec.data, "sql", spec.folder):
+                yield "ingestion_ready", file
             for path in contracts(spec.data, "output.contract"):
                 yield "ingestion_ready", path
     for path in contracts(manifest.data, "target.contract"):
