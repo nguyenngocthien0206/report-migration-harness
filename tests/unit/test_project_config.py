@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import PackageNotFoundError, distribution, packages_distributions
 from pathlib import Path
 from typing import Any
 
@@ -120,6 +120,23 @@ def test_binding_is_installed_once_its_extra_is(extras: dict[str, list[str]]) ->
         if b.extra and has_distributions(expand(extras, b.extra)) and not is_installed(b)
     ]
     assert broken == []
+
+
+def test_core_may_not_import_what_an_extra_installs(
+    extras: dict[str, list[str]], pyproject: dict[str, Any]
+) -> None:
+    contracts = pyproject["tool"]["importlinter"]["contracts"]
+    forbidden = next(set(c["forbidden_modules"]) for c in contracts if c["id"] == "neutral-core")
+    installed = {canonicalize_name(d) for dists in packages_distributions().values() for d in dists}
+    wanted = {canonicalize_name(Requirement(line).name) for line in expand(extras, "dev-all")}
+    covered = {
+        canonicalize_name(name)
+        for module, names in packages_distributions().items()
+        if module in forbidden
+        for name in names
+    }
+    # apache-airflow 3 is a meta package; its code ships in apache-airflow-core.
+    assert (wanted & installed) - covered == set()
 
 
 def ci_commands(root: Path) -> str:

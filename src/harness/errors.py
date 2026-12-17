@@ -29,6 +29,15 @@ class InfrastructureError(HarnessError):
     exit_code: ClassVar[int] = 3
 
 
+class BindingNotImplementedError(ConfigError):
+    """A binding is registered but has no code yet."""
+
+    def __init__(self, layer: str, name: str) -> None:
+        self.layer = layer
+        self.name = name
+        super().__init__(f"Binding '{layer}/{name}' is planned but not implemented yet.")
+
+
 class BindingNotInstalledError(ConfigError):
     """A binding is registered but the packages it needs are missing."""
 

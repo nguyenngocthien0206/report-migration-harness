@@ -68,7 +68,7 @@ def main(
 @app.command()
 @handles_errors
 def doctor(json_output: JsonOption = False) -> None:
-    """Check the local environment. Missing optional tools are warnings."""
+    """Check the local environment. Missing optional tools are warnings; a failure exits 3."""
     checks = run_checks()
     status = overall_status(checks)
     if json_output:
@@ -94,8 +94,8 @@ def list_bindings(
             "name": info.name,
             "target_status": info.target_status,
             "implemented": info.implemented,
-            # A stub has not chosen its packages yet, so there is nothing to check.
-            "installed": None if info.target_status == "stub" else is_installed(info),
+            # Null when no package is declared: built in, or not decided yet.
+            "installed": is_installed(info) if info.modules else None,
             "extra": info.extra,
             "source_types": list(info.source_types),
         }

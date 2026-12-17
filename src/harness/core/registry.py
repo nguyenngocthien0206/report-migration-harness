@@ -5,7 +5,7 @@ from __future__ import annotations
 from importlib.metadata import entry_points
 from importlib.util import find_spec
 
-from harness.errors import BindingNotInstalledError, ConfigError
+from harness.errors import BindingNotImplementedError, BindingNotInstalledError, ConfigError
 from harness.interfaces import BindingInfo
 
 EXTRACTORS = "extractors"
@@ -86,5 +86,7 @@ def require(layer: str, name: str) -> BindingInfo:
         if info.name == name:
             if not is_installed(info):
                 raise BindingNotInstalledError(layer, name, info.extra)
+            if not info.implemented:
+                raise BindingNotImplementedError(layer, name)
             return info
     raise ConfigError(f"Unknown binding '{layer}/{name}'. See: harness bindings list")

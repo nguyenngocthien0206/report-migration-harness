@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from harness.core.registry import discover_bindings, is_installed, require
-from harness.errors import BindingNotInstalledError, ConfigError
+from harness.errors import BindingNotImplementedError, BindingNotInstalledError, ConfigError
 from harness.interfaces import BindingInfo
 
 MISSING = "no_such_package_for_tests"
@@ -53,9 +53,11 @@ def test_dotted_module_with_a_missing_parent_means_not_installed() -> None:
     assert is_installed(make_info(f"{MISSING}.sub")) is False
 
 
-def test_require_returns_a_built_in_binding() -> None:
-    info = require("transform", "plain_sql")
-    assert (info.layer, info.name) == ("transform", "plain_sql")
+@pytest.mark.parametrize(("layer", "name"), [("transform", "plain_sql"), ("ingestion", "kafka")])
+def test_require_refuses_a_binding_without_code(layer: str, name: str) -> None:
+    with pytest.raises(BindingNotImplementedError, match="not implemented yet") as caught:
+        require(layer, name)
+    assert caught.value.exit_code == 2
 
 
 def test_require_names_the_install_command_when_the_extra_is_missing(
@@ -102,7 +104,7 @@ def test_require_unknown_binding_is_a_config_error(layer: str, name: str) -> Non
     assert not isinstance(caught.value, BindingNotInstalledError)
 
 
-def add_distribution(folder: Path, modules: str) -> None:
+def add_distribution(folder: Path, modules: str, implemented: bool = False) -> None:
     """Write the smallest installed distribution that registers one binding."""
     info = folder / "fake_binding-1.0.dist-info"
     info.mkdir()
@@ -113,7 +115,7 @@ def add_distribution(folder: Path, modules: str) -> None:
     (folder / "fake_binding.py").write_text(
         "from harness.interfaces import BindingInfo\n"
         "BINDING = BindingInfo(name='fake_tool', layer='transform', target_status='stub',\n"
-        f"    extra='fake', modules={modules})\n"
+        f"    extra='fake', modules={modules}, implemented={implemented})\n"
     )
 
 
@@ -127,3 +129,14 @@ def test_a_third_party_binding_is_discovered_through_its_entry_point(
     assert "fake_tool" in [b.name for b in discover_bindings() if b.layer == "transform"]
     with pytest.raises(BindingNotInstalledError, match="uv sync --extra fake"):
         require("transform", "fake_tool")
+
+
+def test_require_returns_an_implemented_and_installed_binding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_distribution(tmp_path, modules="('json',)", implemented=True)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.delitem(sys.modules, "fake_binding", raising=False)
+
+    info = require("transform", "fake_tool")
+    assert (info.layer, info.name, info.implemented) == ("transform", "fake_tool", True)

@@ -23,9 +23,12 @@ TOOLS = (
     "duckdb",
     "metricflow",
     "sqlmesh",
+    "adbc_driver_manager",
     "clickhouse_connect",
     "databricks",
     "google",
+    "mcp",
+    "mssql_python",
     "snowflake",
 )
 
@@ -63,6 +66,20 @@ def test_importing_a_binding_fails_lint_imports(
     assert (source_copy / "src" / Path(*target.split("."))).exists()
     module = inject(source_copy, package, f"import {target}\n")
     assert_reported(lint(run_tool, source_copy), module, target)
+
+
+@pytest.mark.parametrize("package", ["core", "interfaces"])
+@pytest.mark.parametrize("target", ["harness.agent", "harness.cli", "harness.extractors.ssrs"])
+def test_importing_an_outer_layer_fails_lint_imports(
+    run_tool: Run, source_copy: Path, package: str, target: str
+) -> None:
+    module = inject(source_copy, package, f"import {target}\n")
+    assert_reported(lint(run_tool, source_copy), module, target)
+
+
+def test_interfaces_importing_core_fails_lint_imports(run_tool: Run, source_copy: Path) -> None:
+    module = inject(source_copy, "interfaces", "import harness.core.registry\n")
+    assert_reported(lint(run_tool, source_copy), module, "harness.core.registry")
 
 
 @pytest.mark.parametrize("package", ["core", "interfaces"])

@@ -112,12 +112,15 @@ include_external_packages = true
 
 [[tool.importlinter.contracts]]
 id = "neutral-core"
-name = "Core and interfaces import no binding, extractor or tool (NEU-003)"
+name = "Core and interfaces import no outer layer, binding or tool (NEU-003)"
 type = "forbidden"
 source_modules = ["harness.core", "harness.interfaces"]
 forbidden_modules = [
+    "harness.agent",
     "harness.bindings",
+    "harness.cli",
     "harness.extractors",
+    "adbc_driver_manager",
     "airflow",
     "clickhouse_connect",
     "dagster",
@@ -129,7 +132,9 @@ forbidden_modules = [
     "duckdb",
     "google",
     "great_expectations",
+    "mcp",
     "metricflow",
+    "mssql_python",
     "oletools",
     "openlineage",
     "openpyxl",

@@ -21,12 +21,17 @@ from harness.interfaces.types import (
 
 
 @runtime_checkable
-class Binding(Protocol):
-    """Common contract of every binding."""
+class Component(Protocol):
+    """Identity shared by everything that plugs into a layer."""
 
     name: str
     layer: str
     version: str
+
+
+@runtime_checkable
+class Binding(Component, Protocol):
+    """Common contract of every binding that renders artifacts."""
 
     def supports(self, artifact: Artifact, profile: Profile) -> SupportReport:
         """Check every field of the artifact against the platform."""
@@ -75,6 +80,7 @@ class SemanticBinding(Binding, Protocol):
     """Exposes pack metrics through a semantic tool."""
 
 
+# The next layers act at run time. Their own problems add the methods they need.
 class MonitoringBinding(Binding, Protocol):
     """Runs monitors and data quality checks."""
 
@@ -111,7 +117,7 @@ class ReportBinding(Binding, Protocol):
     """Turns report specs into reports."""
 
 
-class SecretsBinding(Protocol):
+class SecretsBinding(Component, Protocol):
     """Resolves secrets referenced by name."""
 
     def resolve(self, secret_ref: str) -> str:
@@ -119,7 +125,7 @@ class SecretsBinding(Protocol):
         ...
 
 
-class Connector(Protocol):
+class Connector(Component, Protocol):
     """The only way the core talks to a database."""
 
     dialect: str
@@ -148,7 +154,7 @@ class Connector(Protocol):
         ...
 
 
-class CatalogClient(Protocol):
+class CatalogClient(Component, Protocol):
     """Publishes contracts, products and lineage. Git stays the source of truth."""
 
     def push(self, artifacts: Sequence[Artifact]) -> list[Finding]:

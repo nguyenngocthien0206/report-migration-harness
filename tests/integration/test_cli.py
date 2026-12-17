@@ -48,8 +48,8 @@ def test_bindings_list_json_has_the_agreed_shape(run_tool: Run) -> None:
         assert set(row) == ROW_KEYS
         assert row["target_status"] in {"full", "render_only", "stub"}
         assert row["implemented"] is False
-        # A stub has not chosen its packages, so it must not claim to be installed.
-        expected = type(None) if row["target_status"] == "stub" else bool
+        # Without declared packages there is nothing to check, so no claim is made.
+        expected = type(None) if row["extra"] is None else bool
         assert isinstance(row["installed"], expected)
         assert row["extra"] is None or isinstance(row["extra"], str)
         assert isinstance(row["source_types"], list)

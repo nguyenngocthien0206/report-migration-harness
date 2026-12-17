@@ -13,26 +13,36 @@ from pathlib import Path
 
 import pytest
 
-ALLOWED = ("pydantic", "ruamel.yaml", "jsonschema", "typer", "rich", "jinja2")
+# jinja2 is left out on purpose: SPEC 4.2 allows it for renderers only, and those live in bindings.
+ALLOWED = ("pydantic", "ruamel.yaml", "jsonschema", "typer", "rich")
 SQL_ONLY = "sqlglot"  # allowed behind harness.core.sql only
-FORBIDDEN_INTERNAL = ("harness.bindings", "harness.extractors")
+FORBIDDEN_INTERNAL = ("harness.agent", "harness.bindings", "harness.cli", "harness.extractors")
 
 
 def within(module: str, package: str) -> bool:
     return module == package or module.startswith(f"{package}.")
 
 
-def imported_modules(tree: ast.AST) -> Iterator[str]:
-    """Yield absolute imports, at any depth, including import_module("literal")."""
+def resolve(node: ast.ImportFrom, importer: str) -> str:
+    """Return the absolute module of a `from` import written in the module `importer`."""
+    if not node.level:
+        return node.module or ""
+    base = importer.split(".")[: -node.level]
+    return ".".join([*base, node.module] if node.module else base)
+
+
+def imported_modules(tree: ast.AST, importer: str) -> Iterator[str]:
+    """Yield absolute names of imports, at any depth, including import_module("literal")."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             yield from (alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+        elif isinstance(node, ast.ImportFrom):
+            module = resolve(node, importer)
             # `from ruamel import yaml` and `from harness import bindings` name a submodule.
-            if node.module in {"ruamel", "harness"}:
-                yield from (f"{node.module}.{alias.name}" for alias in node.names)
+            if module in {"ruamel", "harness"}:
+                yield from (f"{module}.{alias.name}" for alias in node.names)
             else:
-                yield node.module
+                yield module
         elif isinstance(node, ast.Call) and node.args:
             name = getattr(node.func, "attr", getattr(node.func, "id", ""))
             target = node.args[0]
@@ -56,7 +66,7 @@ def is_allowed(module: str, importer: str) -> bool:
 
 
 def violations(source: str, importer: str) -> list[str]:
-    found = imported_modules(ast.parse(source))
+    found = imported_modules(ast.parse(source), importer)
     return sorted({module for module in found if not is_allowed(module, importer)})
 
 
@@ -94,6 +104,11 @@ def test_package_imports_only_allowed_third_party_modules(repo_root: Path, packa
         ("import sqlglot", ["sqlglot"]),
         ("import harness.bindings.transform.dbt", ["harness.bindings.transform.dbt"]),
         ("from harness import bindings", ["harness.bindings"]),
+        ("from harness.cli import app", ["harness.cli"]),
+        ("from ..cli import app", ["harness.cli"]),  # relative to harness.core.config
+        ("from .. import agent", ["harness.agent"]),
+        ("import mcp", ["mcp"]),
+        ("import jinja2", ["jinja2"]),
     ],
 )
 def test_checker_reports_a_forbidden_import(source: str, expected: list[str]) -> None:

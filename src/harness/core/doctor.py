@@ -57,14 +57,14 @@ def check_bindings() -> DoctorCheck:
         return DoctorCheck("bindings", "fail", str(error))
     if not bindings:
         return DoctorCheck("bindings", "fail", "none registered; reinstall with: uv sync")
-    usable = [info for info in bindings if info.target_status != "stub"]
-    installed = sum(is_installed(info) for info in usable)
+    with_packages = [info for info in bindings if info.modules]
+    installed = sum(is_installed(info) for info in with_packages)
     implemented = sum(info.implemented for info in bindings)
     return DoctorCheck(
         "bindings",
         "ok",
         f"{len(bindings)} registered, {implemented} implemented, "
-        f"packages available for {installed} of {len(usable)} that are not stubs",
+        f"packages found for {installed} of the {len(with_packages)} that need some",
     )
 
 
