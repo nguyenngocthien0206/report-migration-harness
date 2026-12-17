@@ -8,7 +8,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
-| `oracle-protection` | open | | |
+| `oracle-protection` | in-progress | 2026-12-17 | plan approved |
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- No problem in progress. Next: `/next-problem`.
+- Problem in progress: `oracle-protection`, on branch `problem/oracle-protection`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (`artifact-validation`): the Pydantic models are the source of the harness schemas; `harness schemas write` generates the JSON files and a test fails when they are outdated. ODCS and ODPS use the official schemas as published at their release tags.

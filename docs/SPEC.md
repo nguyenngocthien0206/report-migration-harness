@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3.1 (D-044) · Date: 2026-12-17 · Status: approved for build
+Version: 0.3.2 (D-046) · Date: 2026-12-17 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -501,8 +501,6 @@ Platforms in scope (D-020): `duckdb` (reference, full), `databricks`, `fabric` (
 
 ## 9. Migration lifecycle
 
-| # | State | Entry criteria (checked by `harness state set`) | Protected from here |
-| --- | --- | --- | --- |
 | # | State | Entry criteria (checked by `harness state set`) | Sign-off gate (section 27) | Protected from here |
 | --- | --- | --- | --- | --- |
 | 1 | `inventoried` | folder scaffolded | | |
@@ -524,6 +522,13 @@ Transitions:
 - Only `harness state set <ID> <to>` changes state.
 - A transition guarded by a gate requires a valid sign-off record (section 27).
 - Agents can never perform gated transitions.
+- Moving back to an earlier state needs a reason and is never done by an agent.
+
+**`oracle_hash`** (D-046) is `sha256:` over a sorted list of the protected parts and their own hashes. It is recorded in `history` when the migration enters `analyzed` and `specified`.
+- From `analyzed`: every file in `migrations/<ID>/legacy/`, the legacy contract, and the manifest block `legacy`.
+- From `specified`, also: the target contract, the manifest blocks `parity`, `accepted_differences` and `reconciliations`, and the hand-written recon specs and control figures they use.
+- Text files are hashed with LF line endings, other files as bytes, manifest blocks as JSON with sorted keys.
+- V2 compares the last recorded hash with the current one. An approved change is recorded by moving back to an earlier state and entering `analyzed` or `specified` again.
 
 ---
 

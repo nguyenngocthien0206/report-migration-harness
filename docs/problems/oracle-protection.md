@@ -1,6 +1,6 @@
 # `oracle-protection`: Nothing stops an agent from editing the truth it is graded against
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`artifact-validation`](artifact-validation.md)
 - **SPEC:** 9, 16.4, Appendix C
 
