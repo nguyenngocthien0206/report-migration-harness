@@ -1,0 +1,26 @@
+# standards/rules/naming.yaml
+version: 1.0.0
+rules:
+  - id: NAM-001
+    title: Target identifiers are snake_case
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, transform]
+    layer: org
+    params: {pattern: "^[a-z][a-z0-9_]*$", exempt_kinds: [sys, legacy]}
+    message: "Identifier '{name}' is not snake_case."
+    fix_hint: "Rename to '{suggestion}' in the contract and the model."
+    rationale: Consistent naming across platforms with different case rules.
+  - id: NAM-003
+    title: Suffix conventions
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart]
+    layer: org
+    params:
+      suffixes:
+        _id: {logical_types: [integer, string]}
+        _at: {logical_types: [timestamp]}
+        _date: {logical_types: [date]}
+        _amount: {logical_types: [number], description_must_mention: currency}
+    message: "Column '{name}' uses suffix '{suffix}' but has logicalType '{type}'."
+    fix_hint: "Change the type or the suffix."
+    rationale: Readers infer types from names.

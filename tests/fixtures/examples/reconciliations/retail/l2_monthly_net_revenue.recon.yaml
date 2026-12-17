@@ -1,0 +1,22 @@
+# reconciliations/retail/l2_monthly_net_revenue.recon.yaml (auto-generated, shown expanded)
+id: rec.l2.retail.monthly_net_revenue
+level: L2
+description: Staging gross amounts tie out to mart net revenue after explained exclusions.
+owner: retail-owner@example.com
+severity: high
+left:  {ref: in.sales.orders, filter: "true"}
+right: {ref: mart.retail.monthly_net_revenue, filter: "true"}
+grain: [report_month]
+left_grain_expr: {report_month: "format_year_month(order_date)"}
+counts: true
+measures:
+  - name: net_amount
+    left_expr: "sum(gross_amount / 1.1)"
+    right_expr: "sum(net_revenue)"
+    abs_tolerance: 3                      # one VND per region from rounding after sum (3 regions)
+    rel_tolerance: 0
+    reason: Mart rounds per month and region; left sums unrounded values.
+bridge:
+  - {name: cancelled_orders, description: Cancelled orders are not revenue, predicate: "order_status = 'cancelled'", expected: reduces}
+  - {name: deleted_orders, description: Soft-deleted rows are excluded, predicate: "is_deleted", expected: reduces}
+schedule: {pipeline: pl.retail_daily, after: mart_revenue}

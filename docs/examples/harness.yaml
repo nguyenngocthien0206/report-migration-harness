@@ -28,7 +28,7 @@ legacy:
   emulation: true                        # D-009
 
 bindings:                                # first binding whose supports() passes wins, per platform
-  connectors: {default: duckdb, by_platform: {duckdb: [duckdb], databricks: [sqlalchemy], fabric: [sqlalchemy], snowflake: [sqlalchemy], bigquery: [sqlalchemy], clickhouse: [sqlalchemy]}}
+  connectors: {default: [duckdb], by_platform: {duckdb: [duckdb], databricks: [sqlalchemy], fabric: [sqlalchemy], snowflake: [sqlalchemy], bigquery: [sqlalchemy], clickhouse: [sqlalchemy]}}
   ingestion:
     database: {default: [sql_copy, dlt], by_platform: {databricks: [lakeflow_connect, dlt], fabric: [fabric_copy_job, dlt], snowflake: [openflow, dlt], bigquery: [datastream, dlt], clickhouse: [clickpipes, dlt]}}
     file: {default: [file_copy, dlt]}
@@ -48,9 +48,9 @@ bindings:                                # first binding whose supports() passes
   catalog: {default: [file], render: [datahub]}
 
 environments:
-  dev:  {platform: duckdb, schema_prefix: dev_, deploy: false, promotion_gate: null}
-  uat:  {platform: duckdb, schema_prefix: uat_, deploy: false, promotion_gate: G3}
-  prod: {platform: duckdb, schema_prefix: prd_, deploy: false, promotion_gate: G4}
+  dev:  {platform: duckdb, connections: [salesdb, bssdb, mktdb, adspend_drop, web_analytics_api], schema_prefix: dev_, deploy: false, promotion_gate: null}
+  uat:  {platform: duckdb, connections: [], schema_prefix: uat_, deploy: false, promotion_gate: G3}
+  prod: {platform: duckdb, connections: [], schema_prefix: prd_, deploy: false, promotion_gate: G4}
 
 sandbox: {pattern: "sbx_{id_lower}"}
 
@@ -62,7 +62,7 @@ agent:
   limits: {max_rows: 1000, timeout_seconds: 60, max_iterations: 5, budget_minutes: 45}
   runners:                               # verify flags against vendor docs (Q-009)
     claude: {cmd: "claude -p --output-format json", prompt_via: stdin}
-    generic: {cmd: "${AGENT_CMD}", prompt_via: stdin}
+    generic: {cmd: "${AGENT_CMD:-agent}", prompt_via: stdin}
 
 shadow: {cycles: 0}
 evidence: {commit_diffs: false}

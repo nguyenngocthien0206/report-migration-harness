@@ -1,0 +1,2 @@
+# governance/legal_holds.yaml
+holds: []                                  # {id, contract, partition?, reason, from, until?}

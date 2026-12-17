@@ -1,0 +1,8 @@
+# governance/policies/residency.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+allowed_regions:                           # per classification; "*" means any region
+  public: ["*"]
+  internal: ["*"]
+  confidential: [vn, sg]
+  restricted: [vn]

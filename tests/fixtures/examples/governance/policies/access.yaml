@@ -1,0 +1,10 @@
+# governance/policies/access.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+policies:
+  - id: acc.retail.revenue_readers
+    description: Region managers and analysts read every region, as they did in the shared workbook.
+    ports: [target.retail.revenue-reporting/monthly_net_revenue]
+    readers: [group:retail-region-managers, group:retail-analysts]
+    max_classification: internal
+    row_filter: null                       # canonical predicate, for example "region = :user_region"

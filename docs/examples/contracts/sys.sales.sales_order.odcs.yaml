@@ -18,6 +18,7 @@ team:
 servers:
   - server: salesdb-legacy
     type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
     database: SalesDB
     schema: dbo
 schema:
@@ -78,3 +79,5 @@ schema:
 customProperties:
   - property: harness.kind
     value: sys
+  - property: harness.retentionClass
+    value: source_system

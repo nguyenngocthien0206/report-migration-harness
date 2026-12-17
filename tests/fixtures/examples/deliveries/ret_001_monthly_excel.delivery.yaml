@@ -1,0 +1,15 @@
+# deliveries/ret_001_monthly_excel.delivery.yaml
+# Replaces the manual routine: analyst ran vw_ExportMonthlyRevenue, refreshed the workbook, saved it to the share.
+id: dlv.retail.ret_001_monthly_excel
+replaces_distribution: "RET-001#dist-1"
+source:
+  report: rpt.retail.monthly_net_revenue        # rendered by the `excel` report binding
+  parameters: {from_month: {source: run_context, rule: "first month of current year"}, to_month: {source: run_context, rule: "previous month"}}
+format: {type: xlsx}
+schedule: {cron: "0 7 1 * *", timezone: "Asia/Ho_Chi_Minh"}
+channel: share_folder                            # same place users looked before; email as a second channel
+also_channels: [email]
+recipients: [group:retail-region-managers, group:retail-analysts]
+naming: "Doanh thu theo thang {to_month}.xlsx"
+retention: delivery_short
+owner: retail-owner@example.com

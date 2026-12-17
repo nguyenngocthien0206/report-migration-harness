@@ -1,0 +1,10 @@
+name: fabric
+version: 0.1.0
+status: render_only
+sql_dialect: fabric
+naming: {identifier_case: lower, max_identifier_length: 128, levels: [database, schema, table], reserved_words: []}
+sandbox: {isolation: schema, pattern: "sbx_{id_lower}", cleanup: "drop schema sbx_{id_lower} cascade"}
+bindings:
+  transform: {plain_sql: {}}
+query: {connector: sqlalchemy, exposes_bytes_scanned: false}
+security: {row_access: null, masking: null}

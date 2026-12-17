@@ -17,7 +17,12 @@ team:
 servers:
   - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
   - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
-  - {server: fabric-dev, type: fabric, database: wh_marts, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
 schema:
   - name: mart_monthly_net_revenue
     physicalName: mart_monthly_net_revenue
@@ -52,7 +57,11 @@ schema:
         logicalType: number
         required: true
         semanticType: measure
-        synonyms: [net revenue, revenue, doanh thu thuần, doanh thu]
+        synonyms:
+          - {synonym: net revenue, locale: en}
+          - {synonym: revenue, locale: en}
+          - {synonym: doanh thu thuần, locale: vi}
+          - {synonym: doanh thu, locale: vi}
         classification: internal
         description: Sum of order totals excluding 10 percent VAT, VND, rounded to 0 decimals after summing.
         customProperties:
@@ -64,7 +73,10 @@ schema:
         logicalType: integer
         required: true
         semanticType: measure
-        synonyms: [orders, number of orders, số đơn hàng]
+        synonyms:
+          - {synonym: orders, locale: en}
+          - {synonym: number of orders, locale: en}
+          - {synonym: số đơn hàng, locale: vi}
         classification: internal
         description: Number of orders included in net_revenue.
         customProperties:
@@ -82,6 +94,6 @@ customProperties:
   - property: harness.transform
     value: tr.mart.retail.monthly_net_revenue
   - property: harness.accessPolicy
-    value: acc.retail.region_managers        # governance/policies/access.yaml; predicate "region = :user_region"
+    value: acc.retail.revenue_readers        # governance/policies/access.yaml; every reader sees all regions
   - property: harness.retentionClass
     value: standard_7y

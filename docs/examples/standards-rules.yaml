@@ -1,4 +1,6 @@
-# Example: standards/rules/naming.yaml and standards/rules/parity.yaml merged for illustration.
+# Two files shown together, one YAML document each.
+---
+# standards/rules/naming.yaml
 version: 1.0.0
 rules:
   - id: NAM-001
@@ -13,7 +15,7 @@ rules:
   - id: NAM-003
     title: Suffix conventions
     severity: error
-    applies_to: [odcs:in, odcs:mart]
+    applies_to: [odcs:land, odcs:in, odcs:mart]
     layer: org
     params:
       suffixes:
@@ -24,6 +26,10 @@ rules:
     message: "Column '{name}' uses suffix '{suffix}' but has logicalType '{type}'."
     fix_hint: "Change the type or the suffix."
     rationale: Readers infer types from names.
+---
+# standards/rules/parity.yaml
+version: 1.0.0
+rules:
   - id: PAR-001
     title: Loosened tolerance needs a reason
     severity: error

@@ -1,17 +1,17 @@
 # migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
 # Output of the excel_workbook extractor. Macros are never executed.
-file: {path: "inventory/sources/workbooks/Doanh thu theo thang.xlsx", sha256: "<sha256>", format: xlsx}
+file: {path: "inventory/sources/workbooks/Doanh thu theo thang.xlsx", sha256: "1111111111111111111111111111111111111111111111111111111111111111", format: xlsx}
 data_sources:
   - {kind: pasted_sheet, sheet: Data, range: "A1:D19", linked_object: SalesDB.dbo.vw_ExportMonthlyRevenue, link_method: column_set_match, confidence: 0.97}
 sheets:
-  - {name: Data, used_range: "A1:E19", tables: [{name: tblData, range: "A1:E19"}]}
-  - {name: Bao cao, used_range: "A1:H12"}
-named_ranges: []
+  - {name: Data, used_range: "A1:E19", tables: [{name: tblData, range: "A1:E19"}], named_ranges: []}
+  - {name: Bao cao, used_range: "A1:H12", tables: [], named_ranges: []}
 formulas:
   - pattern: "=ROUND(tblData[@NetRevenueRaw],0)"
     sheet: Data
     cells: "E2:E19"
     added_column: NetRevenue
+    references: ["tblData[NetRevenueRaw]"]
     functions: [ROUND]
     flags: [business_logic_candidate]       # rounding per month and region, after the SQL sum
 pivots:
@@ -24,7 +24,6 @@ pivots:
       - {field: NetRevenue, aggregation: sum, show_as: normal, number_format: "#,##0"}
       - {field: OrderCount, aggregation: sum, show_as: normal}
     filters: []
-    page_fields: []
     calculated_fields: []
     calculated_items: []
     grand_totals: {rows: true, columns: true}

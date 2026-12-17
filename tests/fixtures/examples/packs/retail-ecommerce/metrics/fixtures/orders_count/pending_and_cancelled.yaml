@@ -1,0 +1,9 @@
+description: Pending orders count, cancelled and deleted orders do not.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", status: pending, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", status: cancelled, is_deleted: false}
+    - {order_id: 3, order_date: "2026-02-01", status: fulfilled, is_deleted: true}
+expected:
+  - {order_date: "2026-02-01", orders_count: 1}
+tolerance: {abs: 0}

@@ -1,0 +1,8 @@
+description: Two fulfilled orders on one day.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-02-01", orders_count: 2}
+tolerance: {abs: 0}

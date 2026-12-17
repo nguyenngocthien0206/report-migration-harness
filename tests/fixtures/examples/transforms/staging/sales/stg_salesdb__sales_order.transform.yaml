@@ -1,0 +1,15 @@
+# transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+id: tr.staging.sales.stg_salesdb__sales_order
+layer: staging
+pattern: select
+description: Clean dbo.SalesOrder - rename, cast, trim region, decode status. One row per order.
+output:
+  contract: in.sales.orders
+  name: stg_salesdb__sales_order
+inputs:
+  sales_order: land.sales.sales_order
+sql: stg_salesdb__sales_order.sql
+materialization: view
+grain: [order_id]
+owner: retail-owner@example.com
+binding_hints: {}

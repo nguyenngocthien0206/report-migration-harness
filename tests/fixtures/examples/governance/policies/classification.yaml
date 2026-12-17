@@ -1,0 +1,8 @@
+# governance/policies/classification.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+levels:                                    # from least to most sensitive
+  - {name: public, masking: none}
+  - {name: internal, masking: none}
+  - {name: confidential, masking: hash, unmasked_for: [data_owner, data_steward]}
+  - {name: restricted, masking: redact, unmasked_for: [data_owner]}

@@ -1,0 +1,22 @@
+gate: G1
+migration: RET-001
+governance_profile: enterprise
+requested_at: "2026-12-18T01:00:00Z"
+approvals:
+  - role: data_owner
+    principal: retail-owner@example.com
+    at: "2026-12-18T09:20:00Z"
+    decision: approve
+    conditions: []
+    comment: Business rules match how we read the report.
+    evidence:
+      - {path: migrations/RET-001-monthly-net-revenue/analysis.md, sha256: "99da2b7835487aaf3622abeedbfa1353f83ffbbcf084778de613a78f3af31d75"}
+  - role: sme
+    principal: retail-sme@example.com
+    at: "2026-12-18T09:25:00Z"
+    decision: approve
+    conditions: []
+    comment: Workbook logic is complete.
+    evidence:
+      - {path: migrations/RET-001-monthly-net-revenue/analysis.md, sha256: "99da2b7835487aaf3622abeedbfa1353f83ffbbcf084778de613a78f3af31d75"}
+status: approved

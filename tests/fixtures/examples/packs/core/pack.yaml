@@ -1,0 +1,14 @@
+name: core
+version: 1.0.0
+status: skeleton
+industry: cross_industry
+description:
+  en: Generic glossary, checks and parity profiles.
+  vi: Thuật ngữ, check và profile parity dùng chung.
+maintainers:
+  - {name: Core SME, email: core-sme@example.com, role: owner}
+license: MIT
+requires: {harness: ">=0.1,<0.2"}
+depends_on: []
+provides:
+  parity_profiles: [default, financial_amounts, counts]

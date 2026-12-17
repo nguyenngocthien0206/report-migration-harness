@@ -1,0 +1,6 @@
+# waves/wave-1.yaml - migrations signed off and promoted together
+id: wave-1
+title: Retail pilot
+owner: platform-owner@example.com
+migrations: [RET-001]
+target_date: "2027-01-15"

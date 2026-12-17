@@ -1,0 +1,5 @@
+# governance/principals.yaml (identity map, reviewed quarterly and on leaver events)
+principals:
+  - {github: retail-lead-a, email: retail.lead.a@example.com, org_unit: Retail Finance, employee_id_sha256: "3333333333333333333333333333333333333333333333333333333333333333"}
+  - {github: retail-analyst-b, email: retail.analyst.b@example.com, org_unit: Retail Analytics, employee_id_sha256: "4444444444444444444444444444444444444444444444444444444444444444"}
+review: {cadence: quarterly, last_reviewed: "2026-12-17", reviewer_role: governance_board}

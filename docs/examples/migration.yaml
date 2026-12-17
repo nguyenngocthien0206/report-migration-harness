@@ -1,3 +1,4 @@
+# migrations/RET-001-monthly-net-revenue/migration.yaml
 id: RET-001
 title: Monthly net revenue by region
 pack: retail-ecommerce
@@ -9,9 +10,9 @@ status: approved
 history:
   - {from: null, to: inventoried, at: "2026-12-18T02:00:00Z", by: harness, note: "inventory plan --create"}
   - {from: inventoried, to: extracted, at: "2026-12-18T02:01:00Z", by: harness}
-  - {from: extracted, to: analyzed, at: "2026-12-18T09:30:00Z", by: retail-owner@example.com, oracle_hash: "sha256:<...>"}
+  - {from: extracted, to: analyzed, at: "2026-12-18T09:30:00Z", by: retail-owner@example.com, oracle_hash: "sha256:2222222222222222222222222222222222222222222222222222222222222222", signoff: signoffs/G1.yaml}
   - {from: analyzed, to: ingestion_ready, at: "2026-12-19T03:00:00Z", by: platform-owner@example.com}
-  - {from: ingestion_ready, to: specified, at: "2026-12-19T08:00:00Z", by: retail-owner@example.com, oracle_hash: "sha256:<...>"}
+  - {from: ingestion_ready, to: specified, at: "2026-12-19T08:00:00Z", by: retail-owner@example.com, oracle_hash: "sha256:2222222222222222222222222222222222222222222222222222222222222222", signoff: signoffs/G2.yaml}
   - {from: specified, to: implemented, at: "2026-12-19T10:12:00Z", by: agent:claude}
   - {from: implemented, to: verified, at: "2026-12-19T10:20:00Z", by: harness, note: "evidence run 01J...", signoff: signoffs/G3.yaml}
   - {from: verified, to: uat, at: "2026-12-22T02:00:00Z", by: harness, note: "promoted to uat, artifacts hash-identical"}
@@ -107,7 +108,7 @@ distribution:                            # how the old output reached people; ea
     parameters: "all months of the current year"
     file_naming: "Doanh thu theo thang <month>.xlsx"
     channel: share_folder
-    audience_groups: [group:retail-region-managers]
+    audience_groups: [group:retail-region-managers, group:retail-analysts]
     evidence: [bundle.distribution_hints, "analysis.md#distribution (owner interview 2026-12-18)"]
     disposition: delivery
     delivery: dlv.retail.ret_001_monthly_excel

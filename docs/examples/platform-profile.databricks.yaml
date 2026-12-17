@@ -1,45 +1,51 @@
-# Platform profile (data, not code). Values marked `unknown` or `preview` MUST link to OPEN_QUESTIONS.
-# Facts below come from kickoff research on 2026-12-17; re-verify while solving `platform-rendering` (Q-006).
+# platforms/databricks/profile.yaml
+# Platform profile (data, not code). Every `unknown` or `preview` value MUST name its open question.
+# Facts come from kickoff research on 2026-12-17; re-verify while solving `platform-rendering` (Q-006).
 name: databricks
 version: 0.1.0
 status: render_only                      # full | render_only | planned
-sql_dialect: databricks                  # sqlglot dialect
-dbt:
-  adapter: dbt-databricks
-  min_version: "1.9"
-  contracts_enforced: true
-  unit_tests: true
-  materializations: [view, table, incremental]
+sql_dialect: databricks                  # transpiler target
 naming:
   identifier_case: lower
   max_identifier_length: 255
   levels: [catalog, schema, table]
+  reserved_words: []
 sandbox:
   isolation: schema
   pattern: "{catalog}.sbx_{id_lower}"
   cleanup: "drop schema {catalog}.sbx_{id_lower} cascade"
-ingestion:
-  renderers: [lakeflow_connect, dlt]
-  sources:
+bindings:                                # what each layer can use on this platform; names are those of SPEC 10
+  ingestion:                             # per source system type; `native` null means no native binding
     sqlserver:
       native: lakeflow_connect
+      fallback: dlt
       modes: [full, incremental, cdc]
       deletes: [soft, hard]
-      maturity: unknown                  # docs show preview states that vary by connector and cloud (Q-006)
-      artifact: bundle_resource_yaml     # Databricks Asset Bundles / Declarative Automation Bundles
+      maturity: unknown                  # docs show preview states that vary by connector and cloud
+      question: Q-006
+      artifact: bundle_resource_yaml
       deploy: databricks_cli
       requires: [unity_catalog_connection, ingestion_gateway]
       limits:
         destinations_per_pipeline: 1     # one destination catalog + schema per gateway-pipeline pair (verify)
         max_tables_per_pipeline: 250     # from managed connectors overview (verify)
-    postgres: {native: lakeflow_connect, modes: [full, incremental, cdc], maturity: unknown}
+    postgres: {native: lakeflow_connect, fallback: dlt, modes: [full, incremental, cdc], maturity: unknown, question: Q-006}
     oracle: {native: null, fallback: dlt}
-    files: {native: autoloader, maturity: ga, artifact: pipeline_yaml}
-semantic:
-  metricflow: unknown                    # Q-005
+    files: {native: null, fallback: dlt}
+  transform:
+    plain_sql: {incremental_strategies: [merge, append]}
+    dbt: {incremental_strategies: [merge, append, insert_overwrite]}
+  orchestration:
+    databricks_jobs: {maturity: unknown, question: Q-006}
+    airflow: {}
+  semantic:
+    sql_views: {}
+    metricflow: {maturity: unknown, question: Q-005}
 query:
-  connector: databricks-sql-connector
+  connector: sqlalchemy
   exposes_bytes_scanned: true
 security:
   row_access: row_filter_function
   masking: column_mask_function
+binding_hints:
+  dbt: {adapter: dbt-databricks, min_version: "1.9", contracts_enforced: true, unit_tests: true}
