@@ -11,7 +11,7 @@ Một migration đi tới từng trạng thái một. Một số trạng thái n
 | `inventoried` | đã có thư mục migration | | |
 | `extracted` | bundle legacy hợp lệ | | bundle và SQL legacy |
 | `analyzed` | đã phân tích xong | G1 | contract legacy, khối `legacy` trong manifest, bản giả lập, snapshot |
-| `ingestion_ready` | ingestion và staging đã sẵn sàng | | ingestion spec, contract `sys`, `land`, `in`, transform staging |
+| `ingestion_ready` | ingestion và staging đã sẵn sàng | G2 | ingestion spec, contract `sys`, `land`, `in`, transform staging |
 | `specified` | đã đặc tả đích | G2 | contract đích, parity, các khác biệt được chấp nhận, đối soát |
 | `implemented` | đã dựng mart | | |
 | `verified` | mọi kiểm tra đều đậu | G3 | |
@@ -23,6 +23,8 @@ Một migration đi tới từng trạng thái một. Một số trạng thái n
 
 Còn hai trạng thái nữa: `blocked`, và `retire_without_migration` (cổng G6) cho báo cáo không ai cần nữa.
 
+Agent không sửa được bundle và SQL legacy ngay khi chúng có trên `main`, kể cả lúc còn `inventoried`. Muốn trích xuất lại thì làm trên branch mà các file đó chưa được merge, hoặc dùng label.
+
 ## Các lệnh
 
 ```bash
@@ -32,9 +34,12 @@ uv run harness state set RET-001 blocked --note "Đang chờ chủ báo cáo."
 ```
 
 - `state show` cho biết còn thiếu gì để sang trạng thái kế tiếp và file nào đang được bảo vệ.
-- `state set` là cách duy nhất để đổi trạng thái. Lệnh này ghi `status` và thêm một dòng vào `history`.
-- Lùi về trạng thái trước thì phải có `--note`.
-- Agent không bao giờ được qua cổng duyệt, cũng không được lùi trạng thái.
+- Chỉ đổi trạng thái bằng `state set`. Lệnh này ghi `status` và thêm một dòng vào `history`.
+- Lùi về trạng thái trước thì phải có `--note`. Trong pull request còn cần label, vì việc này mở khóa các file đã duyệt.
+- Agent không bao giờ được qua cổng duyệt, không được lùi trạng thái, và sau `blocked` không được tự quay lại trạng thái nằm sau cổng duyệt.
+- Harness nhận ra agent qua `--by agent:...`, hoặc qua biến môi trường `CLAUDE_CODE_CHILD_SESSION` (Claude Code tự đặt) và `HARNESS_AGENT` (tự đặt cho agent khác).
+
+Trạng thái ghi bằng tay chỉ bị phát hiện một phần: CI thấy việc lùi trạng thái, lint thấy thiếu `oracle_hash`. Việc đi tới mà không có ký duyệt sẽ bị phát hiện khi `signoff` được giải.
 
 Một số điều kiện hiện chưa kiểm tra được. Cho tới khi problem phụ trách phần đó được giải, harness từ chối chuyển sang các trạng thái này thay vì tin lời người dùng. Hiện chỉ chạy được từ `inventoried` sang `extracted`, `blocked`, và lùi trạng thái.
 
@@ -47,10 +52,12 @@ Có ba lớp bảo vệ:
 | Lớp | Lúc nào | Làm gì |
 | --- | --- | --- |
 | `harness guard --hook --path FILE` | trước khi agent sửa một file | chặn việc sửa |
-| `harness lint` | sau khi sửa, và khi xác minh | so `oracle_hash` đã ghi với các file (`V2/oracle`) |
+| `harness lint` | sau khi sửa | so `oracle_hash` đã ghi với các file (`V2/oracle`) |
 | `harness guard --base main` | trên CI, cho mỗi pull request | chặn thay đổi nếu không có label `oracle-change-approved` |
 
-CI xét theo nhánh gốc. Pull request có hạ trạng thái, đổi chỗ thư mục hay trỏ sang contract khác thì vẫn bị chặn.
+CI xét theo nhánh gốc. Pull request có hạ trạng thái, đổi chỗ thư mục hay trỏ sang đầu vào khác với bản đã duyệt thì vẫn bị chặn. File mới lấy trùng id của một file đã duyệt, hoặc của một đối soát tự sinh, cũng vậy.
+
+Hook so với `main`. Nếu nhánh đã duyệt có tên khác thì đặt `HARNESS_BASE_REF`.
 
 Ở chế độ build, do con người bật, hook cho phép sửa oracle của demo. CI không xét chế độ này.
 

@@ -136,6 +136,7 @@ All bullets retrieved 2026-12-17. The Claude Code and GitHub docs are hosted pag
 
 ### GitHub Actions
 - `pull_request` runs by default only for `opened`, `synchronize` and `reopened`. `labeled` and `unlabeled` exist and must be listed in `types`. No run starts while the pull request has a merge conflict. https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+- `edited` covers "The title or body of a pull request was edited, or the base branch of a pull request was changed", so it must be listed too. Read from https://docs.github.com/api/webhooks/v1?category=pull_request&version=free-pro-team@latest, the data behind https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request
 - Labels: `contains(<array>, 'x')` matches a whole element and ignores case. The docs example is `github.event.issue.labels.*.name`; no official example with `pull_request.labels` was found. https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
 - Re-run: same `GITHUB_SHA` and `GITHUB_REF` as the original event (https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). GitHub stores the original event payload and reuses it (2019 changelog, https://blog.github.com/changelog/2019-09-30-github-actions-deterministic-re-runs-for-workflows/). Inference: a re-run sees the old labels.
 - `github.base_ref` is the target branch of the pull request. https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
