@@ -20,6 +20,7 @@ Agents write these files. If validation is weak, every later check builds on san
 ## Solved when
 - `uv run harness lint tests/fixtures/examples --json` passes
 - Unit tests: broken references, wrong kind folder, tool syntax in canonical SQL
+- An unknown `harness.*` property, manifest field or config key fails with a hint (D-044)
 
 ## Notes
 - Verification checkpoint Q-003 (does ODCS accept `physicalType: query`) is answered here.

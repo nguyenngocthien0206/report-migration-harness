@@ -46,7 +46,7 @@ reconciliations:                         # auto-generated ids plus any approved 
   - rec.l4.retail.finance_close
 
 deliveries:
-  - deliveries/retail/ret_001_monthly_excel.delivery.yaml
+  - deliveries/ret_001_monthly_excel.delivery.yaml
 
 target:
   product: target.retail.revenue-reporting

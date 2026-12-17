@@ -10,7 +10,7 @@ Claude Code MUST add a new entry whenever the spec or official docs are unclear,
 
 | ID | What to verify | Why it matters | Default until verified | Answered while solving |
 | --- | --- | --- | --- | --- |
-| Q-003 | Does the ODCS 3.2.0 JSON Schema accept `physicalType: query`? | Legacy contracts describe query results | If rejected: `physicalType: view` + `harness.legacyDataset` | `artifact-validation` |
+| Q-003 | Does the ODCS 3.2.0 JSON Schema accept `physicalType: query`? | Legacy contracts describe query results | If rejected: `physicalType: view`; `harness.legacyObject` is set either way (D-044) | `artifact-validation` |
 | Q-004 | Exact Ossie 0.1.1 field names and which converters exist for our targets | Export correctness | Export pinned to 0.1.1, experimental flag | `semantic-layer` |
 | Q-005 | Does MetricFlow support ClickHouse and Fabric adapters? | Which semantic bindings a platform profile can declare | `sql_views` binding works everywhere; profiles mark metricflow `unknown` until verified | `semantic-layer` |
 | Q-006 | Current artifact formats: Lakeflow Connect bundle resources (gateway + ingestion pipeline), Fabric Copy job item definition, Openflow connector parameters, Datastream config, ClickPipes config | Renderers must match today's APIs; several features are in preview | Render from official docs at implementation time, cite with date | `platform-rendering` |

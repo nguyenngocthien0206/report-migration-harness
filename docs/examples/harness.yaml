@@ -1,7 +1,6 @@
 # Project configuration. Secrets are referenced by name (secret_ref) and resolved by the secrets binding.
 project:
   name: report-migration-harness
-  reference_engine: duckdb
 
 standards: standards/
 
@@ -12,6 +11,7 @@ packs:                                   # locked in packs.lock (name, version, 
   - {name: marketing, version: "^1.0"}
 
 platforms:
+  reference_engine: duckdb
   enabled: [duckdb, databricks, fabric, snowflake, bigquery, clickhouse]
 
 secrets:
@@ -41,7 +41,9 @@ bindings:                                # first binding whose supports() passes
   lineage: {default: [openlineage_file]}
   access_policy: {default: [sql_grants]}
   approvals: {default: [git], forge: github}
+  break_store: {default: [file]}
   delivery: {default: [local_file, email]}
+  report: {default: [excel, evidence], render: [lightdash]}
   infrastructure: {default: [local], render: [terraform]}
   catalog: {default: [file], render: [datahub]}
 

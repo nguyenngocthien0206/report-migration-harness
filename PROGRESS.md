@@ -6,7 +6,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 | Problem | Status | Date | Notes |
 | --- | --- | --- | --- |
-| `skeleton` | solved | 2026-12-17 | branch `problem/skeleton`, not merged yet |
+| `skeleton` | solved | 2026-12-17 | merged in PR #1 |
 | `artifact-validation` | open | | |
 | `oracle-protection` | open | | |
 | `signoff` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: none. `skeleton` is solved; push and merge `problem/skeleton`. Recommended next: `artifact-validation`, after the `/change-request` and the questions under "Known gaps".
+- Problem in progress: none. `skeleton` is solved and merged. Next: `/solve artifact-validation`. Its spec gaps are closed by D-044.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (owner approved, for `artifact-validation`): `tests/fixtures/examples` becomes a small project in the SPEC 4.1 layout, with merged files split and missing files added. Wrong content in `docs/examples` is fixed too, so both stay in step.
@@ -60,20 +60,22 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+For `artifact-validation`:
+- Load YAML with the pure Python parser of `ruamel.yaml` (`pure=True`). Its C parser rejects plain values such as `agent:claude` inside `{}` or `[]`, and 6 of the examples use them.
+
 From `skeleton`:
 - Entry points expose only `BindingInfo`. Nothing can obtain a working binding object yet; the first problem that implements a binding must add a lazy reference to its class.
 - Protocols for run-time layers (monitoring, alerting, approvals, break store) only have the common methods. Their own problems add the rest.
 - The `dbt` binding counts as installed when `dbt-core` is present, even without `dbt-duckdb`.
-- The GitHub workflow has not run yet, because nothing was pushed.
 - `detect-secrets` reports names such as `secret_ref` in the examples; they are in `.secrets.baseline` and are not secrets.
 
 From the kickoff review (2026-12-17), still open:
-- Before `artifact-validation`: a `/change-request` is still needed for gaps in SPEC 5.1, 5.3, 5.9 and Appendix A (keys and fields used by the examples but not in the spec).
 - Before `signoff`: commits are SSH-signed by default on this machine, so agent commits may carry the owner's signature; a solo sign-off needs a separate key. Evidence hashes need normalized content, and `oracle_hash` needs a definition.
 - Before `legacy-oracle`: a postfilter predicate cannot express TEL-003 (time shift before grouping), MKT-002 (dedupe) or MKT-001 (FX lookup). RET-003 is snapshot-only, yet `live` = `emulated` is required for all 8. DuckDB returns DOUBLE for decimal division.
 - Problem graph: cycles `industry-packs` / `agent-runtime` (V10 to V12) and `signoff` / `agent-runtime` (criterion 17); `ingestion` and everything after it do not reach `artifact-validation`; connectors and their conformance suite have no owner.
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.
 - 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Marked solved by the owner. Next: the `/change-request` and questions listed for `artifact-validation`.
 - 2026-12-17, kickoff: kit reviewed, `skeleton` plan approved. Next: `/solve skeleton`.
