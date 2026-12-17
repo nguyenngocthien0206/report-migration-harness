@@ -1,0 +1,268 @@
+[project]
+name = "report-migration-harness"
+version = "0.1.0"
+description = "Tool-neutral harness for migrating legacy reports with verifiable evidence."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "jinja2>=3.1",
+    "jsonschema>=4.23",
+    "pydantic>=2.10,<3",
+    "rich>=13.9",
+    "ruamel.yaml>=0.18.17",
+    "sqlglot>=30",
+    "typer>=0.26",
+]
+
+[project.scripts]
+harness = "harness.cli:app"
+
+# One extra per tool (SPEC 22). Sources and licences: docs/REFERENCES.md.
+[project.optional-dependencies]
+# Capped below 2.0 so that it can share an environment with Soda Core (Q-017).
+duckdb = ["duckdb>=1.5,<1.6"]
+sqlalchemy = ["sqlalchemy>=2.0.50"]
+mssql = ["pyodbc>=5.2", "sqlalchemy>=2.0.50"]
+excel = ["oletools>=0.60.2", "openpyxl>=3.1.5"]
+dlt = ["dlt>=1.33"]
+dbt = ["dbt-core>=1.12,<2", "dbt-duckdb>=1.12,<2"]
+metricflow = ["metricflow>=0.214"]
+# Not in dev-all yet: licence and syntax are open (Q-017, Q-032).
+soda = ["soda-duckdb>=4.35,<5"]
+airflow = ["apache-airflow>=3.4,<4"]
+databricks = ["databricks-sql-connector>=4.1", "databricks-sqlalchemy>=2.0.10"]
+fabric = ["pyodbc>=5.2", "sqlalchemy>=2.0.50"]
+snowflake = ["snowflake-sqlalchemy>=1.7"]
+bigquery = ["sqlalchemy-bigquery>=1.15"]
+clickhouse = ["clickhouse-connect[sqlalchemy]>=1.0"]
+datahub = ["acryl-datahub>=1.9"]
+mcp = ["mcp>=2.3,<3"]
+dev-all = [
+    "report-migration-harness[airflow,bigquery,clickhouse,databricks,datahub,dbt,dlt,duckdb,excel,fabric,mcp,metricflow,mssql,snowflake,sqlalchemy]",
+]
+
+[dependency-groups]
+dev = [
+    "detect-secrets>=1.5",
+    "import-linter>=2.17",
+    "mypy>=2.5",
+    "pre-commit>=4",
+    "pytest>=8.3",
+    "ruff>=0.17.7",
+    "types-jsonschema",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.17,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "harness"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D1", "RUF", "SIM", "ANN", "S", "PTH", "T20"]
+# ANN401: Any is needed at the edges where YAML and rows come in. D107: the class docstring is enough.
+ignore = ["ANN401", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D1", "S101", "S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+warn_redundant_casts = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+check_untyped_defs = true
+
+# `strict = true` in an override would apply everywhere, so the flags are listed.
+[[tool.mypy.overrides]]
+module = ["harness.core.*", "harness.interfaces.*"]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+warn_return_any = true
+strict_equality = true
+extra_checks = true
+implicit_reexport = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+
+# Neutrality (NEU-003, SPEC 4.2).
+[tool.importlinter]
+root_package = "harness"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+id = "neutral-core"
+name = "Core and interfaces import no binding, extractor or tool (NEU-003)"
+type = "forbidden"
+source_modules = ["harness.core", "harness.interfaces"]
+forbidden_modules = [
+    "harness.bindings",
+    "harness.extractors",
+    "airflow",
+    "clickhouse_connect",
+    "dagster",
+    "databricks",
+    "datahub",
+    "dbt",
+    "dbt_metricflow",
+    "dlt",
+    "duckdb",
+    "google",
+    "great_expectations",
+    "metricflow",
+    "oletools",
+    "openlineage",
+    "openpyxl",
+    "pyodbc",
+    "snowflake",
+    "soda_core",
+    "soda_duckdb",
+    "sqlalchemy",
+    "sqlalchemy_bigquery",
+    "sqlmesh",
+]
+
+[[tool.importlinter.contracts]]
+id = "interfaces-below-core"
+name = "Interfaces do not depend on the core"
+type = "forbidden"
+source_modules = ["harness.interfaces"]
+forbidden_modules = ["harness.core"]
+
+# Binding registry. The module of a binding declares metadata and never imports its tool at import time.
+[project.entry-points."harness.bindings.access_policy"]
+bigquery = "harness.bindings.access_policy.bigquery:BINDING"
+clickhouse = "harness.bindings.access_policy.clickhouse:BINDING"
+databricks_uc = "harness.bindings.access_policy.databricks_uc:BINDING"
+fabric = "harness.bindings.access_policy.fabric:BINDING"
+snowflake = "harness.bindings.access_policy.snowflake:BINDING"
+sql_grants = "harness.bindings.access_policy.sql_grants:BINDING"
+
+[project.entry-points."harness.bindings.alerting"]
+email = "harness.bindings.alerting.email:BINDING"
+pagerduty = "harness.bindings.alerting.pagerduty:BINDING"
+slack = "harness.bindings.alerting.slack:BINDING"
+teams = "harness.bindings.alerting.teams:BINDING"
+webhook = "harness.bindings.alerting.webhook:BINDING"
+
+[project.entry-points."harness.bindings.approvals"]
+git = "harness.bindings.approvals.git:BINDING"
+jira = "harness.bindings.approvals.jira:BINDING"
+servicenow = "harness.bindings.approvals.servicenow:BINDING"
+
+[project.entry-points."harness.bindings.break_store"]
+file = "harness.bindings.break_store.file:BINDING"
+jira = "harness.bindings.break_store.jira:BINDING"
+servicenow = "harness.bindings.break_store.servicenow:BINDING"
+
+[project.entry-points."harness.bindings.catalog"]
+datahub = "harness.bindings.catalog.datahub:BINDING"
+file = "harness.bindings.catalog.file:BINDING"
+openmetadata = "harness.bindings.catalog.openmetadata:BINDING"
+
+[project.entry-points."harness.bindings.connectors"]
+adbc = "harness.bindings.connectors.adbc:BINDING"
+duckdb = "harness.bindings.connectors.duckdb:BINDING"
+sqlalchemy = "harness.bindings.connectors.sqlalchemy:BINDING"
+
+[project.entry-points."harness.bindings.delivery"]
+analytics_hub = "harness.bindings.delivery.analytics_hub:BINDING"
+delta_sharing = "harness.bindings.delivery.delta_sharing:BINDING"
+email = "harness.bindings.delivery.email:BINDING"
+local_file = "harness.bindings.delivery.local_file:BINDING"
+object_storage = "harness.bindings.delivery.object_storage:BINDING"
+rest_api = "harness.bindings.delivery.rest_api:BINDING"
+reverse_etl = "harness.bindings.delivery.reverse_etl:BINDING"
+sftp = "harness.bindings.delivery.sftp:BINDING"
+snowflake_share = "harness.bindings.delivery.snowflake_share:BINDING"
+
+[project.entry-points."harness.bindings.infrastructure"]
+local = "harness.bindings.infrastructure.local:BINDING"
+terraform = "harness.bindings.infrastructure.terraform:BINDING"
+
+[project.entry-points."harness.bindings.ingestion"]
+airbyte = "harness.bindings.ingestion.airbyte:BINDING"
+clickpipes = "harness.bindings.ingestion.clickpipes:BINDING"
+datastream = "harness.bindings.ingestion.datastream:BINDING"
+dlt = "harness.bindings.ingestion.dlt:BINDING"
+event_hubs = "harness.bindings.ingestion.event_hubs:BINDING"
+fabric_copy_job = "harness.bindings.ingestion.fabric_copy_job:BINDING"
+file_copy = "harness.bindings.ingestion.file_copy:BINDING"
+http_copy = "harness.bindings.ingestion.http_copy:BINDING"
+kafka = "harness.bindings.ingestion.kafka:BINDING"
+kinesis = "harness.bindings.ingestion.kinesis:BINDING"
+lakeflow_connect = "harness.bindings.ingestion.lakeflow_connect:BINDING"
+openflow = "harness.bindings.ingestion.openflow:BINDING"
+pubsub = "harness.bindings.ingestion.pubsub:BINDING"
+sql_copy = "harness.bindings.ingestion.sql_copy:BINDING"
+
+[project.entry-points."harness.bindings.lineage"]
+openlineage_file = "harness.bindings.lineage.openlineage_file:BINDING"
+openlineage_http = "harness.bindings.lineage.openlineage_http:BINDING"
+
+[project.entry-points."harness.bindings.monitoring"]
+builtin = "harness.bindings.monitoring.builtin:BINDING"
+great_expectations = "harness.bindings.monitoring.great_expectations:BINDING"
+platform_native = "harness.bindings.monitoring.platform_native:BINDING"
+soda = "harness.bindings.monitoring.soda:BINDING"
+
+[project.entry-points."harness.bindings.orchestration"]
+airflow = "harness.bindings.orchestration.airflow:BINDING"
+dagster = "harness.bindings.orchestration.dagster:BINDING"
+databricks_jobs = "harness.bindings.orchestration.databricks_jobs:BINDING"
+fabric_pipeline = "harness.bindings.orchestration.fabric_pipeline:BINDING"
+local = "harness.bindings.orchestration.local:BINDING"
+
+[project.entry-points."harness.bindings.report"]
+evidence = "harness.bindings.report.evidence:BINDING"
+excel = "harness.bindings.report.excel:BINDING"
+lightdash = "harness.bindings.report.lightdash:BINDING"
+metabase = "harness.bindings.report.metabase:BINDING"
+superset = "harness.bindings.report.superset:BINDING"
+
+[project.entry-points."harness.bindings.secrets"]
+aws_secrets_manager = "harness.bindings.secrets.aws_secrets_manager:BINDING"
+azure_key_vault = "harness.bindings.secrets.azure_key_vault:BINDING"
+env = "harness.bindings.secrets.env:BINDING"
+gcp_secret_manager = "harness.bindings.secrets.gcp_secret_manager:BINDING"
+vault = "harness.bindings.secrets.vault:BINDING"
+
+[project.entry-points."harness.bindings.semantic"]
+cube = "harness.bindings.semantic.cube:BINDING"
+metricflow = "harness.bindings.semantic.metricflow:BINDING"
+ossie = "harness.bindings.semantic.ossie:BINDING"
+sql_views = "harness.bindings.semantic.sql_views:BINDING"
+
+[project.entry-points."harness.bindings.transform"]
+dbt = "harness.bindings.transform.dbt:BINDING"
+plain_sql = "harness.bindings.transform.plain_sql:BINDING"
+sqlmesh = "harness.bindings.transform.sqlmesh:BINDING"
+
+[project.entry-points."harness.extractors"]
+access = "harness.extractors.access:BINDING"
+bo = "harness.extractors.bo:BINDING"
+cognos = "harness.extractors.cognos:BINDING"
+crystal = "harness.extractors.crystal:BINDING"
+excel_workbook = "harness.extractors.excel_workbook:BINDING"
+manual = "harness.extractors.manual:BINDING"
+microstrategy = "harness.extractors.microstrategy:BINDING"
+oracle_reports = "harness.extractors.oracle_reports:BINDING"
+sqlserver_object = "harness.extractors.sqlserver_object:BINDING"
+ssrs = "harness.extractors.ssrs:BINDING"

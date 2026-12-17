@@ -1,0 +1,100 @@
+"""Data passed between the core and bindings."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+# Typed models replace these two aliases when `artifact-validation` is solved.
+type Artifact = Mapping[str, Any]
+type Profile = Mapping[str, Any]
+
+type TargetStatus = Literal["full", "render_only", "stub"]
+type Severity = Literal["error", "warning", "info"]
+
+
+@dataclass(frozen=True, slots=True)
+class BindingInfo:
+    """What a binding declares about itself, without importing its tool.
+
+    `target_status` is the status planned in SPEC 10. It says nothing about today's code:
+    `implemented` does, and stays false while the module is empty.
+    """
+
+    name: str
+    layer: str
+    target_status: TargetStatus
+    implemented: bool = False
+    extra: str | None = None
+    modules: tuple[str, ...] = ()
+    source_types: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """One result of a check (SPEC 11)."""
+
+    rule: str
+    severity: Severity
+    message: str
+    hint: str = ""
+    location: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class SupportReport:
+    """Per-field capability check of one artifact on one platform."""
+
+    supported: bool
+    unsupported_fields: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class RenderResult:
+    """Files written by a renderer, relative to its output folder."""
+
+    files: tuple[Path, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ExecContext:
+    """Where an executor may write. Never outside the sandbox."""
+
+    env: str
+    sandbox: str
+
+
+@dataclass(frozen=True, slots=True)
+class ExecResult:
+    """Outcome of running rendered artifacts."""
+
+    success: bool
+    findings: tuple[Finding, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class DeployResult:
+    """Outcome of a deployment."""
+
+    success: bool
+    findings: tuple[Finding, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ColumnInfo:
+    """One column as reported by a connector."""
+
+    name: str
+    physical_type: str
+    nullable: bool
+
+
+@dataclass(frozen=True, slots=True)
+class QueryResult:
+    """Rows read through a connector."""
+
+    columns: tuple[str, ...]
+    rows: tuple[tuple[Any, ...], ...]
+    truncated: bool = False
