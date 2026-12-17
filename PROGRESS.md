@@ -6,7 +6,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 | Problem | Status | Date | Notes |
 | --- | --- | --- | --- |
-| `skeleton` | in-progress | 2026-12-17 | branch `problem/skeleton`; all checks pass, waiting for the owner to mark it solved |
+| `skeleton` | solved | 2026-12-17 | branch `problem/skeleton`, not merged yet |
 | `artifact-validation` | open | | |
 | `oracle-protection` | open | | |
 | `signoff` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: `skeleton`, built and reviewed, waiting for the owner to mark it solved.
+- Problem in progress: none. `skeleton` is solved; push and merge `problem/skeleton`. Recommended next: `artifact-validation`, after the `/change-request` and the questions under "Known gaps".
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (owner approved, `skeleton`): cap DuckDB at the 1.5 line and keep the `soda` extra declared but outside `dev-all` until `monitoring-and-alerting`. Resolver test on Python 3.12: Soda 3 (`soda-core-duckdb` 3.5.6) forces DuckDB 1.0.0, Soda 4 (`soda-duckdb` 4.35.0) gives 1.5.6, without Soda 2.0.1. Whether Soda 4 still accepts SodaCL is part of Q-017.
@@ -73,5 +73,5 @@ From the kickoff review (2026-12-17), not yet decided by the owner:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Next: the owner marks it solved, then the `/change-request` and questions listed for `artifact-validation`.
+- 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Marked solved by the owner. Next: the `/change-request` and questions listed for `artifact-validation`.
 - 2026-12-17, kickoff: kit reviewed, `skeleton` plan approved. Next: `/solve skeleton`.
