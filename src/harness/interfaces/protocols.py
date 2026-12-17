@@ -1,0 +1,178 @@
+"""Protocols implemented by bindings (SPEC 6.2, 10)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, Protocol, runtime_checkable
+
+from harness.interfaces.types import (
+    Artifact,
+    ColumnInfo,
+    DeployResult,
+    ExecContext,
+    ExecResult,
+    Finding,
+    Profile,
+    QueryResult,
+    RenderResult,
+    SupportReport,
+)
+
+
+@runtime_checkable
+class Component(Protocol):
+    """Identity shared by everything that plugs into a layer."""
+
+    name: str
+    layer: str
+    version: str
+
+
+@runtime_checkable
+class Binding(Component, Protocol):
+    """Common contract of every binding that renders artifacts."""
+
+    def supports(self, artifact: Artifact, profile: Profile) -> SupportReport:
+        """Check every field of the artifact against the platform."""
+        ...
+
+    def render(self, artifact: Artifact, profile: Profile, out: Path) -> RenderResult:
+        """Write tool artifacts. Pure and deterministic."""
+        ...
+
+    def validate(self, out: Path) -> list[Finding]:
+        """Run offline structural checks on rendered artifacts."""
+        ...
+
+
+@runtime_checkable
+class ExecutableBinding(Binding, Protocol):
+    """A binding that can also run what it rendered, in a sandbox only."""
+
+    def execute(self, out: Path, ctx: ExecContext) -> ExecResult:
+        """Run rendered artifacts inside the sandbox."""
+        ...
+
+
+@runtime_checkable
+class DeployableBinding(Binding, Protocol):
+    """A binding that can deploy, behind the deploy flag."""
+
+    def deploy(self, out: Path, env: str) -> DeployResult:
+        """Deploy rendered artifacts to an environment."""
+        ...
+
+
+class IngestionBinding(Binding, Protocol):
+    """Moves one source object to one landing table."""
+
+
+class TransformBinding(Binding, Protocol):
+    """Builds relations from transform specs and canonical SQL."""
+
+
+class OrchestrationBinding(Binding, Protocol):
+    """Turns pipeline specs into scheduler artifacts."""
+
+
+class SemanticBinding(Binding, Protocol):
+    """Exposes pack metrics through a semantic tool."""
+
+
+# The next layers act at run time. Their own problems add the methods they need.
+class MonitoringBinding(Binding, Protocol):
+    """Runs monitors and data quality checks."""
+
+
+class AlertingBinding(Binding, Protocol):
+    """Delivers alerts to a channel."""
+
+
+class LineageBinding(Binding, Protocol):
+    """Emits lineage events."""
+
+
+class AccessPolicyBinding(Binding, Protocol):
+    """Turns access policies into grants, row filters and masks."""
+
+
+class ApprovalsBinding(Binding, Protocol):
+    """Verifies sign-off approvals."""
+
+
+class BreakStoreBinding(Binding, Protocol):
+    """Stores reconciliation breaks and incidents."""
+
+
+class DeliveryBinding(Binding, Protocol):
+    """Sends report outputs to their audience."""
+
+
+class InfrastructureBinding(Binding, Protocol):
+    """Turns resource specs into platform resources."""
+
+
+class ReportBinding(Binding, Protocol):
+    """Turns report specs into reports."""
+
+
+class SecretsBinding(Component, Protocol):
+    """Resolves secrets referenced by name."""
+
+    def resolve(self, secret_ref: str) -> str:
+        """Return the secret, or raise a ConfigError when it is missing."""
+        ...
+
+
+class Connector(Component, Protocol):
+    """The only way the core talks to a database."""
+
+    dialect: str
+    read_only: bool
+
+    def query(
+        self, sql: str, params: Mapping[str, Any] | None = None, *, max_rows: int
+    ) -> QueryResult:
+        """Run a query and return at most `max_rows` rows."""
+        ...
+
+    def execute(self, sql: str) -> None:
+        """Run a statement. Refused when the connector is read-only."""
+        ...
+
+    def list_relations(self, schema: str) -> Sequence[str]:
+        """List tables and views of a schema, sorted by name."""
+        ...
+
+    def describe(self, schema: str, relation: str) -> Sequence[ColumnInfo]:
+        """Describe the columns of one relation, in ordinal order."""
+        ...
+
+    def close(self) -> None:
+        """Release the connection."""
+        ...
+
+
+class CatalogClient(Component, Protocol):
+    """Publishes contracts, products and lineage. Git stays the source of truth."""
+
+    def push(self, artifacts: Sequence[Artifact]) -> list[Finding]:
+        """Publish artifacts and report what could not be published."""
+        ...
+
+    def get(self, artifact_id: str) -> Artifact | None:
+        """Read one artifact back, or None when it is unknown."""
+        ...
+
+
+class Extractor(Protocol):
+    """Reads a legacy object into a bundle. Deterministic and LLM-free."""
+
+    def can_handle(self, ref: str) -> bool:
+        """Tell whether this extractor understands the reference."""
+        ...
+
+    def extract(self, ref: str, out_dir: Path) -> Artifact:
+        """Write the bundle under `out_dir` and return it."""
+        ...

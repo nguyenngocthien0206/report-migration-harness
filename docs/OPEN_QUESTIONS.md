@@ -1,8 +1,8 @@
 # Open questions
 
-There are **no open decisions for the owner**. All owner questions were answered on 2026-12-17 (D-036 to D-040).
+All kickoff questions were answered on 2026-12-17 (D-036 to D-040). Two licence questions came up while solving `skeleton` and are answered too (Q-032, Q-033). No question here waits for the owner; gaps found in the kickoff review that still need a decision are listed in `PROGRESS.md`.
 
-What remains below are **verification checkpoints**: facts about external tools and schemas that Claude Code must check against official docs while solving the problem that uses them, then pin with a date in `docs/REFERENCES.md`. They are not decisions. Checking them now would only produce facts that are stale by the time the code is written. When a checkpoint is verified, move it to "Resolved" with the source and date.
+The rest of this file lists **verification checkpoints**: facts about external tools and schemas that Claude Code must check against official docs while solving the problem that uses them, then pin with a date in `docs/REFERENCES.md`. They are not decisions. Checking them now would only produce facts that are stale by the time the code is written. When a checkpoint is verified, move it to "Resolved" with the source and date.
 
 Claude Code MUST add a new entry whenever the spec or official docs are unclear, use the documented default, and reference the ID in code comments as `Q-xxx`. New entries that need an owner decision go to the owner, not to this checkpoint list.
 
@@ -16,7 +16,7 @@ Claude Code MUST add a new entry whenever the spec or official docs are unclear,
 | Q-006 | Current artifact formats: Lakeflow Connect bundle resources (gateway + ingestion pipeline), Fabric Copy job item definition, Openflow connector parameters, Datastream config, ClickPipes config | Renderers must match today's APIs; several features are in preview | Render from official docs at implementation time, cite with date | `platform-rendering` |
 | Q-009 | Headless CLI flags per agent vendor (Claude Code, others) for the runner | Runner templates | Claude Code template documented from current docs; others as examples | `agent-runtime` |
 | Q-015 | Current MetricFlow YAML syntax for the installed version | metricflow binding templates must compile | Syntax from `docs/examples/binding-template.metricflow.orders.yml`; adapt the binding, never the canonical metric | `semantic-layer` |
-| Q-017 | Soda Core data source support for the reference engine and target platforms, current SodaCL syntax | Monitoring two-binding rule | Verify then; if a platform is unsupported, profile marks soda `unknown` | `monitoring-and-alerting` |
+| Q-017 | Soda Core data source support for the reference engine and target platforms, current SodaCL syntax | Monitoring two-binding rule | Verify then; if a platform is unsupported, profile marks soda `unknown`. Found 2026-12-17: Soda Core 4 uses data contract YAML instead of SodaCL, and needs `duckdb<2` | `monitoring-and-alerting` |
 | Q-028 | Evidence version, project layout and component syntax to target; Node version in CI | `evidence` report binding | Verify via docs-researcher; build step optional when Node is absent | `report-layer` |
 
 ## Resolved
@@ -26,6 +26,8 @@ Answered by the owner on 2026-12-17. Do not reopen without a change request (`/c
 | ID | Question | Answer | Decision |
 | --- | --- | --- | --- |
 | Q-007 | Which sandbox first for native renderers | Deferred by owner: stay fully neutral first; Databricks and Fabric renderers remain `render_only`; revisit when all problems are solved | D-036 |
+| Q-032 | Is Soda Core 4 acceptable under the Elastic License 2.0? | Yes, as an optional extra that the harness never bundles (owner, 2026-12-17, while solving `skeleton`). SPEC 10 and D-030 still say SodaCL; Soda 4 uses contract YAML, so a `/change-request` is needed before `monitoring-and-alerting` | pending change request |
+| Q-033 | Is `oletools` acceptable although it always installs `pcodedmp` (GPLv3)? | No. The harness only detects that a workbook contains VBA and flags it for human review; a person exports the macros as text, and the extractor reads that text (owner, 2026-12-17). VBA is expected to be rare. Needs a `/change-request` for D-040 and SPEC 5.4.1 and 6.4 before `excel-logic-extraction`. Still to verify there: how to detect VBA in `.xls` | pending change request |
 | Q-001 | When may agents see masked real data? | Never in this personal project (D-041). In an organization: after `agent-runtime` and `access-and-privacy` are solved, with written security approval (D-039) | D-039, D-041 |
 | Q-002 | DataHub version and deployment | Self-hosted DataHub via Docker quickstart, opt-in `catalog` profile; version pinned in `demo/images.lock` while solving `catalog-and-lineage` | D-036 |
 | Q-008 | Packs in a separate repo? | No. Packs live in this repo under `packs/`, locked by `packs.lock` | D-037 |
