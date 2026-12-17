@@ -17,6 +17,7 @@ Claude Code MUST add a new entry whenever the spec or official docs are unclear,
 | Q-015 | Current MetricFlow YAML syntax for the installed version | metricflow binding templates must compile | Syntax from `docs/examples/binding-template.metricflow.orders.yml`; adapt the binding, never the canonical metric | `semantic-layer` |
 | Q-017 | Soda Core data source support for the reference engine and target platforms, current SodaCL syntax | Monitoring two-binding rule | Verify then; if a platform is unsupported, profile marks soda `unknown`. Found 2026-12-17: Soda Core 4 uses data contract YAML instead of SodaCL, and needs `duckdb<2` | `monitoring-and-alerting` |
 | Q-028 | Evidence version, project layout and component syntax to target; Node version in CI | `evidence` report binding | Verify via docs-researcher; build step optional when Node is absent | `report-layer` |
+| Q-034 | Which mode applies in a Git worktree? SPEC 16.4 and D-043 say that the local settings file is per worktree, but current Claude Code reads the one of the main checkout (see `docs/REFERENCES.md`) | `/run-migration` relies on a worktree being in runtime mode | Keep the order of D-043: environment first, then the file of the worktree. The hooks and `harness guard` agree, because Claude Code passes its settings to them as environment variables | `agent-runtime` |
 
 ## Resolved
 
