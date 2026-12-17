@@ -10,6 +10,7 @@ from pathlib import Path
 from harness.core.lint.contracts import check_standard_document
 from harness.core.lint.findings import at_line
 from harness.core.lint.layout import check_layout, misplaced
+from harness.core.lint.oracle import check_oracle
 from harness.core.lint.references import check_references
 from harness.core.lint.relations import check_relations
 from harness.core.lint.schema import STANDARD_SCHEMAS, check_schema
@@ -97,3 +98,5 @@ def _document_findings(project: Project, artifact: Artifact) -> Iterator[Finding
     yield from check_layout(artifact)
     yield from check_references(project, artifact)
     yield from check_relations(project, artifact)
+    if artifact.kind == "manifest":
+        yield from check_oracle(project, artifact)

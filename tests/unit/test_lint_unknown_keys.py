@@ -246,4 +246,5 @@ def test_known_property_in_its_place_passes(
     project: Path, edit: Edit, file: str, old: str, new: str
 ) -> None:
     edit(file, old, new)
-    assert lint(project).findings == ()
+    # The mart contract is already approved, so any change also changes its oracle.
+    assert [f for f in lint(project).findings if f.rule != "V2/oracle"] == []

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -86,6 +86,11 @@ def texts(data: Any, pattern: str) -> list[str]:
     return [value for _, value in find(data, pattern) if isinstance(value, str)]
 
 
+def files_of(data: Any, pattern: str, folder: str = "") -> list[str]:
+    """Return the file names of a pattern as the project spells them, so `./a` is `a`."""
+    return [os.path.normpath(Path(folder) / name) for name in texts(data, pattern)]
+
+
 def custom_property(data: Any, key: str) -> Any:
     """Return the value of a custom property of one object, or None."""
     entries = data.get("customProperties") if isinstance(data, dict) else None
@@ -95,10 +100,10 @@ def custom_property(data: Any, key: str) -> Any:
     return None
 
 
-def _read(root: Path, path: str, kind: str) -> Artifact:
+def _parse(path: str, kind: str, read: Callable[[str], str]) -> Artifact:
     text = ""
     try:
-        text = read_text(root / path)
+        text = read(path)
         if kind == "canonical_sql":
             return Artifact(path, kind, text)
         document = parse_json(text) if path.endswith(".json") else parse_yaml(text)
@@ -119,15 +124,20 @@ class Project:
 
     @classmethod
     def load(cls, root: Path) -> Project:
-        """Read all artifacts. A broken file never stops the others."""
+        """Read the project on disk."""
+        return cls.build(root, _files(root), lambda path: read_text(root / path))
+
+    @classmethod
+    def build(cls, root: Path, files: Iterable[str], read: Callable[[str], str]) -> Project:
+        """Read all artifacts from any source. A broken file never stops the others."""
         artifacts: dict[str, Artifact] = {}
         unchecked: list[str] = []
         unknown: list[str] = []
-        files = _files(root)
+        files = sorted(files)
         for path in filter(is_managed, files):
             kind = kind_of(path)
             if kind is not None:
-                artifacts[path] = _read(root, path, kind)
+                artifacts[path] = _parse(path, kind, read)
             elif is_unchecked(path):
                 unchecked.append(path)
             elif not is_exempt(path):
@@ -145,6 +155,10 @@ class Project:
     def by_id(self, kind: str) -> dict[str, Artifact]:
         """Return the artifacts of one kind by id."""
         return self._by_id.get(kind, {})
+
+    def named(self, kind: str, name: str) -> list[Artifact]:
+        """Return every artifact with an id. Lint reports a second one, but it must not hide."""
+        return [artifact for artifact in self.of(kind) if artifact.data.get("id") == name]
 
     @cached_property
     def _by_id(self) -> dict[str, dict[str, Artifact]]:
@@ -211,7 +225,13 @@ class Project:
         return target.is_relative_to(self.root) and target.is_file()
 
 
+_HIDDEN = re.compile(r"(^|/)\.")
+# A hidden file there counts like any other (SPEC 9), except the one that macOS adds to folders.
+_LEGACY = re.compile(r"migrations/[^/.][^/]*/legacy/(?!(.*/)?\.DS_Store\Z)")
+
+
 def _files(root: Path) -> list[str]:
+    """Return the files of the managed folders, without hidden ones."""
     if not root.is_dir():
         raise ConfigError(f"Project folder {root} does not exist.")
     paths = []
@@ -222,6 +242,6 @@ def _files(root: Path) -> list[str]:
         folders.sort()
         for name in files:
             path = (Path(folder) / name).relative_to(root).as_posix()
-            if not re.search(r"(^|/)\.", path):
+            if not _HIDDEN.search(path) or _LEGACY.match(path):
                 paths.append(path)
     return sorted(paths)

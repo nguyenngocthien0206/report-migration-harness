@@ -337,3 +337,14 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - Contracts stay valid against the vendored ODCS schema.
   - Bindings read the platform through one harness function, never from `type` directly.
 - **Revisit when:** a later ODCS release adds a Fabric server type.
+
+## D-046 What `oracle_hash` covers (amends SPEC 9, details D-014)
+- **Context:** SPEC 5.3, 9 and 11 use `oracle_hash` but never say what it is computed from. Without a definition, two tools could disagree about whether an oracle changed.
+- **Decision:**
+  - The hash covers the parts that SPEC 9 protects in the state that records it: the legacy side from `analyzed`, and also the target contract, parity, accepted differences, reconciliations and control figures from `specified`.
+  - Content is normalized, so line endings and comments in the manifest do not change the hash. Comments in other files do.
+  - An approved oracle change is recorded by moving the migration back and entering the state again, which needs the gate again. Moving back needs a reason and a human.
+- **Consequences:**
+  - An oracle that changed without approval fails V2, even when hooks and CI were bypassed.
+  - Adding an accepted difference after `specified` needs a new approval.
+- **Revisit when:** accepted differences are so frequent that repeating G2 gets in the way.

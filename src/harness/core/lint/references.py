@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -190,7 +191,10 @@ def missing_file(
     project: Project, artifact: Artifact, path: DataPath, value: object, base: str, rule: str = RULE
 ) -> Iterator[Finding]:
     """Yield a finding when a path, read from a base folder, is not a file of the project."""
-    if isinstance(value, str) and not project.has_file(f"{base}/{value}" if base else value):
+    plain = os.path.normpath(value).lstrip("/") if isinstance(value, str) and value else value
+    if plain != value:
+        yield finding(artifact, path, rule, f"`{value}` is not a plain path.", f"Write `{plain}`.")
+    elif isinstance(value, str) and not project.has_file(f"{base}/{value}" if base else value):
         where = f"`{base}/`" if base else "the project root"
         guess = did_you_mean(value, _files_below(project, base, PurePosixPath(value).suffix))
         hint = guess or f"Paths are relative to {where}."

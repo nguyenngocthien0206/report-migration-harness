@@ -1,0 +1,38 @@
+name: guard
+
+# A label changes the result, so adding or removing one must start a new run. So does another base
+# branch, which GitHub reports as `edited`.
+# Re-running an old run does not help: it sees the labels of its own event.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the guard compares with the base branch
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Refuse changes to approved oracles
+        env:
+          BASE: origin/${{ github.base_ref }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'oracle-change-approved') }}
+        run: |
+          if [ "$APPROVED" = "true" ]; then
+            uv run harness guard --base "$BASE" --label oracle-change-approved
+          else
+            uv run harness guard --base "$BASE"
+          fi

@@ -7,8 +7,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | Problem | Status | Date | Notes |
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
-| `artifact-validation` | in-progress | 2026-12-17 | built, waiting for the owner to mark it solved |
-| `oracle-protection` | open | | |
+| `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
+| `oracle-protection` | solved | 2026-12-17 | on branch `problem/oracle-protection`, not merged yet |
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
@@ -38,9 +38,17 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: `artifact-validation`, on branch `problem/artifact-validation`.
+- No problem in progress. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-17 (`oracle-protection`): gates and entry criteria that nothing can check yet are refused, with the name of the problem that adds the check. Today only `inventoried` to `extracted`, `blocked` and moving back work.
+- 2026-12-17 (`oracle-protection`): `ingestion_ready` is behind G2 like `specified`, because SPEC 27.1 names both. `signoff` decides whether one sign-off covers both.
+- 2026-12-17 (`oracle-protection`): `harness guard --base` decides from the merge base and ignores build mode. Moving a migration back, a file that takes an approved id, and other approved inputs in the manifest need the label too.
+- 2026-12-17 (`oracle-protection`): metric fixtures count as oracles for the guard (principle P4), although Appendix C names only the hook.
+- 2026-12-17 (`oracle-protection`): moving back records no `oracle_hash`. Only entering a state from an earlier one approves the oracle, and only if the oracle is still the one approved before.
+- 2026-12-17 (`oracle-protection`): `definition_sha256` of a bundle ignores line endings, like `oracle_hash`. `legacy-sql-extraction` must write it that way. `.DS_Store` is not part of the hash, because Git ignores it.
+- 2026-12-17 (`oracle-protection`): the CLI treats the caller as an agent when `CLAUDE_CODE_CHILD_SESSION` or `HARNESS_AGENT` is set. This is defense in depth; `signoff` adds a real identity.
+- 2026-12-17 (`oracle-protection`): the guard runs in its own workflow `guard.yml`, because it must start again when a label changes. SPEC 19 names `migration-pr.yml`, which a later problem adds.
 - 2026-12-17 (`artifact-validation`): the Pydantic models are the source of the harness schemas; `harness schemas write` generates the JSON files and a test fails when they are outdated. ODCS and ODPS use the official schemas as published at their release tags.
 - 2026-12-17 (`artifact-validation`): rule ids from the SPEC are used where they exist. Everything else is `V2/syntax`, `V2/schema`, `V2/reference` or `V2/layout`.
 - 2026-12-17 (`artifact-validation`): `harness lint <file>` reports on that file but resolves references in the whole project, because the hook after an edit checks one file.
@@ -59,6 +67,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Both need a `/change-request`:
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
   - before `excel-logic-extraction`: D-040, SPEC 5.4.1 and 6.4 say the harness lists VBA; it now only detects it and reads macros exported by a person. SPEC 15.5 also gives RET-003 an `.xlsx` with VBA, and that format cannot hold macros: it should be `.xlsm`.
@@ -67,6 +76,18 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+From `oracle-protection`, for the owner to apply (an agent cannot edit hooks, settings or the repository settings):
+- `.claude/hooks/protect-paths.sh` lets a path outside the project through before it asks the harness, so a link outside the project that points to an oracle passes. Fix: in the branch `if rel.startswith(".."):`, compute `rel` again from `os.path.realpath(path)` and `os.path.realpath(root)`, and allow only when that is outside too.
+- A crash or timeout of that hook lets the edit through. Claude Code 2.1.295 and later accept `"onFailure": "block"` for a PreToolUse hook (see `docs/REFERENCES.md`).
+- On GitHub, require the `guard` check and branches that are up to date before merging. A pull request can change the guard or its workflow itself, so only a review of `.github/` and `src/harness/core/` stops that.
+- Appendix C lists "hash" for `inventory/sources/**`, but `oracle_hash` (SPEC 9, D-046) does not cover it. The guard and the hook do. Proposed: remove "hash" from that row with the next `/change-request`.
+
+From `oracle-protection`, for later problems:
+- `signoff`: a step forward that was written by hand, without a sign-off, is not detected. Evidence is protected only by the hook until sign-offs bind it by hash.
+- `docs-and-ci`: no workflow runs `harness lint` on the project yet, so in CI only the guard protects oracles. A scaffolded migration must pass lint first (see below).
+- `legacy-sql-extraction`: "lineage computed" for `extracted` is not checked. Extracting a merged legacy object again needs the label.
+- Pull requests that change `governance/`, `reference_data/` or metric fixtures already on `main` need the label.
+
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
 - SPEC 7.1 mentions `harness.businessTimezone`, which is neither in Appendix A nor in `harness.yaml`. Decide before `canonical-sql`.
@@ -91,13 +112,14 @@ From `skeleton`:
 - `detect-secrets` reports names such as `secret_ref` in the examples; they are in `.secrets.baseline` and are not secrets.
 
 From the kickoff review (2026-12-17), still open:
-- Before `signoff`: commits are SSH-signed by default on this machine, so agent commits may carry the owner's signature; a solo sign-off needs a separate key. Evidence hashes need normalized content, and `oracle_hash` needs a definition.
+- Before `signoff`: commits are SSH-signed by default on this machine, so agent commits may carry the owner's signature; a solo sign-off needs a separate key. Evidence hashes need normalized content.
 - Before `legacy-oracle`: a postfilter predicate cannot express TEL-003 (time shift before grouping), MKT-002 (dedupe) or MKT-001 (FX lookup). RET-003 is snapshot-only, yet `live` = `emulated` is required for all 8. DuckDB returns DOUBLE for decimal division.
 - Problem graph: cycles `industry-packs` / `agent-runtime` (V10 to V12) and `signoff` / `agent-runtime` (criterion 17); `ingestion` and everything after it do not reach `artifact-validation`; connectors and their conformance suite have no owner.
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Next: the owner marks it solved, then `/next-problem`.
+- 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
+- 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.
 - 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Marked solved by the owner. Next: the `/change-request` and questions listed for `artifact-validation`.
 - 2026-12-17, kickoff: kit reviewed, `skeleton` plan approved. Next: `/solve skeleton`.
