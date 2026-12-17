@@ -1,4 +1,4 @@
-# Excerpt of platforms/_canonical/functions.yaml. Full catalog reviewed by the owner before `canonical-sql` is marked solved (D-038).
+# platforms/_canonical/functions.yaml (excerpt). Full catalog reviewed by the owner before `canonical-sql` is marked solved (D-038).
 version: 0.1.0
 functions:
   - name: format_year_month
@@ -35,4 +35,4 @@ functions:
     semantics: "Hex SHA-256 of the canonical string form of each argument joined by '|', nulls as '\\N'."
     nulls: "nulls encoded, never null output"
     vectors:
-      - {in: [1, "HN"], out: "<sha256 hex of '1|HN'>"}
+      - {in: [1, "HN"], out: "93632e16b7abbdfa6d772c09921b1eccb64ca09340f93b6c38fb85702641dabf"}

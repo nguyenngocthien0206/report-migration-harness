@@ -18,12 +18,13 @@ team:
 servers:
   - server: salesdb-legacy
     type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
     database: SalesDB
     schema: dbo
 schema:
   - name: vw_ExportMonthlyRevenue
     physicalName: vw_ExportMonthlyRevenue
-    physicalType: view
+    physicalType: query                  # a result set, not the view itself (Q-003)
     properties:
       - name: ReportMonth
         logicalType: string
@@ -50,6 +51,8 @@ schema:
 customProperties:
   - property: harness.kind
     value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
   - property: harness.legacyObject
     value: "SalesDB.dbo.vw_ExportMonthlyRevenue#0"
   - property: harness.legacyWorkbooks

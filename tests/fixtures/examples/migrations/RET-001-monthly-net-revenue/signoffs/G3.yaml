@@ -1,0 +1,14 @@
+gate: G3
+migration: RET-001
+governance_profile: enterprise
+requested_at: "2026-12-19T01:00:00Z"
+approvals:
+  - role: migration_lead
+    principal: platform-owner@example.com
+    at: "2026-12-19T10:19:50Z"
+    decision: approve
+    conditions: []
+    comment: All steps are green.
+    evidence:
+      - {path: migrations/RET-001-monthly-net-revenue/evidence/summary.json, sha256: "a5fdfc01f1215106640d5d91679d87ab89234a1c1e9e174f155cef36b3d0b053"}
+status: approved

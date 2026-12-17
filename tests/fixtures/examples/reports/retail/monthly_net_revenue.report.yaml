@@ -1,0 +1,41 @@
+# reports/retail/monthly_net_revenue.report.yaml - neutral report spec replacing "Doanh thu theo thang.xlsx"
+id: rpt.retail.monthly_net_revenue
+title_en: Monthly net revenue by region
+title_vi: Doanh thu thuần theo tháng và vùng
+owner: retail-owner@example.com
+audience: [group:retail-region-managers, group:retail-analysts]
+replaces: ["inventory/sources/workbooks/Doanh thu theo thang.xlsx"]
+parameters:
+  - {name: from_month, type: string, default: "2026-01"}
+  - {name: to_month, type: string, default: "2026-06"}
+datasets:
+  - name: revenue
+    from: target.retail.revenue-reporting/monthly_net_revenue
+    select: |
+      select report_month, region, net_revenue, order_count
+      from monthly_net_revenue
+      where report_month between :from_month and :to_month
+  - name: revenue_by_month
+    from: metric
+    request:
+      metrics: [retail-ecommerce/net_revenue@1]
+      dimensions: [report_month]
+      filters: ["report_month between :from_month and :to_month"]
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - {type: kpi, dataset: revenue_by_month, value: net_revenue, aggregation: sum, label_en: Net revenue, label_vi: Doanh thu thuần}
+      - type: pivot
+        dataset: revenue
+        rows: [region]
+        columns: [report_month]
+        values:
+          - {field: net_revenue, aggregation: sum}
+          - {field: order_count, aggregation: sum}
+        totals: {rows: true, columns: true}
+      - {type: chart, chart: column, dataset: revenue, x: region, y: net_revenue, series: report_month}
+formatting:
+  numbers: {net_revenue: "#,##0", order_count: "#,##0"}
+refresh: {schedule: {cron: "0 7 1 * *", timezone: "Asia/Ho_Chi_Minh"}, deliveries: [dlv.retail.ret_001_monthly_excel]}

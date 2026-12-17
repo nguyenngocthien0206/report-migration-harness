@@ -1,3 +1,4 @@
+# packs/retail-ecommerce/pack.yaml
 name: retail-ecommerce
 version: 1.0.0
 status: stable                        # stable | beta | skeleton

@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3 (kickoff) · Date: 2026-12-17 · Status: approved for build
+Version: 0.3.1 (D-044) · Date: 2026-12-17 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -236,8 +236,8 @@ Responsibilities:
 | `ref` | contracts/reference | Reference data table (33) | steward | steward approval |
 
 - `customProperties` with `harness.` prefix per Appendix A; `harness.kind` required.
-- `servers` list physical bindings per platform/environment; `type` MUST exist in `platforms/`.
-- Legacy contracts describe query results: `physicalType: query` if the schema accepts it, else `view` + `harness.legacyDataset` (Q-003).
+- `servers` list physical bindings per platform/environment. In `land`, `in`, `mart` and `ref` contracts the platform MUST exist in `platforms/`. It is the server `type`, or `harness.platform` with `type: custom` when ODCS has no such type (Fabric). `sys` and `legacy` contracts name the source system type, such as `sqlserver`.
+- Legacy contracts describe query results: `physicalType: query` if the schema accepts it, else `view` (Q-003). Either way `harness.legacyObject` names the object and the result set.
 
 ### 5.2 ODPS (products)
 - `apiVersion: v1.1.0`, validated against the vendored release-pinned JSON Schema (D-001).
@@ -253,21 +253,26 @@ JSON Schema `src/harness/core/schemas/manifest.schema.json`; example `docs/examp
 | `id`, `title`, `pack`, `owner`, `reviewers`, `priority`, `regulatory` | | yes | `pack` in retail-ecommerce, telco, marketing |
 | `status`, `history` | | yes | section 9; history append-only with `oracle_hash` at approvals |
 | `legacy.system`, `legacy.tool`, `legacy.object`, `legacy.dataset`, `legacy.bundle`, `legacy.contract` | | yes | `tool` in sqlserver_object (full), ssrs, crystal, oracle_reports, bo, cognos, microstrategy, access, manual; `object` like `SalesDB.dbo.vw_ExportMonthlyRevenue`; `dataset` = result set index or name |
-| `legacy.workbooks` | list[path] | no | consuming workbooks under `inventory/sources/workbooks/` |
+| `legacy.workbooks` | list[path] | no | workbook bundles (5.4.1) of the consuming workbooks; each bundle names its source file under `inventory/sources/workbooks/` |
 | `legacy.upstream` | list | no | ETL procedures and helper objects in the lineage chain, each with its migration decision (`transform`, `ingest_output`, `drop`) |
 | `legacy.oracle.mode` | enum | yes | `live`, `emulated`, `snapshot`, `workbook_snapshot` |
 | `legacy.oracle.snapshot` + `sha256` | | if snapshot | |
 | `legacy.oracle.emulation` | path | no | demo only |
 | `legacy.oracle.postfilter` | SQL predicate | when parity is checked against post-Excel numbers | owner-approved SQL equivalent of filters applied outside SQL (for example Excel pivot filters or report tool filters); may use `:Param` |
+| `legacy.oracle.workbook_snapshot` | object | if `workbook_snapshot` is used | `{sheet, range, as_of, gating}`; `gating` is false unless the owner sets it (6.6) |
 | `ingestion` | list[path] | yes | must cover all lineage tables |
 | `transforms` | list[path] | yes | transform specs used (staging to mart) |
+| `reconciliations` | list[id] | from `specified` | recon spec ids (25.2). Ids, not paths, because auto-generated recons live in `build/recon/` |
 | `target.product`, `target.contract`, `target.transform` | | yes | `target.transform` = mart transform spec id |
 | `target.inputs` | list[id] | yes | subset of product input ports |
 | `target.platforms` | list | yes | platforms to verify on; reference engine always included |
 | `parity` | object | yes | 5.8 |
 | `security.personas`, `performance` | | no | |
 | `accepted_differences` | list | yes, may be empty | 5.8 |
+| `uat.cases` | list | from `uat` | `{name, report_params, compare_with: oracle or workbook_snapshot}`, plus an optional persona; chosen by the business (27.3) |
+| `presentation` | list | yes, may be empty until `analyzed` | `{ref, disposition, target_ref?, note?}` for every object and workbook item (39, PRS-001) |
 | `reports` | list[path] | no | report specs replacing the workbooks (section 40) |
+| `deliveries` | list[path] | no | delivery specs that replace `distribution` entries (34.2) |
 | `distribution` | list | yes, may be empty | how outputs reached people before (who ran the export, how files were shared), each mapped to a delivery or an approved retirement (DLV-001) |
 
 ### 5.4 Legacy bundle `legacy/bundle.yaml`
@@ -368,11 +373,14 @@ Rules: PAR-001 (reason for tolerance), PAR-003 (two or more cases incl. boundary
 
 ### 5.9 Project config `harness.yaml`
 Example `docs/examples/harness.yaml`. Keys:
-- `project`, `standards`, `packs`
+- `project` (name), `standards`, `packs`
 - `platforms` (enabled, reference engine, platforms with live credentials)
-- `connections` (named, URL from env, read-only)
+- `secrets` (`binding`: which secrets binding resolves every `*_secret_ref`, 35.2)
+- `connections` (named, read-only; URLs, hosts and credentials through `*_secret_ref`, with an optional `default_url` for local demo databases)
 - `legacy` (emulation)
-- **`bindings`**: per layer, a default plus per-platform preference lists (first binding whose `supports()` passes wins), plus `deploy: false`
+- **`bindings`**: per layer, a default plus per-platform preference lists (first binding whose `supports()` passes wins). Layer names are those of section 10, including `report`; `ingestion` is split by source type. Secrets and extractors are chosen elsewhere (`secrets.binding`, `legacy.tool`)
+- `environments` (`dev`, `uat`, `prod`: platform, connections, `schema_prefix`, `deploy` (default false), `promotion_gate`; 29.1)
+- `alerting` (settings per alerting binding, such as sender and `*_secret_ref`; 28.3)
 - `sandbox` pattern, `catalog`, `agent` (runner templates, limits), `shadow`, `evidence`, `audit`
 
 `${VAR:-default}` expansion; no secrets in files.
@@ -1513,9 +1521,10 @@ Rules:
 
 | Key | On | Value |
 | --- | --- | --- |
-| `harness.kind` | contract | `sys`, `land`, `in`, `legacy`, `mart` |
+| `harness.kind` | contract | `sys`, `land`, `in`, `legacy`, `mart`, `ref` |
 | `harness.migratedFrom` | mart contract | `legacy.*@<version>` |
-| `harness.legacyDataset` | legacy contract | `<report path>#<dataset>` |
+| `harness.legacyObject` | legacy contract | `<database>.<schema>.<object>#<result set index or name>` |
+| `harness.legacyWorkbooks` | legacy contract | list of source workbook paths under `inventory/sources/workbooks/` |
 | `harness.metricRef` | mart property | `<pack>/<metric>@<major>` |
 | `harness.implementsReference` | in contract | `<pack>/<entity>@<major>` |
 | `harness.columnMap` | in contract | reference column to project column or constant |
@@ -1530,6 +1539,7 @@ Rules:
 | `harness.accessPolicy` | mart contract | policy id from `governance/policies/access.yaml` |
 | `harness.accessModes` | output port (ODPS) | list of `sql`, `semantic`, `delivery`, `share`, `api`, `reverse_etl` |
 | `harness.personalData` | property | `{category, subject_key, purpose[], lawful_basis_ref}` |
+| `harness.platform` | server (ODCS) | platform name from `platforms/`, only with `type: custom` |
 
 ## Appendix B. Type mapping
 Per platform `typemap.yaml`. Minimum logical types: `string`, `integer`, `number(p,s)`, `boolean`, `date`, `timestamp` (with timezone flag), `time`, `array`, `object`. Unmappable types fail V6 naming platform and column.

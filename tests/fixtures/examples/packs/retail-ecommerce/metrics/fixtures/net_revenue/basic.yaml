@@ -1,0 +1,8 @@
+description: One day, two fulfilled orders, 10 percent tax.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, gross_amount_incl_tax: 110000, tax_rate: 0.10, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HCM, gross_amount_incl_tax: 55000, tax_rate: 0.10, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-02-01", net_revenue: 150000}
+tolerance: {abs: 0}

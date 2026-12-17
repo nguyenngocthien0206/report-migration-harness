@@ -1,5 +1,5 @@
-# Ingestion spec: platform-neutral intent. Agents write this; renderers turn it into dlt code,
-# a Databricks Lakeflow Connect bundle resource, a Fabric Copy job definition, etc.
+# ingestion/salesdb/sales_order.ingest.yaml
+# Platform-neutral intent. Agents write this; ingestion bindings render it for one platform.
 id: ing.salesdb.sales_order
 system: salesdb
 description: Hourly incremental copy of dbo.SalesOrder to landing, merged on OrderID.
@@ -24,6 +24,5 @@ schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
 quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
 sla: {latency: {value: 1, unit: h}}
 owner: platform-owner@example.com
-platform_overrides:                     # only keys the renderer declares (ING-004)
-  databricks: {gateway: required}       # database sources in Lakeflow Connect use an ingestion gateway
-  fabric: {item: copy_job}
+binding_hints:                          # per binding, only keys that binding declares (ING-004)
+  lakeflow_connect: {gateway: required} # database sources use an ingestion gateway

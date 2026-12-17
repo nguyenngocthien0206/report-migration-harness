@@ -1,13 +1,10 @@
-# Combined example of governance/roles.yaml, governance/principals.yaml, governance/approval_matrix.yaml
-# and governance/policies/ai_usage.yaml. Principals are GitHub teams (D-037); people are managed in team membership.
-
-# --- governance/roles.yaml (this repository: profile solo, D-041) ---
-# profile: solo
-# forge: {type: github, account: <your-github-username>}
-# roles:
-#   "*": {"*": ["@<your-github-username>"]}      # one human holds every role; agents never approve
-#
-# --- governance/roles.yaml (profile enterprise, product capability, D-037) ---
+# The governance folder in one file: one YAML document per file. Principals are GitHub teams (D-037);
+# people are managed in team membership. This shows profile `enterprise`. This repository uses `solo` (D-041):
+#   profile: solo
+#   forge: {type: github, account: <your-github-username>}
+#   roles: {"*": {"*": ["@<your-github-username>"]}}     # one human holds every role; agents never approve
+---
+# governance/roles.yaml
 profile: enterprise
 forge: {type: github, org: example-org, plan_required: team}
 min_team_members: 2
@@ -36,14 +33,14 @@ roles:
     security: ["@example-org/infosec"]
     governance_board: ["@example-org/data-governance-board"]
     harness_maintainer: ["@example-org/harness-maintainers"]
-
-# --- governance/principals.yaml (identity map, reviewed quarterly and on leaver events) ---
+---
+# governance/principals.yaml (identity map, reviewed quarterly and on leaver events)
 principals:
-  - {github: retail-lead-a, email: retail.lead.a@example.com, org_unit: Retail Finance, employee_id_sha256: "<hash>"}
-  - {github: retail-analyst-b, email: retail.analyst.b@example.com, org_unit: Retail Analytics, employee_id_sha256: "<hash>"}
+  - {github: retail-lead-a, email: retail.lead.a@example.com, org_unit: Retail Finance, employee_id_sha256: "3333333333333333333333333333333333333333333333333333333333333333"}
+  - {github: retail-analyst-b, email: retail.analyst.b@example.com, org_unit: Retail Analytics, employee_id_sha256: "4444444444444444444444444444444444444444444444444444444444444444"}
 review: {cadence: quarterly, last_reviewed: "2026-12-17", reviewer_role: governance_board}
-
-# --- governance/approval_matrix.yaml ---
+---
+# governance/approval_matrix.yaml
 gates:
   G1: {all_of: [data_owner, sme]}
   G2: {all_of: [data_owner, platform_owner], add_if_regulatory: [compliance]}
@@ -58,17 +55,80 @@ artifacts:
   reference_data: {all_of: [data_steward], add_if_control_figure_impact: [data_owner]}
   policy: {all_of: [governance_board, compliance]}
 separation_of_duties:
-  - author_cannot_approve
-  - agents_never_approve
-  - min_distinct_humans_per_gate: 2          # holds even when one person has several roles (SGN-002)
-  - {break_glass: {role: governance_board, post_hoc_review_business_days: 2}}   # SGN-003
-  - {when: regulatory, rule: "G3 approver != G4 approver"}
-
-# --- governance/policies/ai_usage.yaml ---
-ai_usage:
-  max_unmasked_classification: internal     # public < internal < confidential < restricted
-  environments_allowed_for_agents: [dev]    # never uat or prod data in this phase (D-006)
-  mcp_tools_denied_by_env: {uat: ["query_*", "profile_table"], prod: ["*"]}
-  llm_providers_allowed: ["<provider and region approved by security>"]
-  log_prompts_and_tool_calls: true
-  retention_class: audit_long
+  author_cannot_approve: true
+  agents_never_approve: true
+  min_distinct_humans_per_gate: 2          # holds even when one person has several roles (SGN-002)
+  break_glass: {role: governance_board, post_hoc_review_business_days: 2}   # SGN-003
+  regulatory_distinct_approvers: [[G3, G4]]   # the G3 approver differs from the G4 approver
+---
+# governance/legal_holds.yaml
+holds: []                                  # {id, contract, partition?, reason, from, until?}
+---
+# governance/policies/classification.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+levels:                                    # from least to most sensitive
+  - {name: public, masking: none}
+  - {name: internal, masking: none}
+  - {name: confidential, masking: hash, unmasked_for: [data_owner, data_steward]}
+  - {name: restricted, masking: redact, unmasked_for: [data_owner]}
+---
+# governance/policies/access.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+policies:
+  - id: acc.retail.revenue_readers
+    description: Region managers and analysts read every region, as they did in the shared workbook.
+    ports: [target.retail.revenue-reporting/monthly_net_revenue]
+    readers: [group:retail-region-managers, group:retail-analysts]
+    max_classification: internal
+    row_filter: null                       # canonical predicate, for example "region = :user_region"
+---
+# governance/policies/retention.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+classes:
+  - {class: source_system, description: Kept by the source system; the harness never purges it., keep_for: null, purge: false}
+  - {class: landing_90d, keep_for: 90d, purge: true, time_travel_days: 7, legal_hold_allowed: true}
+  - {class: standard_3y, keep_for: 3y, purge: true, time_travel_days: 7, legal_hold_allowed: true}
+  - {class: standard_7y, keep_for: 7y, archive_after: 3y, archive_location_ref: archive, purge: true, time_travel_days: 30, legal_hold_allowed: true}
+  - {class: legacy_archive, keep_for: 7y, archive_after: 90d, archive_location_ref: archive, purge: true, legal_hold_allowed: true}
+  - {class: delivery_short, keep_for: 90d, purge: true}
+  - {class: audit_long, keep_for: 7y, purge: true, legal_hold_allowed: true}
+---
+# governance/policies/residency.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+allowed_regions:                           # per classification; "*" means any region
+  public: ["*"]
+  internal: ["*"]
+  confidential: [vn, sg]
+  restricted: [vn]
+---
+# governance/policies/ai_usage.yaml
+owner: governance@example.com
+review_date: "2027-06-17"
+max_unmasked_classification: internal      # public < internal < confidential < restricted
+environments_allowed_for_agents: [dev]     # never uat or prod data in this phase (D-006)
+mcp_tools_allowed_by_env: {dev: ["*"], uat: [], prod: []}
+llm_providers_allowed:
+  - {provider: example-provider, regions: ["*"]}   # approved by security
+logging: {prompts: true, responses: true, tool_calls: true}
+retention_class: audit_long
+---
+# governance/policies/change.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+semver: {breaking: major, additive: minor, fix: patch}
+deprecation_days: 90
+consumer_notice_days: 30
+break_sla_hours: {critical: 4, high: 24, medium: 72, low: 168}
+freeze_windows:
+  - {name: year_end_close, from: "2026-12-28", to: "2027-01-05"}
+slo_defaults: {freshness: 0.99, successful_build: 0.98, quality_pass_rate: 0.99}
+---
+# governance/policies/purposes.yaml
+owner: privacy@example.com
+review_date: "2027-06-17"
+purposes:
+  - {id: revenue_reporting, description: Aggregate revenue reports without personal detail.}

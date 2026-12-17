@@ -1,0 +1,10 @@
+# governance/policies/ai_usage.yaml
+owner: governance@example.com
+review_date: "2027-06-17"
+max_unmasked_classification: internal      # public < internal < confidential < restricted
+environments_allowed_for_agents: [dev]     # never uat or prod data in this phase (D-006)
+mcp_tools_allowed_by_env: {dev: ["*"], uat: [], prod: []}
+llm_providers_allowed:
+  - {provider: example-provider, regions: ["*"]}   # approved by security
+logging: {prompts: true, responses: true, tool_calls: true}
+retention_class: audit_long

@@ -1,4 +1,4 @@
-# deliveries/retail/ret_001_monthly_excel.delivery.yaml
+# deliveries/ret_001_monthly_excel.delivery.yaml
 # Replaces the manual routine: analyst ran vw_ExportMonthlyRevenue, refreshed the workbook, saved it to the share.
 id: dlv.retail.ret_001_monthly_excel
 replaces_distribution: "RET-001#dist-1"

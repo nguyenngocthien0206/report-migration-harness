@@ -1,0 +1,47 @@
+{
+  "harness_version": "0.1.0",
+  "run_id": "01JFZ8Q3V7K2D9EXAMPLE",
+  "git_sha": "abc1234",
+  "started_at": "2026-12-19T10:18:02Z",
+  "finished_at": "2026-12-19T10:19:41Z",
+  "platform": "duckdb",
+  "migration": "RET-001",
+  "status": "pass",
+  "versions": {
+    "standards": "1.0.0",
+    "packs": {"core": {"version": "1.0.0", "sha256": "5555555555555555555555555555555555555555555555555555555555555555"}, "retail-ecommerce": {"version": "1.0.0", "sha256": "6666666666666666666666666666666666666666666666666666666666666666"}},
+    "contracts": {"legacy.retail.ret_001_vw_export_monthly_revenue": "1.0.0", "mart.retail.monthly_net_revenue": "1.0.0", "in.sales.orders": "1.0.0", "land.sales.sales_order": "1.0.0", "sys.sales.sales_order": "1.0.0"},
+    "platform_profiles": {"duckdb": "0.1.0"},
+    "bindings": [
+      {"layer": "ingestion", "name": "sql_copy", "version": "0.1.0", "tools": {"duckdb": "1.5.6"}},
+      {"layer": "ingestion", "name": "dlt", "version": "0.1.0", "tools": {"dlt": "1.33.0"}},
+      {"layer": "transform", "name": "plain_sql", "version": "0.1.0", "tools": {"duckdb": "1.5.6"}},
+      {"layer": "transform", "name": "dbt", "version": "0.1.0", "tools": {"dbt-core": "1.12.8", "dbt-duckdb": "1.12.0"}}
+    ]
+  },
+  "hashes": {"oracle": "sha256:2222222222222222222222222222222222222222222222222222222222222222", "inputs": "sha256:7777777777777777777777777777777777777777777777777777777777777777", "rendered": "sha256:8888888888888888888888888888888888888888888888888888888888888888"},
+  "steps": [
+    {"id": "V1", "name": "standards", "status": "pass", "duration_ms": 812, "findings": []},
+    {"id": "V2", "name": "integrity", "status": "pass", "duration_ms": 240, "findings": []},
+    {"id": "V3", "name": "canonical SQL", "status": "pass", "duration_ms": 95, "findings": []},
+    {"id": "V4", "name": "ingestion coverage", "status": "pass", "duration_ms": 6120, "findings": []},
+    {"id": "V5", "name": "render + build", "status": "pass", "duration_ms": 14200, "findings": []},
+    {"id": "V5b", "name": "binding equivalence", "status": "pass", "duration_ms": 1900, "findings": []},
+    {"id": "V6", "name": "schema conformance", "status": "pass", "duration_ms": 310, "findings": []},
+    {"id": "V7", "name": "quality", "status": "pass", "duration_ms": 980, "findings": []},
+    {"id": "V8", "name": "metric conformance", "status": "pass", "duration_ms": 4100, "findings": []},
+    {"id": "V9", "name": "parity", "status": "pass", "duration_ms": 1650, "findings": [], "artifacts": ["evidence/parity.md"]},
+    {"id": "V10", "name": "security", "status": "pass", "duration_ms": 20, "findings": [], "note": "no personas: legacy workbook had no row-level filtering"},
+    {"id": "V11", "name": "performance", "status": "pass", "duration_ms": 50, "findings": []},
+    {"id": "V12", "name": "docs", "status": "pass", "duration_ms": 30, "findings": []},
+    {"id": "V13", "name": "reconciliation", "status": "pass", "duration_ms": 720, "findings": [], "artifacts": ["evidence/recon.l2.md"]},
+    {"id": "V14", "name": "report parity", "status": "pass", "duration_ms": 2300, "findings": [{"rule": "V14/workbook-snapshot", "severity": "info", "message": "L3b vs workbook_snapshot (as of 2026-07-03): 0 differences; informational"}], "artifacts": ["evidence/report-parity.md"]}
+  ],
+  "parity": {
+    "cases": [
+      {"name": "h1_2026", "oracle_mode": "emulated", "legacy_rows": 18, "target_rows": 18, "matched": 18, "missing_in_target": 0, "missing_in_legacy": 0, "measure_failures": 0, "accepted_applied": 0, "totals": {"NetRevenueRaw": {"legacy": 1834500000, "target": 1834500000}}},
+      {"name": "feb_boundary", "oracle_mode": "emulated", "legacy_rows": 3, "target_rows": 3, "matched": 3, "missing_in_target": 0, "missing_in_legacy": 0, "measure_failures": 0, "accepted_applied": 0, "totals": {}}
+    ]
+  },
+  "reference_engine": "duckdb"
+}

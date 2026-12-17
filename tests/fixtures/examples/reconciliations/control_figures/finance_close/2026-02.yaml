@@ -1,0 +1,10 @@
+# reconciliations/control_figures/finance_close/2026-02.yaml (ORACLE, signed by the data owner)
+source: finance_close
+period: "2026-02"
+provided_by: finance-controller@example.com
+provided_at: "2026-03-05T09:00:00+07:00"
+figures:
+  - {grain: {report_month: "2026-02", region: HN},  measure: net_revenue, value: 301250000, unit: VND}
+  - {grain: {report_month: "2026-02", region: HCM}, measure: net_revenue, value: 512800000, unit: VND}
+  - {grain: {report_month: "2026-02", region: DN},  measure: net_revenue, value: 120450000, unit: VND}
+sign_off: migrations/RET-001-monthly-net-revenue/signoffs/G2.yaml

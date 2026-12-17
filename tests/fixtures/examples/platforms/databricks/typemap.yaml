@@ -1,0 +1,14 @@
+# platforms/databricks/typemap.yaml
+# ODCS logicalType -> physical types. `render` is used for DDL; `accept` for conformance checks.
+platform: databricks
+version: 0.1.0
+types:
+  string:    {render: STRING, accept: [STRING, VARCHAR, CHAR]}
+  integer:   {render: BIGINT, accept: [BIGINT, INT, SMALLINT, TINYINT]}
+  number:    {render: "DECIMAL({precision},{scale})", default: {precision: 38, scale: 6}, accept: [DECIMAL, DOUBLE, FLOAT]}
+  boolean:   {render: BOOLEAN, accept: [BOOLEAN]}
+  date:      {render: DATE, accept: [DATE]}
+  timestamp: {render: TIMESTAMP, accept: [TIMESTAMP, TIMESTAMP_NTZ]}
+  time:      {render: STRING, accept: [STRING], note: "no TIME type; store as HH:MM:SS string"}
+  array:     {render: "ARRAY<{items}>", accept: [ARRAY]}
+  object:    {render: "STRUCT<...>", accept: [STRUCT, MAP, VARIANT]}

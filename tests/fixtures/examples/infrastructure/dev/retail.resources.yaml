@@ -1,0 +1,14 @@
+# infrastructure/dev/retail.resources.yaml (neutral; rendered by `local` and `terraform` bindings)
+env: dev
+schemas:
+  - {zone: landing, name: landing_salesdb}
+  - {zone: staging, name: staging}
+  - {zone: marts, name: marts}
+compute:
+  - {name: transform_wh, size: s, auto_stop_minutes: 10, max_concurrency: 2}
+connections:
+  - {name: salesdb, type: sqlserver, host_secret_ref: SALESDB_HOST, credential_secret_ref: SALESDB_CRED}
+identities:
+  - {name: svc_harness_dev, roles: [platform_owner]}       # resolved through governance roles
+storage:
+  - {name: drops, kind: object_storage, location_secret_ref: DROPS_BUCKET}

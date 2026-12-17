@@ -1,6 +1,8 @@
 # migrations/RET-001-monthly-net-revenue/signoffs/G4.yaml
 gate: G4
 migration: RET-001
+governance_profile: enterprise
+break_glass: false
 requested_at: "2026-12-22T03:00:00Z"
 review_bundle: build/uat/RET-001/
 approvals:
@@ -10,18 +12,18 @@ approvals:
     decision: approve_with_conditions
     conditions:
       - {id: C1, text: "Finance confirms whether pending orders count as revenue before cut_over", due: "2027-01-15", closed_at: null}
-    comment: Numbers match for all six UAT cases.
+    comment: Numbers match for both UAT cases.
     evidence:
-      - {path: build/uat/RET-001/uat.md, sha256: "<...>"}
-      - {path: migrations/RET-001-monthly-net-revenue/evidence/summary.json, sha256: "<...>"}
-    forge_approval: {provider: github, pr: 142, reviewer_login: "<github login>", verified: true}
+      - {path: build/uat/RET-001/uat.md, sha256: "9999999999999999999999999999999999999999999999999999999999999999"}
+      - {path: migrations/RET-001-monthly-net-revenue/evidence/summary.json, sha256: "a5fdfc01f1215106640d5d91679d87ab89234a1c1e9e174f155cef36b3d0b053"}
+    forge_approval: {provider: github, pr: 142, reviewer_login: retail-lead-a, verified: true}
   - role: uat_tester
     principal: retail-analyst@example.com
     at: "2026-12-23T09:00:00Z"
     decision: approve
     conditions: []
-    comment: Region manager persona view verified.
+    comment: Checked the report the way region managers read it; every region is visible, as before.
     evidence:
-      - {path: build/uat/RET-001/uat.md, sha256: "<...>"}
-    forge_approval: {provider: github, pr: 142, reviewer_login: "<github login>", verified: true}
+      - {path: build/uat/RET-001/uat.md, sha256: "9999999999999999999999999999999999999999999999999999999999999999"}
+    forge_approval: {provider: github, pr: 142, reviewer_login: retail-analyst-b, verified: true}
 status: approved_with_open_conditions      # computed by harness

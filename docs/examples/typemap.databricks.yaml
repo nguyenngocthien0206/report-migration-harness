@@ -1,3 +1,4 @@
+# platforms/databricks/typemap.yaml
 # ODCS logicalType -> physical types. `render` is used for DDL; `accept` for conformance checks.
 platform: databricks
 version: 0.1.0

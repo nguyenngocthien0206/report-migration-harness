@@ -1,0 +1,29 @@
+# governance/roles.yaml
+profile: enterprise
+forge: {type: github, org: example-org, plan_required: team}
+min_team_members: 2
+roles:
+  retail:
+    data_owner: ["@example-org/retail-data-owners"]
+    data_steward: ["@example-org/retail-data-stewards"]
+    sme: ["@example-org/retail-sme"]
+    uat_tester: ["@example-org/retail-uat"]
+  telco:
+    data_owner: ["@example-org/telco-data-owners"]
+    data_steward: ["@example-org/telco-data-stewards"]
+    sme: ["@example-org/telco-sme"]
+    uat_tester: ["@example-org/telco-uat"]
+  marketing:
+    data_owner: ["@example-org/marketing-data-owners"]
+    data_steward: ["@example-org/marketing-data-stewards"]
+    sme: ["@example-org/marketing-sme"]
+    uat_tester: ["@example-org/marketing-uat"]
+  platform:
+    platform_owner: ["@example-org/data-platform-owners"]
+    ops_oncall: ["@example-org/data-oncall"]
+    migration_lead: ["@example-org/migration-leads"]
+  enterprise:
+    compliance: ["@example-org/privacy-compliance"]
+    security: ["@example-org/infosec"]
+    governance_board: ["@example-org/data-governance-board"]
+    harness_maintainer: ["@example-org/harness-maintainers"]

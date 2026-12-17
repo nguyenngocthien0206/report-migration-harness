@@ -9,7 +9,7 @@ status: active
 domain: sales
 description:
   purpose: Cleaned orders, one row per order, statuses decoded, soft-deleted rows flagged.
-  usage: Read by marts through ref('stg_salesdb__sales_order').
+  usage: Read by marts through the alias declared in their transform spec.
 team:
   name: retail-data
   members:
@@ -26,7 +26,7 @@ schema:
       - {name: order_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: Order identifier.}
       - {name: ordered_at, logicalType: timestamp, required: true, classification: internal, description: Order time in Asia/Ho_Chi_Minh local time.}
       - {name: order_date, logicalType: date, required: true, classification: internal, description: Business date of the order (local).}
-      - {name: region_code, logicalType: string, required: true, classification: internal, description: Region code trimmed, one of HN, HCM, DN.}
+      - {name: region_code, logicalType: string, required: true, classification: internal, description: "Region code trimmed, one of HN, HCM, DN."}
       - {name: customer_id, logicalType: integer, required: true, classification: confidential, description: Customer identifier.}
       - name: gross_amount
         logicalType: number

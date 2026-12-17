@@ -1,0 +1,26 @@
+# Legacy product: SQL Server export views and procedures on SalesDB (and the Excel workbooks built on them) being migrated.
+apiVersion: v1.1.0
+kind: DataProduct
+id: legacy.retail.salesdb-exports
+name: Legacy SalesDB Excel exports
+version: 1.0.0
+status: deprecated
+domain: retail
+description:
+  purpose: Views and stored procedures on the SalesDB OLTP database that users ran to export data to Excel.
+  limitations: Business logic is spread across view and procedure SQL, ETL procedures and Excel workbooks (formulas, pivots, Power Query, macros).
+  usage: Parity oracle only. Do not build new consumers on this product.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+outputPorts:
+  - name: ret_001_vw_export_monthly_revenue
+    description: RET-001 Monthly net revenue by region, view dbo.vw_ExportMonthlyRevenue
+    type: tables
+    version: 1.0.0
+    contractId: legacy.retail.ret_001_vw_export_monthly_revenue
+customProperties:
+  - property: harness.replacedBy
+    value: target.retail.revenue-reporting

@@ -314,3 +314,26 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
 - **Consequences:**
   - The same rules hold in the terminal and in the IDE.
   - The Bash guard is pattern-based, so CI (`harness guard`) remains the final enforcement.
+
+## D-044 Contract, manifest and config fields follow the examples (amends SPEC 5.1, 5.3, 5.9, Appendix A)
+- **Context:** The kickoff review found fields that other SPEC sections and the normative examples use, but that the field lists do not name. Strict schemas would reject the examples. Some names were left over from the SSRS starting point that D-034 replaced.
+- **Decision:**
+  - **Contracts.** `harness.kind` accepts `ref`. `harness.legacyObject` replaces `harness.legacyDataset`, and `harness.legacyWorkbooks` is added.
+  - **Manifest.** `reconciliations`, `deliveries`, `uat.cases`, `presentation` and `legacy.oracle.workbook_snapshot` are listed. `legacy.workbooks` points to workbook bundles, not to the Excel files.
+  - **Project config.** `secrets`, `environments` and `alerting` are listed, and `report` is a layer under `bindings`. The `deploy` flag lives only in `environments` and is false by default. The reference engine stays under `platforms`.
+  - **Strictness.** Unknown `harness.*` properties, manifest fields and config keys are errors.
+- **Consequences:**
+  - The harness schemas can be strict from the start.
+  - Examples that disagree are fixed while solving `artifact-validation`.
+- **Revisit when:** a new problem needs another field; it then extends the field list through a change request.
+
+## D-045 Platforms that ODCS does not list use a custom server (amends SPEC 5.1, Appendix A)
+- **Context:** SPEC 5.1 said that the server `type` must exist in `platforms/`. ODCS 3.2.0 has a closed list of server types, and Microsoft Fabric is not on it. Source systems such as SQL Server are on that list but are not target platforms.
+- **Decision:**
+  - The platform of a server is its `type`. When ODCS has no such type, the server uses `type: custom` and names the platform in the custom property `harness.platform`.
+  - In `land`, `in`, `mart` and `ref` contracts the platform must exist in `platforms/`.
+  - `sys` and `legacy` contracts name the source system type.
+- **Consequences:**
+  - Contracts stay valid against the vendored ODCS schema.
+  - Bindings read the platform through one harness function, never from `type` directly.
+- **Revisit when:** a later ODCS release adds a Fabric server type.

@@ -9,6 +9,7 @@ import functools
 import json
 from collections.abc import Callable
 from dataclasses import asdict
+from pathlib import Path
 from typing import Annotated, Any
 
 import typer
@@ -17,12 +18,17 @@ from rich.table import Table
 
 from harness import __version__
 from harness.core.doctor import overall_status, run_checks
+from harness.core.lint import lint as run_lint
+from harness.core.project import find_root
 from harness.core.registry import discover_bindings, is_installed
-from harness.errors import HarnessError, InfrastructureError
+from harness.core.schemas import outdated_schemas, write_schemas
+from harness.errors import CheckFailedError, ConfigError, HarnessError, InfrastructureError
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 bindings_app = typer.Typer(no_args_is_help=True, help="Inspect registered bindings.")
 app.add_typer(bindings_app, name="bindings")
+schemas_app = typer.Typer(no_args_is_help=True, help="Manage generated JSON Schemas.")
+app.add_typer(schemas_app, name="schemas")
 
 JsonOption = Annotated[bool, typer.Option("--json", help="Print JSON instead of text.")]
 
@@ -115,6 +121,65 @@ def list_bindings(
             row["extra"] or "-",
         )
     Console().print(table)
+
+
+@app.command()
+@handles_errors
+def lint(
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(help="Files or folders to report on. Default: the whole project."),
+    ] = None,
+    root: Annotated[
+        Path | None,
+        typer.Option(help="Project folder. Default: the closest one with harness.yaml, or Git."),
+    ] = None,
+    json_output: JsonOption = False,
+) -> None:
+    """Check neutral artifacts: schemas, places, references and tool syntax (V2, NEU-001)."""
+    chosen = paths or []
+    for path in chosen:
+        if not path.exists():
+            raise ConfigError(f"{path} does not exist.")
+    report = run_lint(root or find_root(chosen[0] if chosen else Path.cwd()), chosen)
+    if json_output:
+        print_json(
+            {
+                "status": "pass" if report.passed else "fail",
+                "root": str(report.root),
+                "checked": len(report.checked),
+                "not_checked": list(report.not_checked),
+                "findings": [asdict(finding) for finding in report.findings],
+            }
+        )
+    else:
+        for finding in report.findings:
+            typer.echo(f"{finding.location}: {finding.severity} {finding.rule}: {finding.message}")
+            if finding.hint:
+                typer.echo(f"    {finding.hint}")
+        typer.echo(f"{len(report.checked)} files checked, {len(report.findings)} findings.")
+    if not report.passed:
+        raise typer.Exit(CheckFailedError.exit_code)
+
+
+@schemas_app.command("write")
+@handles_errors
+def write_json_schemas(
+    check: Annotated[
+        bool, typer.Option("--check", help="Write nothing; fail when outdated.")
+    ] = False,
+    json_output: JsonOption = False,
+) -> None:
+    """Write the JSON Schemas that are generated from the artifact models."""
+    changed = outdated_schemas() if check else write_schemas()
+    if json_output:
+        print_json({"changed": changed, "written": not check})
+    else:
+        for name in changed:
+            typer.echo(f"{'outdated' if check else 'written'} {name}")
+        typer.echo(f"{len(changed)} schemas {'are outdated' if check else 'changed'}.")
+    if check and changed:
+        raise typer.Exit(CheckFailedError.exit_code)
 
 
 if __name__ == "__main__":

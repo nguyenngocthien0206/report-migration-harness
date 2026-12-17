@@ -1,5 +1,5 @@
-# Landing contract: the table as ingested on the target platform (dlt normalizes names to snake_case
-# and adds load metadata columns). One server per platform binding.
+# Landing contract: the table as ingested on the target platform, with snake_case names. Columns that an
+# ingestion binding adds for itself are declared by that binding, not here. One server per platform.
 apiVersion: v3.2.0
 kind: DataContract
 id: land.sales.sales_order
@@ -25,9 +25,11 @@ servers:
     catalog: dev
     schema: landing_salesdb
   - server: fabric-dev
-    type: fabric
+    type: custom                         # ODCS has no Fabric server type (D-045)
     database: lh_landing
     schema: landing_salesdb
+    customProperties:
+      - {property: harness.platform, value: fabric}
 schema:
   - name: sales_order
     physicalName: sales_order
@@ -46,15 +48,13 @@ schema:
         severity: error
     properties:
       - {name: order_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: From OrderID.}
-      - {name: order_date, logicalType: timestamp, required: true, classification: internal, description: From OrderDate (UTC+7 local time, no offset stored).}
+      - {name: order_date, logicalType: timestamp, required: true, classification: internal, description: "From OrderDate (UTC+7 local time, no offset stored)."}
       - {name: region_code, logicalType: string, required: true, classification: internal, description: From RegionCode (may contain trailing spaces).}
       - {name: customer_id, logicalType: integer, required: true, classification: confidential, description: From CustomerID.}
       - {name: amount_vnd, logicalType: number, required: true, classification: internal, description: From AmountVND (includes VAT).}
       - {name: status, logicalType: string, required: true, classification: internal, description: "From Status: F, P, C."}
       - {name: modified_at, logicalType: timestamp, required: true, classification: internal, description: From ModifiedAt.}
       - {name: is_deleted, logicalType: boolean, required: true, classification: internal, description: From IsDeleted.}
-      - {name: _dlt_load_id, logicalType: string, required: true, classification: internal, description: Load metadata added by the dlt renderer.}
-      - {name: _dlt_id, logicalType: string, required: true, classification: internal, description: Row metadata added by the dlt renderer.}
 slaProperties:
   - property: latency
     value: 1

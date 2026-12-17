@@ -1,0 +1,14 @@
+name: marketing
+version: 1.0.0
+status: skeleton
+industry: marketing
+description:
+  en: Marketing knowledge pack.
+  vi: Gói tri thức marketing.
+maintainers:
+  - {name: Marketing SME, email: marketing-sme@example.com, role: owner}
+license: MIT
+requires: {harness: ">=0.1,<0.2"}
+depends_on: []
+provides:
+  parity_profiles: []

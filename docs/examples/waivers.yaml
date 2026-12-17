@@ -1,8 +1,9 @@
+# standards/waivers.yaml
 version: 1.0.0
 waivers:
   - id: WVR-0001
     rule: NAM-003
-    target: "mart.telco.monthly_arpu#arpu_kvnd"
-    reason: Legacy consumers expect thousand-VND column name during shadow period; renamed at cutover.
+    target: "land.sales.sales_order#order_date"
+    reason: Landing keeps the source column name, so a timestamp ends in _date. Staging renames it to ordered_at.
     approved_by: governance@example.com
-    expires: 2027-03-31
+    expires: "2027-03-31"

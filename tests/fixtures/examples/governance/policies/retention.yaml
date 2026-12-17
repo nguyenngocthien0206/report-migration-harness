@@ -1,0 +1,11 @@
+# governance/policies/retention.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+classes:
+  - {class: source_system, description: Kept by the source system; the harness never purges it., keep_for: null, purge: false}
+  - {class: landing_90d, keep_for: 90d, purge: true, time_travel_days: 7, legal_hold_allowed: true}
+  - {class: standard_3y, keep_for: 3y, purge: true, time_travel_days: 7, legal_hold_allowed: true}
+  - {class: standard_7y, keep_for: 7y, archive_after: 3y, archive_location_ref: archive, purge: true, time_travel_days: 30, legal_hold_allowed: true}
+  - {class: legacy_archive, keep_for: 7y, archive_after: 90d, archive_location_ref: archive, purge: true, legal_hold_allowed: true}
+  - {class: delivery_short, keep_for: 90d, purge: true}
+  - {class: audit_long, keep_for: 7y, purge: true, legal_hold_allowed: true}

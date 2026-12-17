@@ -93,7 +93,23 @@ Constraints that shape the lock. The `soda` extra is outside `dev-all`, but uv l
 - uv resolves for the whole `requires-python` range and ignores upper bounds (https://docs.astral.sh/uv/concepts/resolution/). Airflow declares `!=3.15.*`; its effect on our lock was not verified.
 
 ## Pinned schema record (filled while solving `artifact-validation`)
-| Schema | Source URL | Release tag | sha256 | Retrieved |
-| --- | --- | --- | --- | --- |
-| ODCS 3.2.0 | | | | |
-| ODPS 1.1.0 | | | | |
+| Schema | Source URL | Release tag | sha256 | License | Retrieved |
+| --- | --- | --- | --- | --- | --- |
+| ODCS 3.2.0 | https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/v3.2.0/schema/odcs-json-schema-v3.2.0.json | `v3.2.0` (published 2026-09-08, not a pre-release) | `edb41f33ec46e84780e99872ab2bd67f074959d2bf3e9c9fc54e61f8982b0d93` | Apache-2.0, https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/v3.2.0/LICENSE | 2026-12-17 |
+| ODPS 1.1.0 | https://raw.githubusercontent.com/bitol-io/open-data-product-standard/v1.1.0/schema/odps-json-schema-v1.1.0.json | `v1.1.0` (published 2026-09-08, not a pre-release) | `b7eae1af15b3c6b18e5dffaa2119212acb38ec73286933c76d16c8712e0d90d1` | Apache-2.0, https://raw.githubusercontent.com/bitol-io/open-data-product-standard/v1.1.0/LICENSE | 2026-12-17 |
+
+The tag is the pin, not `main` (D-001). After the release, commit https://github.com/bitol-io/open-data-contract-standard/commit/448f7b9 (PR #360, 2026-10-29) changed `oneOf` to `anyOf` in `DataQualityOperators` in the same ODCS file on `main`. It is the only commit to that file since the tag. With the pinned file, a `library` or `sql` quality rule must have exactly one operator (`mustBe`, `mustBeGreaterThan`, ...); on `main` it may combine several.
+
+### Confirmed ODCS 3.2.0 facts
+Read in the pinned schema and in the docs at tag `v3.2.0`, 2026-12-17.
+- `synonyms` (schema objects and properties): array of objects, plain strings are invalid. `synonym` is required; optional `id`, `description`, `locale`, `source`, `status`, `customProperties`; no other keys. `locale` is documented as a BCP 47 tag (`en-US`, `fr-FR`), but the schema only checks that it is a string. https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/schema.md
+- Servers: every server needs `server` and `type`; `type` is a closed enum that includes `custom` and has no `fabric`. `type: custom` adds only optional fields (`host`, `port`, `database`, `schema`, `catalog`, `warehouse`, `endpointUrl`, ...). Unknown keys are rejected, so other details go in `customProperties`, which is allowed on every server. https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/infrastructure-servers.md
+- `physicalType` on schema objects: free string. `table`, `view`, `topic` and `file` are examples, not an enum, so `query` is valid (Q-003). https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/schema.md
+- `library` quality: `metric` is required, one of `nullValues`, `missingValues`, `invalidValues`, `duplicateValues`, `rowCount`. The docs define `arguments.properties` (array of property names) for schema-level `duplicateValues`, and `arguments.validValues` or `arguments.pattern` for `invalidValues`. The schema types `arguments` only as an object, so it does not catch wrong argument names. https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/data-quality.md
+- `slaProperties[]`: `property` and `value` are required. `unit` is a free string, so `h` and `d` both validate. The docs name only `d`, `day`, `days`, `y`, `yr`, `years` "etc." and "Units use the ISO standard"; `latency` with `unit: d` is the official example, and `h` is not listed. A unit list is only proposed (RFC-0070, https://github.com/bitol-io/tsc/issues/153). https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/service-level-agreement.md
+
+### Confirmed ODPS 1.1.0 facts
+Read in the pinned schema and in the docs at tag `v1.1.0`, 2026-12-17.
+- `status`: the docs say valid values are `proposed`, `draft`, `active`, `deprecated`, `retired`. The schema lists them only as `examples`, so it accepts any string. https://github.com/bitol-io/open-data-product-standard/blob/v1.1.0/docs/fundamentals.md
+- Ports: `contractId` is an optional string and `customProperties` an optional array on `inputPorts[]` and `outputPorts[]`; only `name` is required. Management ports have `customProperties` but no `contractId`. https://github.com/bitol-io/open-data-product-standard/blob/v1.1.0/docs/product-information.md
+- `outputPorts[].type`: free string; `tables` is used in the docs example. Input ports have no `type`, and unknown keys on a port are rejected. Same docs page.

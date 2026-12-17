@@ -7,7 +7,7 @@ object:
   name: vw_ExportMonthlyRevenue
   type: view
   definition_file: legacy/vw_ExportMonthlyRevenue.sql
-  definition_sha256: "<sha256>"
+  definition_sha256: "89057c9a1e631511a8491094dc97ff0dd195facb1fbfb3547d028a84a8d8d40a"
   created: "2017-03-02"
   modified: "2021-11-15"
 parameters: []
@@ -19,7 +19,7 @@ result_sets:
       - {name: Region, type: "varchar(3)", nullable: false}
       - {name: NetRevenueRaw, type: "decimal(38,6)", nullable: true}
       - {name: OrderCount, type: int, nullable: false}
-procedural_features: {temp_tables: [], table_variables: [], cursors: [], dynamic_sql: [], transactions: [], writes: [], multiple_result_sets: false, linked_servers: []}
+procedural_features: {temp_tables: [], table_variables: [], cursors: [], loops: [], dynamic_sql: [], transactions: [], writes: [], multiple_result_sets: false, return_codes: [], error_handling: [], linked_servers: []}
 parse_status: complete
 role: export
 lineage:

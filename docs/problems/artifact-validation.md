@@ -1,6 +1,6 @@
 # `artifact-validation`: Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`skeleton`](skeleton.md)
 - **SPEC:** 5, 11 (V2), 14 (NEU-001)
 
@@ -20,9 +20,11 @@ Agents write these files. If validation is weak, every later check builds on san
 ## Solved when
 - `uv run harness lint tests/fixtures/examples --json` passes
 - Unit tests: broken references, wrong kind folder, tool syntax in canonical SQL
+- An unknown `harness.*` property, manifest field or config key fails with a hint (D-044)
 
 ## Notes
 - Verification checkpoint Q-003 (does ODCS accept `physicalType: query`) is answered here.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-17: built the models of 38 artifact kinds with generated JSON Schemas, the vendored ODCS and ODPS schemas, the loader with line numbers, `harness lint` and `harness schemas write`. The examples were corrected and became a small project in `tests/fixtures/examples`. Q-003 is answered: ODCS accepts `physicalType: query`. D-045 adds `harness.platform`. Follow-ups are in `PROGRESS.md`.

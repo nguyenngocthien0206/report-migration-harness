@@ -16,14 +16,14 @@ filters:
   - "not is_deleted"
 rounding: {decimals: 0, apply: after_aggregation}
 time_dimension: order_date
-grain_min: day
+grain: day
 unit: currency
 edge_cases:
   - Pending orders are included unless parameter include_pending is false.
   - Rounding happens after aggregation, never per row.
-  - Returns are not netted here; see net_revenue_after_returns.
+  - Returns are not netted here.
 parameters:
-  include_pending: {type: bool, default: true}
+  include_pending: {type: boolean, default: true}
 fixtures:
   - fixtures/net_revenue/basic.yaml
   - fixtures/net_revenue/pending_and_cancelled.yaml

@@ -1,5 +1,5 @@
-# Fixture for retail-ecommerce/net_revenue. Inputs use the pack reference entity `orders`;
-# codegen maps them onto project inputs through harness.columnMap (SPEC Appendix A).
+# packs/retail-ecommerce/metrics/fixtures/net_revenue/pending_and_cancelled.yaml
+# Inputs use the pack reference entity `orders`; verification maps them onto project inputs through harness.columnMap (SPEC Appendix A).
 description: Pending orders count, cancelled and deleted orders do not.
 inputs:
   orders:

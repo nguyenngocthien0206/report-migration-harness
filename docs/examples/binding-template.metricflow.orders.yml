@@ -1,6 +1,7 @@
+# packs/retail-ecommerce/binding_templates/metricflow/orders.yml
 # Template used by the `metricflow` semantic binding (not a neutral artifact).
 # The binding fills ${...} from the canonical metric definitions and the project's columnMap.
-# Syntax follows MetricFlow docs at kickoff; verify against the installed version in M8 (Q-015).
+# Syntax follows MetricFlow docs at kickoff; verify against the installed version while solving `semantic-layer` (Q-015).
 semantic_models:
   - name: orders
     model: ref('${model:orders}')

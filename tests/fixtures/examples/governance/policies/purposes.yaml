@@ -1,0 +1,5 @@
+# governance/policies/purposes.yaml
+owner: privacy@example.com
+review_date: "2027-06-17"
+purposes:
+  - {id: revenue_reporting, description: Aggregate revenue reports without personal detail.}

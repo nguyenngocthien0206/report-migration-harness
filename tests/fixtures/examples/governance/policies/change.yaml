@@ -1,0 +1,10 @@
+# governance/policies/change.yaml
+owner: governance@example.com
+review_date: "2027-12-17"
+semver: {breaking: major, additive: minor, fix: patch}
+deprecation_days: 90
+consumer_notice_days: 30
+break_sla_hours: {critical: 4, high: 24, medium: 72, low: 168}
+freeze_windows:
+  - {name: year_end_close, from: "2026-12-28", to: "2027-01-05"}
+slo_defaults: {freshness: 0.99, successful_build: 0.98, quality_pass_rate: 0.99}

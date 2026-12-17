@@ -75,6 +75,8 @@ select = ["E", "F", "W", "I", "B", "UP", "D1", "RUF", "SIM", "ANN", "S", "PTH", 
 ignore = ["ANN401", "D107"]
 
 [tool.ruff.lint.per-file-ignores]
+# Pydantic copies mutable defaults, and ruff does not see that these classes are models.
+"src/harness/core/artifacts/**" = ["RUF012"]
 "tests/**" = ["D1", "S101", "S603", "S607"]
 
 [tool.mypy]

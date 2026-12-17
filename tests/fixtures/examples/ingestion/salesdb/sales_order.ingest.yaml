@@ -1,0 +1,28 @@
+# ingestion/salesdb/sales_order.ingest.yaml
+# Platform-neutral intent. Agents write this; ingestion bindings render it for one platform.
+id: ing.salesdb.sales_order
+system: salesdb
+description: Hourly incremental copy of dbo.SalesOrder to landing, merged on OrderID.
+source:
+  connection: salesdb
+  contract: sys.sales.sales_order
+  object: {schema: dbo, table: SalesOrder}
+landing:
+  contract: land.sales.sales_order
+  naming: {schema: landing_salesdb, table: sales_order, column_case: snake}
+load:
+  mode: incremental                     # full | incremental | cdc
+  strategy: merge                       # append | replace | merge | scd2
+  primary_key: [OrderID]
+  cursor: {column: ModifiedAt, initial_value: "2020-01-01T00:00:00"}
+  deletes: soft                         # none | soft | hard (cdc only)
+  soft_delete_column: IsDeleted
+  columns: {include: all, exclude: []}
+  type_overrides: {}
+schedule: {cron: "0 * * * *", timezone: "Asia/Ho_Chi_Minh"}
+schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
+quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
+sla: {latency: {value: 1, unit: h}}
+owner: platform-owner@example.com
+binding_hints:                          # per binding, only keys that binding declares (ING-004)
+  lakeflow_connect: {gateway: required} # database sources use an ingestion gateway
