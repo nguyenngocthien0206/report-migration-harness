@@ -16,7 +16,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | Problem | Statement | Depends on | Status |
 | --- | --- | --- | --- |
 | [`skeleton`](skeleton.md) | There is no codebase, and nothing stops core code from depending on a tool | none | solved |
-| [`artifact-validation`](artifact-validation.md) | Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through | `skeleton` | in-progress |
+| [`artifact-validation`](artifact-validation.md) | Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through | `skeleton` | solved |
 | [`oracle-protection`](oracle-protection.md) | Nothing stops an agent from editing the truth it is graded against | `artifact-validation` | open |
 | [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | open |
 | [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | open |

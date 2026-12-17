@@ -7,7 +7,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | Problem | Status | Date | Notes |
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
-| `artifact-validation` | in-progress | 2026-12-17 | built, waiting for the owner to mark it solved |
+| `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
 | `oracle-protection` | open | | |
 | `signoff` | open | | |
 | `standards` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: `artifact-validation`, on branch `problem/artifact-validation`.
+- No problem in progress. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (`artifact-validation`): the Pydantic models are the source of the harness schemas; `harness schemas write` generates the JSON files and a test fails when they are outdated. ODCS and ODPS use the official schemas as published at their release tags.
@@ -97,7 +97,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Next: the owner marks it solved, then `/next-problem`.
+- 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.
 - 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Marked solved by the owner. Next: the `/change-request` and questions listed for `artifact-validation`.
 - 2026-12-17, kickoff: kit reviewed, `skeleton` plan approved. Next: `/solve skeleton`.
