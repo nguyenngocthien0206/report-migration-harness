@@ -25,7 +25,7 @@ harness = "harness.cli:app"
 duckdb = ["duckdb>=1.5,<1.6"]
 sqlalchemy = ["sqlalchemy>=2.0.50"]
 mssql = ["pyodbc>=5.2", "sqlalchemy>=2.0.50"]
-excel = ["oletools>=0.60.2", "openpyxl>=3.1.5"]
+excel = ["openpyxl>=3.1.5"]
 dlt = ["dlt>=1.33"]
 dbt = ["dbt-core>=1.12,<2", "dbt-duckdb>=1.12,<2"]
 metricflow = ["metricflow>=0.214"]

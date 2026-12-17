@@ -45,7 +45,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (owner approved, `skeleton`): `harness bindings list` shows the target status from SPEC 10 plus `implemented: false` while a binding module is empty.
 
 ## Open questions added
-- (none yet; see docs/OPEN_QUESTIONS.md)
+- Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Both need a `/change-request`:
+  - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
+  - before `excel-logic-extraction`: D-040, SPEC 5.4.1 and 6.4 say the harness lists VBA; it now only detects it and reads macros exported by a person. SPEC 15.5 also gives RET-003 an `.xlsx` with VBA, and that format cannot hold macros: it should be `.xlsm`.
 
 ## New problems discovered
 - (none yet; drafted with /new-problem)

@@ -7,5 +7,5 @@ BINDING = BindingInfo(
     layer="extractors",
     target_status="full",
     extra="excel",
-    modules=("openpyxl", "oletools"),
+    modules=("openpyxl",),
 )

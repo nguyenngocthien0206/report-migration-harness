@@ -1,12 +1,6 @@
 # Open questions
 
-All kickoff questions were answered on 2026-12-17 (D-036 to D-040). Licence questions came up later, while solving `skeleton`.
-
-## Waiting for the owner
-
-| ID | Question | Why it matters | Default until answered | Needed before |
-| --- | --- | --- | --- | --- |
-| Q-033 | Is `oletools` acceptable although it always installs `pcodedmp`, which is GPLv3? This repository is MIT. | D-040 chooses oletools to list VBA | Only in the optional `excel` extra, never a core dependency | `excel-logic-extraction` |
+All kickoff questions were answered on 2026-12-17 (D-036 to D-040). Two licence questions came up while solving `skeleton` and are answered too (Q-032, Q-033). There are no open decisions for the owner.
 
 The rest of this file lists **verification checkpoints**: facts about external tools and schemas that Claude Code must check against official docs while solving the problem that uses them, then pin with a date in `docs/REFERENCES.md`. They are not decisions. Checking them now would only produce facts that are stale by the time the code is written. When a checkpoint is verified, move it to "Resolved" with the source and date.
 
@@ -33,6 +27,7 @@ Answered by the owner on 2026-12-17. Do not reopen without a change request (`/c
 | --- | --- | --- | --- |
 | Q-007 | Which sandbox first for native renderers | Deferred by owner: stay fully neutral first; Databricks and Fabric renderers remain `render_only`; revisit when all problems are solved | D-036 |
 | Q-032 | Is Soda Core 4 acceptable under the Elastic License 2.0? | Yes, as an optional extra that the harness never bundles (owner, 2026-12-17, while solving `skeleton`). SPEC 10 and D-030 still say SodaCL; Soda 4 uses contract YAML, so a `/change-request` is needed before `monitoring-and-alerting` | pending change request |
+| Q-033 | Is `oletools` acceptable although it always installs `pcodedmp` (GPLv3)? | No. The harness only detects that a workbook contains VBA and flags it for human review; a person exports the macros as text, and the extractor reads that text (owner, 2026-12-17). VBA is expected to be rare. Needs a `/change-request` for D-040 and SPEC 5.4.1 and 6.4 before `excel-logic-extraction`. Still to verify there: how to detect VBA in `.xls` | pending change request |
 | Q-001 | When may agents see masked real data? | Never in this personal project (D-041). In an organization: after `agent-runtime` and `access-and-privacy` are solved, with written security approval (D-039) | D-039, D-041 |
 | Q-002 | DataHub version and deployment | Self-hosted DataHub via Docker quickstart, opt-in `catalog` profile; version pinned in `demo/images.lock` while solving `catalog-and-lineage` | D-036 |
 | Q-008 | Packs in a separate repo? | No. Packs live in this repo under `packs/`, locked by `packs.lock` | D-037 |

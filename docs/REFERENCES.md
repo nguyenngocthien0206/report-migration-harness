@@ -22,7 +22,7 @@ Official sources to read before implementing the related part. Claude Code MUST 
 - Query Store: https://learn.microsoft.com/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store
 - sqlglot T-SQL dialect: https://github.com/tobymao/sqlglot
 - openpyxl: https://openpyxl.readthedocs.io/
-- oletools (olevba, VBA listing without execution): https://github.com/decalage2/oletools
+- oletools (olevba, VBA listing without execution): https://github.com/decalage2/oletools. Not used: the owner chose to detect VBA only (Q-033)
 
 ## Report layer
 - Evidence (MIT, BI as code with SQL and markdown): https://github.com/evidence-dev/evidence and https://docs.evidence.dev (component syntax verified while solving `report-layer`, Q-028)
@@ -70,7 +70,7 @@ Every distribution below accepts Python 3.12 according to its `requires_python`,
 | `sqlalchemy` | sqlalchemy 2.1.10 | `sqlalchemy` | MIT | |
 | `mssql` | pyodbc 5.5.0 | `pyodbc` | MIT-0 | `mssql+pyodbc://` dialect is built into SQLAlchemy. Linux needs unixODBC installed separately (https://github.com/mkleehammer/pyodbc/wiki/Install) |
 | `mssql` (alternative) | mssql-python 1.19.0 | `mssql_python` (not confirmed at source) | MIT, but its dependency mssql-python-odbc is proprietary (Microsoft) | Official Microsoft driver, GA, no driver manager needed. `mssql+mssqlpython://` since SQLAlchemy 2.1 (https://docs.sqlalchemy.org/en/21/dialects/mssql.html) |
-| `excel` | openpyxl 3.1.5, oletools 0.60.2 | `openpyxl`, `oletools` | MIT, BSD | oletools has a mandatory dependency on pcodedmp 1.2.6, which is **GPLv3** |
+| `excel` | openpyxl 3.1.5 | `openpyxl` | MIT | oletools 0.60.2 (BSD) was rejected (Q-033): it has a mandatory dependency on pcodedmp 1.2.6, which is **GPLv3** |
 | `dlt` | dlt 1.33.0 | `dlt` | Apache-2.0 | Own extras include `duckdb` and `sql_database` |
 | `dbt` | dbt-core 1.12.8, dbt-duckdb 1.12.0 | `dbt` (`dbt.cli.main`, `dbt.adapters.duckdb`) | Apache-2.0 | dbt-core now depends on metricflow |
 | `metricflow` | metricflow 0.214.0, dbt-metricflow 0.16.0 | `metricflow`, `dbt_metricflow` | Apache-2.0 | dbt-metricflow pins `metricflow==0.214.0` and `dbt-core>=1.11,<1.13` |
