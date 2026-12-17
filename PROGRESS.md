@@ -6,7 +6,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 | Problem | Status | Date | Notes |
 | --- | --- | --- | --- |
-| `skeleton` | in-progress | 2026-12-17 | branch `problem/skeleton` |
+| `skeleton` | in-progress | 2026-12-17 | branch `problem/skeleton`; all checks pass, waiting for the owner to mark it solved |
 | `artifact-validation` | open | | |
 | `oracle-protection` | open | | |
 | `signoff` | open | | |
@@ -38,11 +38,16 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: `skeleton` (plan approved by the owner on 2026-12-17).
+- Problem in progress: `skeleton`, built and reviewed, waiting for the owner to mark it solved.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (owner approved, `skeleton`): cap DuckDB at the 1.5 line and keep the `soda` extra declared but outside `dev-all` until `monitoring-and-alerting`. Resolver test on Python 3.12: Soda 3 (`soda-core-duckdb` 3.5.6) forces DuckDB 1.0.0, Soda 4 (`soda-duckdb` 4.35.0) gives 1.5.6, without Soda 2.0.1. Whether Soda 4 still accepts SodaCL is part of Q-017.
 - 2026-12-17 (owner approved, `skeleton`): `harness bindings list` shows the target status from SPEC 10 plus `implemented: false` while a binding module is empty.
+- 2026-12-17 (`skeleton`): `installed` is null when a binding declares no packages. `require()` refuses a binding that is not implemented.
+- 2026-12-17 (`skeleton`): `execute` and `deploy` are separate Protocols (`ExecutableBinding`, `DeployableBinding`), because SPEC 10 calls them optional.
+- 2026-12-17 (`skeleton`): extractors register in their own entry-point group `harness.extractors`, because SPEC 4.1 keeps them outside `bindings/`.
+- 2026-12-17 (`skeleton`): SPEC 10 entries without a binding name are not registered: platform auto-loaders, platform schedulers, platform API bindings, erasure executors, the privacy scanner and the docs site generator.
+- 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Both need a `/change-request`:
@@ -53,6 +58,13 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+From `skeleton`:
+- Entry points expose only `BindingInfo`. Nothing can obtain a working binding object yet; the first problem that implements a binding must add a lazy reference to its class.
+- Protocols for run-time layers (monitoring, alerting, approvals, break store) only have the common methods. Their own problems add the rest.
+- The `dbt` binding counts as installed when `dbt-core` is present, even without `dbt-duckdb`.
+- The GitHub workflow has not run yet, because nothing was pushed.
+- `detect-secrets` reports names such as `secret_ref` in the examples; they are in `.secrets.baseline` and are not secrets.
+
 From the kickoff review (2026-12-17), not yet decided by the owner:
 - Before `artifact-validation`, ask the owner: (a) `/change-request` for gaps in SPEC 5.1, 5.3, 5.9 and Appendix A (keys and fields used by the examples but not in the spec); (b) reshape the example fixtures into a small project in the SPEC 4.1 layout and fix the originals; (c) remove `_dlt_*` columns from the landing contract example.
 - Before `signoff`: commits are SSH-signed by default on this machine, so agent commits may carry the owner's signature; a solo sign-off needs a separate key. Evidence hashes need normalized content, and `oracle_hash` needs a definition.
@@ -61,4 +73,5 @@ From the kickoff review (2026-12-17), not yet decided by the owner:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Next: the owner marks it solved, then the `/change-request` and questions listed for `artifact-validation`.
 - 2026-12-17, kickoff: kit reviewed, `skeleton` plan approved. Next: `/solve skeleton`.

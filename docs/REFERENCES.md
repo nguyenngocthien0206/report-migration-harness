@@ -45,7 +45,7 @@ Official sources to read before implementing the related part. Claude Code MUST 
 
 ## Project tooling (verified while solving `skeleton`)
 
-All rows retrieved 2026-12-17. "Latest" means the version PyPI or the GitHub release API reported on that date. Nothing here was installed or resolved: `uv lock` is the proof that the extras resolve together.
+All rows retrieved 2026-12-17. "Latest" means the version PyPI or the GitHub release API reported on that date. The table was read from metadata; `uv.lock` proves that `dev-all` resolves together (DuckDB 1.5.6).
 
 ### Build, lint, test and CI
 | Tool | Version | Source | Verified |
@@ -69,7 +69,7 @@ Every distribution below accepts Python 3.12 according to its `requires_python`,
 | `duckdb` | duckdb 2.0.1 (newest 1.x: 1.5.6) | `duckdb` | MIT | soda-duckdb needs `duckdb<2` |
 | `sqlalchemy` | sqlalchemy 2.1.10 | `sqlalchemy` | MIT | |
 | `mssql` | pyodbc 5.5.0 | `pyodbc` | MIT-0 | `mssql+pyodbc://` dialect is built into SQLAlchemy. Linux needs unixODBC installed separately (https://github.com/mkleehammer/pyodbc/wiki/Install) |
-| `mssql` (alternative) | mssql-python 1.19.0 | `mssql_python` (not confirmed at source) | MIT, but its dependency mssql-python-odbc is proprietary (Microsoft) | Official Microsoft driver, GA, no driver manager needed. `mssql+mssqlpython://` since SQLAlchemy 2.1 (https://docs.sqlalchemy.org/en/21/dialects/mssql.html) |
+| `mssql` (alternative) | mssql-python 1.19.0 | `mssql_python` | MIT, but its dependency mssql-python-odbc is proprietary (Microsoft) | Official Microsoft driver, GA, no driver manager needed. `mssql+mssqlpython://` since SQLAlchemy 2.1 (https://docs.sqlalchemy.org/en/21/dialects/mssql.html) |
 | `excel` | openpyxl 3.1.5 | `openpyxl` | MIT | oletools 0.60.2 (BSD) was rejected (Q-033): it has a mandatory dependency on pcodedmp 1.2.6, which is **GPLv3** |
 | `dlt` | dlt 1.33.0 | `dlt` | Apache-2.0 | Own extras include `duckdb` and `sql_database` |
 | `dbt` | dbt-core 1.12.8, dbt-duckdb 1.12.0 | `dbt` (`dbt.cli.main`, `dbt.adapters.duckdb`) | Apache-2.0 | dbt-core now depends on metricflow |
@@ -84,8 +84,10 @@ Every distribution below accepts Python 3.12 according to its `requires_python`,
 | `datahub` | acryl-datahub 1.9.0.5 | `datahub` | Apache-2.0 | |
 | `mcp` | mcp 2.3.0 | `mcp` (`from mcp.server import MCPServer`) | MIT | v2 API; v1 examples may not apply |
 
-Constraints that affect `dev-all` as one environment (from declared metadata, not from a resolver run):
-- `duckdb<2` (soda-duckdb), so the lock should land on DuckDB 1.5.x, not 2.x.
+Import names forbidden in the core without an extra of their own, read from the published wheels on 2026-12-17 (`https://pypi.org/project/<distribution>/`): dagster 1.13.34 (`dagster`), sqlmesh 0.237.0 (`sqlmesh`), great-expectations 1.25.0 (`great_expectations`), openlineage-python 1.56.0 (`openlineage`), adbc-driver-manager 1.13.0 (`adbc_driver_manager`), mssql-python 1.19.0 (`mssql_python`), google-cloud-bigquery 3.47.2 (`google`).
+
+Constraints that shape the lock. The `soda` extra is outside `dev-all`, but uv locks all extras together:
+- `duckdb<2` (soda-duckdb), so the lock stays on DuckDB 1.5.x.
 - `ruamel.yaml>=0.18.17,<0.19` (soda-core); the latest is 0.19.1, so core must allow 0.18.x.
 - `sqlalchemy>=2.0.50,!=2.1.0` (airflow-core) and `<2.2` (snowflake-sqlalchemy).
 - uv resolves for the whole `requires-python` range and ignores upper bounds (https://docs.astral.sh/uv/concepts/resolution/). Airflow declares `!=3.15.*`; its effect on our lock was not verified.

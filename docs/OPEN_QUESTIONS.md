@@ -1,6 +1,6 @@
 # Open questions
 
-All kickoff questions were answered on 2026-12-17 (D-036 to D-040). Two licence questions came up while solving `skeleton` and are answered too (Q-032, Q-033). There are no open decisions for the owner.
+All kickoff questions were answered on 2026-12-17 (D-036 to D-040). Two licence questions came up while solving `skeleton` and are answered too (Q-032, Q-033). No question here waits for the owner; gaps found in the kickoff review that still need a decision are listed in `PROGRESS.md`.
 
 The rest of this file lists **verification checkpoints**: facts about external tools and schemas that Claude Code must check against official docs while solving the problem that uses them, then pin with a date in `docs/REFERENCES.md`. They are not decisions. Checking them now would only produce facts that are stale by the time the code is written. When a checkpoint is verified, move it to "Resolved" with the source and date.
 

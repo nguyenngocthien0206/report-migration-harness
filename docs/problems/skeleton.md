@@ -25,3 +25,4 @@ Every other problem needs a place to live, and neutrality is cheapest to enforce
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-17: built the package, CLI (`--version`, `doctor`, `bindings list`), Protocols, binding registry with 86 empty bindings and extractors, import-linter contract, tests, pre-commit, CI, SPEC 4.1 layout, and EN/VI docs stubs. All "Solved when" commands pass in a clean clone. Left: the owner marks it solved; the GitHub workflow runs after the first push. Follow-ups are in `PROGRESS.md`.
