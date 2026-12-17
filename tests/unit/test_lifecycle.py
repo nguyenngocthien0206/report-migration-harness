@@ -425,7 +425,7 @@ def test_extracted_needs_the_definition_that_was_extracted(project: Path) -> Non
 def test_analyzed_needs_an_oracle_inside_legacy(project: Path) -> None:
     put_at_state(project, "extracted")
     replace_once(project / MANIFEST, "emulation: null", f"emulation: ../../{MART_SQL}")
-    assert "outside" in refused(project, "analyzed", gates=Gates())
+    assert "not a protected file" in refused(project, "analyzed", gates=Gates())
 
 
 # --- wrong usage ----------------------------------------------------------------------------------

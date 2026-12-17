@@ -12,11 +12,14 @@ from git_repo import (
     FOLDER,
     INGEST,
     INPUT,
+    LANDING,
     MANIFEST,
     MART,
     MART_SQL,
     RECON_L4,
     STAGING,
+    STAGING_SQL,
+    SYSTEM,
     TARGET,
     Bases,
     GitRepo,
@@ -24,6 +27,7 @@ from git_repo import (
     isolate,
 )
 from harness.core.guard import GuardReport, check_changes, check_path
+from harness.core.lint import lint
 from harness.core.oracle import oracle_hash
 from harness.core.project import Project
 
@@ -157,6 +161,26 @@ OTHER_INPUTS = {
 def test_other_inputs_need_the_label(repo_at: RepoAt, old: str, new: str) -> None:
     repo = repo_at("ingestion_ready")
     repo.edit(MANIFEST, old, new)
+    assert failed(guard(repo)) == {("guard/oracle", MANIFEST)}
+
+
+def test_other_spelling_of_a_path_protects_the_same_files(repo: GitRepo) -> None:
+    """`./ingestion/a.yaml` is the file that everybody sees, so it must be protected as well."""
+    repo.edit(MANIFEST, f"  - {INGEST}\n", f"  - ./{INGEST}\n")
+    repo.edit(MANIFEST, f"  - {STAGING}\n", f"  - ./{STAGING.replace('/', '//', 1)}\n")
+    repo.edit(STAGING, "sql: ", "sql: ./")
+    repo.commit_to_base()
+    files = (INGEST, STAGING, STAGING_SQL, SYSTEM, LANDING)
+    for file in files:
+        assert check_path(repo.root, file, {}) is not None
+        repo.append(file)
+    assert failed(guard(repo)) == {("guard/oracle", file) for file in files}
+    assert sum("not a plain path" in f.message for f in lint(repo.root).findings) == 3
+
+
+def test_added_staging_transform_needs_the_label_in_any_spelling(repo: GitRepo) -> None:
+    other = "./transforms/staging/sales/other.transform.yaml"
+    repo.edit(MANIFEST, f"  - {STAGING}\n", f"  - {STAGING}\n  - {other}\n")
     assert failed(guard(repo)) == {("guard/oracle", MANIFEST)}
 
 

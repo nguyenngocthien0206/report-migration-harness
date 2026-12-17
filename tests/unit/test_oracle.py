@@ -424,3 +424,31 @@ def test_file_name_cannot_stand_for_two_files(project: Path) -> None:
     digest = hashlib.sha256(b"2\n").hexdigest()
     new_file(f"{FOLDER}/legacy/a.txt\n{digest}  file:legacy/b.txt", b"1\n")(project)
     assert current(project, "analyzed") != before
+
+
+@pytest.mark.parametrize("folder", [FOLDER, f"{FOLDER}/legacy"])
+def test_linked_folder_is_reported(project: Path, folder: str) -> None:
+    """Nothing below such a link is part of the hash."""
+    put_at_state(project, "extracted")
+    moved = project / "elsewhere"
+    (project / folder).rename(moved)
+    (project / folder).symlink_to(moved, target_is_directory=True)
+    if folder == FOLDER:  # the project does not follow it, so there is no migration
+        with pytest.raises(HarnessError):
+            current(project, "analyzed")
+    else:
+        assert len(oracle_findings(project)) >= 1
+
+
+def test_emulation_that_the_hash_leaves_out_is_reported(project: Path) -> None:
+    put_at_state(project, "extracted")
+    new_file(f"{FOLDER}/legacy/.DS_Store")(project)
+    in_manifest("emulation: null", "emulation: legacy/.DS_Store")(project)
+    assert len(oracle_findings(project)) == 1
+
+
+def test_control_figure_in_another_spelling_is_hashed(project: Path) -> None:
+    replace_once(project / RECON_L4, "reconciliations/control", "./reconciliations/control")
+    before = current(project, "specified")
+    line_added(FIGURES)(project)
+    assert current(project, "specified") != before
