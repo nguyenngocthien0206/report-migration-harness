@@ -65,6 +65,8 @@ module-name = "harness"
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+# Ruff also formats code blocks in Markdown. Docs, and the protected SPEC above all, stay as written.
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "D1", "RUF", "SIM", "ANN", "S", "PTH", "T20"]
