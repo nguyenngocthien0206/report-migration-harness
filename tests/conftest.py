@@ -58,3 +58,57 @@ def source_copy(tmp_path: Path) -> Path:
     shutil.copytree(ROOT / "src", tmp_path / "src", ignore=ignore)
     shutil.copy(ROOT / "pyproject.toml", tmp_path / "pyproject.toml")
     return tmp_path
+
+
+@pytest.fixture(scope="session")
+def examples() -> Path:
+    """The example project of `artifact-validation`. Read only: use `project` to change files."""
+    return ROOT / "tests" / "fixtures" / "examples"
+
+
+@pytest.fixture
+def project(tmp_path: Path, examples: Path) -> Path:
+    """Copy the example project, so that a test can break an artifact safely."""
+    return Path(shutil.copytree(examples, tmp_path / "project"))
+
+
+@pytest.fixture
+def edit(project: Path) -> Callable[[str, str, str], int]:
+    """Replace a text that occurs once and return the line of the first changed character."""
+
+    def replace(file: str, old: str, new: str) -> int:
+        path = project / file
+        text = path.read_text(encoding="utf-8")
+        assert text.count(old) == 1, f"{old!r} occurs {text.count(old)} times in {file}"
+        path.write_text(text.replace(old, new), encoding="utf-8")
+        pairs = enumerate(zip(old, new, strict=False))
+        same = next((i for i, (a, b) in pairs if a != b), min(len(old), len(new)))
+        changed = text.index(old) + same
+        return text.count("\n", 0, changed) + 1
+
+    return replace
+
+
+@pytest.fixture
+def expect_finding(project: Path) -> Callable[..., None]:
+    """Lint the whole copied project and assert an error finding in `file`."""
+
+    def expect(file: str, rule: str, *texts: str, line: int | None = None) -> None:
+        # Imported here: the other tests must run even when the linter cannot be imported.
+        from harness.core.lint import lint
+
+        report = lint(project)
+        assert not report.passed, f"expected {rule} in {file}, but lint passed"
+        in_file = [f for f in report.findings if f.location.partition(":")[0] == file]
+        found = [
+            f
+            for f in in_file
+            if f.rule == rule and all(text in f"{f.message}\n{f.hint}" for text in texts)
+        ]
+        assert found, f"no {rule} with {texts} in {file}; its findings: {in_file}"
+        assert len({(f.location, f.message) for f in found}) == len(found), "reported twice"
+        assert all(f.severity == "error" and f.message for f in found)
+        if line is not None:
+            assert f"{file}:{line}" in [f.location for f in found]
+
+    return expect
