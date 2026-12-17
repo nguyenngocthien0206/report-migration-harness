@@ -1,0 +1,329 @@
+"""Migration manifest with its parity block (SPEC 5.3, 5.8, 34.2, 39) and waves (27.2)."""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal, Self
+
+from pydantic import Field, JsonValue, model_validator
+
+from harness.core.artifacts.base import (
+    ContractId,
+    Date,
+    DateTime,
+    DeliveryId,
+    Group,
+    Identifier,
+    Level,
+    MigrationId,
+    Model,
+    Number,
+    PrefixedSha256,
+    ProductId,
+    ReconId,
+    Sha256,
+    Slug,
+    Text,
+    Tolerance,
+    TransformId,
+)
+
+type State = Literal[
+    "inventoried",
+    "extracted",
+    "analyzed",
+    "ingestion_ready",
+    "specified",
+    "implemented",
+    "verified",
+    "uat",
+    "approved",
+    "shadow",
+    "cut_over",
+    "retired",
+    "blocked",
+    "retire_without_migration",
+]
+# The main path, in order. `blocked` and `retire_without_migration` can be entered from any state.
+STATES: tuple[str, ...] = (
+    "inventoried",
+    "extracted",
+    "analyzed",
+    "ingestion_ready",
+    "specified",
+    "implemented",
+    "verified",
+    "uat",
+    "approved",
+    "shadow",
+    "cut_over",
+    "retired",
+)
+type LegacyTool = Literal[
+    "sqlserver_object",
+    "ssrs",
+    "crystal",
+    "oracle_reports",
+    "bo",
+    "cognos",
+    "microstrategy",
+    "access",
+    "manual",
+]
+
+
+class HistoryEntry(Model):
+    """One state change. The history is append-only."""
+
+    from_: State | None = Field(alias="from")
+    to: State
+    at: DateTime
+    by: Text
+    oracle_hash: PrefixedSha256 | None = None
+    signoff: Text | None = None
+    note: Text | None = None
+
+
+class UpstreamObject(Model):
+    """An ETL procedure or helper in the lineage chain, with its migration decision."""
+
+    object: Text
+    decision: Literal["transform", "ingest_output", "drop"]
+    target_ref: Text | None = None
+    note: Text | None = None
+
+
+class WorkbookSnapshot(Model):
+    """Exported data found inside a workbook, usable as an oracle (6.6)."""
+
+    sheet: Text
+    range: Text
+    as_of: Date
+    gating: bool = False
+
+
+class Oracle(Model):
+    """Where the legacy numbers come from (6.6)."""
+
+    mode: Literal["live", "emulated", "snapshot", "workbook_snapshot"]
+    snapshot: Text | None = None
+    sha256: Sha256 | None = None
+    emulation: Text | None = None
+    postfilter: Text | None = None
+    workbook_snapshot: WorkbookSnapshot | None = None
+
+    @model_validator(mode="after")
+    def _mode_has_its_fields(self) -> Self:
+        if self.mode == "snapshot" and not (self.snapshot and self.sha256):
+            raise ValueError("mode `snapshot` needs both `snapshot` and `sha256`")
+        if self.mode == "workbook_snapshot" and self.workbook_snapshot is None:
+            raise ValueError("mode `workbook_snapshot` needs the `workbook_snapshot` block")
+        return self
+
+
+class Legacy(Model):
+    """The legacy object that is migrated."""
+
+    system: Identifier
+    tool: LegacyTool
+    object: Text
+    dataset: int | Text
+    bundle: Text
+    contract: ContractId
+    workbooks: list[Text] = []
+    upstream: list[UpstreamObject] = []
+    oracle: Oracle
+
+
+class Target(Model):
+    """What replaces the legacy object."""
+
+    product: ProductId
+    contract: ContractId
+    transform: TransformId
+    inputs: Annotated[list[ContractId], Field(min_length=1)]
+    platforms: Annotated[list[Identifier], Field(min_length=1)]
+
+
+class ParityMeasure(Model):
+    """One compared measure."""
+
+    column: Identifier
+    legacy_expr: Text | None = None
+    abs_tolerance: Tolerance = 0
+    rel_tolerance: Tolerance = 0
+    reason: Text | None = None
+
+
+class Normalize(Model):
+    """Value normalization before comparing."""
+
+    trim_strings: bool = False
+    case_insensitive_keys: bool = False
+    null_equals_empty: bool = False
+
+
+class ParityCase(Model):
+    """One parameter set or period to compare."""
+
+    name: Identifier
+    legacy_params: dict[str, JsonValue] = {}
+    legacy_filter: Text | None = None
+    target_filter: Text | None = None
+
+
+class Parity(Model):
+    """How the new report is compared with the old one."""
+
+    profile: Annotated[str, Field(pattern=r"^[a-z0-9-]+/[a-z0-9_]+$")]
+    keys: Annotated[dict[str, Identifier], Field(min_length=1)]
+    measures: Annotated[dict[str, ParityMeasure], Field(min_length=1)]
+    attributes: dict[str, Identifier] = {}
+    normalize: Normalize = Normalize()
+    cases: Annotated[list[ParityCase], Field(min_length=1)]
+    max_key_mismatch: Annotated[int, Field(ge=0)] = 0
+    max_rows: Annotated[int, Field(gt=0)] = 200_000
+    fail_on_total: bool = False
+
+
+class ExpectedDifference(Model):
+    """The exact values an accepted difference covers."""
+
+    legacy: Number | None
+    target: Number | None
+
+
+class AcceptedDifference(Model):
+    """A difference that a human accepted."""
+
+    case: Identifier
+    key: Annotated[dict[str, JsonValue], Field(min_length=1)]
+    measure: Text
+    expected: ExpectedDifference | None = None
+    reason: Text
+    approved_by: Text
+    approved_on: Date
+
+
+class Persona(Model):
+    """A user whose row-level view is verified (V10)."""
+
+    name: Identifier
+    params: dict[str, JsonValue] = {}
+    target_filter: Text | None = None
+
+
+class Security(Model):
+    """Row-level access to verify."""
+
+    personas: list[Persona] = []
+
+
+class Budget(Model):
+    """Performance budget on one platform."""
+
+    max_seconds: Annotated[int | float, Field(gt=0)] | None = None
+    max_bytes_scanned: Annotated[int, Field(gt=0)] | None = None
+
+
+class UatCase(Model):
+    """A side-by-side case chosen by the business (27.3)."""
+
+    name: Identifier
+    report_params: dict[str, JsonValue] = {}
+    compare_with: Literal["oracle", "workbook_snapshot"]
+    persona: Identifier | None = None
+
+
+class Uat(Model):
+    """User acceptance test cases."""
+
+    cases: list[UatCase] = []
+
+
+class PresentationItem(Model):
+    """What happens to one object or workbook item (39)."""
+
+    ref: Text
+    disposition: Literal["mart", "refdata", "semantic", "parameter", "report", "drop"]
+    target_ref: Text | None = None
+    note: Text | None = None
+
+
+class DistributionEntry(Model):
+    """How the old output reached people (34.2)."""
+
+    id: Annotated[str, Field(pattern=r"^[A-Z]{2,5}-\d{3,}#[a-z0-9-]+$")]
+    who_ran: Text
+    cadence: Text
+    parameters: Text | None = None
+    file_naming: Text | None = None
+    channel: Literal["email", "object_storage", "sftp", "share_folder"]
+    audience_groups: Annotated[list[Group], Field(min_length=1)]
+    evidence: list[Text] = []
+    disposition: Literal["delivery", "retire"] | None = None
+    delivery: DeliveryId | None = None
+    note: Text | None = None
+
+
+class Manifest(Model):
+    """`migrations/<ID>-<slug>/migration.yaml`."""
+
+    id: MigrationId
+    title: Text
+    pack: Slug
+    owner: Text
+    reviewers: Annotated[list[Text], Field(min_length=1)]
+    priority: Level
+    regulatory: bool
+    status: State
+    history: Annotated[list[HistoryEntry], Field(min_length=1)]
+    legacy: Legacy
+    ingestion: list[Text]
+    transforms: list[Text]
+    reconciliations: list[ReconId] = []
+    target: Target
+    parity: Parity
+    security: Security = Security()
+    performance: dict[Identifier, Budget] = {}
+    uat: Uat = Uat()
+    presentation: list[PresentationItem]
+    reports: list[Text] = []
+    deliveries: list[Text] = []
+    distribution: list[DistributionEntry]
+    accepted_differences: list[AcceptedDifference]
+
+    @model_validator(mode="after")
+    def _history_leads_to_status(self) -> Self:
+        previous = None
+        for number, entry in enumerate(self.history):
+            if entry.from_ != previous:
+                raise ValueError(
+                    f"history entry {number + 1} starts from `{entry.from_}`, "
+                    f"but the state before it is `{previous}`"
+                )
+            previous = entry.to
+        if previous != self.status:
+            raise ValueError(f"status is `{self.status}`, but the history ends at `{previous}`")
+        return self
+
+    @model_validator(mode="after")
+    def _later_states_need_more(self) -> Self:
+        if self._reached("specified") and not self.reconciliations:
+            raise ValueError("`reconciliations` is required from state `specified`")
+        if self._reached("uat") and not self.uat.cases:
+            raise ValueError("`uat.cases` is required from state `uat`")
+        return self
+
+    def _reached(self, state: str) -> bool:
+        return self.status in STATES and STATES.index(self.status) >= STATES.index(state)
+
+
+class Wave(Model):
+    """`waves/<wave>.yaml`: migrations that are signed off and promoted together."""
+
+    id: Slug
+    title: Text
+    owner: Text
+    migrations: Annotated[list[MigrationId], Field(min_length=1)]
+    target_date: Date | None = None
+    note: Text | None = None

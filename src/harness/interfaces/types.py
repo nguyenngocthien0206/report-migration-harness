@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
-# Typed models replace these two aliases when `artifact-validation` is solved.
+# Bindings get plain data that the core has validated. The models live in `harness.core.artifacts`,
+# which interfaces cannot import (NEU-003).
 type Artifact = Mapping[str, Any]
 type Profile = Mapping[str, Any]
 
