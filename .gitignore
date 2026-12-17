@@ -16,6 +16,8 @@ __pycache__/
 # Harness outputs
 build/
 demo/.data/
+.harness/
+.local/
 
 # Editors
 .vscode/*
