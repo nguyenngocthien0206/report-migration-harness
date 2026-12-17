@@ -1,8 +1,15 @@
 # Open questions
 
-There are **no open decisions for the owner**. All owner questions were answered on 2026-12-17 (D-036 to D-040).
+All kickoff questions were answered on 2026-12-17 (D-036 to D-040). Two licence questions came up later, while solving `skeleton`.
 
-What remains below are **verification checkpoints**: facts about external tools and schemas that Claude Code must check against official docs while solving the problem that uses them, then pin with a date in `docs/REFERENCES.md`. They are not decisions. Checking them now would only produce facts that are stale by the time the code is written. When a checkpoint is verified, move it to "Resolved" with the source and date.
+## Waiting for the owner
+
+| ID | Question | Why it matters | Default until answered | Needed before |
+| --- | --- | --- | --- | --- |
+| Q-032 | Is Soda Core 4 acceptable under the Elastic License 2.0? Soda Core 3 is Apache-2.0, but its DuckDB package needs `duckdb<1.1.0`. | SPEC 10 makes `soda` the second full monitoring binding, and D-035 prefers open source | `soda` stays an optional extra, outside `dev-all` | `monitoring-and-alerting` |
+| Q-033 | Is `oletools` acceptable although it always installs `pcodedmp`, which is GPLv3? This repository is MIT. | D-040 chooses oletools to list VBA | Only in the optional `excel` extra, never a core dependency | `excel-logic-extraction` |
+
+The rest of this file lists **verification checkpoints**: facts about external tools and schemas that Claude Code must check against official docs while solving the problem that uses them, then pin with a date in `docs/REFERENCES.md`. They are not decisions. Checking them now would only produce facts that are stale by the time the code is written. When a checkpoint is verified, move it to "Resolved" with the source and date.
 
 Claude Code MUST add a new entry whenever the spec or official docs are unclear, use the documented default, and reference the ID in code comments as `Q-xxx`. New entries that need an owner decision go to the owner, not to this checkpoint list.
 
@@ -16,7 +23,7 @@ Claude Code MUST add a new entry whenever the spec or official docs are unclear,
 | Q-006 | Current artifact formats: Lakeflow Connect bundle resources (gateway + ingestion pipeline), Fabric Copy job item definition, Openflow connector parameters, Datastream config, ClickPipes config | Renderers must match today's APIs; several features are in preview | Render from official docs at implementation time, cite with date | `platform-rendering` |
 | Q-009 | Headless CLI flags per agent vendor (Claude Code, others) for the runner | Runner templates | Claude Code template documented from current docs; others as examples | `agent-runtime` |
 | Q-015 | Current MetricFlow YAML syntax for the installed version | metricflow binding templates must compile | Syntax from `docs/examples/binding-template.metricflow.orders.yml`; adapt the binding, never the canonical metric | `semantic-layer` |
-| Q-017 | Soda Core data source support for the reference engine and target platforms, current SodaCL syntax | Monitoring two-binding rule | Verify then; if a platform is unsupported, profile marks soda `unknown` | `monitoring-and-alerting` |
+| Q-017 | Soda Core data source support for the reference engine and target platforms, current SodaCL syntax | Monitoring two-binding rule | Verify then; if a platform is unsupported, profile marks soda `unknown`. Found 2026-12-17: Soda Core 4 uses data contract YAML instead of SodaCL, and needs `duckdb<2` | `monitoring-and-alerting` |
 | Q-028 | Evidence version, project layout and component syntax to target; Node version in CI | `evidence` report binding | Verify via docs-researcher; build step optional when Node is absent | `report-layer` |
 
 ## Resolved
