@@ -7,7 +7,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | Problem | Status | Date | Notes |
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
-| `artifact-validation` | open | | |
+| `artifact-validation` | in-progress | 2026-12-17 | plan approved |
 | `oracle-protection` | open | | |
 | `signoff` | open | | |
 | `standards` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: none. `skeleton` is solved and merged. Next: `/solve artifact-validation`. Its spec gaps are closed by D-044.
+- Problem in progress: `artifact-validation`, on branch `problem/artifact-validation`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (owner approved, for `artifact-validation`): `tests/fixtures/examples` becomes a small project in the SPEC 4.1 layout, with merged files split and missing files added. Wrong content in `docs/examples` is fixed too, so both stay in step.

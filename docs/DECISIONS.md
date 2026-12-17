@@ -326,3 +326,14 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - The harness schemas can be strict from the start.
   - Examples that disagree are fixed while solving `artifact-validation`.
 - **Revisit when:** a new problem needs another field; it then extends the field list through a change request.
+
+## D-045 Platforms that ODCS does not list use a custom server (amends SPEC 5.1, Appendix A)
+- **Context:** SPEC 5.1 said that the server `type` must exist in `platforms/`. ODCS 3.2.0 has a closed list of server types, and Microsoft Fabric is not on it. Source systems such as SQL Server are on that list but are not target platforms.
+- **Decision:**
+  - The platform of a server is its `type`. When ODCS has no such type, the server uses `type: custom` and names the platform in the custom property `harness.platform`.
+  - In `land`, `in`, `mart` and `ref` contracts the platform must exist in `platforms/`.
+  - `sys` and `legacy` contracts name the source system type.
+- **Consequences:**
+  - Contracts stay valid against the vendored ODCS schema.
+  - Bindings read the platform through one harness function, never from `type` directly.
+- **Revisit when:** a later ODCS release adds a Fabric server type.

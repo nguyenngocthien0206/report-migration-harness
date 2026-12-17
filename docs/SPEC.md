@@ -236,7 +236,7 @@ Responsibilities:
 | `ref` | contracts/reference | Reference data table (33) | steward | steward approval |
 
 - `customProperties` with `harness.` prefix per Appendix A; `harness.kind` required.
-- `servers` list physical bindings per platform/environment; `type` MUST exist in `platforms/`.
+- `servers` list physical bindings per platform/environment. In `land`, `in`, `mart` and `ref` contracts the platform MUST exist in `platforms/`. It is the server `type`, or `harness.platform` with `type: custom` when ODCS has no such type (Fabric). `sys` and `legacy` contracts name the source system type, such as `sqlserver`.
 - Legacy contracts describe query results: `physicalType: query` if the schema accepts it, else `view` (Q-003). Either way `harness.legacyObject` names the object and the result set.
 
 ### 5.2 ODPS (products)
@@ -1539,6 +1539,7 @@ Rules:
 | `harness.accessPolicy` | mart contract | policy id from `governance/policies/access.yaml` |
 | `harness.accessModes` | output port (ODPS) | list of `sql`, `semantic`, `delivery`, `share`, `api`, `reverse_etl` |
 | `harness.personalData` | property | `{category, subject_key, purpose[], lawful_basis_ref}` |
+| `harness.platform` | server (ODCS) | platform name from `platforms/`, only with `type: custom` |
 
 ## Appendix B. Type mapping
 Per platform `typemap.yaml`. Minimum logical types: `string`, `integer`, `number(p,s)`, `boolean`, `date`, `timestamp` (with timezone flag), `time`, `array`, `object`. Unmappable types fail V6 naming platform and column.

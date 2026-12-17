@@ -1,6 +1,6 @@
 # `artifact-validation`: Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`skeleton`](skeleton.md)
 - **SPEC:** 5, 11 (V2), 14 (NEU-001)
 
