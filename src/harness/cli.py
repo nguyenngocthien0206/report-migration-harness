@@ -94,7 +94,8 @@ def list_bindings(
             "name": info.name,
             "target_status": info.target_status,
             "implemented": info.implemented,
-            "installed": is_installed(info),
+            # A stub has not chosen its packages yet, so there is nothing to check.
+            "installed": None if info.target_status == "stub" else is_installed(info),
             "extra": info.extra,
             "source_types": list(info.source_types),
         }
@@ -110,7 +111,7 @@ def list_bindings(
             row["name"],
             row["target_status"],
             "yes" if row["implemented"] else "no",
-            "yes" if row["installed"] else "no",
+            {True: "yes", False: "no", None: "-"}[row["installed"]],
             row["extra"] or "-",
         )
     Console().print(table)

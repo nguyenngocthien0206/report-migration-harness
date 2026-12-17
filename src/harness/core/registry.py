@@ -67,9 +67,17 @@ def discover_bindings(layer: str | None = None) -> list[BindingInfo]:
     return sorted(found, key=lambda info: (info.layer, info.name))
 
 
+def _can_import(module: str) -> bool:
+    """Tell whether a module exists. For a dotted name, the parent may be missing too."""
+    try:
+        return find_spec(module) is not None
+    except ModuleNotFoundError:
+        return False
+
+
 def is_installed(info: BindingInfo) -> bool:
     """Tell whether every package the binding needs can be imported."""
-    return all(find_spec(module) is not None for module in info.modules)
+    return all(_can_import(module) for module in info.modules)
 
 
 def require(layer: str, name: str) -> BindingInfo:

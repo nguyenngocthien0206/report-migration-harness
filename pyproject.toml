@@ -29,7 +29,7 @@ excel = ["oletools>=0.60.2", "openpyxl>=3.1.5"]
 dlt = ["dlt>=1.33"]
 dbt = ["dbt-core>=1.12,<2", "dbt-duckdb>=1.12,<2"]
 metricflow = ["metricflow>=0.214"]
-# Not in dev-all yet: licence and syntax are open (Q-017, Q-032).
+# Not in dev-all yet: its contract syntax is still to be verified (Q-017).
 soda = ["soda-duckdb>=4.35,<5"]
 airflow = ["apache-airflow>=3.4,<4"]
 databricks = ["databricks-sql-connector>=4.1", "databricks-sqlalchemy>=2.0.10"]
@@ -48,6 +48,7 @@ dev = [
     "detect-secrets>=1.5",
     "import-linter>=2.17",
     "mypy>=2.5",
+    "packaging>=24",
     "pre-commit>=4",
     "pytest>=8.3",
     "ruff>=0.17.7",
