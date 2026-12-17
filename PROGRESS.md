@@ -41,6 +41,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Problem in progress: none. `skeleton` is solved; push and merge `problem/skeleton`. Recommended next: `artifact-validation`, after the `/change-request` and the questions under "Known gaps".
 
 ## Decisions taken within the spec's freedom
+- 2026-12-17 (owner approved, for `artifact-validation`): `tests/fixtures/examples` becomes a small project in the SPEC 4.1 layout, with merged files split and missing files added. Wrong content in `docs/examples` is fixed too, so both stay in step.
+- 2026-12-17 (owner approved, for `artifact-validation`): the landing contract example drops `_dlt_load_id` and `_dlt_id`. Each binding declares its own metadata columns, and V6 ignores exactly the declared ones.
 - 2026-12-17 (owner approved, `skeleton`): cap DuckDB at the 1.5 line and keep the `soda` extra declared but outside `dev-all` until `monitoring-and-alerting`. Resolver test on Python 3.12: Soda 3 (`soda-core-duckdb` 3.5.6) forces DuckDB 1.0.0, Soda 4 (`soda-duckdb` 4.35.0) gives 1.5.6, without Soda 2.0.1. Whether Soda 4 still accepts SodaCL is part of Q-017.
 - 2026-12-17 (owner approved, `skeleton`): `harness bindings list` shows the target status from SPEC 10 plus `implemented: false` while a binding module is empty.
 - 2026-12-17 (`skeleton`): `installed` is null when a binding declares no packages. `require()` refuses a binding that is not implemented.
@@ -65,8 +67,8 @@ From `skeleton`:
 - The GitHub workflow has not run yet, because nothing was pushed.
 - `detect-secrets` reports names such as `secret_ref` in the examples; they are in `.secrets.baseline` and are not secrets.
 
-From the kickoff review (2026-12-17), not yet decided by the owner:
-- Before `artifact-validation`, ask the owner: (a) `/change-request` for gaps in SPEC 5.1, 5.3, 5.9 and Appendix A (keys and fields used by the examples but not in the spec); (b) reshape the example fixtures into a small project in the SPEC 4.1 layout and fix the originals; (c) remove `_dlt_*` columns from the landing contract example.
+From the kickoff review (2026-12-17), still open:
+- Before `artifact-validation`: a `/change-request` is still needed for gaps in SPEC 5.1, 5.3, 5.9 and Appendix A (keys and fields used by the examples but not in the spec).
 - Before `signoff`: commits are SSH-signed by default on this machine, so agent commits may carry the owner's signature; a solo sign-off needs a separate key. Evidence hashes need normalized content, and `oracle_hash` needs a definition.
 - Before `legacy-oracle`: a postfilter predicate cannot express TEL-003 (time shift before grouping), MKT-002 (dedupe) or MKT-001 (FX lookup). RET-003 is snapshot-only, yet `live` = `emulated` is required for all 8. DuckDB returns DOUBLE for decimal division.
 - Problem graph: cycles `industry-packs` / `agent-runtime` (V10 to V12) and `signoff` / `agent-runtime` (criterion 17); `ingestion` and everything after it do not reach `artifact-validation`; connectors and their conformance suite have no owner.
