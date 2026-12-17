@@ -44,8 +44,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`artifact-validation`): the Pydantic models are the source of the harness schemas; `harness schemas write` generates the JSON files and a test fails when they are outdated. ODCS and ODPS use the official schemas as published at their release tags.
 - 2026-12-17 (`artifact-validation`): rule ids from the SPEC are used where they exist. Everything else is `V2/syntax`, `V2/schema`, `V2/reference` or `V2/layout`.
 - 2026-12-17 (`artifact-validation`): `harness lint <file>` reports on that file but resolves references in the whole project, because the hook after an edit checks one file.
-- 2026-12-17 (`artifact-validation`): a file in a managed folder that fits no known place is an error, so a misnamed file is never skipped in silence. Files whose schema belongs to a later problem are listed as `not_checked`.
+- 2026-12-17 (`artifact-validation`): a file in a managed folder that fits no known place is an error, so a misnamed file is never skipped in silence. Files whose schema belongs to a later problem (also `ops/` and `inventory/`) are listed as `not_checked`.
 - 2026-12-17 (`artifact-validation`): `legacy.system` in a manifest must be a connection of `harness.yaml`.
+- 2026-12-17 (`artifact-validation`): values of `harness.yaml` are not repeated in messages, because a rejected value may be a password.
 - 2026-12-17 (`artifact-validation`): generated recons (`rec.l0.*`, `rec.l1.*`, `rec.l2.*`) have no file. Lint accepts their id when the ingestion spec, staging transform or mart they come from exists.
 - 2026-12-17 (owner approved, for `artifact-validation`): `tests/fixtures/examples` becomes a small project in the SPEC 4.1 layout, with merged files split and missing files added. Wrong content in `docs/examples` is fixed too, so both stay in step.
 - 2026-12-17 (owner approved, for `artifact-validation`): the landing contract example drops `_dlt_load_id` and `_dlt_id`. Each binding declares its own metadata columns, and V6 ignores exactly the declared ones.
@@ -69,11 +70,15 @@ Memory between sessions. Update whenever a problem changes status and before lon
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
 - SPEC 7.1 mentions `harness.businessTimezone`, which is neither in Appendix A nor in `harness.yaml`. Decide before `canonical-sql`.
+- A freshly scaffolded migration cannot pass lint: SPEC 5.3 requires `legacy.bundle`, `legacy.contract`, `target.*` and `parity` from the start, but SPEC 9 creates them in later states. Decide per field from which state it is required, before the problem that scaffolds migrations.
+- `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decide before `pack-framework`.
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
 - The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` has no described content and is not checked; `standards` owns it.
 
 From `artifact-validation`, for later problems:
 - `standards`: `harness lint` checks structure, not quality. ODPS does not require `status`, and the schema accepts any text; PRD-004 has to check it.
+- `standards`: `applies_to` of a rule accepts no control figure, sign-off, policy, bundle or evidence yet, so REC-003, SGN-001, GOV-003 and LGC-001 cannot be written as rule files.
+- `report-layer`: `replaces` in a report spec is not resolved to a workbook.
 - `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only.
 - `ingestion`: the timestamps in the examples are in UTC+7, against D-038.
 - `monitoring-and-alerting`: argument names of ODCS `library` checks are not validated, and custom quality engines in a contract could carry tool syntax.
@@ -92,6 +97,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Next: the owner marks it solved, then `/next-problem`.
 - 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.
 - 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Marked solved by the owner. Next: the `/change-request` and questions listed for `artifact-validation`.
 - 2026-12-17, kickoff: kit reviewed, `skeleton` plan approved. Next: `/solve skeleton`.
