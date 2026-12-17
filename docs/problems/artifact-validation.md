@@ -27,3 +27,4 @@ Agents write these files. If validation is weak, every later check builds on san
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-17: built the models of 38 artifact kinds with generated JSON Schemas, the vendored ODCS and ODPS schemas, the loader with line numbers, `harness lint` and `harness schemas write`. The examples were corrected and became a small project in `tests/fixtures/examples`. Q-003 is answered: ODCS accepts `physicalType: query`. D-045 adds `harness.platform`. Follow-ups are in `PROGRESS.md`.

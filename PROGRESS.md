@@ -7,7 +7,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | Problem | Status | Date | Notes |
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
-| `artifact-validation` | in-progress | 2026-12-17 | plan approved |
+| `artifact-validation` | in-progress | 2026-12-17 | built, waiting for the owner to mark it solved |
 | `oracle-protection` | open | | |
 | `signoff` | open | | |
 | `standards` | open | | |
@@ -41,6 +41,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Problem in progress: `artifact-validation`, on branch `problem/artifact-validation`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-17 (`artifact-validation`): the Pydantic models are the source of the harness schemas; `harness schemas write` generates the JSON files and a test fails when they are outdated. ODCS and ODPS use the official schemas as published at their release tags.
+- 2026-12-17 (`artifact-validation`): rule ids from the SPEC are used where they exist. Everything else is `V2/syntax`, `V2/schema`, `V2/reference` or `V2/layout`.
+- 2026-12-17 (`artifact-validation`): `harness lint <file>` reports on that file but resolves references in the whole project, because the hook after an edit checks one file.
+- 2026-12-17 (`artifact-validation`): a file in a managed folder that fits no known place is an error, so a misnamed file is never skipped in silence. Files whose schema belongs to a later problem are listed as `not_checked`.
+- 2026-12-17 (`artifact-validation`): `legacy.system` in a manifest must be a connection of `harness.yaml`.
+- 2026-12-17 (`artifact-validation`): generated recons (`rec.l0.*`, `rec.l1.*`, `rec.l2.*`) have no file. Lint accepts their id when the ingestion spec, staging transform or mart they come from exists.
 - 2026-12-17 (owner approved, for `artifact-validation`): `tests/fixtures/examples` becomes a small project in the SPEC 4.1 layout, with merged files split and missing files added. Wrong content in `docs/examples` is fixed too, so both stay in step.
 - 2026-12-17 (owner approved, for `artifact-validation`): the landing contract example drops `_dlt_load_id` and `_dlt_id`. Each binding declares its own metadata columns, and V6 ignores exactly the declared ones.
 - 2026-12-17 (owner approved, `skeleton`): cap DuckDB at the 1.5 line and keep the `soda` extra declared but outside `dev-all` until `monitoring-and-alerting`. Resolver test on Python 3.12: Soda 3 (`soda-core-duckdb` 3.5.6) forces DuckDB 1.0.0, Soda 4 (`soda-duckdb` 4.35.0) gives 1.5.6, without Soda 2.0.1. Whether Soda 4 still accepts SodaCL is part of Q-017.
@@ -60,8 +66,18 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
-For `artifact-validation`:
-- Load YAML with the pure Python parser of `ruamel.yaml` (`pure=True`). Its C parser rejects plain values such as `agent:claude` inside `{}` or `[]`, and 6 of the examples use them.
+From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
+- SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
+- SPEC 7.1 mentions `harness.businessTimezone`, which is neither in Appendix A nor in `harness.yaml`. Decide before `canonical-sql`.
+- `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
+- The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` has no described content and is not checked; `standards` owns it.
+
+From `artifact-validation`, for later problems:
+- `standards`: `harness lint` checks structure, not quality. ODPS does not require `status`, and the schema accepts any text; PRD-004 has to check it.
+- `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only.
+- `ingestion`: the timestamps in the examples are in UTC+7, against D-038.
+- `monitoring-and-alerting`: argument names of ODCS `library` checks are not validated, and custom quality engines in a contract could carry tool syntax.
+- `${VAR}` in `harness.yaml` only works in free text values, not in fields with a fixed list or a number.
 
 From `skeleton`:
 - Entry points expose only `BindingInfo`. Nothing can obtain a working binding object yet; the first problem that implements a binding must add a lazy reference to its class.
