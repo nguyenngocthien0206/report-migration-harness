@@ -135,7 +135,14 @@ def test_findings_are_sorted_by_file_line_and_rule(
     second = run_tool(*command, env={"PYTHONHASHSEED": "2"})
     assert first.stdout == second.stdout
     locations = [f["location"] for f in report(first)["findings"]]
-    assert locations == [f"{MANIFEST}:{early}", f"{MANIFEST}:{late}", f"{WAVE}:5"]
+    # Line 15 holds the approved `oracle_hash`: `reconciliations` is part of the oracle.
+    assert early < 15 < late
+    assert locations == [
+        f"{MANIFEST}:{early}",
+        f"{MANIFEST}:15",
+        f"{MANIFEST}:{late}",
+        f"{WAVE}:5",
+    ]
 
 
 @pytest.mark.parametrize("file", ["packs/core/glossary/terms.yaml", "ops/silences.yaml"])
