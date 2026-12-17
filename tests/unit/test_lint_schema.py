@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
+from ruamel.yaml import YAML
+
+from harness.core.config import load_config
+from harness.core.lint import lint
+from harness.errors import ConfigError
 
 type Edit = Callable[[str, str, str], int]
 type Expect = Callable[..., None]
@@ -87,3 +94,108 @@ def test_two_problems_in_one_file_are_both_reported(
     second = edit(MANIFEST, "mode: emulated", "mode: guessed")
     expect_finding(MANIFEST, "V2/schema", "someday", line=first)
     expect_finding(MANIFEST, "V2/schema", "guessed", line=second)
+
+
+PIPELINE = "pipelines/retail_daily.pipeline.yaml"
+MATRIX = "governance/approval_matrix.yaml"
+CRON = 'cron: "15 6 * * *"'
+RECON = "reconciliations/retail/finance_close.recon.yaml"
+G4 = f"{MIGRATION}/signoffs/G4.yaml"
+
+
+@pytest.mark.parametrize(
+    ("file", "old", "new", "rule", "text"),
+    [
+        (PIPELINE, '"Asia/Ho_Chi_Minh"', '"Mars/Base"', "V2/schema", "Mars/Base"),
+        (RECON, "level: L4", "level: L0", "V2/schema", "rec.l4"),
+        (TRANSFORM, "layer: mart", "layer: staging", "TRF-001", "tr.mart"),
+        (TRANSFORM, "contract: mart.retail.monthly_net_revenue",
+         "contract: sys.sales.sales_order", "TRF-001", "sys.sales.sales_order"),
+        (TRANSFORM, "orders: in.sales.orders", "orders: tr.mart.retail.monthly_net_revenue",
+         "TRF-001", "its own output"),
+        (MATRIX, "G3: {any_of: [migration_lead]}", "G3: {}", "V2/schema", "any_of"),
+        (MANIFEST, "disposition: delivery", "disposition: retire", "V2/schema", "delivery"),
+        ("waves/wave-1.yaml", '"2027-01-15"', '"2027-13-01"', "V2/schema", "2027-13-01"),
+    ],
+)  # fmt: skip
+def test_value_that_contradicts_another_is_reported(
+    edit: Edit, expect_finding: Expect, file: str, old: str, new: str, rule: str, text: str
+) -> None:
+    edit(file, old, new)
+    expect_finding(file, rule, text)
+
+
+@pytest.mark.parametrize("cron", ["a b c d e", "0 6 * *", "0 6 * * MONDAY"])
+def test_impossible_cron_is_reported(edit: Edit, expect_finding: Expect, cron: str) -> None:
+    edit(PIPELINE, CRON, f'cron: "{cron}"')
+    expect_finding(PIPELINE, "V2/schema", "cron")
+
+
+@pytest.mark.parametrize("cron", ["*/15 0-6,12 1 JAN MON-FRI", "0 6 L * 5#3"])
+def test_usual_cron_forms_are_accepted(project: Path, edit: Edit, cron: str) -> None:
+    edit(PIPELINE, CRON, f'cron: "{cron}"')
+    assert lint(project).passed
+
+
+def rewrite(file: Path, change: Callable[[dict[str, Any]], None]) -> None:
+    data = YAML(typ="safe", pure=True).load(file.read_text(encoding="utf-8"))
+    change(data)
+    file.write_text(json.dumps(data, default=str), encoding="utf-8")
+
+
+def test_presentation_may_only_be_empty_before_the_analysis(
+    project: Path, expect_finding: Expect
+) -> None:
+    rewrite(project / MANIFEST, lambda data: data.update(presentation=[]))
+    expect_finding(MANIFEST, "V2/schema", "presentation")
+
+
+def test_uat_against_a_workbook_needs_its_description(
+    project: Path, expect_finding: Expect
+) -> None:
+    def change(data: dict[str, Any]) -> None:
+        data["legacy"]["oracle"].pop("workbook_snapshot", None)
+        data["uat"]["cases"][0]["compare_with"] = "workbook_snapshot"
+
+    rewrite(project / MANIFEST, change)
+    expect_finding(MANIFEST, "V2/schema", "legacy.oracle.workbook_snapshot")
+
+
+def test_approval_with_conditions_names_them(project: Path, expect_finding: Expect) -> None:
+    def change(data: dict[str, Any]) -> None:
+        for approval in data["approvals"]:
+            if approval["decision"] == "approve_with_conditions":
+                approval["conditions"] = []
+
+    rewrite(project / G4, change)
+    expect_finding(G4, "SGN-001", "at least one condition")
+
+
+URL = 'default_url: "duckdb:///.local/legacy/bssdb.duckdb"'
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (URL, 'default_url: "postgresql://user:hunter2@host/db"'),
+        (URL, 'default_url: "postgresql://host/db?user=a&password=hunter2"'),
+        ("url_secret_ref: BSSDB_URL", 'url_secret_ref: "postgresql://user:hunter2@host/db"'),
+        ("bssdb:   {type: database,",
+         'other: {type: file, location: "sftp://user:hunter2@host/x"}\n'
+         "  bssdb:   {type: database,"),
+        ("bssdb:   {type: database,",
+         'other: {type: api, base_url: "https://user:hunter2@api.example.com"}\n'
+         "  bssdb:   {type: database,"),
+        ("\nsandbox:", "\ncatalog: {datahub: {token: hunter2}}\nsandbox:"),
+    ],
+)  # fmt: skip
+def test_credentials_are_refused_and_never_shown(
+    project: Path, edit: Edit, old: str, new: str
+) -> None:
+    edit("harness.yaml", old, new)
+    report = lint(project)
+    assert not report.passed
+    assert "hunter2" not in repr(report)
+    with pytest.raises(ConfigError) as error:
+        load_config(project, {})
+    assert "hunter2" not in str(error.value)

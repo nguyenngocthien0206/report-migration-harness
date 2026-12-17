@@ -100,7 +100,10 @@ def _model_findings(artifact: Artifact, errors: Sequence[Mapping[str, Any]]) -> 
     for path, messages in others.items():
         text = "; or ".join(dict.fromkeys(messages))[:MAX_MESSAGE].rstrip(".")
         prefix = f"`{show_path(path)}`: " if path else ""
-        value = _value_at(artifact.data, path)
+        # `harness.yaml` may hold a password by mistake, so its values are only shown when they
+        # should come from a fixed list.
+        shown = artifact.kind != "config" or path in choices
+        value = _value_at(artifact.data, path) if shown else None
         if isinstance(value, str | int | float):
             text += f", not `{str(value)[:MAX_VALUE]}`"
         if isinstance(value, str) and path in choices:

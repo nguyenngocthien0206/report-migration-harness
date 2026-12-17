@@ -20,7 +20,7 @@
       "type": "string"
     },
     "Cron": {
-      "pattern": "^\\S+( \\S+){4}$",
+      "pattern": "^([0-9*?L#]+|[A-Z]{3})([-,/]([0-9*?L#]+|[A-Z]{3}))*( ([0-9*?L#]+|[A-Z]{3})([-,/]([0-9*?L#]+|[A-Z]{3}))*){4}$",
       "type": "string"
     },
     "DeliveryFormat": {
@@ -169,7 +169,7 @@
           "$ref": "#/$defs/Cron"
         },
         "timezone": {
-          "$ref": "#/$defs/Text"
+          "$ref": "#/$defs/TimeZone"
         }
       },
       "required": [
@@ -187,6 +187,9 @@
       "minLength": 1,
       "pattern": "\\S",
       "type": "string"
+    },
+    "TimeZone": {
+      "$ref": "#/$defs/Text"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",

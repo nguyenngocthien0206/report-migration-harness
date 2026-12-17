@@ -28,7 +28,8 @@ EXEMPT = (
 )
 JINJA = re.compile(r"\{\{|\{%|\{#")
 MACRO = re.compile(r"(?<![\w.])(ref|source)\s*\(", re.IGNORECASE)
-MACRO_IN_TEXT = re.compile(r"(?<![\w.])(ref|source)\(", re.IGNORECASE)
+# In a description, "source(s)" is ordinary English. A macro call has a quoted name.
+MACRO_IN_TEXT = re.compile(r"(?<![\w.])(ref|source)\s*\(\s*['\"]", re.IGNORECASE)
 # Comments and quoted text of SQL, in the order they can start.
 SQL_QUIET = re.compile(
     r"--[^\n]*|/\*.*?(?:\*/|\Z)|'(?:[^']|'')*(?:'|\Z)|\"[^\"]*(?:\"|\Z)", re.DOTALL
@@ -84,6 +85,7 @@ ORDINARY = frozenset(
     ]
 )
 SQL_HINT = "Use the input aliases of the transform spec. Bindings turn them into relations."
+PROPERTY_HINT = "Remove it. Settings of a tool go under `binding_hints` of the spec."
 KEY_HINT = "Move it under `binding_hints`."
 
 
@@ -125,6 +127,9 @@ def _check_data(artifact: Artifact, value: Any, path: DataPath) -> Iterator[Find
         if match:
             message = f"Tool syntax `{match[0]}` in `{show_path(path)}`."
             yield finding(artifact, path, RULE, message, SQL_HINT)
+        elif path and path[-1] == "property" and value.split(".")[0] in tool_names():
+            message = f"The custom property `{value}` belongs to a tool."
+            yield finding(artifact, path, RULE, message, PROPERTY_HINT)
     elif isinstance(value, list):
         for index, item in enumerate(value):
             yield from _check_data(artifact, item, (*path, index))

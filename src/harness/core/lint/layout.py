@@ -63,18 +63,21 @@ def check_layout(artifact: Artifact) -> Iterator[Finding]:
                 f"Move the file, or change `{match.field}`.",
             )
     if artifact.kind == "manifest":
-        yield from _check_migration_folder(artifact, parts[1])
+        yield from _check_migration_folder(artifact, "id", parts[1])
+    elif artifact.kind in ("signoff", "evidence"):
+        yield from _check_migration_folder(artifact, "migration", parts[1])
     elif artifact.kind == "product":
         yield from _check_product(artifact, parts[2])
     elif artifact.kind == "contract":
         yield from _check_contract(artifact, parts[2])
 
 
-def _check_migration_folder(artifact: Artifact, folder: str) -> Iterator[Finding]:
-    name = artifact.data.get("id")
+def _check_migration_folder(artifact: Artifact, field: str, folder: str) -> Iterator[Finding]:
+    name = artifact.data.get(field)
     if isinstance(name, str) and not folder.startswith(f"{name}-"):
-        message = f"The folder `{folder}` does not start with `{name}-`."
-        yield finding(artifact, ("id",), RULE, message, f"Name it `{name}-<slug>`.")
+        message = f"`{field}` is `{name}`, but the folder is `{folder}`."
+        hint = f"The folder of `{name}` is called `{name}-<slug>`."
+        yield finding(artifact, (field,), RULE, message, hint)
 
 
 def _check_product(artifact: Artifact, folder: str) -> Iterator[Finding]:

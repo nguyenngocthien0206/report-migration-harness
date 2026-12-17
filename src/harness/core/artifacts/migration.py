@@ -264,6 +264,12 @@ class DistributionEntry(Model):
     delivery: DeliveryId | None = None
     note: Text | None = None
 
+    @model_validator(mode="after")
+    def _delivery_is_named(self) -> Self:
+        if (self.disposition == "delivery") != (self.delivery is not None):
+            raise ValueError("`delivery` goes with `disposition: delivery`: set both or neither")
+        return self
+
 
 class Manifest(Model):
     """`migrations/<ID>-<slug>/migration.yaml`."""
@@ -308,10 +314,22 @@ class Manifest(Model):
 
     @model_validator(mode="after")
     def _later_states_need_more(self) -> Self:
+        if self._reached("analyzed") and not self.presentation:
+            raise ValueError("`presentation` may only be empty until state `analyzed`")
         if self._reached("specified") and not self.reconciliations:
             raise ValueError("`reconciliations` is required from state `specified`")
         if self._reached("uat") and not self.uat.cases:
             raise ValueError("`uat.cases` is required from state `uat`")
+        return self
+
+    @model_validator(mode="after")
+    def _used_snapshot_is_described(self) -> Self:
+        used = any(case.compare_with == "workbook_snapshot" for case in self.uat.cases)
+        if used and self.legacy.oracle.workbook_snapshot is None:
+            raise ValueError(
+                "a UAT case compares with `workbook_snapshot`, "
+                "so `legacy.oracle.workbook_snapshot` is required"
+            )
         return self
 
     def _reached(self, state: str) -> bool:

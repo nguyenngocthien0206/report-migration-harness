@@ -48,7 +48,7 @@ PATTERN_FIELDS: dict[str, tuple[str, ...]] = {
     ),
     "snapshot": ("unique_key", "strategy"),
     "bridge": ("keys", "weight"),
-    "calendar": ("start", "end", "fiscal_year_start_month", "week_start"),
+    "calendar": ("start", "end", "fiscal_year_start_month", "week_start", "holidays_ref"),
 }
 
 
@@ -143,6 +143,19 @@ class TransformSpec(Model):
         return value
 
     @model_validator(mode="after")
+    def _layer_is_everywhere(self) -> Self:
+        if self.id.split(".")[1] != self.layer:
+            raise ValueError(f"layer is `{self.layer}`, but the id is `{self.id}`")
+        contract = self.output.contract
+        if self.layer == "mart" and contract is None:
+            raise ValueError("a mart needs `output.contract`")
+        allowed = ("mart",) if self.layer == "mart" else ("in", "ref")
+        if contract and contract.split(".")[0] not in allowed:
+            names = " or ".join(f"`{name}.*`" for name in allowed)
+            raise ValueError(f"a {self.layer} transform builds {names} contracts, not `{contract}`")
+        return self
+
+    @model_validator(mode="after")
     def _incremental_block_matches_materialization(self) -> Self:
         if (self.materialization == "incremental") != (self.incremental is not None):
             raise ValueError(
@@ -168,12 +181,10 @@ class TransformSpec(Model):
     @model_validator(mode="after")
     def _no_fields_of_other_patterns(self) -> Self:
         known = {name for names in PATTERN_FIELDS.values() for name in names}
-        known |= {"updated_at", "check_columns", "holidays_ref"}
+        known |= {"updated_at", "check_columns"}
         allowed = set(PATTERN_FIELDS.get(self.pattern, ()))
         if self.pattern == "snapshot":
             allowed |= {"updated_at", "check_columns"}
-        if self.pattern == "calendar":
-            allowed |= {"holidays_ref"}
         extra = sorted(name for name in known - allowed if getattr(self, name) is not None)
         if extra:
             raise ValueError(f"pattern `{self.pattern}` does not use {', '.join(extra)}")

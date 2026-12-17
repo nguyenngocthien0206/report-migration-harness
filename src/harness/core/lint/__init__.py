@@ -18,7 +18,7 @@ from harness.core.project import Artifact, Project
 from harness.errors import ConfigError
 from harness.interfaces import Finding
 
-__all__ = ["LintReport", "lint"]
+__all__ = ["LintReport", "check_artifact", "lint"]
 
 
 YAML_HINT = "Text with `: `, ` #`, or a comma or quote inside braces needs quotes around it."
@@ -58,7 +58,7 @@ def lint(root: Path, paths: Sequence[Path] = ()) -> LintReport:
         raise ConfigError(f"No harness artifact found in {where}. The layout is in SPEC 4.1.")
     findings = [misplaced(path) for path in unknown]
     for path in checked:
-        findings.extend(_check(project, project.artifacts[path]))
+        findings.extend(check_artifact(project, project.artifacts[path]))
     return LintReport(root, checked, not_checked, tuple(sorted(findings, key=_position)))
 
 
@@ -78,7 +78,8 @@ def _position(finding: Finding) -> tuple[str, int, str, str]:
     return path, int(line), finding.rule, finding.message
 
 
-def _check(project: Project, artifact: Artifact) -> list[Finding]:
+def check_artifact(project: Project, artifact: Artifact) -> list[Finding]:
+    """Return every finding of one artifact. The project resolves its references."""
     if artifact.error is not None:
         error = artifact.error
         hint = YAML_HINT if str(error).startswith("Invalid YAML") else ""

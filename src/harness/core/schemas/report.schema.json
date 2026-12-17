@@ -125,7 +125,7 @@
       "type": "object"
     },
     "Cron": {
-      "pattern": "^\\S+( \\S+){4}$",
+      "pattern": "^([0-9*?L#]+|[A-Z]{3})([-,/]([0-9*?L#]+|[A-Z]{3}))*( ([0-9*?L#]+|[A-Z]{3})([-,/]([0-9*?L#]+|[A-Z]{3}))*){4}$",
       "type": "string"
     },
     "Dataset": {
@@ -524,7 +524,7 @@
           "$ref": "#/$defs/Cron"
         },
         "timezone": {
-          "$ref": "#/$defs/Text"
+          "$ref": "#/$defs/TimeZone"
         }
       },
       "required": [
@@ -590,6 +590,9 @@
       ],
       "title": "TextBlock",
       "type": "object"
+    },
+    "TimeZone": {
+      "$ref": "#/$defs/Text"
     },
     "Totals": {
       "additionalProperties": false,

@@ -138,9 +138,11 @@ def test_findings_are_sorted_by_file_line_and_rule(
     assert locations == [f"{MANIFEST}:{early}", f"{MANIFEST}:{late}", f"{WAVE}:5"]
 
 
-def test_file_of_a_later_problem_is_listed_as_not_checked(run_tool: Run, project: Path) -> None:
-    file = "packs/core/glossary/terms.yaml"
-    (project / file).parent.mkdir()
+@pytest.mark.parametrize("file", ["packs/core/glossary/terms.yaml", "ops/silences.yaml"])
+def test_file_of_a_later_problem_is_listed_as_not_checked(
+    run_tool: Run, project: Path, file: str
+) -> None:
+    (project / file).parent.mkdir(exist_ok=True)
     (project / file).write_text("terms: []\n", encoding="utf-8")
     payload = report(run_tool("harness", "lint", str(project), "--json"))
     assert payload["not_checked"] == [file]

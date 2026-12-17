@@ -3,11 +3,21 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue, field_validator
 
-from harness.core.artifacts.base import Gate, Identifier, Model, SecretName, Slug, Text
+from harness.core.artifacts.base import (
+    CREDENTIALS,
+    Address,
+    Gate,
+    Identifier,
+    Model,
+    SecretName,
+    Slug,
+    Text,
+)
 
 type Names = Annotated[list[Identifier], Field(min_length=1)]
 
@@ -44,23 +54,16 @@ class DatabaseConnection(Model):
 
     type: Literal["database"]
     url_secret_ref: SecretName
-    default_url: Text | None = None
+    default_url: Address | None = None
     read_only: Literal[True]
     dialect: Identifier
-
-    @field_validator("default_url")
-    @classmethod
-    def _no_credentials(cls, value: str | None) -> str | None:
-        if value and re.search(r"//[^/@\s]*:[^/@\s]*@", value):
-            raise ValueError("`default_url` must not hold credentials; use `url_secret_ref`")
-        return value
 
 
 class FileConnection(Model):
     """A folder or a bucket."""
 
     type: Literal["file"]
-    location: Text | None = None
+    location: Address | None = None
     location_secret_ref: SecretName | None = None
 
 
@@ -68,7 +71,7 @@ class ApiConnection(Model):
     """An HTTP API."""
 
     type: Literal["api"]
-    base_url: Text | None = None
+    base_url: Address | None = None
     base_url_secret_ref: SecretName | None = None
     auth_secret_ref: SecretName | None = None
 
@@ -231,6 +234,22 @@ class AuditConfig(Model):
     path: Text
 
 
+SECRET_KEY = re.compile(r"(password|passwd|pwd|secret|token|credential|api_?key)$", re.IGNORECASE)
+
+
+def _secret_keys(value: JsonValue, path: str = "") -> Iterator[str]:
+    """Yield the keys that hold a secret instead of the name of one."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            where = f"{path}.{key}" if path else key
+            if SECRET_KEY.search(key) or (isinstance(item, str) and CREDENTIALS.search(item)):
+                yield where
+            yield from _secret_keys(item, where)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _secret_keys(item, path)
+
+
 class ProjectConfig(Model):
     """`harness.yaml`."""
 
@@ -251,3 +270,12 @@ class ProjectConfig(Model):
     shadow: ShadowConfig | None = None
     evidence: EvidenceConfig | None = None
     audit: AuditConfig | None = None
+
+    @field_validator("catalog")
+    @classmethod
+    def _no_secrets(cls, value: dict[str, dict[str, JsonValue]]) -> dict[str, dict[str, JsonValue]]:
+        found = [key for name, item in value.items() for key in _secret_keys(item, name)]
+        if found:
+            keys = ", ".join(f"`{key}`" for key in found)
+            raise ValueError(f"{keys} must not hold a secret; use a `*_secret_ref` key")
+        return value

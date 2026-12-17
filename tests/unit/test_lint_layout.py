@@ -115,6 +115,8 @@ def test_renamed_folder_is_reported(
         ("platforms/databricks/typemap.yaml", "platform: databricks", "platform: fabric"),
         ("packs/telco/pack.yaml", "name: telco\n", "name: core\n"),
         (f"{MIGRATION}/signoffs/G3.yaml", "gate: G3", "gate: G5"),
+        # Evidence of another migration proves nothing here.
+        (f"{MIGRATION}/signoffs/G3.yaml", "migration: RET-001", "migration: RET-002"),
         (f"{FIGURES}/2026-02.yaml", "source: finance_close", "source: ledger"),
         (f"{FIGURES}/2026-02.yaml", 'period: "2026-02"', 'period: "2026-01"'),
         ("infrastructure/dev/retail.resources.yaml", "env: dev", "env: uat"),
@@ -154,6 +156,7 @@ def test_layer_that_differs_from_its_folder_is_reported(edit: Edit, expect_findi
         "transforms/gold/retail/other.transform.yaml",
         "governance/policies/other.yaml",
         "waves/wave-2.yml",
+        "waves/wave-2.YAML",
     ],
 )
 def test_file_at_an_unknown_path_is_reported(

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
+from typing import Any
 
 from harness.core.lint.findings import finding
 from harness.core.lint.hints import did_you_mean, suggestion
@@ -152,6 +153,15 @@ def missing(
     if name not in known:
         what = describe(target)
         hint = suggestion(name, known, f"Known names ({what})")
+        yield finding(artifact, path, rule, f"There is no {what} `{name}`.", hint)
+
+
+def among(
+    artifact: Artifact, path: DataPath, name: Any, known: set[str], what: str, rule: str = RULE
+) -> Iterator[Finding]:
+    """Yield a finding when a name is not in a set that belongs to this artifact."""
+    if isinstance(name, str) and name not in known:
+        hint = suggestion(name, known, "Known")
         yield finding(artifact, path, rule, f"There is no {what} `{name}`.", hint)
 
 

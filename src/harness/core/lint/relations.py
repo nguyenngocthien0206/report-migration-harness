@@ -13,9 +13,9 @@ from harness.core.lint.contracts import (
     server_platform,
 )
 from harness.core.lint.findings import finding
-from harness.core.lint.hints import suggestion
+from harness.core.lint.manifest import check_manifest
 from harness.core.lint.names import names_of
-from harness.core.lint.references import RULE, missing, missing_file
+from harness.core.lint.references import RULE, among, missing, missing_file
 from harness.core.loading import DataPath
 from harness.core.project import Artifact, Project, find, texts
 from harness.core.properties import harness_properties
@@ -24,7 +24,6 @@ from harness.interfaces import Finding
 
 type Check = Callable[[Project, Artifact], Iterator[Finding]]
 
-METRIC = re.compile(r"[a-z0-9-]+/[a-z0-9_]+@\d+")
 PROPERTY_TARGETS = {
     "harness.accessPolicy": "access policy",
     "harness.ingestionSpec": "ingestion spec",
@@ -42,15 +41,6 @@ NODE_TARGETS = {
     "report": "report",
     "transform": "transform",
 }
-
-
-def _among(
-    artifact: Artifact, path: DataPath, name: Any, known: set[str], what: str, rule: str = RULE
-) -> Iterator[Finding]:
-    """Yield a finding when a name is not in a set that belongs to this artifact."""
-    if isinstance(name, str) and name not in known:
-        hint = suggestion(name, known, "Known")
-        yield finding(artifact, path, rule, f"There is no {what} `{name}`.", hint)
 
 
 def _properties(project: Project, artifact: Artifact) -> Iterator[Finding]:
@@ -71,7 +61,7 @@ def _properties(project: Project, artifact: Artifact) -> Iterator[Finding]:
                 if item.startswith("legacy.")
             }
             if name not in project.by_id("contract") or not name.startswith("legacy."):
-                yield from _among(artifact, path, value, known, "legacy contract version")
+                yield from among(artifact, path, value, known, "legacy contract version")
             legacy = project.by_id("contract").get(name)
             if legacy and version != legacy.data.get("version"):
                 message = f"`{name}` has version {legacy.data.get('version')}, not {version}."
@@ -79,7 +69,7 @@ def _properties(project: Project, artifact: Artifact) -> Iterator[Finding]:
         elif found.key == "harness.implementsReference" and isinstance(value, str):
             name, _, version = value.partition("@")
             known = {f"{item}@{version}" for item in project.provided("reference_contracts")}
-            yield from _among(artifact, path, value, known, "reference entity")
+            yield from among(artifact, path, value, known, "reference entity")
 
 
 def check_contract(project: Project, contract: Artifact) -> Iterator[Finding]:
@@ -120,7 +110,13 @@ def check_product(project: Project, product: Artifact) -> Iterator[Finding]:
 
 
 def check_transform(project: Project, transform: Artifact) -> Iterator[Finding]:
-    """Check that the SQL file is next to the spec."""
+    """Check that the SQL file is next to the spec, and that the transform reads other relations."""
+    own = {*texts(transform.data, "id"), *texts(transform.data, "output.contract")}
+    for path, value in find(transform.data, "inputs.*"):
+        if isinstance(value, str) and value in own:
+            message = f"The transform reads its own output `{value}`."
+            hint = "Read the inputs it is built from. `incremental` handles earlier rows."
+            yield finding(transform, path, "TRF-001", message, hint)
     for path, value in find(transform.data, "sql"):
         yield from missing_file(project, transform, path, value, transform.folder, "TRF-001")
 
@@ -129,20 +125,20 @@ def check_pipeline(project: Project, pipeline: Artifact) -> Iterator[Finding]:
     """Check nodes and edges."""
     for path, node in find(pipeline.data, "nodes.*"):
         kind, ref = (node.get("type"), node.get("ref")) if isinstance(node, dict) else (None, None)
-        if not isinstance(ref, str) or kind not in NODE_TARGETS:
+        if not isinstance(ref, str) or not isinstance(kind, str) or kind not in NODE_TARGETS:
             continue
         where = (*path, "ref")
         domain = re.fullmatch(r"contracts:domain=(\S+)", ref)
         if kind == "monitor" and domain:
             known = project.values("contract", "domain")
-            yield from _among(pipeline, where, domain[1], known, "contract domain")
+            yield from among(pipeline, where, domain[1], known, "contract domain")
         else:
             yield from missing(project, pipeline, where, ref, NODE_TARGETS[kind])
         if "binding" in node:
             yield from _node_binding(project, pipeline, path, node)
     nodes = set(texts(pipeline.data, "nodes.*.id"))
     for path, name in find(pipeline.data, "edges.*.*"):
-        yield from _among(pipeline, path, name, nodes, "node")
+        yield from among(pipeline, path, name, nodes, "node")
 
 
 def _node_binding(
@@ -160,11 +156,11 @@ def _node_binding(
 
 def check_after(project: Project, artifact: Artifact) -> Iterator[Finding]:
     """Check that `schedule.after` is a node of the pipeline."""
-    for path, name in find(artifact.data, "schedule.after"):
-        pipeline = project.by_id("pipeline").get(artifact.data["schedule"].get("pipeline"))
-        if pipeline:
-            nodes = set(texts(pipeline.data, "nodes.*.id"))
-            yield from _among(artifact, path, name, nodes, "node")
+    for pipeline_id in texts(artifact.data, "schedule.pipeline"):
+        pipeline = project.by_id("pipeline").get(pipeline_id)
+        nodes = set(texts(pipeline.data, "nodes.*.id")) if pipeline else set()
+        for path, name in find(artifact.data, "schedule.after") if pipeline else ():
+            yield from among(artifact, path, name, nodes, "node")
 
 
 def check_recon(project: Project, recon: Artifact) -> Iterator[Finding]:
@@ -175,7 +171,7 @@ def check_recon(project: Project, recon: Artifact) -> Iterator[Finding]:
     for side in ("left", "right"):
         for path, name in find(recon.data, f"{side}.ref"):
             what = "contract, ingestion spec or control figure file"
-            yield from _among(recon, path, name, known, what)
+            yield from among(recon, path, name, known, what)
 
 
 def check_control_figure(project: Project, figures: Artifact) -> Iterator[Finding]:
@@ -188,7 +184,7 @@ def check_report(project: Project, report: Artifact) -> Iterator[Finding]:
     """Check that blocks use datasets of the report."""
     datasets = set(texts(report.data, "datasets.*.name"))
     for path, name in find(report.data, "pages.*.blocks.*.dataset"):
-        yield from _among(report, path, name, datasets, "dataset")
+        yield from among(report, path, name, datasets, "dataset")
 
 
 def check_delivery(project: Project, delivery: Artifact) -> Iterator[Finding]:
@@ -198,41 +194,7 @@ def check_delivery(project: Project, delivery: Artifact) -> Iterator[Finding]:
         if report:
             known = set(texts(report.data, "parameters.*.name"))
             for path, parameter in find(delivery.data, "source.parameters.@"):
-                yield from _among(delivery, path, parameter, known, "report parameter")
-
-
-def check_manifest(project: Project, manifest: Artifact) -> Iterator[Finding]:
-    """Check files, ports and the presentation targets of a migration."""
-    for field in ("ingestion", "transforms", "reports", "deliveries"):
-        for path, value in find(manifest.data, f"{field}.*"):
-            yield from missing_file(project, manifest, path, value, "")
-    for pattern in (
-        "legacy.bundle",
-        "legacy.workbooks.*",
-        "legacy.oracle.emulation",
-        "legacy.oracle.snapshot",
-        "history.*.signoff",
-    ):
-        for path, value in find(manifest.data, pattern):
-            yield from missing_file(project, manifest, path, value, manifest.folder)
-    for name in texts(manifest.data, "target.product"):
-        product = project.by_id("product").get(name)
-        if product:
-            inputs = set(texts(product.data, "inputPorts.*.contractId"))
-            outputs = set(texts(product.data, "outputPorts.*.contractId"))
-            what = f"input port of `{name}` for"
-            for path, value in find(manifest.data, "target.inputs.*"):
-                yield from _among(manifest, path, value, inputs, what, "PRD-003")
-            for path, value in find(manifest.data, "target.contract"):
-                yield from _among(manifest, path, value, outputs, f"output port of `{name}` for")
-    for path, value in find(manifest.data, "presentation.*.target_ref"):
-        if isinstance(value, str) and METRIC.fullmatch(value):
-            yield from missing(project, manifest, path, value, "metric")
-        elif isinstance(value, str) and value.startswith("rpt."):
-            yield from missing(project, manifest, path, value.partition("#")[0], "report")
-    personas = set(texts(manifest.data, "security.personas.*.name"))
-    for path, name in find(manifest.data, "uat.cases.*.persona"):
-        yield from _among(manifest, path, name, personas, "persona")
+                yield from among(delivery, path, parameter, known, "report parameter")
 
 
 def check_bundle(project: Project, bundle: Artifact) -> Iterator[Finding]:
@@ -255,11 +217,11 @@ def check_evidence(project: Project, evidence: Artifact) -> Iterator[Finding]:
     layers = set(LAYERS)
     for path, binding in find(evidence.data, "versions.bindings.*"):
         layer = binding.get("layer") if isinstance(binding, dict) else None
-        if layer in layers:
+        if isinstance(layer, str) and layer in layers:
             name = str(binding.get("name"))
             yield from missing(project, evidence, (*path, "name"), name, f"binding:{layer}")
         else:
-            yield from _among(evidence, (*path, "layer"), layer, layers, "binding layer")
+            yield from among(evidence, (*path, "layer"), layer, layers, "binding layer")
 
 
 def check_config(project: Project, config: Artifact) -> Iterator[Finding]:
@@ -288,13 +250,13 @@ def check_metric(project: Project, metric: Artifact) -> Iterator[Finding]:
     entities = {name for name in project.provided("reference_contracts")}
     for path, name in find(metric.data, "entity"):
         known = {item.partition("/")[2] for item in entities if item.startswith(f"{pack}/")}
-        yield from _among(metric, path, name, known, f"reference entity of pack `{pack}`")
+        yield from among(metric, path, name, known, f"reference entity of pack `{pack}`")
     siblings = {
         str(item.data.get("id")) for item in project.of("metric") if item.path.split("/")[1] == pack
     }
     for field in ("numerator", "denominator"):
         for path, name in find(metric.data, field):
-            yield from _among(metric, path, name, siblings, f"metric of pack `{pack}`")
+            yield from among(metric, path, name, siblings, f"metric of pack `{pack}`")
     for path, value in find(metric.data, "fixtures.*"):
         yield from missing_file(project, metric, path, value, metric.folder)
 
@@ -309,7 +271,7 @@ def check_fixture(project: Project, fixture: Artifact) -> Iterator[Finding]:
     provided = project.provided("reference_contracts")
     known = {item.removeprefix(prefix) for item in provided if item.startswith(prefix)}
     for path, name in find(fixture.data, "inputs.@"):
-        yield from _among(fixture, path, name, known, f"reference entity of pack `{pack}`")
+        yield from among(fixture, path, name, known, f"reference entity of pack `{pack}`")
 
 
 def check_refdata(project: Project, refdata: Artifact) -> Iterator[Finding]:
@@ -328,11 +290,11 @@ def check_waivers(project: Project, waivers: Artifact) -> Iterator[Finding]:
     }
     for path, value in find(waivers.data, "waivers.*.target"):
         name, _, part = str(value).partition("#")
-        yield from _among(waivers, path, name, set(known), "artifact")
+        yield from among(waivers, path, name, set(known), "artifact")
         target = known.get(name)
         if part and target and target.kind == "contract":
             columns = set(texts(target.data, "schema.*.properties.*.name"))
-            yield from _among(waivers, path, part, columns, f"column of `{name}` called")
+            yield from among(waivers, path, part, columns, f"column of `{name}` called")
 
 
 CHECKS: dict[str, Check] = {

@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+import datetime as dt
+import functools
+import re
+import zoneinfo
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Discriminator,
@@ -12,7 +17,41 @@ from pydantic import (
     JsonValue,
     StringConstraints,
     Tag,
+    model_validator,
 )
+
+
+def _real_date(value: str) -> str:
+    try:
+        dt.datetime.fromisoformat(value)
+    except ValueError as error:
+        raise ValueError(f"`{value}` is not a real date") from error
+    return value
+
+
+@functools.cache
+def _time_zones() -> frozenset[str]:
+    return frozenset(zoneinfo.available_timezones())
+
+
+def _real_time_zone(value: str) -> str:
+    # Some systems have no time zone data. Nothing can be checked there.
+    if _time_zones() and value not in _time_zones():
+        raise ValueError(f"`{value}` is not an IANA time zone, such as `Asia/Ho_Chi_Minh`")
+    return value
+
+
+CREDENTIALS = re.compile(
+    r"//[^/@\s]*:[^/@\s]*@|[?&;](password|passwd|pwd|secret|token|api_?key|sig)=", re.IGNORECASE
+)
+
+
+def _no_credentials(value: str) -> str:
+    # The message must not repeat the value.
+    if CREDENTIALS.search(value):
+        raise ValueError("this address must not hold credentials; use a `*_secret_ref` field")
+    return value
+
 
 type Text = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
 type Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
@@ -20,15 +59,24 @@ type Slug = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_.-]*$")]
 type Version = Annotated[str, StringConstraints(pattern=r"^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$")]
 type Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 type PrefixedSha256 = Annotated[str, StringConstraints(pattern=r"^sha256:[0-9a-f]{64}$")]
-type Date = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+# Numbers, `*`, `?`, `L`, `#` and names such as MON, joined by `-`, `,` or `/`.
+CRON_VALUE = r"([0-9*?L#]+|[A-Z]{3})"
+CRON_FIELD = rf"{CRON_VALUE}([-,/]{CRON_VALUE})*"
+
+type Address = Annotated[Text, AfterValidator(_no_credentials)]
+type TimeZone = Annotated[Text, AfterValidator(_real_time_zone)]
+type Date = Annotated[
+    str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$"), AfterValidator(_real_date)
+]
 type DateTime = Annotated[
     str,
     StringConstraints(
         pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$",
     ),
+    AfterValidator(_real_date),
 ]
 type Month = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
-type Cron = Annotated[str, StringConstraints(pattern=r"^\S+( \S+){4}$")]
+type Cron = Annotated[str, StringConstraints(pattern=rf"^{CRON_FIELD}( {CRON_FIELD}){{4}}$")]
 type Number = int | float
 type Tolerance = Annotated[int | float, Field(ge=0)]
 
@@ -100,7 +148,7 @@ class Schedule(Model):
     """When something runs, in a named time zone."""
 
     cron: Cron
-    timezone: Text
+    timezone: TimeZone
 
 
 class AfterNode(Model):
@@ -151,3 +199,9 @@ class ApprovalRule(Model):
     any_of: list[Role] = []
     add_if_regulatory: list[Role] = []
     add_if_control_figure_impact: list[Role] = []
+
+    @model_validator(mode="after")
+    def _somebody_approves(self) -> Self:
+        if not (self.all_of or self.any_of):
+            raise ValueError("an approval rule needs `all_of` or `any_of`")
+        return self

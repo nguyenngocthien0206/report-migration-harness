@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, model_validator
 
 from harness.core.artifacts.base import (
     AfterNode,
@@ -25,6 +25,7 @@ from harness.core.artifacts.base import (
     ScheduleOrAfter,
     Slug,
     Text,
+    TimeZone,
     Tolerance,
 )
 
@@ -33,7 +34,7 @@ class NodeSchedule(Model):
     """A schedule of one node. Without a time zone it uses the one of the pipeline."""
 
     cron: Cron
-    timezone: Text | None = None
+    timezone: TimeZone | None = None
 
 
 class Node(Model):
@@ -142,6 +143,12 @@ class ReconSpec(Model):
     bridge: list[BridgeItem] = []
     schedule: AfterNode | None = None
     binding_hints: BindingHints = {}
+
+    @model_validator(mode="after")
+    def _level_is_in_the_id(self) -> Self:
+        if self.id.split(".")[1] != self.level.lower():
+            raise ValueError(f"level is `{self.level}`, but the id is `{self.id}`")
+        return self
 
 
 class Figure(Model):

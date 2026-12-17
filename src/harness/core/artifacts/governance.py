@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from harness.core.artifacts.base import (
     AccessPolicyId,
@@ -350,6 +350,12 @@ class Approval(Model):
     comment: Text | None = None
     evidence: Annotated[list[EvidenceFile], Field(min_length=1)]
     forge_approval: ForgeApproval | None = None
+
+    @model_validator(mode="after")
+    def _conditions_are_written_down(self) -> Self:
+        if self.decision == "approve_with_conditions" and not self.conditions:
+            raise ValueError("`approve_with_conditions` needs at least one condition")
+        return self
 
 
 class Signoff(Model):

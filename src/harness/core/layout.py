@@ -11,9 +11,11 @@ MANAGED = (
     "deliveries",
     "governance",
     "infrastructure",
+    "inventory",
     "ingestion",
     "migrations",
     "monitors",
+    "ops",
     "packs",
     "pipelines",
     "platforms",
@@ -77,6 +79,8 @@ PATTERNS: tuple[tuple[str, str], ...] = (
 # Known files without a check yet. The problem that owns each one adds its schema.
 UNCHECKED = (
     "standards/standards.yaml",  # standards
+    "inventory/**",  # legacy-estate
+    "ops/**",  # operations
     "packs/*/glossary/**",  # pack-framework, down to `seeds`
     "packs/*/reference-contracts/**",
     "packs/*/checks/**",
@@ -135,7 +139,7 @@ def is_managed(path: str) -> bool:
     """Tell whether the harness must know this file."""
     if path == "harness.yaml":
         return True
-    return path.split("/", 1)[0] in MANAGED and path.endswith(SUFFIXES)
+    return path.split("/", 1)[0] in MANAGED and path.lower().endswith(SUFFIXES)
 
 
 def expected_paths(path: str) -> list[str]:

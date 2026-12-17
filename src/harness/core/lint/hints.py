@@ -59,8 +59,10 @@ def _expand(
     if _type_fits(node, instance):
         yield node
     reference = node.get("$ref")
-    if isinstance(reference, str) and reference.startswith("#/$defs/") and reference not in seen:
-        target = root["$defs"][reference.removeprefix("#/$defs/")]
+    if isinstance(reference, str) and reference.startswith("#/") and reference not in seen:
+        target: Any = root
+        for part in reference.removeprefix("#/").split("/"):
+            target = target.get(part, {})
         yield from _expand(root, target, instance, seen | {reference})
     for keyword in ("allOf", "anyOf", "oneOf"):
         for item in node.get(keyword, ()):

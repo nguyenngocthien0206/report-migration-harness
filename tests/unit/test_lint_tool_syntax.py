@@ -110,6 +110,8 @@ def test_harmless_sql_is_not_reported(project: Path, edit: Edit, old: str, new: 
         ),
         (PIPELINE, "Hourly ingestion of", "Hourly {#note#} ingestion of"),
         (INGEST, "Hourly incremental copy", "source('salesdb', 'sales_order') copy"),
+        (INGEST, "Hourly incremental copy", 'copy of ref ( "orders" )'),
+        (CONTRACT, "property: harness.regulatory", "property: dbt.materialized"),
     ],
 )
 def test_tool_syntax_in_yaml_text_is_reported(
@@ -154,6 +156,7 @@ def test_tool_key_outside_binding_hints_is_reported(
         (MART_TRANSFORM, "{tags: [retail, ret_001]}", "{tags: [\"{{ var('tag') }}\"]}"),
         (MART_TRANSFORM, "# transforms/mart", "# {{ ref('orders') }} transforms/mart"),
         (PIPELINE, "Hourly ingestion of SalesDB", "Hourly dbt source ingestion of SalesDB"),
+        (PIPELINE, "Hourly ingestion of SalesDB", "Hourly ingestion of all source(s)"),
         (
             f"{MIGRATION}/legacy/vw_ExportMonthlyRevenue.sql",
             "FROM dbo.SalesOrder",
