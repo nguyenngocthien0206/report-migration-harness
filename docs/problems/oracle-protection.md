@@ -1,6 +1,6 @@
 # `oracle-protection`: Nothing stops an agent from editing the truth it is graded against
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`artifact-validation`](artifact-validation.md)
 - **SPEC:** 9, 16.4, Appendix C
 
@@ -22,6 +22,7 @@ Parity is only meaningful if the oracle cannot move.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-17: marked solved by the owner.
 - 2026-12-17, second spec-guardian review: pass with follow-ups. Fixed with tests: a path written as `./...` in an approved manifest left that file unprotected, `legacy/` could be a link, and `.DS_Store` could be named as the emulation.
 - 2026-12-17, spec-guardian review: it found two ways around the guard (moving back in a pull request of its own, and a recon file that overrides a generated one). Fixed both, the four major findings (changed oracle approved by the next gate, retargeted pull requests, duplicate ids, emulation outside `legacy/`) and the minor ones, with tests that fail on the old code. Left for the owner: two hook settings and the GitHub branch rules, listed in `PROGRESS.md`.
 - 2026-12-17, built: `oracle_hash` (D-046), `harness guard --base` and `--hook --path`, `harness state show|set`, rule `V2/oracle`, shared mode resolution, `.github/workflows/guard.yml`, docs in both languages. Gates stay closed until `signoff`.

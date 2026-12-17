@@ -8,7 +8,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
-| `oracle-protection` | in-progress | 2026-12-17 | built and reviewed; waiting for the owner to mark it solved |
+| `oracle-protection` | solved | 2026-12-17 | on branch `problem/oracle-protection`, not merged yet |
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: `oracle-protection`, on branch `problem/oracle-protection`.
+- No problem in progress. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (`oracle-protection`): gates and entry criteria that nothing can check yet are refused, with the name of the problem that adds the check. Today only `inventoried` to `extracted`, `blocked` and moving back work.
@@ -118,7 +118,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Next: the owner marks it solved, then `/next-problem`.
+- 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.
 - 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Marked solved by the owner. Next: the `/change-request` and questions listed for `artifact-validation`.
