@@ -118,7 +118,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding is fixed with a test or recorded above. Next: the owner marks it solved, then `/next-problem`.
+- 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Next: the owner marks it solved, then `/next-problem`.
 - 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.
 - 2026-12-17, `skeleton`: package, CLI, registry of 86 bindings and extractors, neutrality contract, CI, layout and docs stubs. spec-guardian: pass with follow-ups, all ten findings fixed or recorded above. Marked solved by the owner. Next: the `/change-request` and questions listed for `artifact-validation`.
