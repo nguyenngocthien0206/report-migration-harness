@@ -1,0 +1,50 @@
+# Open questions
+
+There are **no open decisions for the owner**. All owner questions were answered on 2026-12-17 (D-036 to D-040).
+
+What remains below are **verification checkpoints**: facts about external tools and schemas that Claude Code must check against official docs while solving the problem that uses them, then pin with a date in `docs/REFERENCES.md`. They are not decisions. Checking them now would only produce facts that are stale by the time the code is written. When a checkpoint is verified, move it to "Resolved" with the source and date.
+
+Claude Code MUST add a new entry whenever the spec or official docs are unclear, use the documented default, and reference the ID in code comments as `Q-xxx`. New entries that need an owner decision go to the owner, not to this checkpoint list.
+
+## Verification checkpoints (Claude Code, while solving the named problem)
+
+| ID | What to verify | Why it matters | Default until verified | Answered while solving |
+| --- | --- | --- | --- | --- |
+| Q-003 | Does the ODCS 3.2.0 JSON Schema accept `physicalType: query`? | Legacy contracts describe query results | If rejected: `physicalType: view` + `harness.legacyDataset` | `artifact-validation` |
+| Q-004 | Exact Ossie 0.1.1 field names and which converters exist for our targets | Export correctness | Export pinned to 0.1.1, experimental flag | `semantic-layer` |
+| Q-005 | Does MetricFlow support ClickHouse and Fabric adapters? | Which semantic bindings a platform profile can declare | `sql_views` binding works everywhere; profiles mark metricflow `unknown` until verified | `semantic-layer` |
+| Q-006 | Current artifact formats: Lakeflow Connect bundle resources (gateway + ingestion pipeline), Fabric Copy job item definition, Openflow connector parameters, Datastream config, ClickPipes config | Renderers must match today's APIs; several features are in preview | Render from official docs at implementation time, cite with date | `platform-rendering` |
+| Q-009 | Headless CLI flags per agent vendor (Claude Code, others) for the runner | Runner templates | Claude Code template documented from current docs; others as examples | `agent-runtime` |
+| Q-015 | Current MetricFlow YAML syntax for the installed version | metricflow binding templates must compile | Syntax from `docs/examples/binding-template.metricflow.orders.yml`; adapt the binding, never the canonical metric | `semantic-layer` |
+| Q-017 | Soda Core data source support for the reference engine and target platforms, current SodaCL syntax | Monitoring two-binding rule | Verify then; if a platform is unsupported, profile marks soda `unknown` | `monitoring-and-alerting` |
+| Q-028 | Evidence version, project layout and component syntax to target; Node version in CI | `evidence` report binding | Verify via docs-researcher; build step optional when Node is absent | `report-layer` |
+
+## Resolved
+
+Answered by the owner on 2026-12-17. Do not reopen without a change request (`/change-request`).
+
+| ID | Question | Answer | Decision |
+| --- | --- | --- | --- |
+| Q-007 | Which sandbox first for native renderers | Deferred by owner: stay fully neutral first; Databricks and Fabric renderers remain `render_only`; revisit when all problems are solved | D-036 |
+| Q-001 | When may agents see masked real data? | Never in this personal project (D-041). In an organization: after `agent-runtime` and `access-and-privacy` are solved, with written security approval (D-039) | D-039, D-041 |
+| Q-002 | DataHub version and deployment | Self-hosted DataHub via Docker quickstart, opt-in `catalog` profile; version pinned in `demo/images.lock` while solving `catalog-and-lineage` | D-036 |
+| Q-008 | Packs in a separate repo? | No. Packs live in this repo under `packs/`, locked by `packs.lock` | D-037 |
+| Q-010 | OpenMetadata API details | Not needed now: OpenMetadata stays a stub | D-036 |
+| Q-011 | License and visibility | MIT, private | D-037 |
+| Q-012 | Pack currency, timezone, MSISDN defaults | Multi-currency and multi-timezone packs; defaults VND, Asia/Ho_Chi_Minh, Vietnam MSISDN pattern as parameters | D-038 |
+| Q-013 | Approval tooling beyond GitHub | GitHub only | D-037, D-041 |
+| Q-014 | SQL Server Developer edition in Docker | Yes, on by default (`legacy` profile); `--no-docker` falls back to emulated | D-036 |
+| Q-016 | SSRS VB filter expressions to SQL | Obsolete: SSRS is a stub since D-034 | D-034 |
+| Q-018 | Canonical function semantics | Round half away from zero; ISO weeks starting Monday; store UTC, report in business timezone. Full catalog reviewed by the owner before `canonical-sql` is marked solved | D-038 |
+| Q-019 | Forge identity verification | This repo: profile `solo`, signed commits, personal GitHub account. Profile `enterprise`: GitHub Team plan and `principals.yaml` | D-037, D-041 |
+| Q-020 | Real principals and groups | This repo: every role is the owner (profile `solo`). Team-based model per domain kept for profile `enterprise` (SPEC 26.1) | D-037, D-041 |
+| Q-021 | Retention periods | 7 years for sign-offs and evidence, 1 year for logs | D-039 |
+| Q-022 | Slack / SMTP for dev alerts | Test doubles only | D-036 |
+| Q-023 | Personal data regulation parameters | Parameter sets `vn_pdpl` and `eu_gdpr`; compliance fills values | D-039 |
+| Q-024 | IaC binding | Terraform HCL with official providers | D-036 |
+| Q-025 | SSRS subscription export format | Obsolete: distribution is captured from inventory hints and owner interviews | D-034, D-040 |
+| Q-026 | BI tools for the hand-off spec | Obsolete: replaced by the report layer (excel, evidence, lightdash) | D-035 |
+| Q-027 | SQL Server versions and permissions | 2017 and 2019; VIEW DEFINITION, VIEW SERVER STATE, Query Store, SQL Agent metadata granted | D-040 |
+| Q-029 | Lightdash server | Self-hosted in Docker, opt-in `bi` profile | D-036 |
+| Q-030 | Workbook formats | `.xlsm` with VBA and `.xls`; convert `.xls` with LibreOffice headless, never run macros | D-040 |
+| Q-031 | Owner interviews for distribution | Yes, for every migration, reviewed at G1 | D-040 |

@@ -1,0 +1,74 @@
+# Combined example of governance/roles.yaml, governance/principals.yaml, governance/approval_matrix.yaml
+# and governance/policies/ai_usage.yaml. Principals are GitHub teams (D-037); people are managed in team membership.
+
+# --- governance/roles.yaml (this repository: profile solo, D-041) ---
+# profile: solo
+# forge: {type: github, account: <your-github-username>}
+# roles:
+#   "*": {"*": ["@<your-github-username>"]}      # one human holds every role; agents never approve
+#
+# --- governance/roles.yaml (profile enterprise, product capability, D-037) ---
+profile: enterprise
+forge: {type: github, org: example-org, plan_required: team}
+min_team_members: 2
+roles:
+  retail:
+    data_owner: ["@example-org/retail-data-owners"]
+    data_steward: ["@example-org/retail-data-stewards"]
+    sme: ["@example-org/retail-sme"]
+    uat_tester: ["@example-org/retail-uat"]
+  telco:
+    data_owner: ["@example-org/telco-data-owners"]
+    data_steward: ["@example-org/telco-data-stewards"]
+    sme: ["@example-org/telco-sme"]
+    uat_tester: ["@example-org/telco-uat"]
+  marketing:
+    data_owner: ["@example-org/marketing-data-owners"]
+    data_steward: ["@example-org/marketing-data-stewards"]
+    sme: ["@example-org/marketing-sme"]
+    uat_tester: ["@example-org/marketing-uat"]
+  platform:
+    platform_owner: ["@example-org/data-platform-owners"]
+    ops_oncall: ["@example-org/data-oncall"]
+    migration_lead: ["@example-org/migration-leads"]
+  enterprise:
+    compliance: ["@example-org/privacy-compliance"]
+    security: ["@example-org/infosec"]
+    governance_board: ["@example-org/data-governance-board"]
+    harness_maintainer: ["@example-org/harness-maintainers"]
+
+# --- governance/principals.yaml (identity map, reviewed quarterly and on leaver events) ---
+principals:
+  - {github: retail-lead-a, email: retail.lead.a@example.com, org_unit: Retail Finance, employee_id_sha256: "<hash>"}
+  - {github: retail-analyst-b, email: retail.analyst.b@example.com, org_unit: Retail Analytics, employee_id_sha256: "<hash>"}
+review: {cadence: quarterly, last_reviewed: "2026-12-17", reviewer_role: governance_board}
+
+# --- governance/approval_matrix.yaml ---
+gates:
+  G1: {all_of: [data_owner, sme]}
+  G2: {all_of: [data_owner, platform_owner], add_if_regulatory: [compliance]}
+  G3: {any_of: [migration_lead]}
+  G4: {all_of: [data_owner, uat_tester]}
+  G5: {all_of: [data_owner, platform_owner, ops_oncall]}
+  G6: {all_of: [data_owner, platform_owner], add_if_regulatory: [compliance]}
+artifacts:
+  accepted_difference: {all_of: [data_owner], add_if_regulatory: [compliance]}
+  waiver: {all_of: [governance_board]}
+  control_figure: {all_of: [data_owner]}
+  reference_data: {all_of: [data_steward], add_if_control_figure_impact: [data_owner]}
+  policy: {all_of: [governance_board, compliance]}
+separation_of_duties:
+  - author_cannot_approve
+  - agents_never_approve
+  - min_distinct_humans_per_gate: 2          # holds even when one person has several roles (SGN-002)
+  - {break_glass: {role: governance_board, post_hoc_review_business_days: 2}}   # SGN-003
+  - {when: regulatory, rule: "G3 approver != G4 approver"}
+
+# --- governance/policies/ai_usage.yaml ---
+ai_usage:
+  max_unmasked_classification: internal     # public < internal < confidential < restricted
+  environments_allowed_for_agents: [dev]    # never uat or prod data in this phase (D-006)
+  mcp_tools_denied_by_env: {uat: ["query_*", "profile_table"], prod: ["*"]}
+  llm_providers_allowed: ["<provider and region approved by security>"]
+  log_prompts_and_tool_calls: true
+  retention_class: audit_long

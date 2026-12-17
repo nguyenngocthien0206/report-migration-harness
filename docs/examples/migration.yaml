@@ -1,0 +1,115 @@
+id: RET-001
+title: Monthly net revenue by region
+pack: retail-ecommerce
+owner: retail-owner@example.com
+reviewers: [platform-owner@example.com]
+priority: high
+regulatory: false
+status: approved
+history:
+  - {from: null, to: inventoried, at: "2026-12-18T02:00:00Z", by: harness, note: "inventory plan --create"}
+  - {from: inventoried, to: extracted, at: "2026-12-18T02:01:00Z", by: harness}
+  - {from: extracted, to: analyzed, at: "2026-12-18T09:30:00Z", by: retail-owner@example.com, oracle_hash: "sha256:<...>"}
+  - {from: analyzed, to: ingestion_ready, at: "2026-12-19T03:00:00Z", by: platform-owner@example.com}
+  - {from: ingestion_ready, to: specified, at: "2026-12-19T08:00:00Z", by: retail-owner@example.com, oracle_hash: "sha256:<...>"}
+  - {from: specified, to: implemented, at: "2026-12-19T10:12:00Z", by: agent:claude}
+  - {from: implemented, to: verified, at: "2026-12-19T10:20:00Z", by: harness, note: "evidence run 01J...", signoff: signoffs/G3.yaml}
+  - {from: verified, to: uat, at: "2026-12-22T02:00:00Z", by: harness, note: "promoted to uat, artifacts hash-identical"}
+  - {from: uat, to: approved, at: "2026-12-23T09:05:00Z", by: harness, signoff: signoffs/G4.yaml}
+
+legacy:
+  system: salesdb
+  tool: sqlserver_object
+  object: SalesDB.dbo.vw_ExportMonthlyRevenue
+  dataset: 0                             # result set index
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/doanh_thu_theo_thang.workbook.yaml]
+  upstream: []                           # no ETL procedure writes SalesOrder
+  contract: legacy.retail.ret_001_vw_export_monthly_revenue
+  oracle:
+    mode: emulated                       # live | emulated | snapshot | workbook_snapshot
+    emulation: null                      # views transpile cleanly; procedures with procedural features need emulation.sql
+    postfilter: null                     # no Excel-side filter on this workbook
+    workbook_snapshot: {sheet: Data, range: "A1:E19", as_of: "2026-07-03", gating: false}
+
+ingestion:
+  - ingestion/salesdb/sales_order.ingest.yaml
+
+transforms:
+  - transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+  - transforms/mart/retail/mart_monthly_net_revenue.transform.yaml
+
+reconciliations:                         # auto-generated ids plus any approved overrides
+  - rec.l0.salesdb.sales_order
+  - rec.l1.sales.stg_salesdb__sales_order
+  - rec.l2.retail.monthly_net_revenue
+  - rec.l4.retail.finance_close
+
+deliveries:
+  - deliveries/retail/ret_001_monthly_excel.delivery.yaml
+
+target:
+  product: target.retail.revenue-reporting
+  contract: mart.retail.monthly_net_revenue
+  transform: tr.mart.retail.monthly_net_revenue
+  inputs: [in.sales.orders]
+  platforms: [duckdb]
+
+parity:
+  profile: retail-ecommerce/retail_sales
+  keys: {ReportMonth: report_month, Region: region}
+  measures:
+    NetRevenueRaw:
+      column: net_revenue
+      legacy_expr: "round(NetRevenueRaw, 0)"   # reproduces the Excel ROUND column (workbook formula pattern)
+      abs_tolerance: 1
+      reason: Cross-engine decimal division precision (SQL Server vs target); exact on emulated DuckDB.
+    OrderCount: {column: order_count, abs_tolerance: 0}
+  attributes: {}
+  normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+  cases:
+    - name: h1_2026
+      legacy_params: {}
+      legacy_filter: "ReportMonth >= '2026-01' and ReportMonth < '2026-07'"   # views have no parameters
+      target_filter: "report_month >= '2026-01' and report_month < '2026-07'"
+    - name: feb_boundary
+      legacy_params: {}
+      legacy_filter: "ReportMonth = '2026-02'"
+      target_filter: "report_month = '2026-02'"
+  max_key_mismatch: 0
+  max_rows: 200000
+  fail_on_total: false
+
+security: {personas: []}                 # the Excel estate had no row-level security; access is per output port policy
+
+performance:
+  duckdb: {max_seconds: 5}
+
+uat:
+  cases:                                 # chosen by the business for side-by-side review (workbook vs new report)
+    - {name: h1_2026_all_regions, report_params: {from_month: "2026-01", to_month: "2026-06"}, compare_with: workbook_snapshot}
+    - {name: q1_2026, report_params: {from_month: "2026-01", to_month: "2026-03"}, compare_with: oracle}
+
+presentation:                            # disposition of every object and workbook item (SPEC 39)
+  - {ref: "workbook:doanh_thu_theo_thang/formulas[0]", disposition: mart, target_ref: "mart net_revenue: round(sum(...), 0)", note: "ROUND after SQL sum lives in Excel"}
+  - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[0]", disposition: semantic, target_ref: "retail-ecommerce/net_revenue@1"}
+  - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[1]", disposition: semantic, target_ref: "retail-ecommerce/orders_count@1"}
+  - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/layout", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+  - {ref: "workbook:doanh_thu_theo_thang/charts[0]", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+
+reports:
+  - reports/retail/monthly_net_revenue.report.yaml
+
+distribution:                            # how the old output reached people; each needs a delivery or an approved retirement (DLV-001)
+  - id: "RET-001#dist-1"
+    who_ran: role:retail_analyst
+    cadence: "monthly, business days 1-3"
+    parameters: "all months of the current year"
+    file_naming: "Doanh thu theo thang <month>.xlsx"
+    channel: share_folder
+    audience_groups: [group:retail-region-managers]
+    evidence: [bundle.distribution_hints, "analysis.md#distribution (owner interview 2026-12-18)"]
+    disposition: delivery
+    delivery: dlv.retail.ret_001_monthly_excel
+
+accepted_differences: []

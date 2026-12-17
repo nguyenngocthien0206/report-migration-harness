@@ -1,0 +1,316 @@
+# Architecture decisions (ADR log)
+
+Format: context, decision, consequences, revisit when. Status `accepted` unless noted. After the kickoff, changing an accepted decision requires a new entry that supersedes it; never edit history silently.
+
+---
+
+## D-001 Contract and product standards: ODCS v3.2.0, ODPS v1.1.0
+- **Context:** Bitol (LF AI & Data) released ODCS 3.2.0 and ODPS 1.1.0 on 2026-09-08. DataHub's `odcs` source and the Data Contract CLI support ODCS 3.0.0 to 3.2.0.
+- **Decision:** Use ODCS v3.2.0 and ODPS v1.1.0. Vendor the official JSON Schemas pinned to release tags. Harness metadata goes in `customProperties` with prefix `harness.`.
+- **Revisit when:** ODCS 3.3/4.0 or ODPS 1.2 ships.
+
+## D-002 Git is the source of truth; catalogs are projections
+- **Decision:** `CatalogClient` interface with bindings `file` (full), `datahub` (render_only, primary integration target), `openmetadata` (stub).
+- **Consequences:** The pilot runs without a catalog server.
+
+## D-003 Transformation: neutral transform specs; dbt is a binding (supersedes the kickoff draft "dbt for all platforms")
+- **Decision:** Agents write transform specs plus canonical SQL (D-022). Bindings render them:
+  - `plain_sql` and `dbt` are full bindings
+  - `sqlmesh` is a stub
+  - teams may export a standalone dbt project but it is an output, not the source
+- **Consequences:** No transformation tool lock-in. Renderers carry the dialect and tool complexity.
+
+## D-004 Metrics: neutral definitions in packs, multiple semantic bindings, Ossie as interchange
+- **Context:**
+  - Apache Ossie (formerly Open Semantic Interchange) is the vendor-neutral interchange spec, but its released version is 0.1.1 (2025-12-11).
+  - Its `main` branch carries an unreleased 0.3.0.dev0 draft that the project says not to use in production.
+  - The draft does not allow metrics referencing metrics (except model-scoped), so derived KPIs like ROAS, ARPU, churn and AOV are hard to express.
+  - MetricFlow is Apache 2.0 (from v0.209.0), compiles metrics to SQL across dialects, and is the reference implementation contributed to OSI.
+- **Decision:**
+  1. Canonical metric definitions live in pack `metrics/<id>.yaml` (tool-neutral, canonical SQL expressions) with fixtures.
+  2. Semantic bindings:
+     - `sql_views` (harness compiles metrics to canonical SQL views)
+     - `metricflow` (generated semantic models)
+     - both are full and both must pass the semantic conformance suite
+  3. `ossie` is an export binding pinned to 0.1.1, experimental; unsupported constructs are listed, never dropped silently.
+- **Revisit when:** Ossie reaches 1.0 with derived metrics and at least two target platforms read it natively; then promote `ossie` to a full binding.
+
+## D-005 Vendor-neutral agent interface
+- **Decision:** AGENTS.md (canonical rules), Agent Skills (`agent/skills/*/SKILL.md`), MCP server, CLI. Vendor adapters wrap these. Guardrails that matter also live outside any agent (CI guard, hashes, CODEOWNERS).
+
+## D-006 Synthetic data only in this phase
+- **Decision:** No real data reaches agents or LLM providers. Masking code paths are implemented and tested anyway.
+- **Revisit when:** Security approves a masked read-only replica (Q-001).
+
+## D-007 Scope: data and semantic layer only
+- **Decision:** No dashboard rebuilding; output ends at marts plus semantic definitions.
+
+## D-008 Extractors: SSRS full, others stubbed
+- **Decision:** The legacy side may start with one tool; SSRS is first. Other tools get interface stubs with documented approaches and a `manual` extractor. The neutral path starts at ingestion.
+
+## D-009 Legacy emulation in the demo
+- **Decision:** Legacy systems are SQL Server-shaped schemas on the reference engine. Legacy T-SQL runs via transpilation or a reviewed `emulation.sql`; evidence marks `oracle_mode: emulated`. An optional SQL Server Developer compose profile enables `live` mode (Q-014).
+
+## D-010 Packs in scope
+- **Decision:** `core`, `retail-ecommerce`, `telco`, `marketing` at `stable`. Banking and insurance out of scope.
+
+## D-011 Language
+- **Decision:** Code, identifiers, comments in English. User docs mirrored in `docs/en` and `docs/vi`. Glossary and metrics bilingual.
+
+## D-012 Test set
+- **Decision:** 8 synthetic SSRS reports (RET-001..003, TEL-001..003, MKT-001..002), each quirk covered by a negative test.
+
+## D-013 Oracle modes
+- **Decision:** `live`, `emulated`, `snapshot`; report-side filters reproduced by an owner-approved `postfilter`. Every evidence file records the mode.
+
+## D-014 Oracle protection
+- **Decision:** CODEOWNERS, `harness guard` with label `oracle-change-approved`, `oracle_hash` checked in verify, agent hooks, read-only connections. No layer is trusted alone.
+
+## D-015 Harness tech stack
+- **Decision:** Python 3.12, uv, typer, pydantic v2, ruamel.yaml, jsonschema, sqlglot (behind `harness.core.sql`), import-linter, ruff, mypy, pytest. Tool libraries (duckdb, dlt, dbt, metricflow, airflow, SDKs) only as optional binding extras.
+
+## D-016 License (superseded by D-037)
+- **Decision:** Apache-2.0, matching ODCS, ODPS, Ossie and MetricFlow (Q-011). Replaced by MIT in D-037.
+
+## D-017 Platform neutrality: one spec, platform profiles, bindings
+- **Context:** Ingestion and orchestration are platform-specific, for example Fabric Copy job and Databricks Lakeflow Connect.
+- **Decision:** One core spec with neutral intent. Each platform has:
+  - a declarative profile (capabilities per layer)
+  - a type map
+  - canonical function overrides
+
+  The planner selects bindings by profile and preference and reports fallbacks. Agents never hand-write native artifacts.
+
+## D-018 Native bindings in the pilot
+- **Decision:** Native bindings are `render_only` with golden and structural tests, and `deploy()` stays behind flags:
+  - Databricks Lakeflow Connect and Fabric Copy job (ingestion)
+  - Airflow, Databricks Jobs and Fabric pipeline (orchestration)
+  - DataHub (catalog)
+
+  The first platform with a sandbox gets promoted to `full` by passing conformance against it (Q-007).
+
+## D-019 Executable ingestion bindings: `sql_copy` and `dlt`
+- **Decision:** Two full ingestion bindings satisfy the two-binding rule:
+  - `sql_copy`: built into the harness, connector-based, supports full, incremental and merge loads and soft deletes
+  - `dlt`: an open-source library with many destinations, including Fabric
+
+  Neither is mandatory; the planner prefers native bindings when available and allowed.
+
+## D-020 Platforms in scope
+- **Decision:** `duckdb` as reference engine (full); `databricks`, `fabric` (render_only, first native candidates); `snowflake`, `bigquery`, `clickhouse` (render_only).
+
+## D-021 Neutrality is enforced, not promised
+- **Decision:**
+  - `harness.core` and `harness.interfaces` import no binding or tool package (import-linter, NEU-003).
+  - Neutral artifacts contain no tool syntax (NEU-001).
+  - Bindings register via entry points as optional extras.
+
+## D-022 Canonical SQL
+- **Context:** The user chose one standard dialect with harness-managed translation.
+- **Decision:**
+  - Agents write one ANSI-based SQL subset with a fixed function catalog (`platforms/_canonical/functions.yaml`) whose semantics and test vectors are defined by the harness.
+  - Inputs are referenced by aliases declared in transform specs.
+  - Renderers translate per platform through the transpiler, with per-platform overrides, and are tested by the SQL conformance suite.
+- **Consequences:**
+  - Agents and reviewers read one dialect.
+  - Unsupported functions are rejected early (NEU-002).
+  - Some platform-specific optimizations live in `binding_hints`, never in SQL.
+
+## D-023 Two-binding rule
+- **Decision:** Each layer (ingestion, transform, semantic, connectors) must have at least two `full` bindings passing the same conformance suite (NEU-004). Orchestration has one executable binding (`local`) plus structural equivalence for rendered ones.
+- **Consequences:** More upfront work. Neutrality is demonstrated by tests, not claimed.
+
+## D-024 Reference engine
+- **Decision:** DuckDB is the reference engine for tests, fixtures, emulation and parity collection in this phase. It is accessed only through the connector interface and is replaceable.
+
+## D-025 Pipeline specs
+- **Decision:** Scheduling and dependencies are neutral (`pipelines/*.pipeline.yaml`). Orchestration bindings:
+  - `local` (full)
+  - `airflow`, `databricks_jobs`, `fabric_pipeline` (render_only)
+  - `dagster` (stub)
+
+## D-026 Build kit keeps full Claude Code configuration
+- **Context:** The user chose to keep complete Claude Code configuration for building the repository.
+- **Decision:** The kit ships:
+  - `CLAUDE.md` (imports AGENTS.md)
+  - `.claude/settings.json` with hooks
+  - subagents and build skills
+
+  Runtime agent rules stay vendor-neutral in AGENTS.md and Agent Skills, and the hooks delegate to `harness guard --hook` so the same policy serves any agent.
+
+## D-027 Multi-level reconciliation with breaks and bridges
+- **Context:** Parity alone proves equivalence with the legacy report, not conservation across hops or agreement with business totals.
+- **Decision:**
+  - Reconciliation levels L0 (source to landing) to L4 (mart to control figures), auto-generated from specs and overridable with approval.
+  - Bridges explain differences; breaks are tracked to resolution with root-cause codes.
+  - Reconciliation runs during migration (V13) and after cutover (scheduled).
+
+## D-028 Governance as code
+- **Decision:**
+  - Abstract roles mapped to principals in `governance/roles.yaml`; CODEOWNERS is generated from it.
+  - An approval matrix with separation of duties.
+  - Policies as code: classification, access, retention, residency, AI usage, change. Access policies are rendered to platforms by bindings and tested by persona queries.
+  - Agents are never approvers.
+
+## D-029 Sign-off in Git plus forge approvals
+- **Context:** The user chose sign-off files in Git plus PR approval.
+- **Decision:**
+  - Six gates G1 to G6 with sign-off records `migrations/<ID>/signoffs/<gate>.yaml`.
+  - A record counts only when the PR is approved on the forge by the same principal (`git` approvals binding, GitHub first).
+  - Records bind to evidence hashes; any evidence change invalidates them.
+  - Jira and ServiceNow are stub bindings for later.
+
+## D-030 Monitoring and alerting bindings
+- **Context:** The user chose Soda Core as the second monitoring binding, and email plus Slack for alerts.
+- **Decision:**
+  - Monitoring bindings `builtin` and `soda` (both full, same conformance suite); `platform_native` render_only.
+  - Alerting bindings `email`, `slack` and generic `webhook` (full); `teams` and `pagerduty` stubs.
+  - Monitors are derived from contracts, recon specs and pack metrics, plus extra monitor specs.
+
+## D-031 Environments dev, uat, prod
+- **Context:** The user chose a dev to uat to prod promotion flow.
+- **Decision:**
+  - Promotion requires G3 for `uat` and G4 for `prod`.
+  - Artifacts must be hash-identical across environments; only environment config differs.
+  - Deploy happens through bindings when enabled, otherwise through deployment bundles handed to platform teams.
+
+## D-032 Lineage via OpenLineage
+- **Decision:** Static lineage from specs plus runtime OpenLineage events from executors (file transport full, HTTP transport render_only), so any OpenLineage-compatible catalog can consume them without coupling the core to a catalog.
+
+## D-033 Architecture coverage scope
+- **Context:** The user asked for coverage of every component of a data architecture.
+- **Decision:** `docs/COVERAGE.md` is the authoritative coverage matrix, using platform layers plus DAMA-DMBOK knowledge areas.
+  - Added to scope:
+    - file, API and SaaS sources (full); stream sources (interface)
+    - physical design and modeling patterns
+    - reference data management
+    - deliveries replacing report subscriptions
+    - platform resources as code and secrets
+    - data lifecycle, privacy, the data documentation site
+    - presentation disposition with a BI hand-off spec
+  - Out of scope with named extension points: MDM golden records, streaming transforms, ML feature stores, unstructured content, dashboard building.
+- **Consequences:** More milestones carry more scope; acceptance criteria 18 to 25 make each addition testable.
+
+## D-034 Legacy starting point: SQL Server export objects plus Excel workbooks (supersedes D-008; amends D-012)
+- **Context:** In the real estate, people ran SQL Server views and stored procedures to export data to Excel, then built reports in Excel with pivots, formulas, Power Query and macros.
+- **Decision:**
+  - Full extractors: `sqlserver_object` (views, procedures, functions; parameters, result sets, procedural features, reads and writes, upstream ETL chain) and `excel_workbook` (data sources, pivots, formula patterns, Power Query M, VBA listing never executed, snapshots).
+  - SSRS and other report tools become stubs.
+  - Inventory scans the SQL Server catalog, usage and a workbook folder, and links workbooks to export objects.
+  - ETL procedures are absorbed as transforms.
+  - The new oracle mode `workbook_snapshot` covers numbers found in workbooks.
+  - The 8 demo migrations are re-cast as export objects plus workbooks, with quirks split between SQL and Excel.
+- **Consequences:**
+  - Business logic hidden in Excel becomes visible and testable (LGC-003).
+  - Procedures with procedural T-SQL need reviewed `emulation.sql` in the demo or `live` mode later.
+
+## D-035 Report layer: neutral report spec, open-source bindings (supersedes D-007)
+- **Context:** Reports will be rebuilt on open-source tools; the user prefers BI-as-code tools (Evidence, Lightdash).
+- **Decision:**
+  - A neutral report spec (`reports/*.report.yaml`).
+  - Bindings:
+    - `excel`: full, open-source library; keeps users' familiar format and feeds deliveries
+    - `evidence`: rendered, and built when Node is present; Evidence is MIT-licensed BI as code with SQL and markdown
+    - `lightdash`: render only, content-as-code YAML; requires dbt and a Lightdash server
+    - `superset`, `metabase`: stubs
+  - Report conformance and report parity (V14, L3b) against replaced workbooks.
+- **Consequences:**
+  - Output no longer stops at marts.
+  - Pixel-perfect Excel layout replication stays out of scope.
+
+## D-036 Local stack and tool choices (kickoff answers, 2026-12-17)
+- **Context:** Owner answers to Q-002, Q-007, Q-010, Q-014, Q-022, Q-024, Q-029.
+- **Decision:**
+  - **Docker services.** SQL Server 2019 Developer edition in Docker is on by default for the demo legacy estate (`live` oracle mode, catalog scan, usage). Emulated oracles stay as the fallback and are tested equal to `live`.
+  - **Catalog.** DataHub self-hosted via Docker quickstart for catalog integration (opt-in profile). OpenMetadata stays a stub.
+  - **Lightdash.** Self-hosted in Docker (opt-in profile), so the `lightdash` report binding can be uploaded and validated, not only rendered.
+  - **IaC.** The binding renders Terraform HCL using official providers.
+  - **Alerting in dev.** Test doubles only; no real Slack or SMTP endpoints.
+  - **Native platforms.** No sandbox is chosen. Databricks and Fabric renderers stay `render_only`, and the project stays fully neutral first. Promotion to `full` is a later decision (Q-007 deferred).
+- **Consequences:**
+  - The default demo needs Docker and about 2 GB RAM for SQL Server.
+  - The SQL Server image is x86-64 only, so ARM laptops run it emulated or use `--no-docker`.
+  - DataHub and Lightdash are heavy, which is why they are opt-in profiles.
+
+## D-037 Repository, forge and principals
+- **Context:** Owner answers to Q-008, Q-011, Q-013, Q-019, Q-020. Owner asked for the best enterprise pattern for roles.
+- **Decision:**
+  - **License and visibility.** MIT, private repository (supersedes D-016).
+  - **Forge.** GitHub. The organization must be on GitHub Team (or a higher plan), because protected branches with required reviews and code owners are not available for private repositories on GitHub Free; without them, gate approvals cannot be enforced.
+  - **Approvals.** Approval tooling is GitHub only (no Jira or ServiceNow integration).
+  - **Principals.** Approval roles map to GitHub teams per domain (SPEC 26.1), with at least two members per team. `governance/principals.yaml` maps usernames to corporate identities and is reviewed quarterly.
+  - **Holding several roles in the pilot.** One person may hold several roles, but self-approval stays forbidden and each gate needs two distinct humans (SGN-002). A break-glass path exists with post-hoc review (SGN-003).
+  - **Packs.** Packs live in this repository under `packs/`, locked by `packs.lock`; no separate repository.
+- **Consequences:**
+  - Generated CODEOWNERS reference teams.
+  - Onboarding and offboarding happen in GitHub team membership, not in YAML.
+
+## D-038 Canonical semantics and pack defaults
+- **Context:** Owner answers to Q-012 and Q-018.
+- **Decision:**
+  - **Rounding.** `round` is half away from zero, matching SQL Server and Excel.
+  - **Weeks.** Weeks are ISO 8601 and start on Monday; Sunday-start legacy logic uses an explicit function.
+  - **Time.** Timestamps are stored in UTC; business days and months use the declared business timezone (default `Asia/Ho_Chi_Minh`) through `to_local` in transforms.
+  - **Packs.** Packs are multi-currency and multi-timezone: monetary measures carry currency, cross-currency sums convert through `fx_rates` with a declared rate rule. Defaults are VND and `Asia/Ho_Chi_Minh`, as parameters.
+- **Consequences:**
+  - The TEL-003 quirk (Power Query adding 7 hours) becomes an explicit `to_local` in the transform.
+  - The MKT-001 FX sheet becomes `fx_rates` reference data with a rate rule.
+
+## D-039 Privacy regimes, retention and real data access
+- **Context:** Owner answers to Q-001, Q-021, Q-023.
+- **Decision:**
+  - **Regimes.** Policies support two parameter sets: `vn_pdpl` (Law on Personal Data Protection No. 91/2025/QH15 and Decree 356/2025/ND-CP, in force since 2026-01-01) and `eu_gdpr`. Compliance fills the values; the harness encodes structure only.
+  - **Retention.** 7 years for sign-offs and evidence, 1 year for logs.
+  - **Real data.** Agents may see masked real data from a read-only replica only after the `agent-runtime` and `access-and-privacy` problems are solved, and only with written security approval recorded as a policy change; until then, synthetic data only (D-006).
+- **Consequences:** Retention classes in policies get concrete defaults; compliance can still override per regime.
+
+## D-040 Legacy estate facts
+- **Context:** Owner answers to Q-027, Q-030, Q-031.
+- **Decision:**
+  - **SQL Server.** The legacy servers are SQL Server 2017 and 2019. Read-only grants are available: `VIEW DEFINITION`, `VIEW SERVER STATE`, Query Store and SQL Agent metadata in `msdb`. Live inventory uses all of them.
+  - **Workbooks.** The estate contains `.xlsm` with VBA and legacy `.xls`. `.xls` files are converted with LibreOffice headless in a sandbox with macros disabled, keeping the original hash; VBA is listed from originals with oletools and never executed. No `.xlsb` or password-protected files are expected; if found, they are rejected with a message.
+  - **Distribution.** Owners are interviewed for every migration; the interview is a required part of `analysis.md` reviewed at G1.
+- **Consequences:**
+  - The demo estate includes one `.xls` workbook (MKT-001) to exercise conversion.
+  - DLV-001 has interview evidence for every distribution entry.
+
+## D-041 Personal project, solo maintainer (amends D-037 and D-039)
+- **Context:** The owner clarified on 2026-12-17 that this is a personal project with one human.
+- **Decision:**
+  - **Governance profiles.** The harness keeps the full enterprise governance model as a product capability (profile `enterprise`, tested against a mocked forge). This repository runs with profile `solo`: one human holds every role, sign-offs are bound to that human's signed commits, and agents still never approve.
+  - **Forge.**
+    - A personal GitHub account on the Free plan is enough. Protected branches are not available for private repositories on Free, so enforcement relies on the local hooks, the harness guard and CI as a signal.
+    - Required PR reviews are not used, because an author cannot approve their own pull request.
+    - Making the repository public later would enable branch protection on Free.
+  - **Teams.** No GitHub teams; `roles.yaml` maps every role to the owner's username. `principals.yaml` holds one entry.
+  - **Real data.** No real data in this project at any point (D-006 stays in force without the exception from D-039). Real Excel files or SQL definitions from any employer are never committed; their structure is reproduced as synthetic look-alikes.
+  - **Compliance.** No compliance owner. The `vn_pdpl` and `eu_gdpr` parameter sets ship as structure with clearly marked example values.
+- **Consequences:**
+  - SGN-002 applies to `enterprise` only.
+  - SGN-004 prevents `solo` from ever being used with real data.
+
+## D-042 Problem-driven backlog instead of numbered milestones
+- **Context:** The owner prefers to state problems and solve them one by one, without numbering.
+- **Decision:**
+  - `docs/ROADMAP.md` (M0 to M13) is replaced by `docs/problems/`: one file per problem with a stable kebab-case slug, the problem statement, why it matters, scope, "Solved when" checks, dependencies and a log.
+  - Dependencies define what is ready, not a schedule; any unblocked problem may be picked.
+  - Commands:
+    - `/next-problem`: lists ready problems and recommends one
+    - `/solve <slug>`: plans, tests, implements, verifies, reviews and records
+    - `/new-problem`: drafts newly discovered problems
+  - One problem, one branch `problem/<slug>`, one PR.
+  - Only the human marks a problem `solved`.
+  - SPEC 24 criteria are each owned by the problem that cites them.
+- **Consequences:**
+  - References to milestones in SPEC, DECISIONS, OPEN_QUESTIONS, skills and subagents now name problems.
+  - The backlog grows as problems are discovered, which is expected.
+
+## D-043 Harness modes work in the VS Code extension
+- **Context:** The owner uses Claude Code in the VS Code extension, where a launch command cannot be prefixed with environment variables.
+- **Decision:**
+  - Modes live in the `env` block of `.claude/settings.local.json` (git-ignored, per worktree), set only by the human with `.claude/mode.sh`. Hooks and `harness guard` read the environment first, then that file.
+  - The agent is blocked from changing settings, hooks, the mode script or mode variables, through both file edits and shell commands.
+  - A separate worktree opened in its own VS Code window has its own `settings.local.json`, so `/run-migration` runs in runtime mode by default.
+- **Consequences:**
+  - The same rules hold in the terminal and in the IDE.
+  - The Bash guard is pattern-based, so CI (`harness guard`) remains the final enforcement.

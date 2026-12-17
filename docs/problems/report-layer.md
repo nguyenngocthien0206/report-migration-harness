@@ -1,0 +1,28 @@
+# `report-layer`: Rebuilt reports would be hand-made in a BI tool and impossible to verify
+
+- **Status:** open
+- **Depends on:** [`semantic-layer`](semantic-layer.md), [`excel-logic-extraction`](excel-logic-extraction.md)
+- **SPEC:** 40, 39
+
+## Problem
+Users need reports, not marts. Building them by hand in a BI tool loses neutrality and parity.
+
+## Why it matters
+The report is what users judge the migration by.
+
+## Scope
+- Report spec schema and loader; RPT rules
+- Report bindings: `excel` (full), `evidence` (render, build when Node is present), `lightdash` (render, upload when the `bi` profile is up), stubs `superset`, `metabase`
+- Report conformance suite; V14 report parity (L3b) against replaced workbooks
+- Report specs for all 8 demo migrations
+
+## Solved when
+- SPEC 24 criterion 27 passes
+- `uv run harness verify RET-001` includes a green V14
+- The Excel report for RET-001 opens without errors, and its values equal the harness-computed datasets
+
+## Notes
+- Verification checkpoints Q-028 and Q-029 are answered here.
+
+## Log
+<!-- newest first: date, what changed, what is left -->

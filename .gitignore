@@ -1,0 +1,24 @@
+# Personal Claude Code settings and harness mode (per machine, per worktree)
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+
+# Python
+__pycache__/
+.venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Harness outputs
+build/
+demo/.data/
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store

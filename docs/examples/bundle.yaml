@@ -1,0 +1,38 @@
+# migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml
+# Output of `harness extract RET-001` (sqlserver_object extractor). Regenerate, never hand-edit.
+object:
+  server_hint: legacy-sql01
+  database: SalesDB
+  schema: dbo
+  name: vw_ExportMonthlyRevenue
+  type: view
+  definition_file: legacy/vw_ExportMonthlyRevenue.sql
+  definition_sha256: "<sha256>"
+  created: "2017-03-02"
+  modified: "2021-11-15"
+parameters: []
+result_sets:
+  - index: 0
+    source: inferred                 # live mode: sp_describe_first_result_set; demo: golden
+    columns:
+      - {name: ReportMonth, type: "char(7)", nullable: false}
+      - {name: Region, type: "varchar(3)", nullable: false}
+      - {name: NetRevenueRaw, type: "decimal(38,6)", nullable: true}
+      - {name: OrderCount, type: int, nullable: false}
+procedural_features: {temp_tables: [], table_variables: [], cursors: [], dynamic_sql: [], transactions: [], writes: [], multiple_result_sets: false, linked_servers: []}
+parse_status: complete
+role: export
+lineage:
+  reads: [SalesDB.dbo.SalesOrder]
+  writes: []
+  columns: [SalesOrder.OrderDate, SalesOrder.RegionCode, SalesOrder.AmountVND, SalesOrder.Status, SalesOrder.IsDeleted]
+  depends_on: []
+  upstream_chain: []                 # SalesOrder is written by the application, not by an ETL procedure
+workbooks:
+  - {bundle: legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, link: pasted_data, confidence: 0.97}
+distribution_hints:
+  - {source: usage_log, detail: "executed on the 1st-3rd business day of each month by retail-analyst"}
+  - {source: workbook_metadata, detail: "file saved to \\\\share\\Retail\\Bao cao\\ monthly; last author retail-analyst"}
+complexity: {statements: 1, joins: 0, procedural_features: 0, workbook_logic_items: 3, score: 2.0}
+extractor: {name: sqlserver_object, version: 0.1.0}
+extracted_at: "2026-12-18T02:01:00Z"

@@ -1,0 +1,40 @@
+{
+  "harness_version": "0.1.0",
+  "run_id": "01JFZ8Q3V7K2D9EXAMPLE",
+  "git_sha": "abc1234",
+  "started_at": "2026-12-19T10:18:02Z",
+  "finished_at": "2026-12-19T10:19:41Z",
+  "platform": "duckdb",
+  "migration": "RET-001",
+  "status": "pass",
+  "versions": {
+    "standards": "1.0.0",
+    "packs": {"core": {"version": "1.0.0", "sha256": "<...>"}, "retail-ecommerce": {"version": "1.0.0", "sha256": "<...>"}},
+    "contracts": {"legacy.retail.ret_001_vw_export_monthly_revenue": "1.0.0", "mart.retail.monthly_net_revenue": "1.0.0", "in.sales.orders": "1.0.0", "land.sales.sales_order": "1.0.0"},
+    "platform_profile": "duckdb@0.1.0",
+    "dbt": {"core": "<version>", "adapter": "dbt-duckdb <version>"}
+  },
+  "hashes": {"oracle_hash": "sha256:<...>", "inputs_hash": "sha256:<...>"},
+  "steps": [
+    {"name": "V1 standards", "status": "pass", "duration_ms": 812, "findings": []},
+    {"name": "V2 integrity", "status": "pass", "duration_ms": 240, "findings": []},
+    {"name": "V3 codegen fresh", "status": "pass", "duration_ms": 95, "findings": []},
+    {"name": "V4 ingestion coverage", "status": "pass", "duration_ms": 6120, "findings": []},
+    {"name": "V5 compile + build", "status": "pass", "duration_ms": 14200, "findings": []},
+    {"name": "V6 schema conformance", "status": "pass", "duration_ms": 310, "findings": []},
+    {"name": "V7 quality", "status": "pass", "duration_ms": 980, "findings": []},
+    {"name": "V8 metric conformance", "status": "pass", "duration_ms": 4100, "findings": []},
+    {"name": "V9 parity", "status": "pass", "duration_ms": 1650, "findings": [], "artifacts": ["evidence/parity.md"]},
+    {"name": "V10 security", "status": "pass", "duration_ms": 20, "findings": [], "note": "no personas: legacy workbook had no row-level filtering"},
+    {"name": "V11 performance", "status": "pass", "duration_ms": 50, "findings": []},
+    {"name": "V12 docs", "status": "pass", "duration_ms": 30, "findings": []},
+    {"name": "V13 reconciliation", "status": "pass", "duration_ms": 720, "findings": [], "artifacts": ["evidence/recon.l2.md"]},
+    {"name": "V14 report parity", "status": "pass", "duration_ms": 2300, "findings": [{"severity": "info", "message": "L3b vs workbook_snapshot (as of 2026-07-03): 0 differences; informational"}], "artifacts": ["evidence/report-parity.md"]}
+  ],
+  "parity": {
+    "cases": [
+      {"name": "h1_2026", "oracle_mode": "emulated", "legacy_rows": 18, "target_rows": 18, "matched": 18, "missing_in_target": 0, "missing_in_legacy": 0, "measure_failures": 0, "accepted_applied": 0, "totals": {"NetRevenue": {"legacy": 1834500000, "target": 1834500000}}},
+      {"name": "feb_boundary", "oracle_mode": "emulated", "legacy_rows": 3, "target_rows": 3, "matched": 3, "missing_in_target": 0, "missing_in_legacy": 0, "measure_failures": 0, "accepted_applied": 0, "totals": {}}
+    ]
+  }
+}

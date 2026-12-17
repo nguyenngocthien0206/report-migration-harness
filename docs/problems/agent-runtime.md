@@ -1,0 +1,29 @@
+# `agent-runtime`: An agent cannot run a migration end to end safely
+
+- **Status:** open
+- **Depends on:** [`parity`](parity.md), [`signoff`](signoff.md), [`industry-packs`](industry-packs.md)
+- **SPEC:** 16, 17
+
+## Problem
+Everything so far is tooling for a human. An agent needs skills, an MCP server with masking and audit, and guardrails that hold outside build mode.
+
+## Why it matters
+This is the point of the whole project.
+
+## Scope
+- AGENTS.md Part 2 complete; all Agent Skills; `agent/prompts/migrate.md`
+- MCP server (all tools; masking, `ai_usage` enforcement, audit)
+- Claude Code adapter for runtime (`.claude/skills` exposure, hooks via `harness guard --hook`, `.mcp.json`); changes to `.claude/settings.json` or `.claude/hooks/` are proposed as patches for the human to apply (D-043)
+- Headless runner and batch mode; V10 to V12
+
+## Solved when
+- The MCP tool suite is green, including masking, classification ceiling and write rejection
+- The scripted hook test blocks editing an approved oracle outside build mode
+- Manual run with `/run-migration RET-001`: Claude Code takes RET-001 from `specified` (with the mart transform removed) to `verified`; the summary is recorded in `PROGRESS.md`
+- SPEC 24 criterion 9 passes
+
+## Notes
+- Verification checkpoint Q-009 (headless CLI flags per agent vendor) is answered here.
+
+## Log
+<!-- newest first: date, what changed, what is left -->

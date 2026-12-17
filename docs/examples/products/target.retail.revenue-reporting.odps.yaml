@@ -1,0 +1,29 @@
+# Target product on the modern platform.
+apiVersion: v1.1.0
+kind: DataProduct
+id: target.retail.revenue-reporting
+name: Retail revenue reporting
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Governed revenue marts replacing legacy SalesDB reports.
+  usage: Read through output ports or the semantic layer; never read landing tables directly.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+inputPorts:
+  - name: orders
+    version: 1.0.0
+    contractId: in.sales.orders
+outputPorts:
+  - name: monthly_net_revenue
+    description: Net revenue by month and region (replaces RET-001)
+    type: tables
+    version: 1.0.0
+    contractId: mart.retail.monthly_net_revenue
+customProperties:
+  - property: harness.replaces
+    value: legacy.retail.salesdb-exports

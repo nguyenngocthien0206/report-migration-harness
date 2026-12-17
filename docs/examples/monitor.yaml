@@ -1,0 +1,13 @@
+# monitors/retail_kpi_drift.monitor.yaml (extra monitor; most monitors are derived from contracts)
+id: mon.retail.net_revenue_drift
+target: mart.retail.monthly_net_revenue
+type: kpi_drift
+params:
+  metric: retail-ecommerce/net_revenue@1
+  compare: previous_period
+  max_relative_change: 0.35
+  min_history_periods: 3
+schedule: {pipeline: pl.retail_daily, after: mart_revenue}
+severity: medium
+routing: {channels: [slack, email], to: [role:data_owner, role:ops_oncall]}
+owner: retail-owner@example.com

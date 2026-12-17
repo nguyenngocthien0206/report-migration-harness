@@ -1,0 +1,44 @@
+# Example: standards/rules/naming.yaml and standards/rules/parity.yaml merged for illustration.
+version: 1.0.0
+rules:
+  - id: NAM-001
+    title: Target identifiers are snake_case
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, transform]
+    layer: org
+    params: {pattern: "^[a-z][a-z0-9_]*$", exempt_kinds: [sys, legacy]}
+    message: "Identifier '{name}' is not snake_case."
+    fix_hint: "Rename to '{suggestion}' in the contract and the model."
+    rationale: Consistent naming across platforms with different case rules.
+  - id: NAM-003
+    title: Suffix conventions
+    severity: error
+    applies_to: [odcs:in, odcs:mart]
+    layer: org
+    params:
+      suffixes:
+        _id: {logical_types: [integer, string]}
+        _at: {logical_types: [timestamp]}
+        _date: {logical_types: [date]}
+        _amount: {logical_types: [number], description_must_mention: currency}
+    message: "Column '{name}' uses suffix '{suffix}' but has logicalType '{type}'."
+    fix_hint: "Change the type or the suffix."
+    rationale: Readers infer types from names.
+  - id: PAR-001
+    title: Loosened tolerance needs a reason
+    severity: error
+    applies_to: [manifest]
+    layer: org
+    params: {}
+    message: "Measure '{measure}' has tolerance > 0 without reason."
+    fix_hint: "Add `reason:` explaining the source of the difference, or set tolerance to 0."
+    rationale: Tolerances are the easiest way to hide a wrong model.
+  - id: PAR-003
+    title: At least two parity cases including a boundary
+    severity: error
+    applies_to: [manifest]
+    layer: org
+    params: {min_cases: 2, boundary_markers: [boundary, month_end, year_end, leap, dst]}
+    message: "Parity needs {min_cases} cases including one boundary period."
+    fix_hint: "Add a case named like '*_boundary' covering a month or year edge."
+    rationale: Most date bugs live on boundaries.

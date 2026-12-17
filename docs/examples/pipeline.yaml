@@ -1,0 +1,24 @@
+# pipelines/retail_daily.pipeline.yaml
+id: pl.retail_daily
+description: Hourly ingestion of SalesDB orders, daily marts, recon and monitors.
+nodes:
+  - {id: ing_orders, type: ingestion, ref: ing.salesdb.sales_order, schedule: {cron: "0 * * * *"}}
+  - {id: stg_orders, type: transform, ref: tr.staging.sales.stg_salesdb__sales_order}
+  - {id: mart_revenue, type: transform, ref: tr.mart.retail.monthly_net_revenue}
+  - {id: recon_l0_orders, type: recon, ref: rec.l0.salesdb.sales_order}
+  - {id: recon_l2_revenue, type: recon, ref: rec.l2.retail.monthly_net_revenue}
+  - {id: monitors_retail, type: monitor, ref: "contracts:domain=retail"}
+  - {id: report_ret_001, type: report, ref: rpt.retail.monthly_net_revenue, binding: excel}
+  - {id: deliver_ret_001, type: delivery, ref: dlv.retail.ret_001_monthly_excel}
+edges:                                     # implicit edges come from transform inputs; extra edges here
+  - [ing_orders, recon_l0_orders]
+  - [mart_revenue, recon_l2_revenue]
+  - [recon_l2_revenue, report_ret_001]     # render only after recon passes
+  - [report_ret_001, deliver_ret_001]
+schedule: {cron: "15 6 * * *", timezone: "Asia/Ho_Chi_Minh"}
+retries: {count: 2, backoff_seconds: 300}
+timeouts: {node_seconds: 3600}
+sla: {complete_by: "07:30"}
+on_failure: {notify: [role:ops_oncall, role:data_owner]}
+owner: retail-owner@example.com
+binding_hints: {}

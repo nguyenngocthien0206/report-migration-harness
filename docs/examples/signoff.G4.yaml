@@ -1,0 +1,27 @@
+# migrations/RET-001-monthly-net-revenue/signoffs/G4.yaml
+gate: G4
+migration: RET-001
+requested_at: "2026-12-22T03:00:00Z"
+review_bundle: build/uat/RET-001/
+approvals:
+  - role: data_owner
+    principal: retail-owner@example.com
+    at: "2026-12-23T08:10:00Z"
+    decision: approve_with_conditions
+    conditions:
+      - {id: C1, text: "Finance confirms whether pending orders count as revenue before cut_over", due: "2027-01-15", closed_at: null}
+    comment: Numbers match for all six UAT cases.
+    evidence:
+      - {path: build/uat/RET-001/uat.md, sha256: "<...>"}
+      - {path: migrations/RET-001-monthly-net-revenue/evidence/summary.json, sha256: "<...>"}
+    forge_approval: {provider: github, pr: 142, reviewer_login: "<github login>", verified: true}
+  - role: uat_tester
+    principal: retail-analyst@example.com
+    at: "2026-12-23T09:00:00Z"
+    decision: approve
+    conditions: []
+    comment: Region manager persona view verified.
+    evidence:
+      - {path: build/uat/RET-001/uat.md, sha256: "<...>"}
+    forge_approval: {provider: github, pr: 142, reviewer_login: "<github login>", verified: true}
+status: approved_with_open_conditions      # computed by harness

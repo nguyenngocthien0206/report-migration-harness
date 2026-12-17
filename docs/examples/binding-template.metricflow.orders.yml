@@ -1,0 +1,22 @@
+# Template used by the `metricflow` semantic binding (not a neutral artifact).
+# The binding fills ${...} from the canonical metric definitions and the project's columnMap.
+# Syntax follows MetricFlow docs at kickoff; verify against the installed version in M8 (Q-015).
+semantic_models:
+  - name: orders
+    model: ref('${model:orders}')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: order, type: primary, expr: "${col:order_id}"}
+    dimensions:
+      - {name: order_date, type: time, expr: "${col:order_date}", type_params: {time_granularity: day}}
+      - {name: region, type: categorical, expr: "${col:region}"}
+      - {name: status, type: categorical, expr: "${col:status}"}
+      - {name: is_deleted, type: categorical, expr: "${col:is_deleted}"}
+    measures:
+      - {name: net_amount, agg: sum, expr: "${col:gross_amount_incl_tax} / (1 + ${col:tax_rate})"}
+      - {name: order_rows, agg: count, expr: "${col:order_id}"}
+metrics:
+  - name: net_revenue
+    type: simple
+    type_params: {measure: net_amount}
+    filter: "{{ Dimension('order__status') }} != 'cancelled' and {{ Dimension('order__is_deleted') }} = false"

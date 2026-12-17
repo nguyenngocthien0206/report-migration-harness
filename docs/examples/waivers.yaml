@@ -1,0 +1,8 @@
+version: 1.0.0
+waivers:
+  - id: WVR-0001
+    rule: NAM-003
+    target: "mart.telco.monthly_arpu#arpu_kvnd"
+    reason: Legacy consumers expect thousand-VND column name during shadow period; renamed at cutover.
+    approved_by: governance@example.com
+    expires: 2027-03-31

@@ -1,0 +1,34 @@
+# packs/retail-ecommerce/metrics/net_revenue.yaml - canonical, tool-neutral definition (D-004).
+# Bindings (sql_views, metricflow, ossie) are generated from this; reference SQL is generated, not hand-written.
+id: net_revenue
+version: 1.0.0
+type: simple                          # simple | ratio | derived | cumulative
+entity: orders                        # pack reference entity
+name_en: Net revenue
+name_vi: Doanh thu thuần
+description_en: Sum of order totals excluding sales tax for orders that are not cancelled and not deleted.
+description_vi: Tổng giá trị đơn hàng không gồm thuế, chỉ tính đơn chưa hủy và chưa bị xóa.
+measure:
+  agg: sum
+  expr: "gross_amount_incl_tax / (1 + tax_rate)"      # canonical SQL over the reference entity
+filters:
+  - "status <> 'cancelled'"
+  - "not is_deleted"
+rounding: {decimals: 0, apply: after_aggregation}
+time_dimension: order_date
+grain_min: day
+unit: currency
+edge_cases:
+  - Pending orders are included unless parameter include_pending is false.
+  - Rounding happens after aggregation, never per row.
+  - Returns are not netted here; see net_revenue_after_returns.
+parameters:
+  include_pending: {type: bool, default: true}
+fixtures:
+  - fixtures/net_revenue/basic.yaml
+  - fixtures/net_revenue/pending_and_cancelled.yaml
+  - fixtures/net_revenue/rounding_after_sum.yaml
+synonyms_en: [revenue, net sales, net revenue]
+synonyms_vi: [doanh thu, doanh thu thuần, doanh số thuần]
+owner_sme: retail-sme@example.com
+monitoring: {kpi_drift_max_relative_change: 0.35}

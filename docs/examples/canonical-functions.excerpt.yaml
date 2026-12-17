@@ -1,0 +1,38 @@
+# Excerpt of platforms/_canonical/functions.yaml. Full catalog reviewed by the owner before `canonical-sql` is marked solved (D-038).
+version: 0.1.0
+functions:
+  - name: format_year_month
+    signature: "(date | timestamp) -> string"
+    semantics: "Returns 'YYYY-MM' of the value in its own (local) time; no timezone conversion."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["2026-02-28"], out: "2026-02"}
+      - {in: ["2026-12-31T23:59:59"], out: "2026-12"}
+      - {in: [null], out: null}
+  - name: round
+    signature: "(number, integer) -> number"
+    semantics: "Round half away from zero to n decimals."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [2.5, 0], out: 3}
+      - {in: [-2.5, 0], out: -3}
+      - {in: [1.005, 2], out: 1.01}
+  - name: safe_divide
+    signature: "(number, number) -> number"
+    semantics: "a / b; returns null when b = 0 or b is null."
+    nulls: "null when any input is null"
+    vectors:
+      - {in: [1, 0], out: null}
+      - {in: [3, 2], out: 1.5}
+  - name: to_local
+    signature: "(timestamp, string tz) -> timestamp"
+    semantics: "Converts a UTC timestamp to local wall-clock time in tz (IANA name); result has no timezone."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["2026-01-31T18:30:00Z", "Asia/Ho_Chi_Minh"], out: "2026-02-01T01:30:00"}
+  - name: surrogate_key
+    signature: "(any, ...) -> string"
+    semantics: "Hex SHA-256 of the canonical string form of each argument joined by '|', nulls as '\\N'."
+    nulls: "nulls encoded, never null output"
+    vectors:
+      - {in: [1, "HN"], out: "<sha256 hex of '1|HN'>"}

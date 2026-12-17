@@ -1,0 +1,24 @@
+# `standards`: Organization rules live in people's heads
+
+- **Status:** open
+- **Depends on:** [`artifact-validation`](artifact-validation.md)
+- **SPEC:** 14
+
+## Problem
+Naming, modeling, SQL style, security and documentation rules are not machine-checkable, so reviews are inconsistent and agents cannot self-check.
+
+## Why it matters
+Agents need a fast, precise "no" with a rule ID and a fix hint.
+
+## Scope
+- `standards/` with every rule in SPEC 14
+- Engine with `@rule` plugins; text, json and sarif output; waivers with expiry; layer attribution
+
+## Solved when
+- `uv run harness standards check tests/fixtures/examples` passes
+- Every rule has passing and failing golden fixtures
+- An expired waiver fails; layer attribution is shown
+- SPEC 24 criterion 6 passes
+
+## Log
+<!-- newest first: date, what changed, what is left -->

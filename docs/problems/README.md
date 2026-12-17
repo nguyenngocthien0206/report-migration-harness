@@ -1,0 +1,47 @@
+# Problems
+
+The harness is built by solving problems, not by following numbered milestones. Each file in this folder states one problem: what hurts, why it matters, what is in scope, and how we know it is solved.
+
+## How to work with problems
+- **Pick:** `/next-problem` lists problems whose dependencies are solved and recommends one with a reason. You choose.
+- **Solve:** `/solve <slug>` runs one problem end to end: plan, tests, code, verify, review, record.
+- **Add:** `/new-problem <description>` drafts a new problem file for your approval. New problems are normal: solving one often reveals the next.
+- **One problem, one branch, one PR:** branch `problem/<slug>`.
+- **Status values:** `open`, `in-progress`, `solved`, `dropped` (with a reason in the log). Only you mark a problem `solved`, after its "Solved when" list passes and `spec-guardian` returns PASS.
+- **Dependencies** say what must be solved first; they are not a schedule. Any unblocked problem may be picked.
+- **Slugs** are stable names used in commits, branches and `PROGRESS.md`. Never renumber or rename; drop and add instead.
+
+## Index
+
+| Problem | Statement | Depends on | Status |
+| --- | --- | --- | --- |
+| [`skeleton`](skeleton.md) | There is no codebase, and nothing stops core code from depending on a tool | none | open |
+| [`artifact-validation`](artifact-validation.md) | Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through | `skeleton` | open |
+| [`oracle-protection`](oracle-protection.md) | Nothing stops an agent from editing the truth it is graded against | `artifact-validation` | open |
+| [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | open |
+| [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | open |
+| [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | open |
+| [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | open |
+| [`legacy-sql-extraction`](legacy-sql-extraction.md) | Business logic hidden in SQL Server views, procedures and ETL chains is invisible | `legacy-estate`, `artifact-validation` | open |
+| [`excel-logic-extraction`](excel-logic-extraction.md) | Business logic hidden in Excel workbooks is invisible | `legacy-estate`, `artifact-validation` | open |
+| [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | open |
+| [`canonical-sql`](canonical-sql.md) | Agents would write vendor SQL that only runs on one platform | `skeleton` | open |
+| [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | open |
+| [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | open |
+| [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms` | open |
+| [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |
+| [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | open |
+| [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | open |
+| [`industry-packs`](industry-packs.md) | Retail, telco and marketing migrations start from a blank page | `semantic-layer` | open |
+| [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | open |
+| [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction` | open |
+| [`deliveries`](deliveries.md) | People who received the old Excel files would silently stop getting them | `report-layer` | open |
+| [`uat-and-environments`](uat-and-environments.md) | There is no safe path from dev to production | `signoff`, `parity` | open |
+| [`monitoring-and-alerting`](monitoring-and-alerting.md) | Nobody notices when a migrated pipeline breaks | `reconciliation` | open |
+| [`access-and-privacy`](access-and-privacy.md) | Access rules and personal data handling are undefined | `transforms`, `signoff` | open |
+| [`orchestration`](orchestration.md) | Pipelines are wired by hand in one scheduler | `transforms`, `reconciliation` | open |
+| [`platform-rendering`](platform-rendering.md) | The harness only proves itself on the reference engine | `ingestion`, `orchestration`, `access-and-privacy` | open |
+| [`catalog-and-lineage`](catalog-and-lineage.md) | Nobody can find the data or see where it came from | `transforms` | open |
+| [`operations`](operations.md) | Running many migrations is a program, not a script | `deliveries`, `monitoring-and-alerting`, `uat-and-environments` | open |
+| [`evals`](evals.md) | We cannot tell whether a new model or prompt makes agents better or worse | `agent-runtime` | open |
+| [`docs-and-ci`](docs-and-ci.md) | The harness is hard to learn and easy to break | `operations`, `evals` | open |

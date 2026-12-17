@@ -1,0 +1,68 @@
+# Landing contract: the table as ingested on the target platform (dlt normalizes names to snake_case
+# and adds load metadata columns). One server per platform binding.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.sales.sales_order
+name: sales_order
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Raw copy of dbo.SalesOrder on the target platform, merged on order_id, refreshed hourly.
+  usage: Read only by staging models. Never read from marts.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - server: duckdb-local
+    type: duckdb
+    database: .local/target.duckdb
+    schema: landing_salesdb
+  - server: databricks-dev
+    type: databricks
+    catalog: dev
+    schema: landing_salesdb
+  - server: fabric-dev
+    type: fabric
+    database: lh_landing
+    schema: landing_salesdb
+schema:
+  - name: sales_order
+    physicalName: sales_order
+    physicalType: table
+    quality:
+      - id: land_sales_order_rows
+        type: library
+        metric: rowCount
+        mustBeGreaterThan: 0
+        severity: error
+      - id: land_sales_order_pk_unique
+        type: library
+        metric: duplicateValues
+        arguments: {properties: [order_id]}
+        mustBe: 0
+        severity: error
+    properties:
+      - {name: order_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: From OrderID.}
+      - {name: order_date, logicalType: timestamp, required: true, classification: internal, description: From OrderDate (UTC+7 local time, no offset stored).}
+      - {name: region_code, logicalType: string, required: true, classification: internal, description: From RegionCode (may contain trailing spaces).}
+      - {name: customer_id, logicalType: integer, required: true, classification: confidential, description: From CustomerID.}
+      - {name: amount_vnd, logicalType: number, required: true, classification: internal, description: From AmountVND (includes VAT).}
+      - {name: status, logicalType: string, required: true, classification: internal, description: "From Status: F, P, C."}
+      - {name: modified_at, logicalType: timestamp, required: true, classification: internal, description: From ModifiedAt.}
+      - {name: is_deleted, logicalType: boolean, required: true, classification: internal, description: From IsDeleted.}
+      - {name: _dlt_load_id, logicalType: string, required: true, classification: internal, description: Load metadata added by the dlt renderer.}
+      - {name: _dlt_id, logicalType: string, required: true, classification: internal, description: Row metadata added by the dlt renderer.}
+slaProperties:
+  - property: latency
+    value: 1
+    unit: h
+customProperties:
+  - property: harness.kind
+    value: land
+  - property: harness.ingestionSpec
+    value: ing.salesdb.sales_order
+  - property: harness.retentionClass
+    value: landing_90d
