@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -349,3 +350,77 @@ def test_lint_of_the_manifest_alone_sees_the_change(project: Path) -> None:
     line_added(TARGET)(project)
     rules = {f.rule for f in lint(project, [project / MANIFEST]).findings}
     assert "V2/oracle" in rules
+
+
+# --- ways around the hash -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("state", STATES)
+def test_approval_without_a_hash_is_reported(project: Path, state: str) -> None:
+    """A state that was written by hand has no hash."""
+    put_at_state(project, state)
+    path = project / MANIFEST
+    text = path.read_text(encoding="utf-8")
+    entry = next(line for line in text.splitlines() if f" to: {state}," in line)
+    replace_once(path, entry, re.sub(r', oracle_hash: "[^"]+"', "", entry))
+    assert oracle_findings(project) == [at_entry(project, f" to: {state},")]
+
+
+def test_skipped_approval_is_reported(project: Path) -> None:
+    """After a new analysis the old specification no longer counts."""
+    append_history(project, "extracted", ", note: start again")
+    append_history(project, "analyzed", f', oracle_hash: "{current(project, "analyzed")}"')
+    assert oracle_findings(project) == []
+    append_history(project, "approved")
+    assert len(oracle_findings(project)) == 1
+
+
+def test_hash_of_a_step_back_does_not_count(project: Path) -> None:
+    line_added(TARGET)(project)
+    new = current(project, "specified")
+    append_history(project, "specified", f', oracle_hash: "{new}"')
+    assert len(oracle_findings(project)) == 1
+
+
+@pytest.mark.parametrize("state", ["extracted", "approved"])
+def test_emulation_outside_legacy_is_reported(project: Path, state: str) -> None:
+    """Such an oracle would be a file that the agent may edit."""
+    put_at_state(project, state)
+    in_manifest("emulation: null", f"emulation: ../../{MART_SQL}")(project)
+    assert at_entry(project, "emulation: ../../") in oracle_findings(project)
+
+
+@pytest.mark.parametrize("folder", [True, False])
+def test_link_in_legacy_is_reported(project: Path, folder: bool) -> None:
+    """The content behind a folder link is not part of the hash."""
+    put_at_state(project, "extracted")
+    target = project / (MART_SQL.rpartition("/")[0] if folder else MART_SQL)
+    (project / FOLDER / "legacy" / "snapshot").symlink_to(target)
+    assert len(oracle_findings(project)) == 1
+
+
+def test_second_contract_with_the_id_changes_the_hash(project: Path) -> None:
+    before = current(project, "specified")
+    text = (project / TARGET).read_text(encoding="utf-8")
+    new_file("catalog/contracts/aaa/x.odcs.yaml", f"{text}# looser\n".encode())(project)
+    assert current(project, "specified") != before
+
+
+def test_second_migration_with_the_id_is_an_error(project: Path) -> None:
+    text = (project / MANIFEST).read_bytes()
+    new_file("migrations/RET-001-a/migration.yaml", text)(project)
+    with pytest.raises(HarnessError, match="RET-001-a"):
+        current(project, "specified")
+
+
+def test_file_name_cannot_stand_for_two_files(project: Path) -> None:
+    """The listing has one line per file, so a line break in a name must not add one."""
+    first, second = f"{FOLDER}/legacy/a.txt", f"{FOLDER}/legacy/b.txt"
+    new_file(first, b"1\n")(project)
+    new_file(second, b"2\n")(project)
+    before = current(project, "analyzed")
+    (project / second).unlink()
+    (project / first).unlink()
+    digest = hashlib.sha256(b"2\n").hexdigest()
+    new_file(f"{FOLDER}/legacy/a.txt\n{digest}  file:legacy/b.txt", b"1\n")(project)
+    assert current(project, "analyzed") != before

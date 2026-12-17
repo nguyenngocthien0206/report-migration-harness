@@ -192,8 +192,8 @@ def test_spec_needs_its_own_permission(repo: GitRepo, mode: str) -> None:
 
 
 def test_base_can_be_another_branch(repo: GitRepo) -> None:
-    extra = "governance/policies/extra.yaml"
-    repo.write(extra, "version: 1.0.0\n")
+    extra = "reference_data/telco/extra.csv"
+    repo.write(extra, "code,name\n")
     repo.commit()
     repo.git("branch", "release")
     assert not blocked(repo, extra), "it is a draft for `main`"

@@ -15,6 +15,7 @@ from git_repo import (
     LEGACY,
     LEGACY_SQL,
     MANIFEST,
+    MART_SQL,
     TARGET,
     append_history,
     put_at_state,
@@ -273,6 +274,7 @@ def test_unchecked_criteria_refuse_and_name_the_problem(project: Path, to: str) 
 
 GATED = {
     "analyzed": ("extracted", "G1"),
+    "ingestion_ready": ("analyzed", "G2"),
     "specified": ("ingestion_ready", "G2"),
     "verified": ("implemented", "G3"),
     "approved": ("uat", "G4"),
@@ -404,6 +406,26 @@ def test_changed_oracle_is_not_approved_by_moving_around(
         except CheckFailedError:
             break
     assert [f for f in lint(project).findings if f.rule == "V2/oracle"]
+
+
+@pytest.mark.parametrize("file", [LEGACY, LEGACY_SQL])
+def test_next_gate_does_not_approve_a_changed_oracle(project: Path, file: str) -> None:
+    """Entering `specified` records a new hash, which would hide the change."""
+    put_at_state(project, "ingestion_ready")
+    (project / file).write_bytes((project / file).read_bytes() + b"\n")
+    assert "analyzed" in refused(project, "specified", gates=Gates())
+
+
+def test_extracted_needs_the_definition_that_was_extracted(project: Path) -> None:
+    put_at_state(project, "inventoried")
+    (project / LEGACY_SQL).write_bytes((project / LEGACY_SQL).read_bytes() + b"-- changed\n")
+    assert "bundle.yaml" in refused(project, "extracted")
+
+
+def test_analyzed_needs_an_oracle_inside_legacy(project: Path) -> None:
+    put_at_state(project, "extracted")
+    replace_once(project / MANIFEST, "emulation: null", f"emulation: ../../{MART_SQL}")
+    assert "outside" in refused(project, "analyzed", gates=Gates())
 
 
 # --- wrong usage ----------------------------------------------------------------------------------

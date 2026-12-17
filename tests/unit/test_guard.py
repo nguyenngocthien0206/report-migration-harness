@@ -469,7 +469,7 @@ def test_step_back_in_the_same_change(repo: GitRepo) -> None:
     append_history(repo.root, "extracted", ", note: start again")
     repo.append(TARGET)
     repo.append(LEGACY)
-    assert errors(guard(repo)) == {TARGET, LEGACY}
+    assert errors(guard(repo)) == {MANIFEST, TARGET, LEGACY}
     repo.git("checkout", "-q", "--", TARGET, LEGACY)
     repo.commit_to_base()
     repo.append(TARGET)
