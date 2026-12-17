@@ -1,6 +1,6 @@
 # `skeleton`: There is no codebase, and nothing stops core code from depending on a tool
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** none
 - **SPEC:** 4, 10, 22
 
