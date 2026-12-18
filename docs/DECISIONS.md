@@ -360,3 +360,18 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - The value is part of the approved target contract, so `oracle_hash` and the guard protect it. Changing it after `specified` needs a step back and the label.
   - Changing `harness.yaml` never moves an approved report.
   - The function catalog gains `to_utc`.
+
+## D-048 Public repository, so that rules on `main` are enforced (amends D-037, D-041)
+- **Context:** On 2026-12-18 the owner created the ruleset `protect-main`, but GitHub does not enforce rulesets on a private repository of a personal account on the Free plan. D-041 foresaw that a public repository would enable enforcement.
+- **Decision:**
+  - **Visibility.** The repository is public (supersedes "private repository" in D-037). The license stays MIT.
+  - **Enforcement on `main`** (supersedes "CI as a signal" in D-041):
+    - a pull request is required, with no required approvals (D-041);
+    - the status checks `guard` and `checks` must pass, on a branch that is up to date;
+    - force pushes and deletion are blocked.
+  - **Content.** Unchanged: synthetic data only and no secrets (D-006, D-041).
+- **Consequences:**
+  - The whole history becomes public, including commit author names and emails. A secret scan before the change found only placeholders (`.secrets.baseline`).
+  - Only people with triage permission can add labels, so only the owner can add `oracle-change-approved`.
+  - Pull requests from forks run `guard` and `ci` with a read-only token and no secrets. Workflows must keep the `pull_request` trigger and never use `pull_request_target`.
+  - A pull request can still change the guard or its workflow, so changes to `.github/` and `src/harness/core/` need the owner's review (follow-up from `oracle-protection`).

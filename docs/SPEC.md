@@ -903,7 +903,7 @@ The Bash guard is defense in depth, not a sandbox; `harness guard` in CI remains
 ## 22. Engineering standards
 - Python 3.12, uv, typer, pydantic v2, ruamel.yaml, jsonschema, sqlglot (behind `harness.core.sql`).
 - Bindings as optional extras: `[duckdb]`, `[sqlalchemy]`, `[mssql]`, `[excel]`, `[dlt]`, `[dbt]`, `[metricflow]`, `[soda]`, `[airflow]`, `[databricks]`, `[fabric]`, `[snowflake]`, `[bigquery]`, `[clickhouse]`, `[datahub]`, `[mcp]`.
-- License MIT (D-037); repository private until the owner decides otherwise.
+- License MIT (D-037). The repository is public (D-048); a ruleset on `main` requires the `guard` and `checks` status checks.
 
 ### 22.1 Local services (`demo/docker-compose.yml`, D-036)
 
