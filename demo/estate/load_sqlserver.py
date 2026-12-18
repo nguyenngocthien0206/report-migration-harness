@@ -47,17 +47,22 @@ def unavailable() -> str | None:
     if shutil.which("docker") is None:
         return "Docker is not installed."
     try:
-        for command in (["docker", "info"], ["docker", "compose", "version"]):
-            subprocess.run(command, check=True, capture_output=True, timeout=20)  # noqa: S603
+        for command in (
+            ["docker", "compose", "version"],
+            ["docker", "info", "--format", "{{.Architecture}}"],
+        ):
+            result = subprocess.run(command, check=True, capture_output=True, text=True, timeout=20)
     except (subprocess.SubprocessError, OSError):
         return "Docker does not answer."
+    if result.stdout.strip() not in ("x86_64", "amd64"):
+        return "SQL Server needs an x86-64 processor."
     return None
 
 
 def image_present() -> bool:
     """Tell whether the locked image was already pulled."""
     command = ["docker", "image", "inspect", locked_image()]
-    return subprocess.run(command, check=False, capture_output=True).returncode == 0  # noqa: S603
+    return subprocess.run(command, check=False, capture_output=True).returncode == 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +112,7 @@ class SqlServer:
             "HARNESS_DEMO_SQL_PORT": str(self.port),
             "HARNESS_DEMO_LOAD": str(self.root / LOCAL / "legacy" / "load"),
         }
-        result = subprocess.run(  # noqa: S603
+        result = subprocess.run(
             command, check=False, capture_output=True, text=True, input=text, env=environment
         )
         if result.returncode:

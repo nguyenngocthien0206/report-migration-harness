@@ -161,7 +161,7 @@ def _lines(rng: random.Random, order: int, products: list[Row], stores: list[int
     if set(chosen) & set(TWINS):
         chosen = [number for number in chosen if number not in TWINS] + list(TWINS)
     by_id = {item["ProductID"]: item for item in products}
-    twin_quantity, twin_price = rng.randint(1, 3), Decimal(rng.randint(400, 900) * 1000)
+    twin_quantity, twin_price = rng.randint(1, 3), Decimal(rng.randint(500, 1000) * 1000)
     rows = []
     for position, number in enumerate(chosen, start=1):
         quantity = rng.randint(1, 3)

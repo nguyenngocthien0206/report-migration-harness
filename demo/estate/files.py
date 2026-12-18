@@ -27,6 +27,7 @@ class Record:
     drifted: bool = False
     api_port: int | None = None
     sql_server: bool = False
+    sql_port: int = 0
 
     @classmethod
     def load(cls, root: Path) -> Record | None:

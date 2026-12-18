@@ -116,6 +116,10 @@ Rules:
 | `load_duckdb.py`, `load_sqlserver.py` | load the databases |
 | `workbooks/` | builds the workbooks |
 | `sources.py`, `mock_api.py` | file drops and the touchpoint API |
+| `run.py` | what `harness demo setup`, `reset` and `mutate` do |
+| `mutate.py` | one more day of changes, a schema change (`--drift`) or rows that an incremental load misses (`--gap`) |
+| `artifacts.py` | the generated files of the repository |
+| `files.py` | the record of what `setup` made, in `.local/demo.json` |
 
 ### Interface
 

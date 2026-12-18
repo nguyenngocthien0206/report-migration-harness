@@ -41,8 +41,7 @@ def build(rng: random.Random, scale: int) -> dict[str, list[Row]]:
         ],
         "PortOut": port_outs,
     }
-    nights = [FIRST_DAY - dt.timedelta(days=1), *DAYS]
-    return tables | {"SubscriberDaily": subscriber_daily(tables, nights)}
+    return tables | {"SubscriberDaily": subscriber_daily(tables, DAYS)}
 
 
 def subscriber_daily(
