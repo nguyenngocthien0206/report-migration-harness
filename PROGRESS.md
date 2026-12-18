@@ -95,6 +95,7 @@ From `oracle-protection`, for the owner to apply (an agent cannot edit hooks, se
 - `.claude/hooks/protect-paths.sh` lets a path outside the project through before it asks the harness, so a link outside the project that points to an oracle passes. Fix: in the branch `if rel.startswith(".."):`, compute `rel` again from `os.path.realpath(path)` and `os.path.realpath(root)`, and allow only when that is outside too.
 - A crash or timeout of that hook lets the edit through. Claude Code 2.1.295 and later accept `"onFailure": "block"` for a PreToolUse hook (see `docs/REFERENCES.md`).
 - On GitHub, require the `guard` check and branches that are up to date before merging. A pull request can change the guard or its workflow itself, so only a review of `.github/` and `src/harness/core/` stops that.
+  - 2026-12-18: the owner created the ruleset `protect-main` (guard and ci checks, up to date, no force push or deletion), but GitHub does not enforce rulesets on a private repository of a personal account. Until the repository is public or the account is upgraded, the owner merges only pull requests whose `guard` check is green.
 - Appendix C lists "hash" for `inventory/sources/**`, but `oracle_hash` (SPEC 9, D-046) does not cover it. The guard and the hook do. Proposed: remove "hash" from that row with the next `/change-request`.
 
 From `oracle-protection`, for later problems:
