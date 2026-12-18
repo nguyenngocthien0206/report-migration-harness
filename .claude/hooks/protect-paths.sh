@@ -25,7 +25,11 @@ if not path:
 root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
 rel = os.path.relpath(os.path.abspath(path), os.path.abspath(root)).replace(os.sep, "/")
 if rel.startswith(".."):
-    sys.exit(0)
+    # A link outside the project may point to a file inside it: judge the real target.
+    real = os.path.relpath(os.path.realpath(path), os.path.realpath(root)).replace(os.sep, "/")
+    if real.startswith(".."):
+        sys.exit(0)
+    rel = real
 
 def setting(name):
     value = os.environ.get(name)
