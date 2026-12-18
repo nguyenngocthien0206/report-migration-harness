@@ -298,7 +298,9 @@ def gift_excluded() -> None:
 def closed_stores() -> None:
     text = exported("RET-003")
     assert re.search(r"\bSub XoaCuaHangDong\b", text)
-    assert '"CLOSED"' in text
+    found = re.search(r'\.Cells\(i, (\d+)\)\.Value = "CLOSED" Then\s+\w+\.Rows\(i\)\.Delete', text)
+    assert found
+    assert readme_results()["RET-003"][int(found[1]) - 1] == "StoreStatus"
     assert re.search(r"\.Delete\b", text)
     assert {"Data", "Bao cao"} <= set(re.findall(r'"([^"]+)"', text))
     table = report(built(), "RET-003", first_case("RET-003"))
@@ -329,7 +331,24 @@ def local_day() -> None:
     assert text is not None
     assert re.search(r"\bshared\s+NapTien\s*=", text)
     assert "RechargeHourUtc" in text
-    assert re.search(r"#duration\(\s*0\s*,\s*7\s*,\s*0\s*,\s*0\s*\)", text)
+    added = r"\[RechargeHourUtc\]\s*\+\s*#duration\(\s*0\s*,\s*7\s*,\s*0\s*,\s*0\s*\)"
+    assert re.search(added, text)
+
+
+# Tokens as docs/REFERENCES.md derives them from MS-XLS, for the Excel row `rr + 1`. The first
+# token of the range is the entry of `Ty gia` in the list of sheets, which `looked_up_sheets` reads.
+SPEND_VND = (  # =E2*VLOOKUP(A2,'Ty gia'!$A$2:$B$7,2,FALSE)
+    "44 rr 00 04 C0  44 rr 00 00 C0  3B 01 00 01 00 06 00 00 00 01 00  1E 02 00  1D 00"
+    "  42 04 66 00  05"
+)
+ROAS = (  # =IF(G2=0,"",F2/G2)
+    "44 rr 00 06 C0  1E 00 00  0B  19 02 07 00  17 00 00  19 08 12 00"
+    "  44 rr 00 05 C0  44 rr 00 06 C0  06  19 08 03 00  42 03 01 00"
+)
+
+
+def tokens(formula: str, row: int) -> bytes:
+    return bytes.fromhex(formula.replace("rr", f"{row:02X}"))
 
 
 def first_day_fx() -> None:
@@ -339,9 +358,12 @@ def first_day_fx() -> None:
     assert {"SpendVND", "ROAS"} <= set(header.values())
     campaigns = len(oracle(built(), "MKT-001", first_case("MKT-001")).rows)
     at = {str(name): column for column, name in header.items()}
+    letters = {name: at[name] for name in ("SpendMonth", "SpendUSD", "RevenueVND", "SpendVND")}
+    assert list(letters.values()) == [0, 4, 5, 6], "the formulas below name these columns"
     for row in range(1, campaigns + 1):
         assert book.looked_up_sheets(data.formulas[row, at["SpendVND"]]) == {"Ty gia"}, row
-        assert (row, at["ROAS"]) in data.formulas
+        assert data.formulas[row, at["SpendVND"]] == tokens(SPEND_VND, row), row
+        assert data.formulas[row, at["ROAS"]] == tokens(ROAS, row), row
     shown = report(built(), "MKT-001", first_case("MKT-001")).dicts()
     for row, expected in enumerate(shown, 1):
         for name in ("SpendVND", "ROAS"):

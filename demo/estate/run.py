@@ -14,13 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import duckdb
-
 from estate import load_duckdb, load_sqlserver, mock_api, mutate, sources
 from estate.artifacts import FOLDERS, generated_files
 from estate.data import build
 from estate.ddl import DATABASES, SOURCES
-from estate.files import LOCAL, Record, remove, write_text
+from estate.files import LOCAL, Record, project_name, remove, write_text
 from estate.load_sqlserver import SqlServer
 from harness.errors import ConfigError, InfrastructureError
 
@@ -39,17 +37,24 @@ class Result:
     lines: list[str]
 
 
-def artifacts(out: Path) -> int:
-    """Write the generated files of the repository and drop the ones that are gone."""
+def artifacts(out: Path, prune: bool = False) -> Result:
+    """Write the generated files of the repository. Others in their folders go with `prune`."""
     files = generated_files()
-    for folder in FOLDERS:
-        for path in sorted((out / folder).rglob("*")):
-            if path.is_file() and path.relative_to(out) not in files:
-                path.unlink()
+    others = [
+        path
+        for folder in FOLDERS
+        for path in sorted((out / folder).rglob("*"))
+        if path.is_file() and path.relative_to(out) not in files
+    ]
     for name, data in files.items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_bytes(data)
-    return len(files)
+    for path in others if prune else []:
+        path.unlink()
+    names = [path.relative_to(out).as_posix() for path in others]
+    verb = "Removed" if prune else "Not generated (--prune removes it)"
+    lines = [f"{len(files)} files written.", *(f"{verb}: {name}" for name in names)]
+    return Result({"status": "ok", "written": len(files), "others": names}, lines)
 
 
 def _say(text: str) -> None:
@@ -65,10 +70,26 @@ def setup(
         raise ConfigError("--scale must be 1 or more.")
     if not (root / SOURCES).is_dir():
         raise ConfigError(f"{root} has no {SOURCES.as_posix()}, so this is not the demo project.")
-    if Record.load(root):
-        reset(root)
-    _check_port(api_port)
+    previous = Record.load(root)
     reason = load_sqlserver.unavailable() if docker else "Docker is switched off."
+    if previous is None or previous.api_port != api_port:
+        _check_port("--api-port", api_port)
+    if reason is None and not (previous and previous.sql_server and previous.sql_port == sql_port):
+        _check_port("--sql-port", sql_port)
+    warnings = [] if reason is None else [f"{reason} {EMULATED}"]
+    if previous:
+        _stop_api(root, previous)
+        _check_port("--api-port", api_port)
+        if previous.sql_server:
+            try:
+                SqlServer.at(root).stop()
+            except InfrastructureError:
+                if reason is None:
+                    raise
+                warnings.append(
+                    f"The old SQL Server container {project_name(root)} could not be removed."
+                )
+        remove(root, previous)
     record = Record(
         scale=scale, seed=seed, api_port=api_port, sql_server=reason is None, sql_port=sql_port
     )
@@ -89,7 +110,8 @@ def setup(
         for name, text in drops.items():
             write_text(root / name, text)
         sources.write_api_rows(root, sources.api_rows(estate))
-        _start_api(root, api_port)
+        record.api_pid = _start_api(root, api_port)
+        record.save(root)
         if server:
             try:
                 server.result().load_files()
@@ -97,7 +119,6 @@ def setup(
                 raise InfrastructureError(
                     f"{error}\nTry another --sql-port, or --no-docker to go without SQL Server."
                 ) from error
-    warnings = [] if reason is None else [f"{reason} {EMULATED}"]
     databases = {
         name: f"{load_duckdb.FOLDER.as_posix()}/{name.lower()}.duckdb" for name in DATABASES
     }
@@ -130,16 +151,19 @@ def setup(
     return Result(data, [*lines, f"Ready in {seconds} s."])
 
 
-def _check_port(port: int) -> None:
+def _check_port(option: str, port: int) -> None:
+    if not 1 <= port <= 65535:
+        raise ConfigError(f"{option} must be from 1 to 65535.")
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind((mock_api.HOST, port))
-        except (OSError, OverflowError) as error:
-            raise ConfigError(f"Port {port} is in use. Choose another --api-port.") from error
+        except OSError as error:
+            raise ConfigError(f"Port {port} is in use. Choose another {option}.") from error
 
 
-def _start_api(root: Path, port: int) -> None:
+def _start_api(root: Path, port: int) -> int:
+    """Start the API as a process of its own and return the process id."""
     token = os.environ.get(TOKEN_VARIABLE) or secrets.token_urlsafe(24)
     write_text(root / TOKEN, token, private=True)
     command = [sys.executable, str(GENERATE), "serve", "--root", str(root), "--api-port", str(port)]
@@ -156,6 +180,26 @@ def _start_api(root: Path, port: int) -> None:
             process.kill()
             raise InfrastructureError(f"The touchpoint API did not start on port {port}.")
         time.sleep(0.05)
+    return process.pid
+
+
+def _stop_api(root: Path, record: Record) -> bool:
+    """Stop the API of this project. Return whether it was running."""
+    port = record.api_port
+    if port is None or mock_api.name_at(port) != project_name(root):
+        return False
+    token = root / TOKEN
+    if token.exists():
+        mock_api.request(port, token.read_text(encoding="utf-8"), "/shutdown", "POST")
+    limit = time.monotonic() + (API_SECONDS if token.exists() else 0)
+    while mock_api.name_at(port) is not None:
+        if time.monotonic() > limit:
+            raise InfrastructureError(
+                f"The touchpoint API on port {port} does not stop. End process {record.api_pid}"
+                " and try again."
+            )
+        time.sleep(0.05)
+    return True
 
 
 def serve(root: Path, port: int) -> None:
@@ -163,7 +207,8 @@ def serve(root: Path, port: int) -> None:
     if not (root / TOKEN).exists():
         raise ConfigError("Run `harness demo setup` first.")
     token = (root / TOKEN).read_text(encoding="utf-8")
-    server = mock_api.make_server(lambda: sources.read_api_rows(root), token, port)
+    name = project_name(root)
+    server = mock_api.make_server(lambda: sources.read_api_rows(root), token, port, name)
     with server, suppress(KeyboardInterrupt):
         server.serve_forever(poll_interval=0.1)
 
@@ -179,18 +224,11 @@ def reset(root: Path) -> Result:
     """Stop what `setup` started and remove the files that it wrote."""
     record = _record(root)
     stopped = []
-    if record.api_port and (root / TOKEN).exists():
-        token = (root / TOKEN).read_text(encoding="utf-8")
-        if mock_api.request(record.api_port, token, "/shutdown", "POST"):
-            stopped.append("api")
-            limit = time.monotonic() + API_SECONDS
-            while mock_api.request(record.api_port, token, "/touchpoints?limit=1"):
-                if time.monotonic() > limit:
-                    raise InfrastructureError("The touchpoint API does not stop.")
-                time.sleep(0.05)
+    if _stop_api(root, record):
+        stopped.append("api")
     if record.sql_server:
         # First, so that a failure keeps the record and `reset` can run again.
-        SqlServer.at(root, record.sql_port).stop()
+        SqlServer.at(root).stop()
         stopped.append("sql_server")
     removed = remove(root, record)
     data = {"status": "ok", "removed": removed, "stopped": stopped}
@@ -205,21 +243,18 @@ def change(root: Path, *, drift: bool, gap: bool) -> Result:
     kind = "drift" if drift else "gap" if gap else "day"
     changes = mutate.drift() if drift else mutate.gap(record) if gap else mutate.daily(record)
     record.add(root, *(root / name for name in changes.files))
-    if record.sql_server:
-        server = SqlServer.at(root, record.sql_port)
-        server.run("SalesDB", [*changes.sqlserver_only, *changes.sales])
-        if changes.marketing:
-            server.run("MktDB", changes.marketing)
-    try:
-        load_duckdb.execute(root, "SalesDB", [*changes.duckdb_only, *changes.sales])
-        load_duckdb.execute(root, "MktDB", changes.marketing)
-    except duckdb.IOException as error:
-        raise InfrastructureError(f"A DuckDB file is in use: {error}") from error
+    sales = [*changes.duckdb_only, *changes.sales]
+    # DuckDB commits only after SQL Server did, so a failure leaves both as they were.
+    with load_duckdb.changed(root, {"SalesDB": sales, "MktDB": changes.marketing}):
+        if record.sql_server:
+            statements = ["USE SalesDB", *changes.sqlserver_only, *changes.sales]
+            statements += ["USE MktDB", *changes.marketing]
+            SqlServer.at(root, record.sql_port).run("master", statements)
+        record.mutations += not drift
+        record.drifted |= drift
+    record.save(root)
     for name, text in changes.files.items():
         write_text(root / name, text)
     if changes.api_rows:
         sources.write_api_rows(root, sources.read_api_rows(root) + changes.api_rows)
-    record.mutations += not drift
-    record.drifted |= drift
-    record.save(root)
     return Result({"status": "ok", "kind": kind, "changes": changes.summary}, changes.summary)

@@ -15,7 +15,7 @@ Synthetic legacy estate for the 8 demo reports of SPEC 15.5. Nothing here comes 
 | `tests/golden/legacy/<ID>/<case>.{oracle,report}.csv` | right answers | `demo/generate.py artifacts` |
 | `.local/legacy/*.duckdb`, `.local/drops/adspend/*.csv` | databases and file drops | `harness demo setup` |
 
-Never edit a generated file: change `demo/estate/` and run `uv run python demo/generate.py artifacts`. A test fails when the two differ.
+Never edit a generated file: change `demo/estate/` and run `uv run python demo/generate.py artifacts`. A test fails when the two differ. Other files in these folders are only listed; `--prune` removes them.
 
 Each case has two answers. `oracle` is what the SQL object returns. `report` is what people read after the workbook applied its own logic.
 

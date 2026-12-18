@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import duckdb
@@ -9,6 +11,7 @@ import duckdb
 from estate.data import Estate
 from estate.ddl import DATABASES, TableDefinition, tables
 from estate.files import LOCAL, csv_text, write_text
+from harness.errors import InfrastructureError
 
 FOLDER = LOCAL / "legacy"
 
@@ -60,10 +63,23 @@ def _load_table(
     connection.execute(f"copy dbo.{table.name} from '{name}' (format csv, header, nullstr '')")
 
 
-def execute(root: Path, database: str, statements: list[str]) -> None:
-    """Run statements in one transaction."""
-    with duckdb.connect(str(database_file(root, database))) as connection:
-        connection.execute("begin")
-        for statement in statements:
-            connection.execute(statement)
-        connection.execute("commit")
+@contextmanager
+def changed(root: Path, changes: Mapping[str, list[str]]) -> Iterator[None]:
+    """Run statements in each database, and commit them only when the body succeeds."""
+    with ExitStack() as stack:
+        connections = []
+        try:
+            for database, statements in changes.items():
+                path = database_file(root, database)
+                if not path.exists():
+                    raise InfrastructureError(f"{path} is missing. Run `harness demo setup`.")
+                connection = stack.enter_context(duckdb.connect(str(path)))
+                connections.append(connection)
+                connection.execute("begin")
+                for statement in statements:
+                    connection.execute(statement)
+        except duckdb.Error as error:
+            raise InfrastructureError(f"DuckDB cannot change {database}: {error}") from error
+        yield
+        for connection in connections:
+            connection.execute("commit")

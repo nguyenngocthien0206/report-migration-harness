@@ -20,6 +20,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     artifacts = commands.add_parser("artifacts", help="write the committed generated files")
     artifacts.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1])
+    artifacts.add_argument("--prune", action="store_true", help="remove other files there")
     setup = commands.add_parser("setup", help="build, load and start everything")
     setup.add_argument("--no-docker", action="store_true")
     setup.add_argument("--scale", type=int, default=1)
@@ -44,7 +45,7 @@ def main() -> int:
     options = _parser().parse_args()
     try:
         if options.command == "artifacts":
-            print(f"{run.artifacts(options.out)} files written.")
+            print("\n".join(run.artifacts(options.out, options.prune).lines))
             return 0
         root = Path(os.path.realpath(options.root))
         if options.command == "serve":

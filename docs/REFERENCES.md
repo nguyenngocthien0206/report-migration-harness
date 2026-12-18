@@ -444,7 +444,7 @@ Inference: a harness map has to resolve aliases first (`Asia/Ho_Chi_Minh` to `As
 
 ## Synthetic legacy estate (verified while solving `legacy-estate`)
 
-All facts retrieved 2026-12-18. Microsoft pages are hosted docs without a version tag. Links in brackets are listed at the end of this section. "Inference" marks a conclusion that no source states. "Not documented" means the pages read do not say. Nothing here was run: no file was opened in Excel and no SQL Server was started.
+All facts retrieved 2026-12-18. Microsoft pages are hosted docs without a version tag. Links in brackets are listed at the end of this section. "Inference" marks a conclusion that no source states. "Not documented" means the pages read do not say. The facts come from reading. What was run since: the T-SQL on SQL Server 2019 (15.0.4520.7), and all 8 workbooks opened by hand in LibreOffice 26.8 (no automated test). Nothing was opened in Excel yet.
 
 ### VBA project streams (MS-OVBA)
 Integers are little-endian. Records are `u16 id, u32 size, data` unless noted.
@@ -543,10 +543,10 @@ Content types start with `application/vnd.openxmlformats-officedocument.spreadsh
 - Multiplication: precision `p1 + p2 + 1`, scale `s1 + s2`. Addition: scale `max(s1, s2)`, precision `max(s1, s2) + max(p1 - s1, p2 - s2) + 1`. Division: see "Division" above. Over 38 digits, `*` and `/` cut the scale: integral part below 32 gives `min(scale, 38 - integral)`; above 32 the scale stays if it is below 6 and becomes 6 if it is above 6 [ms-precision]. Integral part equal to 32 is not covered.
 - `SUM(decimal(p,s))` is `decimal(38,s)`; SUM over int is int [ms-sum]. `AVG(decimal(p,s))` is `decimal(38,max(s,6))`; AVG over int is int [ms-avg]. `ROUND(decimal(p,s), n)` keeps `decimal(p,s)` and rounds half away from zero [ms-round]. Converting to a lower scale rounds [ms-decimal].
 - Inference from the formulas: `decimal(18,2) / 1.1` is `decimal(23,6)`. `SUM(decimal(18,2)) / 1.1` computes to precision 43 and scale 6, so it is capped at `decimal(38,6)`.
-- Not documented: whether the last digit of a decimal division is rounded or truncated. Settle it on the server (for example `2.00 / 3`).
+- Not documented: whether the last digit of a decimal division is rounded or truncated. Measured on SQL Server 2019 (15.0.4520.7) on 2026-12-18: **truncated**. `CAST(2.00 AS decimal(18,2)) / 3` gives `.666666`, and `CAST(200 AS decimal(18,2)) / 1.1` gives `181.818181`. Converting to a lower scale rounds (`.67`).
 
 ### BIFF8 workbook stream (MS-XLS)
-MS-XLS 12.2 (2025-08-19), retrieved 2026-12-18, one page per tag. Integers are little-endian, bit 0 is the lowest bit, `str8` is ShortXLUnicodeString and `str16` is XLUnicodeString. "Derived" marks bytes worked out by hand from the layouts; no program has read them. Record ids come from [xls-ids], which lists them in decimal.
+MS-XLS 12.2 (2025-08-19), retrieved 2026-12-18, one page per tag. Integers are little-endian, bit 0 is the lowest bit, `str8` is ShortXLUnicodeString and `str16` is XLUnicodeString. "Derived" marks bytes worked out by hand from the layouts. LibreOffice reads the file written from them. Record ids come from [xls-ids], which lists them in decimal.
 
 **Stream and record order**
 - The stream MUST be named `Workbook`: the globals substream, then one substream per sheet [xls-stream]. A record is u16 id, u16 size (0 to 8224, header not counted), data [xls-record]. Longer data continues in `Continue` records, 0x003C [xls-continue].

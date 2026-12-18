@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import hashlib
 import os
 import secrets
 import shutil
@@ -14,7 +13,7 @@ from pathlib import Path
 
 from estate.data import Estate
 from estate.ddl import DATABASES, KINDS, objects, tables
-from estate.files import LOCAL, write_text
+from estate.files import LOCAL, project_name, write_text
 from estate.load_duckdb import csv_file, write_csv
 from harness.errors import InfrastructureError
 
@@ -81,6 +80,7 @@ class SqlServer:
     def start(cls, root: Path, port: int = PORT) -> SqlServer:
         """Start the container and wait until it takes connections."""
         server = cls.at(root, port)
+        server.stop()  # what a failed run left has another password
         (server.root / LOCAL / "legacy" / "load").mkdir(parents=True, exist_ok=True)
         secret = server.root / PASSWORD
         if not secret.exists():
@@ -101,7 +101,7 @@ class SqlServer:
     @property
     def project(self) -> str:
         """Name of the Compose project. Each project folder has its own container."""
-        return f"harness-demo-{hashlib.sha256(str(self.root).encode()).hexdigest()[:8]}"
+        return project_name(self.root)
 
     def _run(self, command: list[str], text: str | None = None) -> str:
         secret = self.root / PASSWORD
@@ -112,9 +112,12 @@ class SqlServer:
             "HARNESS_DEMO_SQL_PORT": str(self.port),
             "HARNESS_DEMO_LOAD": str(self.root / LOCAL / "legacy" / "load"),
         }
-        result = subprocess.run(
-            command, check=False, capture_output=True, text=True, input=text, env=environment
-        )
+        try:
+            result = subprocess.run(
+                command, check=False, capture_output=True, text=True, input=text, env=environment
+            )
+        except OSError as error:
+            raise InfrastructureError(f"Docker cannot run: {error}") from error
         if result.returncode:
             detail = (result.stderr.strip() or result.stdout.strip())[-600:]
             raise InfrastructureError(f"SQL Server in Docker failed: {detail}")
@@ -157,7 +160,9 @@ class SqlServer:
 
     def stop(self) -> None:
         """Remove the container and its data."""
-        self._compose("down", "--volumes", "--timeout", "2")
+        # Compose checks every value of its file, so do not pass on a port that is wrong.
+        server = SqlServer.at(self.root)
+        server._compose("down", "--volumes", "--timeout", "2")
 
 
 def _bulk(table: str, path: Path) -> str:

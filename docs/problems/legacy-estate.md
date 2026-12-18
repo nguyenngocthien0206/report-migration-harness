@@ -24,9 +24,10 @@ The demo is the test bed for every other problem.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
-- 2026-12-18: built the estate in `demo/` and `harness demo setup|reset|mutate`. `setup` takes 13 to 15 seconds with SQL Server (image present) and about 2 without Docker.
+- 2026-12-18: built the estate in `demo/` and `harness demo setup|reset|mutate`. `setup` takes 12 to 15 seconds with SQL Server (image present) and about 2 without Docker.
   - Data: three databases for 2026-01 to 2026-06, seeded; February revenue equals the figures in `control-figure.yaml`. 14 T-SQL objects, 4 of them without any run in the usage window.
   - Answers: `demo/estate/expected*.py` computes every case in Python without SQL, and the T-SQL on a real SQL Server 2019 returns the same for all 16 cases. Every quirk can be switched off, and then the numbers change.
   - Workbooks: pivots, formulas with saved results, Power Query, VBA and `.xls`. LibreOffice opens all 8 with the right formulas, pivots and macros.
   - Deviation from the plan: no `xlwt`. Parts of it have a 4-clause BSD and an LGPL licence, its repository is archived, and it cannot save formula results. `demo/estate/workbooks/biff.py` writes the file instead.
+  - Review by spec-guardian: no blocker. Fixed: recovery of `setup` and `reset` after a bad port or without Docker, `mutate` changes both engines or neither, port checks before anything is removed, and Excel tests that compare the logic and not only its words.
   Left: open the 8 workbooks once in real Excel (owner).

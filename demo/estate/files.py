@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 from collections.abc import Iterable, Sequence
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from estate.ddl import as_text
+from harness.errors import ConfigError
 
 LOCAL = Path(".local")
 RECORD = LOCAL / "demo.json"
@@ -26,6 +28,7 @@ class Record:
     mutations: int = 0
     drifted: bool = False
     api_port: int | None = None
+    api_pid: int | None = None
     sql_server: bool = False
     sql_port: int = 0
 
@@ -33,7 +36,14 @@ class Record:
     def load(cls, root: Path) -> Record | None:
         """Read the record, or return None when nothing was set up."""
         path = root / RECORD
-        return cls(**json.loads(path.read_text(encoding="utf-8"))) if path.exists() else None
+        if not path.exists():
+            return None
+        try:
+            return cls(**json.loads(path.read_text(encoding="utf-8")))
+        except (ValueError, TypeError) as error:
+            raise ConfigError(
+                f"{RECORD.as_posix()} is damaged. Delete it and run `harness demo setup` again."
+            ) from error
 
     def save(self, root: Path) -> None:
         """Write the record."""
@@ -44,6 +54,11 @@ class Record:
         """Remember files as made by the demo, before they are written."""
         self.files += [path.relative_to(root).as_posix() for path in paths]
         self.save(root)
+
+
+def project_name(root: Path) -> str:
+    """Name the services of one project folder, so that two copies never mix."""
+    return f"harness-demo-{hashlib.sha256(str(root.resolve()).encode()).hexdigest()[:8]}"
 
 
 def write_text(path: Path, text: str, private: bool = False) -> None:

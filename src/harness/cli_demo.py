@@ -5,6 +5,7 @@ The generator uses DuckDB, openpyxl and Docker, so it lives in `demo/` and not i
 
 from __future__ import annotations
 
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,7 @@ from harness.core.project import find_root
 from harness.errors import ConfigError
 
 demo_app = typer.Typer(no_args_is_help=True, help="Set up and change the synthetic legacy estate.")
+NEEDS = ("duckdb", "openpyxl")
 
 
 def _generate(command: str, root: Path | None, json_output: bool, *options: str) -> None:
@@ -25,6 +27,8 @@ def _generate(command: str, root: Path | None, json_output: bool, *options: str)
     script = folder / "demo" / "generate.py"
     if not script.is_file():
         raise ConfigError(f"{folder} has no demo/generate.py. Run this in the harness repository.")
+    if any(importlib.util.find_spec(name) is None for name in NEEDS):
+        raise ConfigError(f"The demo needs {' and '.join(NEEDS)}. Run: uv sync --extra dev-all")
     arguments = [command, "--root", str(folder), *options, *(["--json"] if json_output else [])]
     result = subprocess.run([sys.executable, str(script), *arguments], check=False)  # noqa: S603
     if result.returncode:

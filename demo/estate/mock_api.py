@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hmac
+import http.client
 import json
 import threading
 import urllib.error
@@ -45,10 +46,14 @@ def _moment(text: str) -> dt.datetime:
     return value
 
 
-def make_server(source: Source, token: str, port: int = 0) -> ThreadingHTTPServer:
+def make_server(
+    source: Source, token: str, port: int = 0, name: str = "harness-demo"
+) -> ThreadingHTTPServer:
     """Return a server on localhost. Port 0 takes a free one. The caller runs and closes it."""
 
     class Handler(BaseHTTPRequestHandler):
+        server_version = name
+
         def log_message(self, format: str, *args: object) -> None:
             """Stay quiet."""
 
@@ -98,6 +103,18 @@ def make_server(source: Source, token: str, port: int = 0) -> ThreadingHTTPServe
             threading.Thread(target=self.server.shutdown, daemon=True).start()
 
     return ThreadingHTTPServer((HOST, port), Handler)
+
+
+def name_at(port: int) -> str | None:
+    """Return the name of the server on this port, or None when none answers."""
+    connection = http.client.HTTPConnection(HOST, port, timeout=5)
+    try:
+        connection.request("GET", "/")
+        return (connection.getresponse().getheader("Server") or "").split(" ")[0]
+    except (OSError, OverflowError, http.client.HTTPException):
+        return None
+    finally:
+        connection.close()
 
 
 def request(port: int, token: str, path: str, method: str = "GET") -> dict[str, Any] | None:
