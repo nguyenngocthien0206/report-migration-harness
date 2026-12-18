@@ -95,6 +95,22 @@ Rules:
 - **MKT-001:** every campaign except drafts, also paused ones and those without spend (zero). Revenue of a conversion in the month goes to the campaign of the last touchpoint with a campaign in the 7 days before it (at the same moment counts, exactly 7 days before counts). On equal times the highest `TouchpointID` wins. A duplicate conversion counts once, by the lowest `ConversionID` of its `OrderID`, before the month is chosen. Revenue whose last touchpoint belongs to a draft campaign is not shown. The workbook converts USD with the rate of the first day of the month, looked up on the hand-kept sheet `Ty gia`.
 - **MKT-002:** one row per conversion, duplicates included. The channel is the one of the last touchpoint in the 30 days before that is not direct (bounds and ties as above). It is `DIRECT` only when all touchpoints in that time are direct, and `UNKNOWN` without any. The workbook removes duplicates by `OrderID` with VBA.
 
+## What people read
+
+The `report` answers have these columns. Reports that are not listed keep the columns of their SQL object.
+
+| Report | Columns | Order |
+| --- | --- | --- |
+| RET-001 | `ReportMonth`, `Region`, `NetRevenue`, `OrderCount` | all columns |
+| TEL-001 | `ReportMonth`, `RevenueKVND`, `AvgDailyActives`, `ARPU` (thousand VND) | month |
+| TEL-003 | `RechargeDate`, `Channel`, `RechargeCount`, `AmountVND` | all columns |
+| MKT-001 | those of the procedure, then `SpendVND` and `ROAS`; `ROAS` is null without spend | `CampaignCode` |
+| MKT-002 | `Channel`, `OrderCount`, `RevenueVND` | channel |
+
+RET-003 is ordered by `StoreCode`.
+
+`ARPU` and `ROAS` are rounded to 4 decimals in the golden files. The cells in Excel keep every digit.
+
 ## Objects without a report
 
 | Object | Why it exists |
@@ -104,6 +120,11 @@ Rules:
 | `SalesDB.dbo.usp_ExportCustomerList_2019` | never used; cursor and dynamic SQL |
 | `BssDB.dbo.vw_ExportPlanMix_TEST` | never used |
 | `MktDB.dbo.usp_ExportEmailStats_2018` | never used |
+
+## Files and API
+
+- `.local/drops/adspend/adspend_YYYY-MM-DD.csv`: one file per day, with `spend_date`, `campaign_code`, `spend_usd`, `impressions` and `clicks`.
+- `GET /touchpoints?cursor=&limit=&since=` with the header `Authorization: Bearer <token>` returns `{"data": [...], "next_cursor": ...}`. Rows have `touchpoint_id`, `visitor_id`, `campaign_id`, `channel_code` and `touched_at`, with the offset `+07:00`. `since` needs an offset too and returns only later rows. A page holds 100 rows, at most 500. `next_cursor` is null on the last page.
 
 ## Modules of `demo/estate/`
 
