@@ -164,6 +164,27 @@ def test_path_outside_the_project_is_allowed(hook: Hook, tmp_path: Path) -> None
     assert hook.send({"file_path": str(tmp_path / "notes.md")}).returncode == 0
 
 
+def test_a_link_outside_the_project_is_judged_by_its_target(hook: Hook, tmp_path: Path) -> None:
+    """Without `uv`, so the static list answers."""
+    to_file, to_folder, elsewhere = (tmp_path / name for name in ("a.sql", "legacy", "b.md"))
+    to_file.symlink_to(hook.repo.root / LEGACY)
+    to_folder.symlink_to((hook.repo.root / BUNDLE).parent)
+    elsewhere.symlink_to(tmp_path / "notes.md")
+    for path, oracle in ((to_file, LEGACY), (to_folder / Path(BUNDLE).name, BUNDLE)):
+        result = hook.send({"file_path": str(path)})
+        assert result.returncode == 2, path
+        assert oracle in result.stderr
+    assert hook.send({"file_path": str(elsewhere)}).returncode == 0
+
+
+def test_a_failing_hook_blocks_the_call(repo_root: Path) -> None:
+    """A crash or timeout of a PreToolUse hook lets the call through unless the settings say so."""
+    settings = json.loads((repo_root / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    hooks = [hook for entry in settings["hooks"]["PreToolUse"] for hook in entry["hooks"]]
+    assert hooks
+    assert all(hook.get("onFailure") == "block" for hook in hooks)
+
+
 # --- files that only commands write, and the guardrails themselves --------------------------------
 
 
