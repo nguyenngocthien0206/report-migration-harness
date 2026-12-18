@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3.3 (D-047) · Date: 2026-12-18 · Status: approved for build
+Version: 0.3.4 (D-049) · Date: 2026-12-18 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -297,13 +297,17 @@ Extractor output, deterministic. Fields:
 
 #### 5.4.1 Workbook bundle `legacy/workbooks/<name>.workbook.yaml`
 Fields:
-- `file`: `{path, sha256, format: xlsx|xlsm|xlsb|xls, converted_from?}`. `.xls` (and `.xlsb` if found) are converted to `.xlsx` or `.xlsm` with LibreOffice headless in a sandbox with macros disabled; the original hash and converter version are recorded (D-040). VBA in `.xls` is listed from the original file with oletools. Password-protected files are rejected with a clear message; owners remove the password before handing files over, and the harness never stores passwords.
+- `file`: `{path, sha256, format: xlsx|xlsm|xlsb|xls, converted_from?}`. `.xls` (and `.xlsb` if found) are converted to `.xlsx` or `.xlsm` with LibreOffice headless in a sandbox with macros disabled; the original hash and converter version are recorded (D-040). VBA is detected in the original file, before conversion. Password-protected files are rejected with a clear message; owners remove the password before handing files over, and the harness never stores passwords.
 - `data_sources[]`: data connections, Power Query queries (M text) and pasted-export sheets, each linked to an export object when it can be resolved
 - `sheets[]`: used ranges, tables (ListObjects), named ranges
 - `pivots[]`: `{name, sheet, cache_source, rows, columns, values: [{field, aggregation, show_as}], filters (page fields with selected items), calculated_fields, calculated_items, grand_totals}`
 - `formulas[]`: formulas grouped by pattern (R1C1-normalized), with representative cells, the referenced ranges and functions used. Lookups into manually maintained sheets are flagged as hidden reference data.
 - `power_query[]`: M steps with transformations flagged (filters, type changes, added columns, merges, timezone shifts)
-- `vba[]`: module names and procedures, flags for data-changing operations (delete rows, remove duplicates, sort, filters), external connections
+- `vba` (D-049): `{detected, exports[]: {path, sha256}, modules[]}`
+  - `detected`: whether the workbook contains a VBA project. When the harness cannot tell, the value is `true`.
+  - `exports[]`: module text that a person exported from the VBA editor to `inventory/sources/workbooks/<workbook file name>.vba/`
+  - `modules[]`: read from the exports only: module name, procedures, flags for data-changing operations (delete rows, remove duplicates, sort, filters), external connections
+  - VBA without exports needs human review: the whole VBA project counts as one presentation item, so it needs a disposition (PRS-001) before G1.
 - `charts[]`: type, title, series references
 - `snapshot`: the exported data found in the workbook (sheet range), with as-of hints (file modified date, cells containing dates). Usable as a `workbook_snapshot` oracle.
 
@@ -435,7 +439,7 @@ Example `docs/examples/evidence-summary.json`.
 
 ### 6.4 Excel workbook extractor (full)
 - Reads `.xlsx` and `.xlsm` with an open-source library (openpyxl or equivalent).
-- Lists VBA modules (oletools or equivalent) without executing anything.
+- Detects whether a workbook contains VBA, and never reads or executes the code inside it. Modules are listed from the text a person exported (5.4.1, D-049).
 - Extracts Power Query M from the workbook's data mashup part where present.
 - Produces workbook bundles (5.4.1).
 
@@ -756,7 +760,7 @@ All objects and workbooks are synthetic. Business logic is deliberately split be
 | --- | --- | --- | --- | --- | --- |
 | RET-001 | retail-ecommerce | view `dbo.vw_ExportMonthlyRevenue` | `Doanh thu theo thang.xlsx`: pivot by region | VAT `/1.1` [SQL]; pending included, cancelled and soft-deleted excluded [SQL]; rounding after sum [Excel formula]; region trimmed [SQL] | emulated + workbook_snapshot |
 | RET-002 | retail-ecommerce | proc `dbo.usp_ExportTopProducts @FromDate, @ToDate, @TopN` (temp table) | `Top san pham.xlsx` | returns netted in return-date month [SQL]; gift category excluded [Excel pivot filter]; ties by product code [SQL] | emulated (emulation.sql) |
-| RET-003 | retail-ecommerce | proc `dbo.usp_ExportInventoryTurnover @Quarter` | `Vong quay ton kho.xlsx` | average inventory from quarter start/end snapshots [SQL]; closed stores excluded [Excel VBA deletes rows] | snapshot |
+| RET-003 | retail-ecommerce | proc `dbo.usp_ExportInventoryTurnover @Quarter` | `Vong quay ton kho.xlsm` | average inventory from quarter start/end snapshots [SQL]; closed stores excluded [Excel VBA deletes rows] | snapshot |
 | TEL-001 | telco | view `dbo.vw_ExportArpu` | `ARPU.xlsx` | revenue shown in thousand VND [Excel formula]; test SIM prefixes excluded [Excel pivot filter + manual list sheet]; denominator = average daily actives [SQL] | emulated |
 | TEL-002 | telco | proc `dbo.usp_ExportChurn @MonthEnd`, upstream ETL proc `dbo.usp_LoadSubscriberDaily` writes `dbo.SubscriberDaily` | `Churn.xlsx` | churn = no recharge 90 days at month end [SQL]; denominator = active at month start [SQL]; port-outs are churn [ETL proc] | emulated (emulation.sql) |
 | TEL-003 | telco | view `dbo.vw_ExportRechargeDaily` | `Nap tien theo kenh.xlsx` (Power Query) | source timestamps UTC, business day UTC+7 [Power Query adds 7 hours]; unmapped channels to OTHER [SQL] | emulated |
@@ -772,7 +776,7 @@ Rules:
 Deterministic, scalable, under 30 seconds at scale 1. Generates:
 - three SQL Server-shaped systems on the reference engine, plus scripted T-SQL definitions of views, export procedures and ETL procedures
 - object usage CSV and SQL Agent-like job list; some objects never used (retire candidates)
-- the 8 workbooks with pivots, formulas, a Power Query query, VBA modules (as text, never executed), manual reference sheets and pasted export snapshots
+- the 8 workbooks with pivots, formulas, a Power Query query, manual reference sheets and pasted export snapshots; RET-003 and MKT-002 contain VBA, with their modules also exported as text (never executed)
 - the RET-003 snapshot
 - golden expected oracle outputs
 
