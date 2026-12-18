@@ -65,7 +65,7 @@ module-name = "harness"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src", "tests", "demo"]
 # Ruff also formats code blocks in Markdown. Docs, and the protected SPEC above all, stay as written.
 extend-exclude = ["*.md"]
 
@@ -81,7 +81,8 @@ ignore = ["ANN401", "D107"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src", "tests"]
+files = ["src", "tests", "demo"]
+mypy_path = "demo"
 warn_redundant_casts = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -105,6 +106,7 @@ implicit_reexport = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["demo"]
 addopts = "-ra --strict-markers --strict-config"
 
 # Neutrality (NEU-003, SPEC 4.2).
