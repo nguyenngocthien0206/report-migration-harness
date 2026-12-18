@@ -1,6 +1,6 @@
 # `legacy-estate`: There is no realistic legacy estate to practice on
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`skeleton`](skeleton.md)
 - **SPEC:** 15.5, 15.6, 22.1
 
@@ -24,6 +24,7 @@ The demo is the test bed for every other problem.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-18: marked solved by the owner, who was asked to open the 8 workbooks in Excel first. A workbook that Excel wants to repair is a bug of this problem.
 - 2026-12-18: built the estate in `demo/` and `harness demo setup|reset|mutate`. `setup` takes 12 to 15 seconds with SQL Server (image present) and about 2 without Docker.
   - Data: three databases for 2026-01 to 2026-06, seeded; February revenue equals the figures in `control-figure.yaml`. 14 T-SQL objects, 4 of them without any run in the usage window.
   - Answers: `demo/estate/expected*.py` computes every case in Python without SQL, and the T-SQL on a real SQL Server 2019 returns the same for all 16 cases. Every quirk can be switched off, and then the numbers change.

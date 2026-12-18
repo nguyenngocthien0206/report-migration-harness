@@ -21,7 +21,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | open |
 | [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | open |
 | [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | open |
-| [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | in-progress |
+| [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | solved |
 | [`legacy-sql-extraction`](legacy-sql-extraction.md) | Business logic hidden in SQL Server views, procedures and ETL chains is invisible | `legacy-estate`, `artifact-validation` | open |
 | [`excel-logic-extraction`](excel-logic-extraction.md) | Business logic hidden in Excel workbooks is invisible | `legacy-estate`, `artifact-validation` | open |
 | [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | open |

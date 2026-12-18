@@ -12,7 +12,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
-| `legacy-estate` | in-progress | 2026-12-18 | branch `problem/legacy-estate` |
+| `legacy-estate` | solved | 2026-12-18 | branch `problem/legacy-estate` |
 | `legacy-sql-extraction` | open | | |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `legacy-estate`: built, in review. Waits for the owner to open the 8 workbooks in Excel.
+- None in progress. Next: merge `problem/legacy-estate`, then `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-18 (`legacy-estate`, owner approved): the compose file has only the `legacy` profile; `catalog`, `bi` and `alerts` moved to the problems that use them. Starting SQL Server accepts the EULA of the Developer edition, as the user docs say.
@@ -145,7 +145,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-18, `legacy-estate`: synthetic estate in `demo/` (three databases, 14 T-SQL objects, 8 workbooks, file drops, API, golden answers) and `harness demo setup|reset|mutate`. spec-guardian: pass with follow-ups; all 11 findings fixed with a test or recorded above. Next: the owner opens the 8 workbooks in Excel and marks it solved.
+- 2026-12-18, `legacy-estate`: synthetic estate in `demo/` (three databases, 14 T-SQL objects, 8 workbooks, file drops, API, golden answers) and `harness demo setup|reset|mutate`. spec-guardian: pass with follow-ups; all 11 findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-18, hook hardening (follow-up from `oracle-protection`): the owner changed `protect-paths.sh` to judge a link outside the project by its real target, and set `"onFailure": "block"` on both PreToolUse hooks (needs Claude Code 2.1.295 or later). Tests in `tests/hooks`. Next: `/next-problem`.
 - 2026-12-18, change request: D-048 makes the repository public, so that the ruleset `protect-main` on `main` is enforced (amends D-037 and D-041; SPEC 22). Q-011 updated. Next: `/next-problem`.
 - 2026-12-18, `canonical-sql`: `harness.core.sql` checks canonical SQL (NEU-002, also in `harness lint`) and renders it for six platforms; `harness sql check|render`; catalog of 31 functions with vectors on DuckDB; golden SQL per vector for five platforms; user docs. spec-guardian blocked twice: first on unchecked syntax, `/` semantics, golden coverage, silent rendering and missing docs; then on `timestamp with time zone` casts and `at time zone`; the third review passed with four minor follow-ups. All fixed with tests; `round` of doubles and `to_utc` at clock changes are documented as platform-dependent (Q-035). Catalog reviewed and marked solved by the owner. Next: `/next-problem`.
