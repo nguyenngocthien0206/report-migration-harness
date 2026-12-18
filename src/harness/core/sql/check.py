@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from pydantic import TypeAdapter, ValidationError
 from sqlglot import exp
 from sqlglot.tokens import TokenType
 
+from harness.core.artifacts.base import TimeZone
 from harness.core.artifacts.platform import CanonicalFunction
 from harness.core.sql.functions import BUILDERS, name_of
 from harness.core.sql.parse import Parsed, calls, cast_types, line_of, parse
+from harness.core.sql.syntax import syntax_problems
 from harness.errors import CheckFailedError
 from harness.interfaces import Finding
 
@@ -20,7 +23,24 @@ BUSINESS_TIMEZONE = "business_timezone"  # reserved parameter (D-047)
 TYPES = ("string", "integer", "number", "boolean", "date", "timestamp")
 NAME = re.compile(r"[a-z_][a-z0-9_]*\Z")
 TEMPLATING = re.compile(r"\{\{|\{%|\$\{")
-CLOCKS = (TokenType.CURRENT_DATE, TokenType.CURRENT_TIMESTAMP, TokenType.CURRENT_TIME)
+CLOCKS = (
+    TokenType.CURRENT_DATE,
+    TokenType.CURRENT_DATETIME,
+    TokenType.CURRENT_TIME,
+    TokenType.CURRENT_TIMESTAMP,
+    TokenType.LOCALTIME,
+    TokenType.LOCALTIMESTAMP,
+)
+# Argument counts of catalog functions that the harness does not build itself.
+MANY = 1000
+ARITY = {
+    **dict.fromkeys(("abs", "trim", "lower", "upper"), (1, 1)),
+    **dict.fromkeys(("round", "round_half_even", "nullif"), (2, 2)),
+    **dict.fromkeys(("coalesce", "concat"), (1, MANY)),
+    **dict.fromkeys(("greatest", "least"), (2, MANY)),
+}
+ZONED = frozenset({"to_local", "to_utc"})
+ZONE: TypeAdapter[str] = TypeAdapter(TimeZone)
 PARAMETER_HINT = "Pass the value as a `:parameter` of the transform."
 # Vendor functions -> what to write instead.
 HINTS = {
@@ -70,6 +90,8 @@ class SqlContext:
     functions: Mapping[str, CanonicalFunction]
     enabled: tuple[str, ...] = ()
     business_timezone: str | None = None
+    # Logical type of each input column by name, from the input contracts.
+    columns: Mapping[str, str] = field(default_factory=dict)
 
 
 def check_sql(text: str, context: SqlContext) -> list[Finding]:
@@ -146,6 +168,8 @@ def _tree_findings(parsed: Parsed, context: SqlContext) -> Iterator[Finding]:
         yield from _limits(statement, context)
         yield from _parameters(statement, context)
         yield from _arguments(statement, context)
+        for line, message, hint in syntax_problems(statement, context.columns):
+            yield _finding(context, line, message, hint)
 
 
 def _tables(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
@@ -200,16 +224,48 @@ def _limits(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
 
 
 def _arguments(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
-    """Harness functions check their arguments, such as the unit of `date_trunc`."""
-    for call in query.find_all(exp.Anonymous):
-        builder = BUILDERS.get(name_of(call))
-        if builder is None or name_of(call) not in context.functions:
+    """Catalog functions check their arguments: count, units, time zones."""
+    hint = "See its signature in `platforms/_canonical/functions.yaml`."
+    for call in query.find_all(exp.Func):
+        name = name_of(call)
+        if name not in context.functions:
             continue
+        builder = BUILDERS.get(name)
+        if builder is not None and isinstance(call, exp.Anonymous):
+            try:
+                builder([arg.copy() for arg in call.expressions])
+            except CheckFailedError as error:
+                yield _finding(context, line_of(call), str(error), hint)
+            if name in ZONED and len(call.expressions) == 2:
+                yield from _zone(call.expressions[1], context)
+        elif name in ARITY:
+            count = _count(call)
+            low, high = ARITY[name]
+            if not low <= count <= high:
+                message = f"`{name}` takes {_counted(low, high)} arguments, not {count}."
+                yield _finding(context, line_of(call), message, hint)
+
+
+def _count(call: exp.Func) -> int:
+    """Number of arguments of a call; an anonymous call keeps its name in `this`."""
+    if isinstance(call, exp.Anonymous):
+        return len(call.expressions)
+    return sum(len(v) if isinstance(v, list) else 1 for v in call.args.values() if v)
+
+
+def _counted(low: int, high: int) -> str:
+    return str(low) if low == high else f"at least {low}" if high > 99 else f"{low} to {high}"
+
+
+def _zone(argument: exp.Expr, context: SqlContext) -> Iterator[Finding]:
+    if isinstance(argument, exp.Literal) and argument.is_string:
         try:
-            builder([arg.copy() for arg in call.expressions])
-        except CheckFailedError as error:
-            hint = "See its signature in `platforms/_canonical/functions.yaml`."
-            yield _finding(context, line_of(call), str(error), hint)
+            ZONE.validate_python(argument.name)
+        except ValidationError:
+            message = f"'{argument.name}' is not an IANA time zone."
+            yield _finding(
+                context, line_of(argument), message, "Write a name such as 'Asia/Ho_Chi_Minh'."
+            )
 
 
 def _reserved(context: SqlContext) -> Iterator[Finding]:
@@ -232,7 +288,11 @@ def _parameters(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
         elif name == BUSINESS_TIMEZONE:
             if not context.business_timezone:
                 message = "`:business_timezone` is used, but the output contract declares none."
-                hint = "Add `harness.businessTimezone` to the output contract (D-047)."
+                hint = (
+                    "Add `harness.businessTimezone` to the output contract (D-047)."
+                    if context.layer == "mart"
+                    else "Only marts declare a business timezone (D-047); write the zone as text."
+                )
                 yield _finding(context, line, message, hint)
         elif name not in context.parameters:
             message = f"`:{name}` is not a parameter of the transform."

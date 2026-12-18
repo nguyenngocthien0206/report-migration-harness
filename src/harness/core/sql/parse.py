@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from itertools import pairwise
 from typing import ClassVar
 
 import sqlglot
@@ -75,6 +74,7 @@ SYNTAX = frozenset(
         TokenType.PARTITION_BY,
         TokenType.ROLLUP,
         TokenType.SELECT,
+        TokenType.SOME,
         TokenType.THEN,
         TokenType.UNION,
         TokenType.USING,
@@ -131,17 +131,32 @@ def parse(text: str) -> Parsed:
 def calls(tokens: tuple[Token, ...]) -> Iterator[Call]:
     """Yield every name written right before `(`, except SQL syntax and `cast`.
 
-    A name right after `as` is a type (`as number(18, 2)`) or an alias with columns (`as t(x)`).
+    A name right after `as` is a type (`as number(18, 2)`) or an alias with columns (`as t(x)`);
+    a name whose parenthesis is followed by `as (` is a CTE with columns (`with t(a) as (...)`).
     """
-    for before, (token, after) in zip((None, *tokens), pairwise(tokens), strict=False):
+    for index, token in enumerate(tokens[:-1]):
+        before = tokens[index - 1] if index else None
         if (
-            after.token_type == TokenType.L_PAREN
+            tokens[index + 1].token_type == TokenType.L_PAREN
             and (before is None or before.token_type != TokenType.ALIAS)
             and token.token_type not in SYNTAX
             and WORD.match(token.text)
             and token.text.lower() != "cast"
+            and not _named_columns(tokens, index + 1)
         ):
             yield Call(token.text.lower(), token.line)
+
+
+def _named_columns(tokens: tuple[Token, ...], start: int) -> bool:
+    """Tell whether the parenthesis at `start` closes right before `as (`."""
+    depth = 0
+    for index in range(start, len(tokens)):
+        kind = tokens[index].token_type
+        depth += (kind == TokenType.L_PAREN) - (kind == TokenType.R_PAREN)
+        if depth == 0:
+            kinds = [item.token_type for item in tokens[index + 1 : index + 3]]
+            return kinds == [TokenType.ALIAS, TokenType.L_PAREN]
+    return False
 
 
 def cast_types(tokens: tuple[Token, ...]) -> Iterator[CastType]:

@@ -39,7 +39,8 @@ def function(name: str, kind: str = "scalar", unsupported_on: tuple[str, ...] = 
 # A small synthetic catalog, so these tests do not depend on what the real one holds.
 SCALARS = (
     "abs", "coalesce", "concat", "date_add", "date_diff", "date_trunc", "format_year_month",
-    "lower", "nullif", "round", "safe_divide", "to_local", "to_utc", "trim", "upper",
+    "lower", "nullif", "round", "round_half_even", "safe_divide", "to_local", "to_utc", "trim",
+    "upper",
 )  # fmt: skip
 CATALOG: dict[str, CanonicalFunction] = {
     **{name: function(name) for name in SCALARS},
@@ -456,3 +457,114 @@ def test_example_sql_passes_with_the_repository_catalog(
         ),
     )
     assert found == []
+
+
+# --- Syntax the parser reads but canonical SQL forbids (spec-guardian review) -------------------
+
+DATED = {"ordered_at": "timestamp", "order_date": "date", "amount": "number"}
+
+
+@pytest.mark.parametrize(
+    ("sql", "text"),
+    [
+        (
+            "select order_id from orders qualify row_number() over (order by order_id) = 1",
+            "qualify",
+        ),
+        ("select region, count(*) as n from orders group by all", "group by all"),
+        ("select distinct on (region) region from orders", "distinct on"),
+        ("select order_id from orders where region ilike 'h%'", "ilike"),
+        ("select order_id from orders where region rlike '^H'", "regular expression"),
+        ("select tags[1] as first_tag from orders", "subscript"),
+        ("select order_date + interval 1 day as next_day from orders", "interval"),
+        ("select order_id from orders tablesample (10 percent)", "tablesample"),
+        ("select current_user as who from orders", "current_user"),
+    ],
+)
+def test_vendor_syntax_fails(sql: str, text: str) -> None:
+    fails(sql, text)
+
+
+@pytest.mark.parametrize("clock", ["sysdate", "localtimestamp", "localtime", "systimestamp"])
+def test_clock_words_fail_with_a_hint_to_pass_a_parameter(clock: str) -> None:
+    found = fails(query(clock, "loaded_at"), clock)
+    assert any("parameter" in f.hint.lower() for f in found), found
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select order_id from orders where order_date > '2026-01-01'",
+        "select order_id from orders where ordered_at = '2026-01-01 00:00:00'",
+        "select order_id from orders where order_date between '2026-01-01' and '2026-01-31'",
+        "select order_id from orders where order_date in ('2026-01-01', '2026-01-02')",
+    ],
+)
+def test_implicit_casts_between_text_and_dates_fail(sql: str) -> None:
+    found = fails(sql, "text", columns=DATED)
+    assert any("cast(" in f.hint for f in found), found
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select order_date + 1 as next_day from orders",
+        "select order_date - 7 as week_before from orders",
+        "select ordered_at - ordered_at as gap from orders",
+    ],
+)
+def test_arithmetic_on_dates_fails_with_a_hint_to_date_add(sql: str) -> None:
+    found = fails(sql, "date", columns=DATED)
+    assert any("date_add" in f.hint for f in found), found
+
+
+def test_explicit_casts_and_number_arithmetic_pass() -> None:
+    passes(
+        "select order_id, amount + 1 as more from orders"
+        " where order_date > cast('2026-01-01' as date)",
+        columns=DATED,
+    )
+
+
+@pytest.mark.parametrize(
+    ("sql", "text"),
+    [
+        ("select round(amount) as r from orders", "arguments"),
+        ("select round_half_even(amount, 0, 1) as r from orders", "not 3"),
+        # sqlglot refuses it already while parsing.
+        ("select nullif(region) as r from orders", "nullif"),
+    ],
+)
+def test_catalog_functions_check_their_argument_count(sql: str, text: str) -> None:
+    fails(sql, text)
+
+
+def test_unknown_time_zone_fails() -> None:
+    fails("select to_local(ordered_at, 'Mars/Olympus') as t from orders", "Mars/Olympus")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "with by_region(region, n) as (select region, count(*) from orders group by region)"
+        " select region, n from by_region",
+        "select order_id from orders where amount > some (select amount from customers)",
+    ],
+)
+def test_cte_column_lists_and_some_are_no_calls(sql: str) -> None:
+    passes(sql)
+
+
+def test_business_timezone_in_staging_explains_that_only_marts_declare_it() -> None:
+    found = fails(
+        "select to_local(ordered_at, :business_timezone) as t from orders",
+        "business_timezone",
+        layer="staging",
+        business_timezone=None,
+    )
+    assert any("Only marts" in f.hint for f in found), found
+
+
+def test_a_kept_function_with_the_right_argument_count_passes() -> None:
+    # Regression: the name of an anonymous call was counted as an argument.
+    passes("select round_half_even(amount, 0) as r from orders")
