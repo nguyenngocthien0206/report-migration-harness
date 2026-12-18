@@ -1,7 +1,96 @@
 # Canonical SQL
 
-Phương ngữ SQL duy nhất mà agent viết.
+Phương ngữ SQL duy nhất mà agent viết. Harness kiểm tra nó rồi dịch sang từng nền tảng được bật. Không ai phải tự viết SQL của Snowflake, Databricks hay T-SQL.
 
-## Trạng thái
+## Một file trông thế nào
 
-Bản khung. Trang này được viết khi giải [`canonical-sql`](../problems/canonical-sql.md).
+Mỗi transform có một file `.sql` nằm cạnh spec. File chứa đúng một câu `SELECT`, có thể mở đầu bằng CTE. Bảng phải là alias đầu vào khai trong spec, không bao giờ là tên bảng thật.
+
+```sql
+select
+    format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+    region_code as region,
+    round(sum(gross_amount / 1.1), 0) as net_revenue,
+    count(*) as order_count
+from orders
+where order_status <> 'cancelled'
+  and not is_deleted
+group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+```
+
+## Quy tắc
+
+`harness sql check` và `harness lint` báo mỗi quy tắc bị vi phạm là NEU-002 (mức error), kèm số dòng và gợi ý.
+
+| Quy tắc | Gợi ý khi vi phạm |
+| --- | --- |
+| Mỗi file một câu `SELECT`; không có DDL hay DML | Dùng CTE để nối các bước. |
+| Bảng là alias đầu vào hoặc tên CTE | Danh sách alias đầu vào. |
+| Hàm phải có trong danh mục | Hàm canonical dùng thay, ví dụ `coalesce` thay cho `nvl`. |
+| `cast` dùng kiểu logic của ODCS (`string`, `date`, `timestamp`, `integer`, `number`, `boolean`) | Danh sách các kiểu. Không dùng `::`. |
+| Tên định danh viết thường, kiểu snake_case, không đặt trong ngoặc kép | Tên nên viết. |
+| Không phụ thuộc đồng hồ hay số ngẫu nhiên (`current_date`, `now`, `getdate`, `random`, ...) | Truyền ngày vào bằng `:tham_số`. |
+| `select *` chỉ ở staging; `limit` chỉ ở câu select cuối | Liệt kê cột; dùng `row_number()`. |
+| Không dùng cú pháp riêng của vendor: `qualify`, `ilike`, biểu thức chính quy, `[]`, `interval`, `pivot`, `lateral`, `unnest`, mảng, struct, đường dẫn JSON, lambda, `distinct on`, `group by all` | Cách viết canonical tương ứng. |
+| Không so sánh chữ với cột ngày, không cộng trừ trực tiếp trên ngày | Viết `cast('2026-01-01' as date)`; dùng `date_add` hoặc `date_diff`. |
+| Không dùng template của tool (`{{ }}`, `ref()`) | Dùng alias đầu vào và `:tham_số`. |
+| Hàm nhận đúng số đối số; múi giờ viết sẵn phải là tên IANA | Chữ ký hàm trong danh mục. |
+| Hàm có `unsupported_on` trùng một nền tảng đang bật trong `harness.yaml` | Dùng hàm khác, hoặc tắt nền tảng đó. |
+
+## Hàm
+
+Danh mục nằm ở [`platforms/_canonical/functions.yaml`](../../platforms/_canonical/functions.yaml). Mỗi hàm có chữ ký, ý nghĩa, cách xử lý null và các test vector chạy trên DuckDB.
+
+| Nhóm | Hàm |
+| --- | --- |
+| Null | `coalesce`, `nullif` |
+| Số | `round`, `round_half_even` (không có trên Fabric), `abs`, `greatest`, `least`, `safe_divide` |
+| Ngày | `date_trunc`, `date_trunc_week`, `week_of_year`, `format_year_month`, `date_add`, `date_diff` |
+| Múi giờ | `to_local`, `to_utc` |
+| Chữ | `trim`, `lower`, `upper`, `concat`, `surrogate_key` |
+| Hàm gộp | `sum`, `count`, `min`, `max`, `avg` |
+| Hàm cửa sổ | `row_number`, `rank`, `dense_rank`, `lag`, `lead` |
+
+Những ý nghĩa khác với một số nền tảng:
+
+- `/` chia theo số thực (double) trên mọi nền tảng; số nguyên không bao giờ bị cắt. Thương không chính xác tuyệt đối: `round(1.65 / 1.1, 0)` ra 1, vì thương là 1.4999999999999998.
+- `round` làm tròn nửa ra xa số 0 (D-038). `round_half_even` làm tròn nửa về số chẵn.
+- `greatest` và `least` bỏ qua đối số null; chỉ trả về null khi mọi đối số đều null.
+- `date_trunc`, `date_add` và `date_trunc_week` trả về kiểu date. Đơn vị là `day`, `week`, `month`, `quarter`, `year`. Một `week` bắt đầu từ thứ Hai (ISO); `date_trunc_week(d, 'sunday')` cho tuần bắt đầu từ Chủ nhật.
+- `date_diff(unit, start, end)` đếm số mốc đã vượt qua, nên `date_diff('month', '2026-01-31', '2026-02-01')` ra 1. Hàm không nhận `week`.
+- `to_local` đọc timestamp theo UTC và trả về giờ địa phương của một múi giờ; `to_utc` làm ngược lại. Lúc đổi giờ, giờ bị bỏ qua được đọc theo độ lệch trước khi đổi, còn giờ lặp lại được đọc là lần thứ hai.
+- `surrogate_key` băm các đối số bằng SHA-256 thành chuỗi hex chữ thường. Đối số null được viết là `\N`, các đối số nối với nhau bằng `|`.
+
+## Múi giờ nghiệp vụ
+
+Mart viết `:business_timezone` thay cho tên múi giờ. Contract đầu ra khai múi giờ trong custom property `harness.businessTimezone` (D-047). SQL sau khi render chứa múi giờ ở dạng chữ, ví dụ `'Asia/Ho_Chi_Minh'`.
+
+- Mart dùng `:business_timezone` mà contract không có property đó thì không qua kiểm tra.
+- Chỉ mart mới khai múi giờ nghiệp vụ. Transform staging và intermediate viết thẳng tên múi giờ.
+- `business_timezone` là tên dành riêng: spec của transform không được khai tham số trùng tên này.
+
+## Kiểm tra và render
+
+```bash
+harness sql check transforms/mart/retail/mart_monthly_net_revenue.sql
+harness sql render transforms/mart/retail/mart_monthly_net_revenue.sql --platform databricks
+```
+
+`render` in SQL của một nền tảng và từ chối file không qua kiểm tra. Cả hai lệnh nhận `--json` và `--root`. Mã thoát: 0 là đạt, 1 là có lỗi, 2 là đầu vào sai hoặc thiếu dữ liệu nền tảng. `harness lint` chạy cùng phần kiểm tra này trên mọi file `.sql` của transform.
+
+## Dữ liệu nền tảng
+
+Mỗi thư mục nền tảng trong `platforms/` có ba file:
+
+| File | Nội dung |
+| --- | --- |
+| `profile.yaml` | Tên, phương ngữ SQL và khả năng của nền tảng |
+| `typemap.yaml` | Kiểu vật lý của từng kiểu logic ODCS, ví dụ `timestamp` → `TIMESTAMP_NTZ` |
+| `functions.yaml` | Bản sửa cho những chỗ dịch chung bị sai, viết thành template trên các đối số đã render: `{0}`, `{1}`, `{args}` |
+
+Render từ chối nền tảng thiếu `typemap.yaml` hoặc `functions.yaml`.
+
+Giới hạn đã biết (Q-035):
+
+- Bản dịch cho các nền tảng ngoài DuckDB được so với file golden đã soát; chưa chạy thật trên nền tảng.
+- Fabric cần tên múi giờ của Windows. Bản sửa đã ánh xạ các tên IANA thông dụng; tên khác được truyền nguyên, và warehouse sẽ báo lỗi khi chạy câu truy vấn.

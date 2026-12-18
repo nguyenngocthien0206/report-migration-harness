@@ -1,7 +1,96 @@
 # Canonical SQL
 
-The one SQL dialect agents write.
+The one SQL dialect agents write. The harness checks it, then renders it for each enabled platform. Nobody writes Snowflake, Databricks or T-SQL by hand.
 
-## Status
+## What a file looks like
 
-Stub. This page is written while solving [`canonical-sql`](../problems/canonical-sql.md).
+A transform has one `.sql` file next to its spec. The file holds one `SELECT`, which may start with CTEs. Tables are the input aliases of the spec, never physical names.
+
+```sql
+select
+    format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+    region_code as region,
+    round(sum(gross_amount / 1.1), 0) as net_revenue,
+    count(*) as order_count
+from orders
+where order_status <> 'cancelled'
+  and not is_deleted
+group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+```
+
+## Rules
+
+`harness sql check` and `harness lint` report each broken rule as NEU-002 (severity error), with the line and a hint.
+
+| Rule | Hint when broken |
+| --- | --- |
+| One `SELECT` per file; no DDL or DML | Use CTEs to combine steps. |
+| Tables are input aliases or CTE names | The list of input aliases. |
+| Functions come from the catalog | The canonical function to use instead, such as `coalesce` for `nvl`. |
+| `cast` uses ODCS logical types (`string`, `date`, `timestamp`, `integer`, `number`, `boolean`) | The list of types. `::` is not allowed. |
+| Identifiers are unquoted lowercase snake_case | The name to write. |
+| No clock or randomness (`current_date`, `now`, `getdate`, `random`, ...) | Pass the date as a `:parameter`. |
+| `select *` only in staging; `limit` only in the final select | List the columns; use `row_number()`. |
+| No vendor syntax: `qualify`, `ilike`, regular expressions, `[]`, `interval`, `pivot`, `lateral`, `unnest`, arrays, structs, JSON paths, lambdas, `distinct on`, `group by all` | The canonical way to write it. |
+| No text compared with a date column, no `+` or `-` on a date | Write `cast('2026-01-01' as date)`; use `date_add` or `date_diff`. |
+| No tool templating (`{{ }}`, `ref()`) | Use input aliases and `:parameters`. |
+| Functions get the right number of arguments; a literal time zone is an IANA name | The signature in the catalog. |
+| A function marked `unsupported_on` a platform enabled in `harness.yaml` | Use another function, or disable that platform. |
+
+## Functions
+
+The catalog is [`platforms/_canonical/functions.yaml`](../../platforms/_canonical/functions.yaml). Each function has a signature, its meaning, how it treats nulls, and test vectors that run on DuckDB.
+
+| Group | Functions |
+| --- | --- |
+| Nulls | `coalesce`, `nullif` |
+| Numbers | `round`, `round_half_even` (not on Fabric), `abs`, `greatest`, `least`, `safe_divide` |
+| Dates | `date_trunc`, `date_trunc_week`, `week_of_year`, `format_year_month`, `date_add`, `date_diff` |
+| Time zones | `to_local`, `to_utc` |
+| Text | `trim`, `lower`, `upper`, `concat`, `surrogate_key` |
+| Aggregates | `sum`, `count`, `min`, `max`, `avg` |
+| Windows | `row_number`, `rank`, `dense_rank`, `lag`, `lead` |
+
+Meanings that differ from some platforms:
+
+- `/` divides as doubles on every platform; integers are never truncated. A quotient is not exact: `round(1.65 / 1.1, 0)` is 1, because the quotient is 1.4999999999999998.
+- `round` rounds half away from zero (D-038). `round_half_even` rounds half to even.
+- `greatest` and `least` ignore null arguments; they return null only when every argument is null.
+- `date_trunc`, `date_add` and `date_trunc_week` return a date. Units are `day`, `week`, `month`, `quarter`, `year`. A `week` starts on Monday (ISO); `date_trunc_week(d, 'sunday')` starts it on Sunday.
+- `date_diff(unit, start, end)` counts the boundaries crossed, so `date_diff('month', '2026-01-31', '2026-02-01')` is 1. It does not accept `week`.
+- `to_local` reads a timestamp as UTC and returns the wall-clock time in a zone; `to_utc` does the reverse. At a clock change, a skipped time is read with the offset before the change, and a repeated time is read as the second one.
+- `surrogate_key` hashes its arguments with SHA-256 into lowercase hex. A null argument is written as `\N`, and arguments are joined with `|`.
+
+## The business timezone
+
+A mart writes `:business_timezone` instead of a zone name. Its output contract declares the zone in the custom property `harness.businessTimezone` (D-047). The rendered SQL contains the zone as text, such as `'Asia/Ho_Chi_Minh'`.
+
+- A mart that uses `:business_timezone` without that property fails the check.
+- Only marts declare a business timezone. Staging and intermediate transforms write the zone as text.
+- `business_timezone` is reserved: a transform spec may not declare a parameter with that name.
+
+## Checking and rendering
+
+```bash
+harness sql check transforms/mart/retail/mart_monthly_net_revenue.sql
+harness sql render transforms/mart/retail/mart_monthly_net_revenue.sql --platform databricks
+```
+
+`render` prints the SQL of one platform and refuses a file that fails the check. Both commands accept `--json` and `--root`. Exit codes: 0 pass, 1 findings, 2 bad input or missing platform data. `harness lint` runs the same check on every transform `.sql` file.
+
+## Platform data
+
+Each platform folder in `platforms/` holds three files:
+
+| File | Content |
+| --- | --- |
+| `profile.yaml` | Name, SQL dialect and capabilities |
+| `typemap.yaml` | Physical type of each ODCS logical type, such as `timestamp` → `TIMESTAMP_NTZ` |
+| `functions.yaml` | Overrides where the generic translation is wrong, as templates over the rendered arguments: `{0}`, `{1}`, `{args}` |
+
+Rendering refuses a platform whose `typemap.yaml` or `functions.yaml` is missing.
+
+Known limits (Q-035):
+
+- Translations to platforms other than DuckDB are compared with reviewed golden files; they have not yet run on the platform.
+- Fabric needs Windows time zone names. The override maps common IANA names; any other name is passed on, and the warehouse rejects it when the query runs.

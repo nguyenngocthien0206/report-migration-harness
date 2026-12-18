@@ -27,6 +27,13 @@ One dialect with fixed semantics is the core of neutrality.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-18: fixes after the spec-guardian review (verdict BLOCK, every blocker and major fixed):
+  - Syntax rules (`syntax.py`): vendor syntax (`qualify`, `ilike`, regular expressions, `[]`, `interval`, `pivot`, `lateral`, `unnest`, arrays, structs, JSON paths, lambdas, `distinct on`, `group by all`), more clock names, text compared with a date column, `+`/`-` on a date, argument counts, IANA names of literal zones. No more false findings on CTE column lists and `some`.
+  - `/` divides doubles on every platform: the renderer casts the dividend, as DuckDB does; `round` of a quotient rounds the stored double. Snowflake `safe_divide` and week start fixed through overrides.
+  - Golden files cover every vector (`<function>.<index>.sql`, 470 files), reviewed against `docs/REFERENCES.md`; `to_utc` has clock-change vectors.
+  - Rendering refuses a platform without `typemap.yaml` or `functions.yaml` (exit 2); the CLI renders on all six platforms.
+  - User docs `docs/en|vi/canonical-sql.md` and a `harness sql` section in the CLI reference.
+  Left: live-engine checks (Q-035); the owner's catalog review.
 - 2026-12-18: built `harness.core.sql` (parse, check, functions, render, types, vectors, files), `harness sql check|render`, NEU-002 in `harness lint`, the full catalog `platforms/_canonical/functions.yaml` (31 functions, typed vectors, new `kind` field) and profile, typemap and overrides for six platforms. 127 vectors pass on DuckDB; 160 golden files reviewed against the docs in `docs/REFERENCES.md`. Choices within the spec's freedom:
   - Date functions return dates; `date_diff` counts day, month, quarter or year boundaries and is spelled out with EXTRACT (Databricks counts whole units); weeks start on Monday through an inner step `monday_of`.
   - `/` is true division (a double on the reference engine); `greatest`/`least` ignore nulls; `concat` is null when any input is null.
