@@ -16,7 +16,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `legacy-sql-extraction` | open | | |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
-| `canonical-sql` | in-progress | 2026-12-18 | built and reviewed; waiting for the owner's catalog review |
+| `canonical-sql` | solved | 2026-12-18 | catalog reviewed by the owner; PR pending |
 | `ingestion` | open | | |
 | `transforms` | open | | |
 | `verify-pipeline` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- Problem in progress: `canonical-sql`, on branch `problem/canonical-sql`. Built, reviewed and fixed; the owner reviews `platforms/_canonical/functions.yaml` and marks it solved.
+- No problem in progress. `canonical-sql` is solved on branch `problem/canonical-sql`, waiting for its PR. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-18 (`canonical-sql`, catalog for the owner's review): date functions return dates and treat a timestamp as its date; `date_diff` counts day, month, quarter or year boundaries (no week); weeks start on Monday. `/` divides doubles on every platform (the renderer casts the dividend; `round(1.65 / 1.1, 0)` is 1); `greatest`/`least` ignore nulls; `concat` is null when any input is null; `round` is exact for decimals, and on a double a tie may differ between platforms (Q-035).
@@ -132,7 +132,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-18, `canonical-sql`: `harness.core.sql` checks canonical SQL (NEU-002, also in `harness lint`) and renders it for six platforms; `harness sql check|render`; catalog of 31 functions with vectors on DuckDB; golden SQL per vector for five platforms; user docs. spec-guardian blocked twice: first on unchecked syntax, `/` semantics, golden coverage, silent rendering and missing docs; then on `timestamp with time zone` casts and `at time zone`; the third review passed with four minor follow-ups. All fixed with tests; `round` of doubles and `to_utc` at clock changes are documented as platform-dependent (Q-035). Next: owner reviews the catalog and marks the problem solved.
+- 2026-12-18, `canonical-sql`: `harness.core.sql` checks canonical SQL (NEU-002, also in `harness lint`) and renders it for six platforms; `harness sql check|render`; catalog of 31 functions with vectors on DuckDB; golden SQL per vector for five platforms; user docs. spec-guardian blocked twice: first on unchecked syntax, `/` semantics, golden coverage, silent rendering and missing docs; then on `timestamp with time zone` casts and `at time zone`; the third review passed with four minor follow-ups. All fixed with tests; `round` of doubles and `to_utc` at clock changes are documented as platform-dependent (Q-035). Catalog reviewed and marked solved by the owner. Next: `/next-problem`.
 - 2026-12-18, change request: D-047 declares the business timezone on the mart contract (`harness.businessTimezone`), adds `business.timezone` to `harness.yaml` and `to_utc` to the catalog. The RET-001 example now stores UTC and converts with `to_utc` and `to_local`; its `specified` hash and the dependent evidence and sign-off hashes were refreshed. Next: `/solve canonical-sql`.
 - 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.
