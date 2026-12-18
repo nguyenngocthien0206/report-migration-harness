@@ -27,6 +27,7 @@ One dialect with fixed semantics is the core of neutrality.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-18: third review: pass with follow-ups, all four fixed. Functions written without parentheses (`connect_by_root x`) and session names (`user`, `session_user`, `current_schema`) fail; `rollup`, `cube`, `fetch first` are refused by the allowlist and listed in the docs; the docs say how to keep money exact. Left: live-engine checks (Q-035); the owner's catalog review.
 - 2026-12-18: fixes after the second review (verdict BLOCK on time-zone syntax):
   - Syntax is now an allowlist of ANSI select nodes, so unknown syntax fails; `at time zone`, `@` variables, table hints, `collate`, `similar to`, `glob`, `||`, `%`, `filter`, `with recursive` have their own hints. Cast types and typed literals are read whole, so `timestamp with time zone` and `string(10)` fail. `order by` is allowed in the final select only; date literals count for date arithmetic; CTE aliases and clashing input column types no longer give false findings.
   - Catalog and docs: `round` of a double and `to_utc` at a clock change may differ between platforms (Q-035 extended).

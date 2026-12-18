@@ -29,9 +29,9 @@ group by format_year_month(to_local(ordered_at, :business_timezone)), region_cod
 | Hàm phải có trong danh mục | Hàm canonical dùng thay, ví dụ `coalesce` thay cho `nvl`. |
 | `cast` và literal có kiểu dùng kiểu logic của ODCS (`string`, `date`, `timestamp`, `integer`, `number`, `boolean`); chỉ `number(p, s)` được ghi kích thước | Danh sách các kiểu. Không dùng `::` và `timestamp with time zone`. |
 | Tên định danh viết thường, kiểu snake_case, không đặt trong ngoặc kép | Tên nên viết. |
-| Không phụ thuộc đồng hồ hay số ngẫu nhiên (`current_date`, `now`, `getdate`, `random`, ...) | Truyền ngày vào bằng `:tham_số`. |
+| Không phụ thuộc đồng hồ hay số ngẫu nhiên (`current_date`, `now`, `getdate`, `random`, ...), không dùng tên của phiên (`current_user`, `session_user`, `user`, `current_schema`, ...) | Truyền ngày vào bằng `:tham_số`; cột trùng tên như vậy thì ghi kèm bảng. |
 | `select *` chỉ ở staging; `order by` và `limit` chỉ ở câu select cuối (hàm cửa sổ tự sắp xếp dòng của nó) | Liệt kê cột; dùng `row_number()`. |
-| Chỉ dùng cú pháp của câu select ANSI: CTE, join, phép tập hợp, `case`, `cast`, `group by`/`having`, hàm cửa sổ, `in`, `between`, `like`, `is`, `exists`, `any`/`all`, `+ - * /`. Mọi thứ khác đều không qua, ví dụ `qualify`, `ilike`, `at time zone`, `\|\|`, `%`, `collate`, `interval`, `pivot`, `unnest`, biến `@`, table hint, `filter (where ...)` và `with recursive` | Cách viết canonical tương ứng. |
+| Chỉ dùng cú pháp của câu select ANSI: CTE, join, phép tập hợp, `case`, `cast`, `group by`/`having`, hàm cửa sổ, `in`, `between`, `like`, `is`, `exists`, `any`/`all`, `+ - * /`. Mọi thứ khác đều không qua, ví dụ `qualify`, `ilike`, `at time zone`, `\|\|`, `%`, `collate`, `interval`, `pivot`, `unnest`, biến `@`, table hint, `filter (where ...)`, `with recursive`, `rollup`, `cube`, `grouping sets`, `offset` và `fetch first` | Cách viết canonical tương ứng. |
 | Không so sánh chữ với cột ngày, không cộng trừ trực tiếp trên cột ngày hay giá trị ngày viết sẵn | Viết `cast('2026-01-01' as date)`; dùng `date_add` hoặc `date_diff`. |
 | Không dùng template của tool (`{{ }}`, `ref()`) | Dùng alias đầu vào và `:tham_số`. |
 | Hàm nhận đúng số đối số; múi giờ viết sẵn phải là tên IANA | Chữ ký hàm trong danh mục. |
@@ -54,7 +54,7 @@ Danh mục nằm ở [`platforms/_canonical/functions.yaml`](../../platforms/_ca
 Những ý nghĩa khác với một số nền tảng:
 
 - `/` chia theo số thực (double) trên mọi nền tảng; số nguyên không bao giờ bị cắt. Thương không chính xác tuyệt đối: `round(1.65 / 1.1, 0)` ra 1, vì thương là 1.4999999999999998.
-- `round` làm tròn nửa ra xa số 0 (D-038). `round_half_even` làm tròn nửa về số chẵn. Cả hai chỉ chính xác với số thập phân (decimal): với số double, ví dụ một thương, giá trị nằm đúng ở mức nửa có thể được làm tròn khác nhau trên từng nền tảng (Q-035). Với tiền, hãy cộng và làm tròn trên số thập phân.
+- `round` làm tròn nửa ra xa số 0 (D-038). `round_half_even` làm tròn nửa về số chẵn. Cả hai chỉ chính xác với số thập phân (decimal): với số double, ví dụ một thương, giá trị nằm đúng ở mức nửa có thể được làm tròn khác nhau trên từng nền tảng (Q-035). Ví dụ ở đầu trang làm tròn một tổng các số double, nên thuộc đúng trường hợp này. Muốn tiền chính xác, hãy cast từng thương sang số thập phân trước khi cộng, ví dụ `sum(cast(gross_amount / 1.1 as number(18, 6)))`; cách mỗi nền tảng cast một số double cũng nằm trong Q-035.
 - `greatest` và `least` bỏ qua đối số null; chỉ trả về null khi mọi đối số đều null.
 - `date_trunc`, `date_add` và `date_trunc_week` trả về kiểu date. Đơn vị là `day`, `week`, `month`, `quarter`, `year`. Một `week` bắt đầu từ thứ Hai (ISO); `date_trunc_week(d, 'sunday')` cho tuần bắt đầu từ Chủ nhật.
 - `date_diff(unit, start, end)` đếm số mốc đã vượt qua, nên `date_diff('month', '2026-01-31', '2026-02-01')` ra 1. Hàm không nhận `week`.
