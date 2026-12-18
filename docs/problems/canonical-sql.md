@@ -1,6 +1,6 @@
 # `canonical-sql`: Agents would write vendor SQL that only runs on one platform
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`skeleton`](skeleton.md)
 - **SPEC:** 7, 8
 
@@ -27,4 +27,5 @@ One dialect with fixed semantics is the core of neutrality.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-18: plan approved; status in-progress.
 - 2026-12-18: change request D-047 added `to_utc` and `:business_timezone` to the scope.

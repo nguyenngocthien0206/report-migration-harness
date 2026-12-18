@@ -16,7 +16,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `legacy-sql-extraction` | open | | |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
-| `canonical-sql` | open | | |
+| `canonical-sql` | in-progress | 2026-12-18 | plan approved |
 | `ingestion` | open | | |
 | `transforms` | open | | |
 | `verify-pipeline` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- No problem in progress. Next: `/next-problem`.
+- Problem in progress: `canonical-sql`, on branch `problem/canonical-sql`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-17 (`oracle-protection`): gates and entry criteria that nothing can check yet are refused, with the name of the problem that adds the check. Today only `inventoried` to `extracted`, `blocked` and moving back work.
