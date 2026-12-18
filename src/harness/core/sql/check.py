@@ -13,7 +13,7 @@ from sqlglot.tokens import TokenType
 from harness.core.artifacts.base import TimeZone
 from harness.core.artifacts.platform import CanonicalFunction
 from harness.core.sql.functions import BUILDERS, name_of
-from harness.core.sql.parse import Parsed, calls, cast_types, line_of, parse
+from harness.core.sql.parse import Parsed, calls, cast_types, line_of, parse, typed_literals
 from harness.core.sql.syntax import syntax_problems
 from harness.errors import CheckFailedError
 from harness.interfaces import Finding
@@ -22,6 +22,8 @@ RULE = "NEU-002"
 BUSINESS_TIMEZONE = "business_timezone"  # reserved parameter (D-047)
 TYPES = ("string", "integer", "number", "boolean", "date", "timestamp")
 NAME = re.compile(r"[a-z_][a-z0-9_]*\Z")
+# A type as `cast_types` writes it: a logical type, `number` with precision and scale.
+CAST_TYPE = re.compile(rf"(?:{'|'.join(TYPES)}|number\(\d+(?:,\d+)?\))")
 TEMPLATING = re.compile(r"\{\{|\{%|\$\{")
 CLOCKS = (
     TokenType.CURRENT_DATE,
@@ -139,10 +141,11 @@ def _text_findings(parsed: Parsed, context: SqlContext) -> Iterator[Finding]:
             message = f"`{call.name}` does not work on {', '.join(blocked)}, which is enabled."
             hint = "Use another function, or disable that platform in `harness.yaml`."
             yield _finding(context, call.line, message, hint)
-    for cast in cast_types(parsed.tokens):
-        if cast.name not in TYPES:
+    for cast in [*cast_types(parsed.tokens), *typed_literals(parsed.tokens)]:
+        if not CAST_TYPE.fullmatch(cast.name):
             message = f"`{cast.name}` is not an ODCS logical type."
-            yield _finding(context, cast.line, message, f"Use one of: {', '.join(TYPES)}.")
+            hint = f"Use one of: {', '.join(TYPES)}; only `number(p, s)` takes a size."
+            yield _finding(context, cast.line, message, hint)
     for token in parsed.tokens:
         if token.token_type in CLOCKS:
             message = f"`{token.text.lower()}` makes the result depend on the clock."
@@ -216,11 +219,17 @@ def _stars(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
 
 
 def _limits(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
+    """`order by` and `limit` belong to the final select (SPEC 7.1); windows order their rows."""
     for limit in query.find_all(exp.Limit, exp.Fetch):
         if limit.parent is not query:
             message = "`limit` is allowed in the final select only."
             hint = "Use `row_number()` in a CTE and filter on it."
             yield _finding(context, line_of(limit.parent or limit), message, hint)
+    for order in query.find_all(exp.Order):
+        if order.parent is not query and not isinstance(order.parent, exp.Window):
+            message = "`order by` is allowed in the final select only."
+            hint = "Rows of a CTE or subquery have no order; order the final select."
+            yield _finding(context, line_of(order), message, hint)
 
 
 def _arguments(query: exp.Query, context: SqlContext) -> Iterator[Finding]:

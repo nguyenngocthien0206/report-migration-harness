@@ -568,3 +568,73 @@ def test_business_timezone_in_staging_explains_that_only_marts_declare_it() -> N
 def test_a_kept_function_with_the_right_argument_count_passes() -> None:
     # Regression: the name of an anonymous call was counted as an argument.
     passes("select round_half_even(amount, 0) as r from orders")
+
+
+@pytest.mark.parametrize(
+    ("sql", "text"),
+    [
+        ("select cast(ordered_at as timestamp with time zone) as t from orders", "time zone"),
+        ("select cast(region as string(10)) as r from orders", "string(10)"),
+        ("select timestamptz '2026-01-01 00:00:00' as t from orders", "timestamptz"),
+        ("select time '10:00:00' as t from orders", "time"),
+    ],
+)
+def test_cast_types_are_checked_whole(sql: str, text: str) -> None:
+    fails(sql, text, "ODCS logical type")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select cast(amount as number(18, 2)) as a from orders",
+        "select cast(amount as number(18)) as a from orders",
+        "select order_id from orders where order_date >= date '2026-01-01'",
+        "select order_id from orders where ordered_at >= timestamp '2026-01-01 00:00:00'",
+    ],
+)
+def test_logical_types_and_typed_literals_pass(sql: str) -> None:
+    passes(sql)
+
+
+@pytest.mark.parametrize(
+    ("sql", "text"),
+    [
+        ("select ordered_at at time zone 'UTC' as u from orders", "to_local"),
+        ("select order_id from orders where region = @region", ":name"),
+        ("select order_id from orders with (nolock)", "table hint"),
+        ("select region collate de as r from orders", "collate"),
+        ("select order_id from orders where region similar to 'H%'", "similar to"),
+        ("select order_id from orders where region glob 'H*'", "glob"),
+        ("select region || '-' as r from orders", "concat"),
+        ("select order_id % 2 as parity from orders", "%"),
+        ("select count(*) filter (where amount > 0) as n from orders", "filter"),
+        ("with recursive r as (select 1 as n) select n from r", "recursive"),
+    ],
+)
+def test_more_vendor_syntax_fails(sql: str, text: str) -> None:
+    found = fails(sql, text)
+    assert len(found) == 1, found  # one finding per construct, not one per part
+
+
+def test_arithmetic_on_a_date_literal_fails() -> None:
+    fails("select date '2026-01-01' + 1 as d from orders", "date_add")
+
+
+def test_order_by_is_allowed_in_the_final_select_only() -> None:
+    fails(
+        "with o as (select order_id from orders order by order_id) select order_id from o",
+        "final select",
+    )
+    fails("select order_id from (select order_id from orders order by order_id) as s", "final")
+    passes("select order_id from orders order by order_id limit 10")
+    passes(
+        "select order_id, row_number() over (partition by region order by order_id"
+        " rows between unbounded preceding and current row) as n from orders"
+    )
+
+
+def test_a_cte_may_reuse_a_date_column_name_for_text() -> None:
+    passes(
+        "with m as (select format_year_month(order_date) as order_date from orders)"
+        " select order_date from m where order_date = '2026-01'"
+    )

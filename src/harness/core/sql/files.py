@@ -74,16 +74,22 @@ def context_of(project: Project, path: str) -> SqlContext:
 
 
 def _columns(project: Project, inputs: dict[str, Any]) -> dict[str, str]:
-    """Return the logical type of every input column by name, from the input contracts."""
+    """Return the logical type of every input column by name, from the input contracts.
+
+    A name that two inputs give different types is left out, so no check guesses its type.
+    """
     found: dict[str, str] = {}
+    clashing: set[str] = set()
     for target in inputs.values():
         transform = project.by_id("transform").get(str(target))
         name = (transform.data.get("output") or {}).get("contract") if transform else target
         for item in _contract(project, name).get("schema") or []:
             for column in item.get("properties") or [] if isinstance(item, dict) else []:
                 if isinstance(column, dict) and isinstance(column.get("logicalType"), str):
-                    found.setdefault(str(column.get("name")), column["logicalType"])
-    return found
+                    name, kind = str(column.get("name")), column["logicalType"]
+                    if found.setdefault(name, kind) != kind:
+                        clashing.add(name)
+    return {name: kind for name, kind in found.items() if name not in clashing}
 
 
 def check_file(project: Project, path: str) -> list[Finding]:

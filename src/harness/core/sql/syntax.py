@@ -28,7 +28,32 @@ VENDOR: dict[type[exp.Expr], tuple[str, str]] = {
     exp.JSONExtract: ("A JSON path", "Read typed columns from the input contract."),
     exp.JSONExtractScalar: ("A JSON path", "Read typed columns from the input contract."),
     exp.CurrentUser: ("`current_user`", "The result must not depend on who runs it."),
+    exp.AtTimeZone: ("`at time zone`", "Use `to_local` or `to_utc`."),
+    exp.Parameter: ("An `@` variable", "Write `:name` and declare it in the transform."),
+    exp.SessionParameter: ("A session variable", "Write `:name` and declare it in the transform."),
+    exp.WithTableHint: ("A table hint", "Remove it; bindings tune queries."),
+    exp.Collate: ("`collate`", "Compare `lower(...)` values, or ask for a canonical function."),
+    exp.SimilarTo: ("`similar to`", "Use `like`."),
+    exp.Glob: ("`glob`", "Use `like`."),
+    exp.DPipe: ("`||`", "Use `concat`."),
+    exp.Mod: ("`%`", "Ask for a canonical function."),
+    exp.NullSafeEQ: ("A null-safe comparison", "Write `a = b or (a is null and b is null)`."),
+    exp.Filter: ("`filter (where ...)`", "Write `sum(case when ... then x end)`."),
 }
+# Every other node that is not a function call. Anything missing here fails, so syntax that the
+# parser learns later is refused until someone reviews it. Calls are checked against the catalog.
+ALLOWED: frozenset[type[exp.Expr]] = frozenset(
+    {
+        *(exp.Select, exp.From, exp.Join, exp.Where, exp.Group, exp.Having, exp.Order),
+        *(exp.Ordered, exp.Limit, exp.With, exp.CTE, exp.TableAlias, exp.Subquery),
+        *(exp.Union, exp.Except, exp.Intersect, exp.Values, exp.Tuple, exp.Distinct),
+        *(exp.Table, exp.Column, exp.Identifier, exp.Alias, exp.Star, exp.Placeholder),
+        *(exp.Literal, exp.Null, exp.Boolean, exp.DataType, exp.DataTypeParam),
+        *(exp.Paren, exp.Neg, exp.Not, exp.And, exp.Or, exp.Is, exp.In, exp.Between, exp.Like),
+        *(exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE),
+        *(exp.Add, exp.Sub, exp.Mul, exp.Div, exp.Window, exp.WindowSpec, exp.Any, exp.All),
+    }
+)
 # Read as columns, but they are the clock of the session.
 CLOCK_NAMES = frozenset({"sysdate", "systimestamp", "localtimestamp", "localtime", "getdate"})
 DATES = frozenset({"date", "timestamp"})
@@ -39,25 +64,65 @@ type Problem = tuple[int | None, str, str]
 
 def syntax_problems(query: exp.Query, columns: Mapping[str, str]) -> Iterator[Problem]:
     """Yield (line, message, hint) for forbidden syntax. `columns` maps input columns to types."""
+    # A CTE or subquery may reuse the name of an input column for another value.
+    inner = {
+        alias.alias
+        for select in query.find_all(exp.Select)
+        if select is not query
+        for alias in select.expressions
+        if isinstance(alias, exp.Alias)
+    }
+    columns = {name: kind for name, kind in columns.items() if name not in inner}
+    refused: set[int] = set()
     for node in query.walk():
-        kind = VENDOR.get(type(node))
-        if kind is not None:
-            yield line_of(node), f"{kind[0]} is not canonical SQL.", kind[1]
-        elif isinstance(node, exp.Distinct) and node.args.get("on") is not None:
-            yield line_of(node), "`distinct on` is not canonical SQL.", "Use `row_number()`."
-        elif isinstance(node, exp.Group) and node.args.get("all"):
-            yield line_of(node), "`group by all` is not canonical SQL.", "List the columns."
-        elif isinstance(node, exp.Column) and not node.table and node.name in CLOCK_NAMES:
-            message = f"`{node.name}` makes the result depend on the clock."
-            yield line_of(node), message, PARAMETER_HINT
-        elif isinstance(node, COMPARISONS):
-            yield from _string_dates(node, columns)
-        elif isinstance(node, exp.Add | exp.Sub):
-            yield from _date_arithmetic(node, columns)
+        if node.parent is not None and id(node.parent) in refused:
+            refused.add(id(node))  # one finding for a refused construct, not one per part
+            continue
+        problems = list(_node_problems(node, columns))
+        if problems and not isinstance(node, (*COMPARISONS, exp.Add, exp.Sub)):
+            refused.add(id(node))
+        yield from problems
+
+
+def _node_problems(node: exp.Expr, columns: Mapping[str, str]) -> Iterator[Problem]:
+    kind = VENDOR.get(type(node))
+    if kind is not None:
+        yield line_of(node), f"{kind[0]} is not canonical SQL.", kind[1]
+    elif isinstance(node, exp.Distinct) and node.args.get("on") is not None:
+        yield line_of(node), "`distinct on` is not canonical SQL.", "Use `row_number()`."
+    elif isinstance(node, exp.Group) and node.args.get("all"):
+        yield line_of(node), "`group by all` is not canonical SQL.", "List the columns."
+    elif isinstance(node, exp.With) and node.args.get("recursive"):
+        yield line_of(node), "`with recursive` is not canonical SQL.", "Ask a human."
+    elif isinstance(node, exp.Column) and not node.table and node.name in CLOCK_NAMES:
+        message = f"`{node.name}` makes the result depend on the clock."
+        yield line_of(node), message, PARAMETER_HINT
+    elif isinstance(node, COMPARISONS):
+        yield from _string_dates(node, columns)
+    elif isinstance(node, exp.Add | exp.Sub):
+        yield from _date_arithmetic(node, columns)
+    elif not isinstance(node, exp.Func) and type(node) not in ALLOWED:
+        message = f"`{_snippet(node)}` is not canonical SQL."
+        yield line_of(node), message, "Write it with the syntax in docs/en/canonical-sql.md."
 
 
 def _logical(node: exp.Expr | None, columns: Mapping[str, str]) -> str | None:
-    return columns.get(node.name) if isinstance(node, exp.Column) else None
+    """The logical type of a column of an input, or of a typed literal such as `date '...'`."""
+    if isinstance(node, exp.Column):
+        return columns.get(node.name)
+    if isinstance(node, exp.Cast) and isinstance(node.this, exp.Literal):
+        kind = node.to.this
+        return (
+            "date"
+            if kind == exp.DataType.Type.DATE
+            else ("timestamp" if kind == exp.DataType.Type.TIMESTAMP else None)
+        )
+    return None
+
+
+def _snippet(node: exp.Expr) -> str:
+    text = " ".join(node.sql().split())
+    return text if len(text) <= 40 else f"{text[:37]}..."
 
 
 def _string_dates(node: exp.Expr, columns: Mapping[str, str]) -> Iterator[Problem]:

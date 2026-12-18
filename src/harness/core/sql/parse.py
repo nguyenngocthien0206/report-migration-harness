@@ -85,6 +85,8 @@ SYNTAX = frozenset(
     }
 )
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+# Words of a type name that the tokenizer reads as plain words, as in `timestamp with time zone`.
+TYPE_WORDS = frozenset({"with", "without", "time", "zone", "local"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,24 +162,42 @@ def _named_columns(tokens: tuple[Token, ...], start: int) -> bool:
 
 
 def cast_types(tokens: tuple[Token, ...]) -> Iterator[CastType]:
-    """Yield the type name of every `cast(... as type)`, as written."""
+    """Yield the whole type of every `cast(... as type)` as written, such as `number(18,2)`."""
     for index, token in enumerate(tokens[:-1]):
         if token.text.lower() != "cast" or tokens[index + 1].token_type != TokenType.L_PAREN:
             continue
-        depth = 0
-        for position in range(index + 1, len(tokens)):
-            current = tokens[position]
-            if current.token_type == TokenType.L_PAREN:
-                depth += 1
-            elif current.token_type == TokenType.R_PAREN:
-                depth -= 1
-                if depth == 0:
-                    break
-            elif depth == 1 and current.token_type == TokenType.ALIAS:
-                if position + 1 < len(tokens):
-                    name = tokens[position + 1]
-                    yield CastType(name.text.lower(), name.line)
+        depth, written, line = 0, list[str](), token.line
+        for current in tokens[index + 1 :]:
+            depth += (current.token_type == TokenType.L_PAREN) - (
+                current.token_type == TokenType.R_PAREN
+            )
+            if depth == 0:
                 break
+            if written:
+                written.append(current.text.lower())
+            elif depth == 1 and current.token_type == TokenType.ALIAS:
+                written.append("")
+                line = current.line
+        if written:
+            text = " ".join(written[1:])
+            yield CastType(re.sub(r"\s*([(),])\s*", r"\1", text), line)
+
+
+def typed_literals(tokens: tuple[Token, ...]) -> Iterator[CastType]:
+    """Yield the type of every typed literal such as `date '2026-01-01'`, as written."""
+    for index, token in enumerate(tokens):
+        if token.token_type != TokenType.STRING:
+            continue
+        start = index
+        while start > 0 and (
+            tokens[start - 1].token_type in Parser.TYPE_TOKENS
+            or tokens[start - 1].text.lower() in TYPE_WORDS
+        ):
+            start -= 1
+        # `x at time zone 'UTC'` is no literal; the syntax check reports it.
+        if start < index and not (start > 0 and tokens[start - 1].text.lower() == "at"):
+            written = " ".join(item.text.lower() for item in tokens[start:index])
+            yield CastType(written, tokens[start].line)
 
 
 def line_of(node: exp.Expr) -> int | None:

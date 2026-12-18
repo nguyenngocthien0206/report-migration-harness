@@ -227,3 +227,9 @@ def test_lint_reports_neu_002_when_the_contract_loses_its_zone(
 
 def test_lint_has_no_neu_002_on_the_example(examples: Path) -> None:
     assert [f for f in lint(examples).findings if f.rule == "NEU-002"] == []
+
+
+def test_column_types_come_from_the_input_contract(project: Path, edit: Edit) -> None:
+    edit(MART_SQL, "  and not is_deleted", "  and not is_deleted and ordered_at > '2026-01-01'")
+    found = check_file(Project.load(project), MART_SQL)
+    assert problems(found, "compares a timestamp with text"), found
