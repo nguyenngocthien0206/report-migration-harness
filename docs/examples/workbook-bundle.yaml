@@ -28,7 +28,7 @@ pivots:
     calculated_items: []
     grand_totals: {rows: true, columns: true}
 power_query: []
-vba: []
+vba: {detected: false}
 charts:
   - {sheet: Bao cao, type: column_clustered, title: "Doanh thu thuần theo vùng", series_from: pvtRevenue}
 snapshot:

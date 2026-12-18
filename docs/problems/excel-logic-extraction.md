@@ -11,7 +11,8 @@ The numbers users trust were shaped after export: ROUND columns, pivot filters, 
 This is the most common reason a migrated report "does not match".
 
 ## Scope
-- `excel_workbook` extractor: data sources, pivots, formula patterns, Power Query M, VBA listing (never executed), snapshots
+- `excel_workbook` extractor: data sources, pivots, formula patterns, Power Query M, snapshots
+- VBA detection, and modules read from the text a person exported; macros are never read from the workbook or executed (D-049). To verify first: how to detect VBA in `.xlsm` and `.xls`
 - `.xls` conversion with LibreOffice headless in a sandbox, original hash kept
 - Workbook to export object linking
 - `harness workbook recompute` for pivots
@@ -19,6 +20,8 @@ This is the most common reason a migrated report "does not match".
 ## Solved when
 - Golden workbook bundles for all 8 match
 - Every Excel-located quirk in SPEC 15.5 is present in the workbook bundle with its location
+- A workbook with VBA but no exported text, and no disposition for its VBA, fails PRS-001
+- A workbook whose VBA cannot be ruled out is reported as containing VBA
 - Pivot recompute from snapshots equals the cached pivot values
 - All 8 workbooks are linked to their export objects
 

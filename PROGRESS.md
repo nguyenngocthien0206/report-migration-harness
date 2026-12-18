@@ -41,6 +41,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - No problem in progress. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-18 (D-049, owner approved): `vba` in a workbook bundle is an object with a required `detected`. `detected: false` with exports or modules fails, and so do modules without exports. Whether the export files exist and match their hash is not checked yet; `excel-logic-extraction` adds it with the extractor.
 - 2026-12-18 (`canonical-sql`, catalog for the owner's review): date functions return dates and treat a timestamp as its date; `date_diff` counts day, month, quarter or year boundaries (no week); weeks start on Monday. `/` divides doubles on every platform (the renderer casts the dividend; `round(1.65 / 1.1, 0)` is 1); `greatest`/`least` ignore nulls; `concat` is null when any input is null; `round` is exact for decimals, and on a double a tie may differ between platforms (Q-035).
 - 2026-12-18 (`canonical-sql`): the catalog has a `kind` field (`scalar`, `aggregate`, `window`) and typed vector values (`{date: ...}`, `{timestamp: ...}`, `{number: ...}`); SPEC 7.2 lists only the minimum fields.
 - 2026-12-18 (`canonical-sql`): canonical SQL syntax is an allowlist of ANSI select nodes; any other node fails NEU-002, so syntax a newer sqlglot reads is refused until reviewed. `any`/`all` subqueries are allowed as ANSI; `||`, `%`, `filter (where)` and `with recursive` are not.
@@ -77,9 +78,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 ## Open questions added
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
 - Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
-- Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Both need a `/change-request`:
+- Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Q-033 is applied (D-049). Q-032 still needs a `/change-request`:
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
-  - before `excel-logic-extraction`: D-040, SPEC 5.4.1 and 6.4 say the harness lists VBA; it now only detects it and reads macros exported by a person. SPEC 15.5 also gives RET-003 an `.xlsx` with VBA, and that format cannot hold macros: it should be `.xlsm`.
 
 ## New problems discovered
 - (none yet; drafted with /new-problem)
@@ -102,6 +102,7 @@ From `oracle-protection`, for later problems:
 - Pull requests that change `governance/`, `reference_data/` or metric fixtures already on `main` need the label.
 
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
+- SPEC 5.4.1 converts `.xlsb` files if found, but D-040 rejects them. Decide before `excel-logic-extraction`.
 - SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
 - A freshly scaffolded migration cannot pass lint: SPEC 5.3 requires `legacy.bundle`, `legacy.contract`, `target.*` and `parity` from the start, but SPEC 9 creates them in later states. Decide per field from which state it is required, before the problem that scaffolds migrations.
 - `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decide before `pack-framework`.

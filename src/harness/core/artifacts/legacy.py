@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from harness.core.artifacts.base import Date, DateTime, Model, Sha256, Text, Version
 
@@ -257,12 +257,35 @@ class PowerQuery(Model):
 
 
 class VbaModule(Model):
-    """One VBA module. Macros are never executed."""
+    """One VBA module, read from exported text. Macros are never executed."""
 
     module: Text
     procedures: list[Text]
     operations: list[Text] = []
     external_connections: list[Text] = []
+
+
+class VbaExport(Model):
+    """Module text that a person exported from the VBA editor."""
+
+    path: Text
+    sha256: Sha256
+
+
+class Vba(Model):
+    """Whether the workbook contains VBA, and what its exported text says (D-049)."""
+
+    detected: bool
+    exports: list[VbaExport] = []
+    modules: list[VbaModule] = []
+
+    @model_validator(mode="after")
+    def _modules_come_from_exports(self) -> Self:
+        if not self.detected and (self.exports or self.modules):
+            raise ValueError("`detected: false` allows no `exports` and no `modules`")
+        if self.modules and not self.exports:
+            raise ValueError("`modules` are read from exported text, so `exports` must list it")
+        return self
 
 
 class Chart(Model):
@@ -292,6 +315,6 @@ class WorkbookBundle(Model):
     formulas: list[FormulaPattern]
     pivots: list[Pivot]
     power_query: list[PowerQuery]
-    vba: list[VbaModule]
+    vba: Vba
     charts: list[Chart]
     snapshot: Snapshot | None = None

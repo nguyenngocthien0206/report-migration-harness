@@ -24,6 +24,10 @@ TRANSFORM = "transforms/mart/retail/mart_monthly_net_revenue.transform.yaml"
 CONTRACT = "catalog/contracts/input/in.sales.orders.odcs.yaml"
 PRODUCT = "catalog/products/target/target.retail.revenue-reporting.odps.yaml"
 DELIVERY = "deliveries/ret_001_monthly_excel.delivery.yaml"
+WORKBOOK = f"{MIGRATION}/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml"
+VBA = "vba: {detected: false}"
+EXPORT = f'{{path: inventory/sources/workbooks/a.xlsm.vba/Module1.bas, sha256: "{"1" * 64}"}}'
+MODULE = "{module: Module1, procedures: [Clean], operations: [delete_rows]}"
 
 
 @pytest.mark.parametrize(
@@ -199,3 +203,38 @@ def test_credentials_are_refused_and_never_shown(
     with pytest.raises(ConfigError) as error:
         load_config(project, {})
     assert "hunter2" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "vba",
+    [
+        "{detected: true}",
+        f"{{detected: true, exports: [{EXPORT}]}}",
+        f"{{detected: true, exports: [{EXPORT}], modules: [{MODULE}]}}",
+    ],
+)
+def test_detected_vba_is_accepted_with_and_without_exports(
+    project: Path, edit: Edit, vba: str
+) -> None:
+    edit(WORKBOOK, VBA, f"vba: {vba}")
+    assert [f for f in lint(project).findings if f.location.startswith(WORKBOOK)] == []
+
+
+@pytest.mark.parametrize(
+    ("vba", "text"),
+    [
+        ("{}", "detected"),
+        # The list from before D-049 could not tell "no VBA" from "not exported".
+        ("[]", "vba"),
+        (f"{{detected: false, exports: [{EXPORT}]}}", "detected"),
+        (f"{{detected: false, exports: [{EXPORT}], modules: [{MODULE}]}}", "detected"),
+        # Modules come only from exported text, never from the workbook.
+        (f"{{detected: true, modules: [{MODULE}]}}", "exports"),
+        (f"{{detected: true, exports: [{EXPORT.replace('1' * 64, 'abc')}]}}", "sha256"),
+    ],
+)
+def test_vba_that_contradicts_itself_is_reported(
+    edit: Edit, expect_finding: Expect, vba: str, text: str
+) -> None:
+    edit(WORKBOOK, VBA, f"vba: {vba}")
+    expect_finding(WORKBOOK, "V2/schema", text)

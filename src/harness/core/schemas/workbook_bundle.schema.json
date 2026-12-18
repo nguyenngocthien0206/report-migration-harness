@@ -577,9 +577,58 @@
       "pattern": "\\S",
       "type": "string"
     },
+    "Vba": {
+      "additionalProperties": false,
+      "description": "Whether the workbook contains VBA, and what its exported text says (D-049).",
+      "properties": {
+        "detected": {
+          "title": "Detected",
+          "type": "boolean"
+        },
+        "exports": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VbaExport"
+          },
+          "title": "Exports",
+          "type": "array"
+        },
+        "modules": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VbaModule"
+          },
+          "title": "Modules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "detected"
+      ],
+      "title": "Vba",
+      "type": "object"
+    },
+    "VbaExport": {
+      "additionalProperties": false,
+      "description": "Module text that a person exported from the VBA editor.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/Text"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "VbaExport",
+      "type": "object"
+    },
     "VbaModule": {
       "additionalProperties": false,
-      "description": "One VBA module. Macros are never executed.",
+      "description": "One VBA module, read from exported text. Macros are never executed.",
       "properties": {
         "external_connections": {
           "default": [],
@@ -718,11 +767,7 @@
       "default": null
     },
     "vba": {
-      "items": {
-        "$ref": "#/$defs/VbaModule"
-      },
-      "title": "Vba",
-      "type": "array"
+      "$ref": "#/$defs/Vba"
     }
   },
   "required": [

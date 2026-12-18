@@ -10,5 +10,5 @@ approvals:
     conditions: []
     comment: All steps are green.
     evidence:
-      - {path: migrations/RET-001-monthly-net-revenue/evidence/summary.json, sha256: "ca95bed241cbc54f925efd30057b871ed346891315d7402b9ea74590d9d2acc1"}
+      - {path: migrations/RET-001-monthly-net-revenue/evidence/summary.json, sha256: "786e2c13eacdd64d3eb20d6e9b00b21f5cb25ce9952005f5d9f9650fd7b00372"}
 status: approved

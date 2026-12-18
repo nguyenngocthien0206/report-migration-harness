@@ -15,7 +15,7 @@ Status legend:
 | # | Component | Status | Neutral artifact | Bindings (pilot) | SPEC |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Legacy estate inventory (SQL Server export, ETL and helper objects; workbooks; usage; retire candidates) | Full | inventory.yaml, plan.yaml | sqlserver_object, excel_workbook | 6 |
-| 2 | Legacy logic: T-SQL views and procedures (params, result sets, procedural features, ETL chain) and Excel logic (pivots, formulas, Power Query, VBA) | Full (SQL Server, Excel) / Interface (SSRS, Crystal, BO, Cognos, MicroStrategy, Access) | object and workbook bundles, presentation disposition | sqlserver_object, excel_workbook, manual; stubs | 5.4, 6, 39 |
+| 2 | Legacy logic: T-SQL views and procedures (params, result sets, procedural features, ETL chain) and Excel logic (pivots, formulas, Power Query, VBA from exported text) | Full (SQL Server, Excel) / Interface (SSRS, Crystal, BO, Cognos, MicroStrategy, Access) | object and workbook bundles, presentation disposition | sqlserver_object, excel_workbook, manual; stubs | 5.4, 6, 39 |
 | 3 | Source systems: relational DBs (batch, incremental, CDC) | Full | sys contracts, ingestion specs | sql_copy, dlt; Lakeflow Connect, Fabric Copy job (render) | 5.5, 13 |
 | 4 | Source systems: files (CSV, Excel, Parquet, JSON drops, SFTP, object storage) | Full | ingestion spec `source.type: file` | file_copy, dlt filesystem | 30 |
 | 5 | Source systems: APIs and SaaS | Full | ingestion spec `source.type: api` | http_copy, dlt rest_api | 30 |
