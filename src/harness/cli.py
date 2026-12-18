@@ -5,11 +5,8 @@ Exit codes: 0 pass, 1 check failed, 2 config or usage, 3 infrastructure.
 
 from __future__ import annotations
 
-import functools
-import json
 import os
 import subprocess
-from collections.abc import Callable, Iterable
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,6 +17,14 @@ from rich.console import Console
 from rich.table import Table
 
 from harness import __version__
+from harness.cli_common import (
+    JsonOption,
+    RootOption,
+    handles_errors,
+    print_findings,
+    print_json,
+)
+from harness.cli_sql import sql_app
 from harness.core.doctor import overall_status, run_checks
 from harness.core.guard import check_changes, check_path
 from harness.core.lifecycle import blockers, gate_of, next_state, set_state
@@ -29,8 +34,7 @@ from harness.core.project import Project, find_root
 from harness.core.protection import protected_by_state
 from harness.core.registry import discover_bindings, is_installed
 from harness.core.schemas import outdated_schemas, write_schemas
-from harness.errors import CheckFailedError, ConfigError, HarnessError, InfrastructureError
-from harness.interfaces import Finding
+from harness.errors import CheckFailedError, ConfigError, InfrastructureError
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 bindings_app = typer.Typer(no_args_is_help=True, help="Inspect registered bindings.")
@@ -40,44 +44,10 @@ app.add_typer(schemas_app, name="schemas")
 state_app = typer.Typer(no_args_is_help=True, help="Show and change the state of a migration.")
 app.add_typer(state_app, name="state")
 
-RootOption = Annotated[
-    Path | None,
-    typer.Option(help="Project folder. Default: the closest one with harness.yaml, or Git."),
-]
 # Exit code that tells a hook to block (SPEC 16.4).
 HOOK_BLOCK = 2
 # Set for commands that an agent runs. `CLAUDECODE` is also set in the terminal of an IDE.
 AGENT_VARIABLES = ("HARNESS_AGENT", "CLAUDE_CODE_CHILD_SESSION")
-JsonOption = Annotated[bool, typer.Option("--json", help="Print JSON instead of text.")]
-
-
-def print_json(data: object) -> None:
-    """Print JSON with stable key order."""
-    typer.echo(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
-
-
-def print_findings(findings: Iterable[Finding]) -> None:
-    """Print one finding per line, with its hint below."""
-    for finding in findings:
-        typer.echo(f"{finding.location}: {finding.severity} {finding.rule}: {finding.message}")
-        if finding.hint:
-            typer.echo(f"    {finding.hint}")
-
-
-def handles_errors[**P](command: Callable[P, None]) -> Callable[P, None]:
-    """Turn harness errors into a short message and the matching exit code."""
-
-    @functools.wraps(command)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> None:
-        try:
-            command(*args, **kwargs)
-        except HarnessError as error:
-            if kwargs.get("json_output"):
-                print_json({"error": {"message": str(error), "type": type(error).__name__}})
-            typer.echo(f"Error: {error}", err=True)
-            raise typer.Exit(error.exit_code) from error
-
-    return wrapper
 
 
 def show_version(value: bool) -> None:
@@ -329,6 +299,9 @@ def caller(root: Path, by: str | None) -> str:
     if not result.stdout.strip():
         raise ConfigError("Git has no user.email. Say who you are with --by.")
     return result.stdout.strip()
+
+
+app.add_typer(sql_app, name="sql")
 
 
 if __name__ == "__main__":

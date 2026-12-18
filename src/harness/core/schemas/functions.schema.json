@@ -5,6 +5,16 @@
       "additionalProperties": false,
       "description": "A function that canonical SQL may use.",
       "properties": {
+        "kind": {
+          "default": "scalar",
+          "enum": [
+            "scalar",
+            "aggregate",
+            "window"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
         "name": {
           "$ref": "#/$defs/Identifier"
         },
