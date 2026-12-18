@@ -1,0 +1,2 @@
+SELECT
+  LEAST_IGNORE_NULLS(1, NULL, 3) AS result

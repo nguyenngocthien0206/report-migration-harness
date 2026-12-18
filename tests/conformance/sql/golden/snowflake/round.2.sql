@@ -1,0 +1,2 @@
+SELECT
+  ROUND(CAST('1.005' AS DECIMAL(4, 3)), 2) AS result

@@ -1,0 +1,2 @@
+SELECT
+  CAST(DATE_ADD(MONTH, 1, CAST(NULL AS Date32)) AS Date32) AS result

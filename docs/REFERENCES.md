@@ -143,3 +143,299 @@ All bullets retrieved 2026-12-17. The Claude Code and GitHub docs are hosted pag
 - `actions/checkout` defaults to the ref or SHA of the event, which for `pull_request` is the merge commit of `refs/pull/<n>/merge`. `fetch-depth` defaults to 1; `0` fetches all branches and tags with `+refs/heads/*:refs/remotes/origin/*`, so `origin/<base>` exists. https://github.com/actions/checkout/blob/v7.0.1/README.md and https://github.com/actions/checkout/blob/v7.0.1/src/ref-helper.ts
 - Required checks must pass on the latest commit SHA. `success`, `skipped` and `neutral` count as successful, and a job skipped by `if:` reports success. Which result counts when several runs report the same check name on one SHA was not found in the docs. https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks
 - `concurrency` with `cancel-in-progress: true` cancels the running and pending runs of the same group; the docs say ordering is not guaranteed. Documented groups: `${{ github.workflow }}-${{ github.ref }}` and `${{ github.head_ref || github.run_id }}`. https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+
+## Canonical SQL and platforms (verified while solving `canonical-sql`)
+
+All facts retrieved 2026-12-18. Vendor pages are hosted docs without a version tag, except DuckDB: `duckdb.org/docs/stable` is now 2.0, so the versioned 1.5 pages were read (the lock has DuckDB 1.5.x). Links in brackets are listed at the end of this section. "Inference" marks a conclusion that no source states. "Not documented" means the cited page does not say; the fix is a test vector run on the engine.
+
+### sqlglot 30.40.0
+Read in the installed wheel `sqlglot-30.40.0` (same version as `uv.lock`, sdist sha256 `89be7ff8…dc538`). Paths are the same in the repository at tag `v30.40.0`.
+- Dialect names (`Dialects` enum, [sg-dialect]): `duckdb`, `databricks`, `fabric`, `snowflake`, `bigquery`, `clickhouse`; `tsql` and `spark` exist too. `fabric` is a dialect of its own: `class Fabric(TSQL)` [sg-fabric].
+- What `fabric` changes compared with `tsql` [sg-fabric], [sg-fabric-gen], [sg-fabric-parse]:
+  - Identifiers are case-sensitive (`NormalizationStrategy.CASE_SENSITIVE`). `TIMESTAMP` is a datetime type, where in T-SQL it means ROWVERSION.
+  - Type mapping: TIMESTAMP, TIMESTAMPNTZ, TIMESTAMPTZ, DATETIME and SMALLDATETIME become `DATETIME2`; TINYINT becomes `SMALLINT`; NCHAR and NVARCHAR become `CHAR` and `VARCHAR`; JSON and XML become `VARCHAR(MAX)`; MONEY becomes `DECIMAL(19, 4)`. The precision of temporal types other than DATE is capped at 6 (default 6).
+  - A cast to TIMESTAMPTZ inside `AT TIME ZONE` is written as `CAST(x AS DATETIMEOFFSET(n))`, and the result is wrapped in `CAST(... AS DATETIME2(n))`.
+  - `CREATE TABLE`: VARCHAR or CHAR without a length becomes `VARCHAR(MAX)` when generated, and `(1)` when parsed. HAVING and QUALIFY can use select aliases.
+- `:name` placeholders:
+  - Parsing: the base parser builds `exp.Placeholder(this=<name text>)` when `:` comes before an identifier-like token (`PLACEHOLDER_PARSERS[TokenType.COLON]`, `COLON_PLACEHOLDER_TOKENS = ID_VAR_TOKENS`) [sg-parser]. Snowflake also accepts a number (`:1`) [sg-parse-sf].
+  - Databricks and Snowflake set `COLON_IS_VARIANT_EXTRACT = True`, so `col:name` directly after a column is a JSON or VARIANT path, not a placeholder [sg-parse-dbx], [sg-parse-sf].
+  - Generation: the base `placeholder_sql` writes `:name` (`NAMED_PLACEHOLDER_TOKEN = ":"`) [sg-gen]. Fabric, T-SQL, Snowflake and BigQuery do not override it; Databricks (Spark) overrides it only for `{name}` widgets [sg-gen-spark]. DuckDB writes `$name` only when `this` is an `Identifier`, and a parsed `:name` holds a string, so it stays `:name` [sg-gen-duckdb]. ClickHouse writes `{name: <kind>}` [sg-gen-ch].
+  - Inference: a parsed `:name` comes out as `{name: }` on ClickHouse, which is not valid, and as `:name` on BigQuery, whose parameters use `@`. Replace placeholders with literals before generating (`exp.replace_placeholders(expr, **values)` [sg-builders]), as SPEC 7.1 already requires.
+- `exp.Anonymous`: an unknown function name is parsed as `exp.Anonymous(this=name, expressions=args)` [sg-parser]. `anonymous_sql` writes the name and the generated arguments unchanged, apart from case [sg-gen]. Function names are upper-cased by default (`NORMALIZE_FUNCTIONS = "upper"`), but BigQuery and ClickHouse set `NORMALIZE_FUNCTIONS = False` and keep the case as written [sg-dialect].
+- Canonical names that sqlglot already knows are parsed into typed nodes, with argument order and meaning taken from the read dialect, not passed through: `round` (`exp.Round`), `greatest`/`least`, `safe_divide` (`exp.SafeDivide`), `date_trunc` (`exp.DateTrunc`), `date_add` (`exp.DateAdd`), `date_diff`/`datediff` (`exp.DateDiff`), `week_of_year`/`weekofyear` (`exp.WeekOfYear`) [sg-exp]. No class exists for `to_local`, `to_utc`, `format_year_month`, `round_half_even`, `surrogate_key` or `date_trunc_week`, so these are parsed as `exp.Anonymous`. Inference: the harness has to translate them itself.
+
+### round(x, n)
+| Platform | Function | Ties on DECIMAL | Ties on floating point | Half to even |
+| --- | --- | --- | --- | --- |
+| duckdb | `round(v, s)` [duck-num] | not documented | not documented | `round_even(v, s)` = `roundbankers(v, s)` [duck-num] |
+| databricks | `round(expr, targetScale)`: "HALF_UP"; `round(2.5, 0)` = 3, `round(2.25, 1)` = 2.3 [dbx-round] | away from zero | not documented | `bround` (HALF_EVEN) [dbx-bround] |
+| fabric | `ROUND(x, length [, function])`; a non-zero third argument truncates [ms-round] | "rounding half away from zero"; `ROUND(-1.15, 1)` = -1.2 [ms-round] | the page makes no distinction; float in gives float out | none documented |
+| snowflake | `ROUND(x [, scale [, mode]])`, default mode `HALF_AWAY_FROM_ZERO` [sf-round] | away from zero | "A floating point number might not round as expected"; a mode argument is not allowed for FLOAT [sf-round] | `ROUND(x, n, 'HALF_TO_EVEN')`, fixed-point types only |
+| bigquery | `ROUND(X [, N [, rounding_mode]])`: "Rounds halfway cases away from zero" [bq-math] | away from zero | the same sentence, no float caveat; a mode argument on FLOAT64 is an error | `'ROUND_HALF_EVEN'`, NUMERIC and BIGNUMERIC only [bq-math] |
+| clickhouse | `round(x[, N])` [ch-round] | away from zero | **banker's rounding (half to even)** | `roundBankers` [ch-round] |
+
+Inference: the canonical vector `round(1.005, 2) = 1.01` holds only for DECIMAL input; for binary floating point the result depends on the stored value (Snowflake shows 1.005 as its example).
+
+### date_trunc (month, ISO week)
+| Platform | Function | Result type | Week start |
+| --- | --- | --- | --- |
+| duckdb | `date_trunc(part, x)` | "Always returns a TIMESTAMP, even when the input is a DATE" [duck-date] | not documented for `'week'` on the pages read |
+| databricks | `date_trunc(unit, expr)`; `trunc(expr, unit)` | TIMESTAMP [dbx-date_trunc]; DATE [dbx-trunc] | WEEK = Monday (both) |
+| fabric | `DATETRUNC(datepart, date)` | same type and scale as the input [ms-datetrunc] | `week` follows `@@DATEFIRST` (U.S. English default 7 = Sunday); `iso_week` = Monday [ms-datetrunc] |
+| snowflake | `DATE_TRUNC(part, expr)` | same type as the input [sf-date_trunc] | follows `WEEK_START`; the default 0 truncates to Monday [sf-datetime-fns] |
+| bigquery | `DATE_TRUNC(d, part)`, `DATETIME_TRUNC`, `TIMESTAMP_TRUNC(ts, part [, tz])` | same type as the first argument [bq-date] | `WEEK` = Sunday, `ISOWEEK` = Monday [bq-date]; TIMESTAMP_TRUNC truncates in UTC unless a zone is given [bq-ts] |
+| clickhouse | `dateTrunc(unit, x)`, `toStartOfMonth`, `toMonday`, `toStartOfWeek(t, mode)` | Date or Date32 for year, quarter, month and week; `toStartOfMonth` and `toMonday` return Date [ch-date] | `toStartOfWeek` mode 0 (default) = Sunday, mode 1 = Monday; `dateTrunc('week')` start not stated in the passages read [ch-date] |
+
+### week_of_year (ISO)
+- duckdb: `week(x)` and `weekofyear(x)`: "ISO Week"; also `isoyear`, `yearweek` [duck-part].
+- databricks: `weekofyear(x)` returns INTEGER: "A week is considered to start on a Monday and week 1 is the first week with >3 days" [dbx-weekofyear]. Inference: this is ISO 8601 numbering, although the page does not name it.
+- fabric: `DATEPART(iso_week, x)` follows ISO 8601 (week of the Thursday). `DATEPART(week, x)` depends on `SET DATEFIRST`, and January 1 is always week 1 [ms-datepart].
+- snowflake: `WEEKISO(x)` always follows ISO. `WEEK`/`WEEKOFYEAR` depend on `WEEK_START` and `WEEK_OF_YEAR_POLICY` (both default 0, "ISO-like") [sf-datetime-fns].
+- bigquery: `EXTRACT(ISOWEEK FROM x)`, Monday start, ISO 8601 [bq-date].
+- clickhouse: `toISOWeek(x)` = `toWeek(x, 3)`: Monday, 1 to 53, ISO 8601 [ch-date].
+
+### to_local / to_utc
+- duckdb [duck-tz]:
+  - `timezone(tz, timestamptz)` returns a local TIMESTAMP. `timezone(tz, timestamp)` reads the naive value as local time in `tz` and returns TIMESTAMPTZ. `AT TIME ZONE` is sugar for these, and numeric zones are rejected.
+  - Zones come from the built-in ICU extension; the page uses names such as `America/Denver` but never says "IANA".
+  - DST gap: "adjusts the result forward to the next valid timestamp" (stated for interval arithmetic). Overlap: not documented.
+  - Inference: `to_local(ts, tz)` = `timezone(tz, timezone('UTC', ts))` and `to_utc(ts, tz)` = `timezone('UTC', timezone(tz, ts))`.
+- databricks:
+  - `from_utc_timestamp(ts, tz)` and `to_utc_timestamp(ts, tz)` return TIMESTAMP. Zones link to the tz database list, and the examples also use `'GMT+1'` [dbx-from_utc], [dbx-to_utc].
+  - `convert_timezone([sourceTz,] targetTz, ts)` works on and returns TIMESTAMP_NTZ (Databricks SQL, DBR 13.3 LTS+) [dbx-convert_tz].
+  - TIMESTAMP is read in the session time zone; TIMESTAMP_NTZ uses no zone [dbx-types]. DST is not documented.
+  - Inference: on TIMESTAMP_NTZ columns, `convert_timezone('UTC', tz, ts)` and `convert_timezone(tz, 'UTC', ts)` match the canonical semantics without depending on the session zone.
+- fabric:
+  - `x AT TIME ZONE '<name>'` returns datetimeoffset. A value without an offset is taken to be in the target zone [ms-attz].
+  - Names are "in Windows standard format" (for example `Central European Standard Time`), listed by `sys.time_zone_info` and stored in the Windows registry. The docs mention no IANA names [ms-attz], [ms-tzinfo].
+  - `sys.time_zone_info` applies to "Warehouse in Microsoft Fabric" and the SQL analytics endpoint [ms-tzinfo].
+  - A datetimeoffset column cannot be created in Fabric, but the type can be used in expressions: `CAST(CAST(x AS DATETIMEOFFSET) AT TIME ZONE '...' AS DATETIME2)` [ms-dto], [ms-fabric-types].
+  - DST gap: converted "with the offset after DST change" (02:01 becomes 03:01 +02:00). Overlap: "presented with the offset before the clock change". `AT TIME ZONE` is classed as nondeterministic [ms-attz].
+  - Inference: `to_local` = `CAST((x AT TIME ZONE 'UTC') AT TIME ZONE '<windows>' AS DATETIME2(6))` and `to_utc` = `CAST((x AT TIME ZONE '<windows>') AT TIME ZONE 'UTC' AS DATETIME2(6))`. This needs a fixed IANA-to-Windows map; its source (for example CLDR `windowsZones.xml`) was not verified here.
+- snowflake [sf-convert_tz]:
+  - `CONVERT_TIMEZONE(src, tgt, ts_ntz)` returns TIMESTAMP_NTZ; `CONVERT_TIMEZONE(tgt, ts)` returns TIMESTAMP_TZ.
+  - Zones are IANA names and links, case-sensitive; most abbreviations are rejected. DST is not documented.
+  - Plain `TIMESTAMP` means TIMESTAMP_NTZ by default [sf-dt-types].
+- bigquery:
+  - `DATETIME(ts, tz)` returns a DATETIME (local civil time) [bq-datetime]; `TIMESTAMP(datetime, tz)` returns a TIMESTAMP (absolute instant) [bq-ts].
+  - Zones are tz database names or `{+|-}H[H][:M[M]]` offsets [bq-types].
+  - DST: a civil time in the skipped hour "is treated the same as if it were written an hour later"; one in the repeated hour "is treated as if it's the earlier instance" [bq-types].
+- clickhouse:
+  - DateTime64 stores ticks since the UTC epoch. The zone is column metadata, used only to display and parse, and a string inserted into a column is read in the column's zone [ch-dt64].
+  - `toTimeZone(x, tz)`: "The internal value (number of unix seconds) of the data doesn't change" [ch-date].
+  - None of the pages read describes a timestamp type without a time zone. DST is not documented.
+  - Inference: a canonical naive local value must be modelled as a DateTime64 in zone `UTC` that holds the shifted wall-clock time. That needs an override.
+
+### format_year_month ('YYYY-MM')
+- duckdb: `strftime(x, format)` [duck-date]; the meaning of `%Y` and `%m` was not checked on that page.
+- databricks: `date_format(x, 'yyyy-MM')`. `MM` is zero-padded and the number of `y` letters sets the minimum width [dbx-date_format], [dbx-pattern].
+- fabric: `FORMAT(x, 'yyyy-MM')` uses a .NET format string and needs the CLR. It returns nvarchar, is nondeterministic, and returns NULL for an invalid format [ms-format]. A CONVERT style alternative was not verified.
+- snowflake: `TO_CHAR(x, 'YYYY-MM')`; `YYYY` is a four-digit year and `MM` a two-digit month [sf-to_char], [sf-conv].
+- bigquery: `FORMAT_DATE('%Y-%m', d)`, `FORMAT_DATETIME`, `FORMAT_TIMESTAMP` [bq-date], [bq-datetime]. `%Y` "removes leading zeros"; `%E4Y` keeps four digits; `%m` is 01-12 [bq-format].
+- clickhouse: `formatDateTime(x, '%Y-%m')`; `%Y` is the year and `%m` is 01-12 [ch-date].
+
+### date_add(unit, n, x) / date_diff(unit, a, b)
+| Platform | date_add | date_diff |
+| --- | --- | --- |
+| duckdb | `date_add(date, interval)` returns a timestamp (DATE + 2 MONTH gives `1992-11-15 00:00:00`) [duck-date] | `date_diff(part, start, end)` counts **boundaries** ("number of part boundaries"); `date_sub(part, start, end)` counts whole units [duck-date] |
+| databricks | `dateadd(unit, value, expr)` returns TIMESTAMP; month end is adjusted (2022-03-31 - 1 month = 2022-02-28) [dbx-dateadd] | `datediff(unit, start, end)` (= `timestampdiff`) counts **whole elapsed units**: `datediff(MONTH, '2021-02-28 12:00:00', '2021-03-28 11:59:59')` = 0 [dbx-datediff] |
+| fabric | `DATEADD(datepart, number, date)` returns the input type; a missing day gives the last day of the month [ms-dateadd] | `DATEDIFF(datepart, start, end)` counts **boundaries**; int, overflow raises an error; `week` always starts on Sunday whatever `DATEFIRST` is; the datepart cannot be a variable or a quoted string [ms-datediff] |
+| snowflake | `DATEADD(part, value, expr)`: DATE plus a day or larger unit returns DATE, smaller units return TIMESTAMP_NTZ; 2023-01-31 + 1 month = 2023-02-28 [sf-dateadd] | `DATEDIFF(part, start, end)` compares the part only (**boundaries**): month from 2015-12-31 to 2016-01-01 = 1 [sf-datediff] |
+| bigquery | `DATE_ADD(d, INTERVAL n part)` clamps to the last day of the month [bq-date] | `DATE_DIFF(end, start, part)` takes the end **first** and counts **boundaries**; WEEK boundaries are Sundays [bq-date]; `DATETIME_DIFF` the same [bq-datetime] |
+| clickhouse | `dateAdd(date, INTERVAL n unit)` is documented; a unit-first `date_add(unit, n, date)` form was not found in the passages read [ch-date] | `dateDiff(unit, start, end)` counts **boundaries**; `age(unit, start, end)` counts whole units [ch-date] |
+
+### greatest / least with a NULL argument
+- duckdb: the 1.5 docs only say "Selects the largest value" [duck-num]; NULL handling is not documented. An unofficial copy of the DuckDB docs on AWS says "ignoring NULL arguments" (https://docs.amazonaws.cn/athena/latest/ug/duckdb-functions-comparison.html). Settle it with a vector on DuckDB 1.5.6.
+- databricks: "skipping null values" [dbx-greatest].
+- fabric: "If one or more arguments aren't NULL, then NULL arguments are ignored"; all NULL gives NULL (SQL Server 2022+, Fabric Warehouse) [ms-greatest].
+- snowflake: "If any argument is NULL, returns NULL" [sf-greatest]; `GREATEST_IGNORE_NULLS` / `LEAST_IGNORE_NULLS` skip NULLs [sf-greatest-in].
+- bigquery: "If any argument is NULL, returns NULL"; any NaN gives NaN [bq-math].
+- clickhouse: NULL arguments are ignored since 24.12; the setting `least_greatest_legacy_null_behavior` (default false) brings back NULL propagation [ch-cond].
+
+### Division
+- duckdb: integer / integer is floating point ("5 / 2 = 2.5"); `//` is integer division [duck-num]. Division by zero is not documented.
+- databricks: DECIMAL / DECIMAL gives DECIMAL; every other case gives DOUBLE (`3 / 2` = 1.5). Division by zero raises `DIVIDE_BY_ZERO`, or returns NULL when `spark.sql.ansi.enabled` is false [dbx-slash]. The precision rule for DECIMAL results is not documented on the pages read; DECIMAL p is 1 to 38 [dbx-decimal].
+- fabric: integer / integer "is an integer that has any fractional part of the result truncated" [ms-divide]. For decimal: precision `p1 - s1 + s2 + max(6, s1 + p2 + 1)`, scale `max(6, s1 + p2 + 1)`, capped at 38 with scale reduction [ms-precision]. Division by zero is not documented on these pages.
+- snowflake: the result scale is the numerator's scale plus up to 6 digits, capped at 12, and the result is rounded (`2/7` = 0.285714) [sf-arith]; inference: `3/2` = 1.500000. `/` errors on division by zero, and `1/NULL` is NULL [sf-div0null].
+- bigquery: INT64 / INT64 gives FLOAT64; NUMERIC / NUMERIC gives NUMERIC; "Divide by zero operations return an error" [bq-ops]; `DIV(x, y)` is integer division [bq-math].
+- clickhouse: `/` gives Float64 for integer and float arguments unless `sql_compatible_division_for_integers = 1`. Float division by 0 gives inf or nan; Decimal division gives Decimal with scale `S = S1`, discarding digits without rounding, and throws on 0 [ch-arith], [ch-decimal].
+
+### SHA-256 as hex
+- duckdb: `sha256(string)` returns VARCHAR; the example is lowercase [duck-util].
+- databricks: `sha2(expr, 256)` returns a STRING "hex string"; the example is lowercase [dbx-sha2].
+- fabric: `HASHBYTES('SHA2_256', x)` returns varbinary (32 bytes for SHA2_256) [ms-hashbytes]. Converting to hex is not documented there; inference: `LOWER(CONVERT(VARCHAR(64), HASHBYTES(...), 2))` (not verified). Inference: varchar and nvarchar input give different hashes because the bytes differ.
+- snowflake: `SHA2(msg, 256)` returns VARCHAR hex; the example is lowercase [sf-sha2].
+- bigquery: `SHA256(x)` returns BYTES [bq-hash]; `TO_HEX` writes characters in "(0..9, a..f)" [bq-string].
+- clickhouse: `SHA256(s)` returns FixedString(32); the docs example `HEX(SHA256('abc'))` prints **uppercase** [ch-hash]. Inference: `lower(hex(SHA256(x)))`.
+
+### safe_divide (NULL when the divisor is 0)
+- duckdb: no such function documented.
+- databricks: `try_divide(a, b)` returns NULL when the divisor is 0; a NULL divisor is not documented on the page [dbx-try_divide].
+- fabric: none documented. Inference: `a / NULLIF(b, 0)`, with a cast first because integer / integer truncates.
+- snowflake: `DIV0` and `DIV0NULL` return **0**, not NULL [sf-div0null]. Inference: `a / NULLIF(b, 0)`.
+- bigquery: `SAFE_DIVIDE(a, b)` returns NULL "if an error occurs, such as a division by zero error" [bq-math].
+- clickhouse: `divideOrNull(a, b)` (since v25.5) returns NULL on division by zero [ch-arith].
+
+### Physical types for ODCS logical types (non-reference platforms)
+| ODCS | databricks | fabric | snowflake | bigquery | clickhouse |
+| --- | --- | --- | --- | --- | --- |
+| string | STRING [dbx-types] | `VARCHAR(n)` or `VARCHAR(MAX)` (16 MB); no NCHAR/NVARCHAR, use CHAR/VARCHAR with a UTF-8 collation [ms-fabric-types] | VARCHAR (= STRING, TEXT); default length 16777216, max 128 MB [sf-text] | STRING [bq-types] | String, FixedString [ch-types] |
+| integer | BIGINT (also TINYINT, SMALLINT, INT) [dbx-types] | bigint, int, smallint; tinyint is unsupported, use smallint [ms-fabric-types] | NUMBER(38,0) (INT, INTEGER, BIGINT are synonyms) [sf-num] | INT64 [bq-types] | Int64 (Int8 to Int512) [ch-int] |
+| number(p,s) | DECIMAL(p,s), p 1 to 38, default (10,0) [dbx-decimal] | decimal(p,s), max 38 [ms-precision] | NUMBER(p,s), max p 38, max s 37 [sf-num] | NUMERIC(P,S) with S ≤ 9 and P ≤ S + 29; BIGNUMERIC: about 76.8 digits, scale 38 [bq-types] | Decimal(P,S), P 1 to 153 (Decimal128 up to 38, Decimal256 up to 76) [ch-decimal] |
+| boolean | BOOLEAN [dbx-types] | bit [ms-fabric-types] | BOOLEAN [sf-logical] | BOOL [bq-types] | Bool (stored as UInt8) [ch-bool] |
+| date | DATE [dbx-types] | date [ms-fabric-types] | DATE [sf-dt-types] | DATE [bq-types] | Date, Date32 [ch-types] |
+| timestamp without zone | TIMESTAMP_NTZ (DBR 13.3 LTS+; Delta feature `timestampNtz`) [dbx-ntz] | datetime2(n), n ≤ 6 [ms-fabric-types] | TIMESTAMP_NTZ (default for plain TIMESTAMP) [sf-dt-types] | DATETIME [bq-types] | none described; see to_local/to_utc [ch-dt64] |
+| timestamp with zone | TIMESTAMP (session local zone) [dbx-types] | none for columns: datetimeoffset is not allowed in tables [ms-fabric-types] | TIMESTAMP_LTZ (stores UTC) or TIMESTAMP_TZ (stores only an offset) [sf-dt-types] | TIMESTAMP (absolute instant, microseconds) [bq-types] | DateTime64(p [, tz]): UTC epoch ticks, zone as metadata, p 0 to 9 [ch-dt64] |
+| time | TIME(p), p 0 to 6: **Beta**, Databricks SQL and DBR 18 LTS+, Delta feature `timeType` [dbx-time] | time(n), n ≤ 6 [ms-fabric-types] | TIME(0..9) [sf-dt-types] | TIME [bq-types] | Time (seconds, range ±999:59:59; status not stated), Time64 [ch-time], [ch-types] |
+| array | ARRAY<T> [dbx-types] | no type; JSON goes in varchar [ms-fabric-types]. Inference: store JSON text | ARRAY (VARIANT elements) or structured ARRAY(T), not for dynamic, hybrid or external tables [sf-semi], [sf-struct] | ARRAY<T>: no nested arrays; a query result with a NULL element is an error [bq-types] | Array(T) [ch-types] |
+| object | STRUCT, MAP, VARIANT, OBJECT [dbx-types] | no type; "json: Use varchar" [ms-fabric-types] | OBJECT, VARIANT, structured OBJECT(...) or MAP [sf-semi], [sf-struct] | STRUCT, JSON [bq-types] | JSON (production-ready in 25.3), Tuple, Map [ch-json] |
+
+Not verified here: the limits of parameterized `BIGNUMERIC(P,S)` in BigQuery (needed when a Fabric or Snowflake scale is above 9), the ranges of ClickHouse Date32 and Time64, and whether `dateTrunc('week')` in ClickHouse starts on Monday (see the follow-up below).
+
+### Follow-up checks for overrides (2026-12-18)
+
+#### IANA to Windows zone names (CLDR 49)
+Source: `windowsZones.xml` at tag `release-49` (CLDR 49, published 2026-10-21; the file says `typeVersion="2021a"`) [cldr-win]. The map uses the first IANA name of a CLDR zone, so `Asia/Ho_Chi_Minh` and `Asia/Kolkata` do not appear in it. The aliases come from `common/bcp47/timezone.xml` at the same tag [cldr-bcp47]: `alias="Asia/Saigon Asia/Ho_Chi_Minh" iana="Asia/Ho_Chi_Minh"`, `alias="Asia/Calcutta Asia/Kolkata" iana="Asia/Kolkata"`, and the `utc` entry has `alias="Etc/UTC Etc/UCT Etc/Universal Etc/Zulu UCT UTC Universal Zulu"`.
+
+| IANA name (as asked) | Name in windowsZones.xml | Windows name (`other`) | Territory rows |
+| --- | --- | --- | --- |
+| Asia/Ho_Chi_Minh, Asia/Saigon | Asia/Saigon | SE Asia Standard Time | VN |
+| Asia/Bangkok | Asia/Bangkok | SE Asia Standard Time | 001, TH |
+| Asia/Jakarta | Asia/Jakarta | SE Asia Standard Time | ID |
+| Asia/Singapore | Asia/Singapore | Singapore Standard Time | 001, SG |
+| Asia/Kuala_Lumpur | Asia/Kuala_Lumpur | Singapore Standard Time | MY |
+| Asia/Manila | Asia/Manila | Singapore Standard Time | PH |
+| Asia/Tokyo | Asia/Tokyo | Tokyo Standard Time | 001, JP |
+| Asia/Shanghai | Asia/Shanghai | China Standard Time | 001, CN |
+| Asia/Kolkata | Asia/Calcutta | India Standard Time | 001, IN |
+| Australia/Sydney | Australia/Sydney | AUS Eastern Standard Time | 001, AU |
+| Europe/London | Europe/London | GMT Standard Time | 001, GB |
+| Europe/Berlin | Europe/Berlin | W. Europe Standard Time | 001, DE |
+| Europe/Paris | Europe/Paris | Romance Standard Time | 001, FR |
+| America/New_York | America/New_York | Eastern Standard Time | 001, US |
+| America/Chicago | America/Chicago | Central Standard Time | 001, US |
+| America/Los_Angeles | America/Los_Angeles | Pacific Standard Time | 001, US |
+| UTC, Etc/UTC | Etc/UTC (the bare name `UTC` is not a `type` value) | UTC | 001, ZZ |
+
+Inference: a harness map has to resolve aliases first (`Asia/Ho_Chi_Minh` to `Asia/Saigon`, `Asia/Kolkata` to `Asia/Calcutta`, `UTC` to `Etc/UTC`). Whether every Windows name above is listed by `sys.time_zone_info` in Fabric is not documented; query that view to settle it.
+
+#### T-SQL / Fabric: `AT TIME ZONE`, `CONVERT` styles
+- The zone argument is `time_zone_value`, typed `nvarchar(128)`. The Fabric syntax line has no quotes (`input_date AT TIME ZONE time_zone_value`), and the docs examples pass a variable (`AT TIME ZONE @CustomerTimeZone`, `AT TIME ZONE @TimeZone`) [ms-attz], [ms-dto]. A CASE or other general expression is not shown. Inference: any `nvarchar` expression is accepted; settle it with a compile test on Fabric.
+- An unknown zone name: not documented on the AT TIME ZONE page [ms-attz]. Community reports, which are not official, say it raises an error and does not return NULL. Settle it on a Fabric endpoint.
+- `CONVERT(varchar, <binary>, 2)`: "The characters `0x` aren't added to the left of the converted result for style 2". The docs example `CONVERT(CHAR(8), 0x4E616d65, 2)` returns `4E616D65`, in **uppercase** [ms-cast]. Inference: `LOWER(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', x), 2))` gives the canonical lowercase hex. CAST and CONVERT apply to Warehouse in Microsoft Fabric [ms-cast].
+- Style 126 is ISO8601 `yyyy-MM-ddTHH:mm:ss.fff` (no spaces); style 23 is ISO8601 `yyyy-MM-dd`. The docs say "use an appropriate char or varchar data type length to truncate unwanted date parts" (stated for datetime and smalldatetime) [ms-cast]. Inference: `CONVERT(CHAR(7), x, 23)` or `CONVERT(CHAR(7), x, 126)` gives `YYYY-MM` for date and datetime2. Neither style is in the page's list of nondeterministic styles, unlike `FORMAT`, which is nondeterministic. Verify with a vector.
+
+#### BigQuery: FORMAT_DATETIME on a DATE
+- `FORMAT_DATETIME(format_string, datetime_expr)`, where `datetime_expr` is "A `DATETIME` value" [bq-datetime]. The section does not mention DATE.
+- The coercion table lets DATE be coerced to DATETIME, and "GoogleSQL coerces the result type of an argument expression to another type if needed to match function signatures" [bq-conv]. Inference: `FORMAT_DATETIME('%Y-%m', d)` accepts a DATE. `FORMAT_DATE` takes a DATE directly [bq-date].
+
+#### ClickHouse
+- (a) `x AT TIME ZONE 'tz'`: no ClickHouse docs page found that documents it. The documented functions are `toTimeZone`, `toString(x, tz)` and `formatDateTime(x, fmt, tz)`. Not documented; settle it with sqlglot output plus a server test.
+- (b) `toDateTime64('2025-01-01 00:00:00', 3, 'Asia/Istanbul')` returns `2025-01-01 00:00:00.000` of type `DateTime64(3, 'Asia/Istanbul')` [ch-conv]. The DateTime64 page says a string "is treated as being in column timezone" [ch-dt64]. Inference: the string is read as wall-clock time in `tz`.
+- (c) `toTimeZone`: the example converts `2019-01-01 00:00:00` UTC and displays `2019-01-01 05:00:00` for Asia/Yekaterinburg [ch-date], so text output shows the local time of the new zone. `formatDateTime` takes an optional "Timezone name for the formatted time" [ch-date].
+  - The knowledge base says `toTimeZone` and other functions that return DateTime "accept only a constant time zone" (otherwise `ILLEGAL_COLUMN`), while `toString(x, tz)` and `formatDateTime(x, fmt, tz)` accept a time zone that varies per row [ch-kb-tz].
+  - It shows the pattern `toDateTime64(toString(x, tz), 0, 'UTC')`, passing `'UTC'` explicitly, to get local hours and dates. It also warns not to enable `allow_nonconst_timezone_arguments` [ch-kb-tz].
+  - Inference: canonical `to_local(ts, tz)` = `toDateTime64(toString(ts, tz), 6, 'UTC')`. For `to_utc(ts, tz)`, read `toString(ts)` (which is in UTC) as wall-clock time in `tz` with `toDateTime64(<string>, 6, tz)` and then `toTimeZone(..., 'UTC')`.
+- (d) `dateTrunc('week', x)`: the weekday is not stated [ch-date]. On the same page, `dateDiff` "assumes that weeks start on Monday", and `toStartOfInterval` with `WEEK` "assumes that weeks start on Monday" [ch-date]. Not documented for `dateTrunc`; use `toMonday(x)`, which is documented as Monday, or a vector.
+
+#### Snowflake: DATE_TRUNC('WEEK') with the default WEEK_START
+- Confirmed: with `WEEK_START` = 0 (the default), DATE_TRUNC "Truncates the input week to start on Monday" [sf-datetime-fns]. The example truncates DATE 2024-05-09 (a Thursday) to 2024-05-06 (a Monday) [sf-date_trunc].
+
+[sg-dialect]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/dialects/dialect.py
+[sg-fabric]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/dialects/fabric.py
+[sg-fabric-gen]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/generators/fabric.py
+[sg-fabric-parse]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/parsers/fabric.py
+[sg-parser]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/parser.py
+[sg-gen]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/generator.py
+[sg-gen-duckdb]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/generators/duckdb.py
+[sg-gen-ch]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/generators/clickhouse.py
+[sg-gen-spark]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/generators/spark.py
+[sg-parse-sf]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/parsers/snowflake.py
+[sg-parse-dbx]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/parsers/databricks.py
+[sg-builders]: https://github.com/tobymao/sqlglot/blob/v30.40.0/sqlglot/expressions/builders.py
+[sg-exp]: https://github.com/tobymao/sqlglot/tree/v30.40.0/sqlglot/expressions
+[duck-num]: https://duckdb.org/docs/1.5/sql/functions/numeric.html
+[duck-date]: https://duckdb.org/docs/1.5/sql/functions/date.html
+[duck-part]: https://duckdb.org/docs/1.5/sql/functions/datepart.html
+[duck-tz]: https://duckdb.org/docs/1.5/sql/functions/timestamptz.html
+[duck-util]: https://duckdb.org/docs/1.5/sql/functions/utility.html
+[dbx-round]: https://docs.databricks.com/aws/en/sql/language-manual/functions/round
+[dbx-bround]: https://docs.databricks.com/aws/en/sql/language-manual/functions/bround
+[dbx-date_trunc]: https://docs.databricks.com/aws/en/sql/language-manual/functions/date_trunc
+[dbx-trunc]: https://docs.databricks.com/aws/en/sql/language-manual/functions/trunc
+[dbx-weekofyear]: https://docs.databricks.com/aws/en/sql/language-manual/functions/weekofyear
+[dbx-from_utc]: https://docs.databricks.com/aws/en/sql/language-manual/functions/from_utc_timestamp
+[dbx-to_utc]: https://docs.databricks.com/aws/en/sql/language-manual/functions/to_utc_timestamp
+[dbx-convert_tz]: https://docs.databricks.com/aws/en/sql/language-manual/functions/convert_timezone
+[dbx-date_format]: https://docs.databricks.com/aws/en/sql/language-manual/functions/date_format
+[dbx-pattern]: https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-datetime-pattern
+[dbx-dateadd]: https://docs.databricks.com/aws/en/sql/language-manual/functions/dateadd
+[dbx-datediff]: https://docs.databricks.com/aws/en/sql/language-manual/functions/datediff3
+[dbx-greatest]: https://docs.databricks.com/aws/en/sql/language-manual/functions/greatest
+[dbx-slash]: https://docs.databricks.com/aws/en/sql/language-manual/functions/slashsign
+[dbx-try_divide]: https://docs.databricks.com/aws/en/sql/language-manual/functions/try_divide
+[dbx-sha2]: https://docs.databricks.com/aws/en/sql/language-manual/functions/sha2
+[dbx-types]: https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-datatypes
+[dbx-decimal]: https://docs.databricks.com/aws/en/sql/language-manual/data-types/decimal-type
+[dbx-time]: https://docs.databricks.com/aws/en/sql/language-manual/data-types/time-type
+[dbx-ntz]: https://docs.databricks.com/aws/en/sql/language-manual/data-types/timestamp-ntz-type
+[ms-round]: https://learn.microsoft.com/en-us/sql/t-sql/functions/round-transact-sql
+[ms-datetrunc]: https://learn.microsoft.com/en-us/sql/t-sql/functions/datetrunc-transact-sql
+[ms-attz]: https://learn.microsoft.com/en-us/sql/t-sql/queries/at-time-zone-transact-sql
+[ms-tzinfo]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-time-zone-info-transact-sql
+[ms-dto]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/datetimeoffset-transact-sql
+[ms-fabric-types]: https://learn.microsoft.com/en-us/fabric/data-warehouse/data-types
+[ms-datediff]: https://learn.microsoft.com/en-us/sql/t-sql/functions/datediff-transact-sql
+[ms-dateadd]: https://learn.microsoft.com/en-us/sql/t-sql/functions/dateadd-transact-sql
+[ms-datepart]: https://learn.microsoft.com/en-us/sql/t-sql/functions/datepart-transact-sql
+[ms-greatest]: https://learn.microsoft.com/en-us/sql/t-sql/functions/logical-functions-greatest-transact-sql
+[ms-divide]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/divide-transact-sql
+[ms-precision]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/precision-scale-and-length-transact-sql
+[ms-hashbytes]: https://learn.microsoft.com/en-us/sql/t-sql/functions/hashbytes-transact-sql
+[ms-format]: https://learn.microsoft.com/en-us/sql/t-sql/functions/format-transact-sql
+[sf-round]: https://docs.snowflake.com/en/sql-reference/functions/round
+[sf-date_trunc]: https://docs.snowflake.com/en/sql-reference/functions/date_trunc
+[sf-datetime-fns]: https://docs.snowflake.com/en/sql-reference/functions-date-time
+[sf-convert_tz]: https://docs.snowflake.com/en/sql-reference/functions/convert_timezone
+[sf-datediff]: https://docs.snowflake.com/en/sql-reference/functions/datediff
+[sf-dateadd]: https://docs.snowflake.com/en/sql-reference/functions/dateadd
+[sf-greatest]: https://docs.snowflake.com/en/sql-reference/functions/greatest
+[sf-greatest-in]: https://docs.snowflake.com/en/sql-reference/functions/greatest_ignore_nulls
+[sf-arith]: https://docs.snowflake.com/en/sql-reference/operators-arithmetic
+[sf-div0null]: https://docs.snowflake.com/en/sql-reference/functions/div0null
+[sf-sha2]: https://docs.snowflake.com/en/sql-reference/functions/sha2
+[sf-to_char]: https://docs.snowflake.com/en/sql-reference/functions/to_char
+[sf-conv]: https://docs.snowflake.com/en/sql-reference/functions-conversion
+[sf-dt-types]: https://docs.snowflake.com/en/sql-reference/data-types-datetime
+[sf-num]: https://docs.snowflake.com/en/sql-reference/data-types-numeric
+[sf-semi]: https://docs.snowflake.com/en/sql-reference/data-types-semistructured
+[sf-struct]: https://docs.snowflake.com/en/sql-reference/data-types-structured
+[sf-text]: https://docs.snowflake.com/en/sql-reference/data-types-text
+[sf-logical]: https://docs.snowflake.com/en/sql-reference/data-types-logical
+[bq-math]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/mathematical_functions
+[bq-date]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/date_functions
+[bq-datetime]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/datetime_functions
+[bq-ts]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/timestamp_functions
+[bq-hash]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/hash_functions
+[bq-string]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/string_functions
+[bq-ops]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/operators
+[bq-types]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/data-types
+[bq-format]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/format-elements
+[ch-round]: https://clickhouse.com/docs/sql-reference/functions/rounding-functions
+[ch-arith]: https://clickhouse.com/docs/sql-reference/functions/arithmetic-functions
+[ch-cond]: https://clickhouse.com/docs/sql-reference/functions/conditional-functions
+[ch-date]: https://clickhouse.com/docs/sql-reference/functions/date-time-functions
+[ch-hash]: https://clickhouse.com/docs/sql-reference/functions/hash-functions
+[ch-dt64]: https://clickhouse.com/docs/sql-reference/data-types/datetime64
+[ch-decimal]: https://clickhouse.com/docs/sql-reference/data-types/decimal
+[ch-time]: https://clickhouse.com/docs/sql-reference/data-types/time
+[ch-json]: https://clickhouse.com/docs/sql-reference/data-types/newjson
+[ch-bool]: https://clickhouse.com/docs/sql-reference/data-types/boolean
+[ch-int]: https://clickhouse.com/docs/sql-reference/data-types/int-uint
+[ch-types]: https://clickhouse.com/docs/sql-reference/data-types
+[cldr-win]: https://raw.githubusercontent.com/unicode-org/cldr/release-49/common/supplemental/windowsZones.xml
+[cldr-bcp47]: https://raw.githubusercontent.com/unicode-org/cldr/release-49/common/bcp47/timezone.xml
+[ms-cast]: https://learn.microsoft.com/en-us/sql/t-sql/functions/cast-and-convert-transact-sql
+[bq-conv]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/conversion_rules
+[ch-conv]: https://clickhouse.com/docs/sql-reference/functions/type-conversion-functions
+[ch-kb-tz]: https://clickhouse.com/docs/resources/support-center/knowledge-base/queries-sql/convert-timestamps-with-time-zone-from-column

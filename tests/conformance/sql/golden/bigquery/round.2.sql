@@ -1,0 +1,2 @@
+SELECT
+  ROUND(CAST('1.005' AS NUMERIC), 2) AS result

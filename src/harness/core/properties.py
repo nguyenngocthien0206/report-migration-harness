@@ -17,6 +17,7 @@ from harness.core.artifacts.base import (
     ProductId,
     Slug,
     Text,
+    TimeZone,
     TransformId,
 )
 from harness.core.loading import DataPath
@@ -73,6 +74,7 @@ def _spec(place: Place, value: Any, *contract_kinds: str) -> PropertySpec:
 
 PROPERTIES: dict[str, PropertySpec] = {
     "harness.accessModes": _spec("output port", Annotated[list[AccessMode], Field(min_length=1)]),
+    "harness.businessTimezone": _spec("contract", TimeZone, "mart"),  # D-047
     "harness.accessPolicy": _spec("contract", AccessPolicyId, "mart"),
     "harness.columnMap": _spec("contract", dict[Identifier, Text | int | float | bool], "in"),
     "harness.controlTotal": _spec("column", bool, "land", "in", "mart"),

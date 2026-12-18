@@ -1,0 +1,4 @@
+SELECT
+  AVG(CAST(x AS FLOAT)) AS result
+FROM (VALUES
+  (NULL)) AS t(x)

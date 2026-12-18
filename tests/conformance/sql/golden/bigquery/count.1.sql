@@ -1,0 +1,3 @@
+SELECT
+  COUNT(x) AS result
+FROM UNNEST([STRUCT(NULL AS x)]) AS t

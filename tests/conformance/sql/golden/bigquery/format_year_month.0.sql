@@ -1,0 +1,2 @@
+SELECT
+  FORMAT_DATETIME('%Y-%m', CAST('2026-02-28' AS DATE)) AS result

@@ -1,0 +1,2 @@
+SELECT
+  ABS(CAST('-1.50' AS NUMERIC)) AS result

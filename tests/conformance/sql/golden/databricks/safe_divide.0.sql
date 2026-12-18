@@ -1,0 +1,2 @@
+SELECT
+  TRY_DIVIDE(CAST(1 AS DOUBLE), 0) AS result

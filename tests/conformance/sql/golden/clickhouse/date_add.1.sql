@@ -1,0 +1,2 @@
+SELECT
+  CAST(DATE_ADD(DAY, -1, CAST(CAST('2026-03-01' AS Date32) AS Date32)) AS Date32) AS result

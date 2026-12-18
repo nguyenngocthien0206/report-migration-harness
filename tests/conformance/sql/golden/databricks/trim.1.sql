@@ -1,0 +1,2 @@
+SELECT
+  TRIM(NULL) AS result

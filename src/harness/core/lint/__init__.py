@@ -1,4 +1,4 @@
-"""`harness lint`: integrity of neutral artifacts (SPEC 11, step V2) and NEU-001."""
+"""`harness lint`: integrity of neutral artifacts (SPEC 11, step V2), NEU-001 and NEU-002."""
 
 from __future__ import annotations
 
@@ -16,12 +16,15 @@ from harness.core.lint.relations import check_relations
 from harness.core.lint.schema import STANDARD_SCHEMAS, check_schema
 from harness.core.lint.tool_syntax import check_tool_syntax
 from harness.core.project import Artifact, Project
+from harness.core.sql.check import RULE
+from harness.core.sql.files import check_file
 from harness.errors import ConfigError
 from harness.interfaces import Finding
 
 __all__ = ["LintReport", "check_artifact", "lint"]
 
 
+SQL_HINT = "Name the file in the `sql` of its transform spec, next to it (SPEC 7)."
 YAML_HINT = "Text with `: `, ` #`, or a comma or quote inside braces needs quotes around it."
 
 
@@ -87,8 +90,21 @@ def check_artifact(project: Project, artifact: Artifact) -> list[Finding]:
         return [at_line(artifact.path, error.line, "V2/syntax", str(error), hint)]
     tool_syntax = list(check_tool_syntax(artifact))
     if artifact.kind == "canonical_sql":
-        return tool_syntax
+        # Tool syntax is reported once, as NEU-001, also when it keeps the SQL from parsing.
+        seen = {finding.location for finding in tool_syntax}
+        if tool_syntax:
+            seen.add(artifact.path)
+        sql = [f for f in _sql_findings(project, artifact) if f.location not in seen]
+        return [*tool_syntax, *sql]
     return list(dict.fromkeys([*tool_syntax, *_document_findings(project, artifact)]))
+
+
+def _sql_findings(project: Project, artifact: Artifact) -> list[Finding]:
+    """NEU-002. A file that no transform names cannot be checked, which is a finding too."""
+    try:
+        return check_file(project, artifact.path)
+    except ConfigError as error:
+        return [at_line(artifact.path, None, RULE, str(error), SQL_HINT)]
 
 
 def _document_findings(project: Project, artifact: Artifact) -> Iterator[Finding]:

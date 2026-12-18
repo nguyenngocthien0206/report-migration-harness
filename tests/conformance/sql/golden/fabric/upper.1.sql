@@ -1,0 +1,2 @@
+SELECT
+  UPPER(NULL) AS result

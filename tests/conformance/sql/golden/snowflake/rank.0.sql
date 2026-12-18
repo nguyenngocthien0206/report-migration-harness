@@ -1,0 +1,8 @@
+SELECT
+  RANK() OVER (ORDER BY x NULLS FIRST) AS result
+FROM (VALUES
+  (1, 10),
+  (2, 20),
+  (3, 10)) AS t(n, x)
+ORDER BY
+  n NULLS FIRST

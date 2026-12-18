@@ -151,6 +151,8 @@ class CanonicalFunction(Model):
     """A function that canonical SQL may use."""
 
     name: Identifier
+    # How vectors are read: a call on literals, over a column, or over a column in order.
+    kind: Literal["scalar", "aggregate", "window"] = "scalar"
     signature: Text
     semantics: Text
     nulls: Text

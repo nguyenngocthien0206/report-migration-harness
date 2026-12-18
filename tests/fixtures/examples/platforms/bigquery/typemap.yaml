@@ -1,0 +1,14 @@
+# platforms/bigquery/typemap.yaml
+# ODCS logicalType -> physical types. `render` is used for DDL; `accept` for conformance checks.
+platform: bigquery
+version: 0.1.0
+types:
+  string:    {render: STRING, accept: [STRING]}
+  integer:   {render: INT64, accept: [INT64]}
+  number:    {render: "NUMERIC({precision},{scale})", default: {precision: 38, scale: 9}, accept: [NUMERIC, BIGNUMERIC, FLOAT64], note: "NUMERIC scale at most 9; larger scales need BIGNUMERIC"}
+  boolean:   {render: BOOL, accept: [BOOL]}
+  date:      {render: DATE, accept: [DATE]}
+  timestamp: {render: DATETIME, accept: [DATETIME], note: "UTC without zone (D-047); TIMESTAMP is an absolute instant"}
+  time:      {render: TIME, accept: [TIME]}
+  array:     {render: "ARRAY<{items}>", accept: [ARRAY]}
+  object:    {render: "STRUCT<...>", accept: [STRUCT, JSON]}

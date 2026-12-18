@@ -299,6 +299,18 @@
       "title": "BindingsConfig",
       "type": "object"
     },
+    "BusinessConfig": {
+      "additionalProperties": false,
+      "description": "Business defaults of the project. Approved contracts keep their own values (D-047).",
+      "properties": {
+        "timezone": {
+          "$ref": "#/$defs/TimeZone",
+          "default": "Asia/Ho_Chi_Minh"
+        }
+      },
+      "title": "BusinessConfig",
+      "type": "object"
+    },
     "Connection": {
       "discriminator": {
         "mapping": {
@@ -829,6 +841,9 @@
       "pattern": "\\S",
       "type": "string"
     },
+    "TimeZone": {
+      "$ref": "#/$defs/Text"
+    },
     "WebhookAlerting": {
       "additionalProperties": false,
       "description": "Settings of the `webhook` alerting binding.",
@@ -880,6 +895,12 @@
     },
     "bindings": {
       "$ref": "#/$defs/BindingsConfig"
+    },
+    "business": {
+      "$ref": "#/$defs/BusinessConfig",
+      "default": {
+        "timezone": "Asia/Ho_Chi_Minh"
+      }
     },
     "catalog": {
       "additionalProperties": {

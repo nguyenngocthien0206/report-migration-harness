@@ -1,0 +1,283 @@
+# platforms/_canonical/functions.yaml
+# The canonical function catalog (SPEC 7.1, 7.2, D-022, D-038, D-047). Canonical SQL may call
+# these functions only. Every vector runs on the reference engine (tests/conformance/sql).
+#
+# Vector values: a plain string is text, a plain number a literal; `{date: ...}`,
+# `{timestamp: ...}` (a trailing Z means UTC, stored without time zone) and `{number: ...}`
+# (a decimal with exactly those digits) carry their ODCS logical type.
+# kind: scalar (default) calls the function on the inputs. aggregate and window read the first
+# input as the rows of a column x; window results are listed per row, in the order written.
+#
+# Operators (no catalog entry): `/` divides doubles (IEEE 754) on every platform; the renderer
+# casts the dividend to a double, as the reference engine does. It never truncates integers, and
+# a quotient is not exact: 1.65 / 1.1 is 1.4999999999999998, so round(1.65 / 1.1, 0) is 1 on the
+# reference engine. Rounding a double at a tie may differ between platforms (Q-035).
+# Comparisons with null are null. Ascending order puts nulls first unless the query says otherwise.
+version: 0.1.0
+functions:
+  # --- Nulls ----------------------------------------------------------------------------------
+  - name: coalesce
+    signature: "(any, any, ...) -> any"
+    semantics: "Returns the first argument that is not null."
+    nulls: "null only when every argument is null"
+    vectors:
+      - {in: [null, 2], out: 2}
+      - {in: ["a", "b"], out: "a"}
+      - {in: [null, null], out: null}
+  - name: nullif
+    signature: "(any a, any b) -> any"
+    semantics: "Returns null when a = b, else a."
+    nulls: "a null a gives null"
+    vectors:
+      - {in: [1, 1], out: null}
+      - {in: [1, 2], out: 1}
+  # --- Numbers --------------------------------------------------------------------------------
+  - name: round
+    signature: "(number, integer n) -> number"
+    semantics: "Rounds half away from zero to n decimals (D-038). Exact for decimals. A double, such as a quotient, is not exact: at a tie the result can differ between platforms (Q-035), so sum and round decimals for money."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{number: "2.5"}, 0], out: {number: "3"}}
+      - {in: [{number: "-2.5"}, 0], out: {number: "-3"}}
+      - {in: [{number: "1.005"}, 2], out: {number: "1.01"}}
+      - {in: [{number: "-1.005"}, 2], out: {number: "-1.01"}}
+      - {in: [null, 0], out: null}
+  - name: round_half_even
+    signature: "(number, integer n) -> number"
+    semantics: "Rounds half to even (banker's rounding) to n decimals. Use only when the legacy report rounds that way."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{number: "2.5"}, 0], out: {number: "2"}}
+      - {in: [{number: "3.5"}, 0], out: {number: "4"}}
+      - {in: [{number: "-2.5"}, 0], out: {number: "-2"}}
+      - {in: [{number: "0.125"}, 2], out: {number: "0.12"}}
+      - {in: [null, 0], out: null}
+    unsupported_on: [fabric]
+  - name: abs
+    signature: "(number) -> number"
+    semantics: "Absolute value."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [-2], out: 2}
+      - {in: [{number: "-1.50"}], out: {number: "1.50"}}
+      - {in: [null], out: null}
+  - name: greatest
+    signature: "(any, any, ...) -> any"
+    semantics: "Returns the largest argument; all arguments have one type. Null arguments are ignored."
+    nulls: "null only when every argument is null"
+    vectors:
+      - {in: [1, null, 3], out: 3}
+      - {in: [{date: "2026-01-02"}, {date: "2026-01-01"}], out: {date: "2026-01-02"}}
+      - {in: [null, null], out: null}
+  - name: least
+    signature: "(any, any, ...) -> any"
+    semantics: "Returns the smallest argument; all arguments have one type. Null arguments are ignored."
+    nulls: "null only when every argument is null"
+    vectors:
+      - {in: [1, null, 3], out: 1}
+      - {in: ["b", "a"], out: "a"}
+      - {in: [null, null], out: null}
+  - name: safe_divide
+    signature: "(number a, number b) -> number"
+    semantics: "a / b as doubles, like `/`; returns null when b = 0 or b is null."
+    nulls: "null when any input is null"
+    vectors:
+      - {in: [1, 0], out: null}
+      - {in: [3, 2], out: 1.5}
+      - {in: [null, 2], out: null}
+      - {in: [1, null], out: null}
+  # --- Dates and time -------------------------------------------------------------------------
+  - name: date_trunc
+    signature: "(string unit, date | timestamp) -> date"
+    semantics: "Returns the first day of the period as a date. unit is 'day', 'week' (ISO, starts on Monday, D-038), 'month', 'quarter' or 'year'."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["month", {date: "2026-02-28"}], out: {date: "2026-02-01"}}
+      - {in: ["week", {date: "2026-01-04"}], out: {date: "2025-12-29"}}
+      - {in: ["week", {date: "2025-12-29"}], out: {date: "2025-12-29"}}
+      - {in: ["quarter", {timestamp: "2026-05-15T23:00:00"}], out: {date: "2026-04-01"}}
+      - {in: ["year", {date: "2026-05-15"}], out: {date: "2026-01-01"}}
+      - {in: ["day", {timestamp: "2026-05-15T23:00:00"}], out: {date: "2026-05-15"}}
+      - {in: ["month", null], out: null}
+  - name: date_trunc_week
+    signature: "(date | timestamp, string first_day) -> date"
+    semantics: "Returns the first day of the week as a date, for weeks starting on first_day: 'monday' or 'sunday'."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{date: "2026-01-04"}, "sunday"], out: {date: "2026-01-04"}}
+      - {in: [{date: "2026-01-03"}, "sunday"], out: {date: "2025-12-28"}}
+      - {in: [{date: "2026-01-04"}, "monday"], out: {date: "2025-12-29"}}
+      - {in: [null, "sunday"], out: null}
+  - name: week_of_year
+    signature: "(date | timestamp) -> integer"
+    semantics: "ISO 8601 week number, 1 to 53; week 1 holds the year's first Thursday (D-038)."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{date: "2026-01-01"}], out: 1}
+      - {in: [{date: "2027-01-01"}], out: 53}
+      - {in: [{date: "2025-12-29"}], out: 1}
+      - {in: [null], out: null}
+  - name: format_year_month
+    signature: "(date | timestamp) -> string"
+    semantics: "Returns 'YYYY-MM' of the value in its own (local) time; no timezone conversion."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{date: "2026-02-28"}], out: "2026-02"}
+      - {in: [{timestamp: "2026-12-31T23:59:59"}], out: "2026-12"}
+      - {in: [null], out: null}
+  - name: date_add
+    signature: "(string unit, integer n, date | timestamp) -> date"
+    semantics: "Adds n units ('day', 'week', 'month', 'quarter' or 'year') to the date; a timestamp counts as its date. A day past the end of the month becomes its last day."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["month", 1, {date: "2026-01-31"}], out: {date: "2026-02-28"}}
+      - {in: ["day", -1, {date: "2026-03-01"}], out: {date: "2026-02-28"}}
+      - {in: ["year", 1, {date: "2028-02-29"}], out: {date: "2029-02-28"}}
+      - {in: ["week", -1, {date: "2026-01-07"}], out: {date: "2025-12-31"}}
+      - {in: ["quarter", 1, {date: "2026-11-30"}], out: {date: "2027-02-28"}}
+      - {in: ["month", 1, null], out: null}
+  - name: date_diff
+    signature: "(string unit, date | timestamp start, date | timestamp end) -> integer"
+    semantics: "Counts the calendar boundaries of unit ('day', 'month', 'quarter' or 'year') from start to end, negative when end is earlier; timestamps count as their dates."
+    nulls: "null when any input is null"
+    vectors:
+      - {in: ["month", {date: "2026-01-31"}, {date: "2026-02-01"}], out: 1}
+      - {in: ["day", {date: "2026-01-31"}, {date: "2026-03-01"}], out: 29}
+      - {in: ["year", {date: "2026-12-31"}, {date: "2027-01-01"}], out: 1}
+      - {in: ["quarter", {date: "2025-12-31"}, {date: "2026-04-01"}], out: 2}
+      - {in: ["month", {date: "2026-03-01"}, {date: "2026-01-31"}], out: -2}
+      - {in: ["day", null, {date: "2026-03-01"}], out: null}
+  - name: to_local
+    signature: "(timestamp, string tz) -> timestamp"
+    semantics: "Converts a UTC timestamp to local wall-clock time in tz (IANA name); result has no timezone (D-047)."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{timestamp: "2026-01-31T18:30:00Z"}, "Asia/Ho_Chi_Minh"], out: {timestamp: "2026-02-01T01:30:00"}}
+      - {in: [{timestamp: "2026-07-01T12:00:00Z"}, "Europe/Berlin"], out: {timestamp: "2026-07-01T14:00:00"}}
+      - {in: [null, "Asia/Ho_Chi_Minh"], out: null}
+  - name: to_utc
+    signature: "(timestamp, string tz) -> timestamp"
+    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC (D-047). A time skipped by a clock change is read with the offset before it; a repeated time is the second one. BigQuery and Fabric document other choices there, so such times may differ on them until Q-035 is settled."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{timestamp: "2026-02-01T01:30:00"}, "Asia/Ho_Chi_Minh"], out: {timestamp: "2026-01-31T18:30:00Z"}}
+      - {in: [{timestamp: "2026-07-01T14:00:00"}, "Europe/Berlin"], out: {timestamp: "2026-07-01T12:00:00Z"}}
+      - {in: [{timestamp: "2026-03-29T02:30:00"}, "Europe/Berlin"], out: {timestamp: "2026-03-29T01:30:00Z"}}
+      - {in: [{timestamp: "2026-10-25T02:30:00"}, "Europe/Berlin"], out: {timestamp: "2026-10-25T01:30:00Z"}}
+      - {in: [null, "Asia/Ho_Chi_Minh"], out: null}
+  # --- Text -----------------------------------------------------------------------------------
+  - name: trim
+    signature: "(string) -> string"
+    semantics: "Removes leading and trailing spaces."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["  HN "], out: "HN"}
+      - {in: [null], out: null}
+  - name: lower
+    signature: "(string) -> string"
+    semantics: "Lower case."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["HN"], out: "hn"}
+      - {in: [null], out: null}
+  - name: upper
+    signature: "(string) -> string"
+    semantics: "Upper case."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["hn"], out: "HN"}
+      - {in: [null], out: null}
+  - name: concat
+    signature: "(string, string, ...) -> string"
+    semantics: "Joins strings. Wrap an argument in coalesce to treat null as empty text."
+    nulls: "null when any input is null"
+    vectors:
+      - {in: ["a", "b", "c"], out: "abc"}
+      - {in: ["a", null], out: null}
+  - name: surrogate_key
+    signature: "(any, ...) -> string"
+    semantics: "Hex SHA-256 of the canonical string form of each argument joined by '|', nulls as '\\N'. Use integer and string columns: other types print differently per platform."
+    nulls: "nulls encoded, never null output"
+    vectors:
+      - {in: [1, "HN"], out: "93632e16b7abbdfa6d772c09921b1eccb64ca09340f93b6c38fb85702641dabf"}
+      - {in: [null, "HN"], out: "2f553332310ad02eb720edfb8e95fad86d24f662ae1aa49c4a4c71ea94ad2ed6"}
+  # --- Aggregates -----------------------------------------------------------------------------
+  - name: sum
+    kind: aggregate
+    signature: "(number) -> number"
+    semantics: "Sum of the values that are not null."
+    nulls: "nulls ignored; null when every value is null"
+    vectors:
+      - {in: [[1, null, 3]], out: 4}
+      - {in: [[{number: "1.5"}, {number: "2.25"}]], out: {number: "3.75"}}
+      - {in: [[null, null]], out: null}
+  - name: count
+    kind: aggregate
+    signature: "(any) -> integer"
+    semantics: "Number of values that are not null; count(*) counts rows."
+    nulls: "nulls ignored; 0 when every value is null"
+    vectors:
+      - {in: [[1, null, 3]], out: 2}
+      - {in: [[null]], out: 0}
+  - name: min
+    kind: aggregate
+    signature: "(any) -> any"
+    semantics: "Smallest value that is not null."
+    nulls: "nulls ignored; null when every value is null"
+    vectors:
+      - {in: [[3, null, 1]], out: 1}
+      - {in: [["b", "a"]], out: "a"}
+  - name: max
+    kind: aggregate
+    signature: "(any) -> any"
+    semantics: "Largest value that is not null."
+    nulls: "nulls ignored; null when every value is null"
+    vectors:
+      - {in: [[3, null, 1]], out: 3}
+      - {in: [[{date: "2026-01-01"}, {date: "2026-02-01"}]], out: {date: "2026-02-01"}}
+  - name: avg
+    kind: aggregate
+    signature: "(number) -> number"
+    semantics: "Mean of the values that are not null, with the semantics of `/`: integers are not truncated."
+    nulls: "nulls ignored; null when every value is null"
+    vectors:
+      - {in: [[1, 2, null]], out: 1.5}
+      - {in: [[null]], out: null}
+  # --- Window functions -----------------------------------------------------------------------
+  - name: row_number
+    kind: window
+    signature: "() -> integer"
+    semantics: "Position of the row in its window order, from 1. Order on a unique key to make it deterministic."
+    nulls: "not applicable"
+    vectors:
+      - {in: [[30, 10, 20]], out: [3, 1, 2]}
+  - name: rank
+    kind: window
+    signature: "() -> integer"
+    semantics: "Rank in the window order; ties share a rank and leave gaps."
+    nulls: "not applicable"
+    vectors:
+      - {in: [[10, 20, 10]], out: [1, 3, 1]}
+  - name: dense_rank
+    kind: window
+    signature: "() -> integer"
+    semantics: "Rank in the window order; ties share a rank, without gaps."
+    nulls: "not applicable"
+    vectors:
+      - {in: [[10, 20, 10]], out: [1, 2, 1]}
+  - name: lag
+    kind: window
+    signature: "(any x, integer offset, any default) -> any"
+    semantics: "Value of x offset rows before, in the window order; default (or null) when there is none."
+    nulls: "a null x gives null"
+    vectors:
+      - {in: [[10, 20, 30], 1], out: [null, 10, 20]}
+      - {in: [[10, 20], 1, 0], out: [0, 10]}
+  - name: lead
+    kind: window
+    signature: "(any x, integer offset, any default) -> any"
+    semantics: "Value of x offset rows after, in the window order; default (or null) when there is none."
+    nulls: "a null x gives null"
+    vectors:
+      - {in: [[10, 20, 30], 1], out: [20, 30, null]}
+      - {in: [[10, 20], 1, 0], out: [20, 0]}

@@ -1,0 +1,2 @@
+SELECT
+  ROUND(NULL, 0) AS result

@@ -1,0 +1,12 @@
+SELECT
+  MAX(x) AS result
+FROM (
+  SELECT
+    3 AS x
+  UNION ALL
+  SELECT
+    NULL
+  UNION ALL
+  SELECT
+    1
+) AS t

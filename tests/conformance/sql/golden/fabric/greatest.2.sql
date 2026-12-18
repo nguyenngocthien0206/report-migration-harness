@@ -1,0 +1,2 @@
+SELECT
+  GREATEST(NULL, NULL) AS result

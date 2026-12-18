@@ -348,3 +348,15 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - An oracle that changed without approval fails V2, even when hooks and CI were bypassed.
   - Adding an accepted difference after `specified` needs a new approval.
 - **Revisit when:** accepted differences are so frequent that repeating G2 gets in the way.
+
+## D-047 Where the business timezone is declared (amends SPEC 5.6, 5.9, 7.1, 13, Appendix A; details D-038)
+- **Context:** SPEC 7.1 used `harness.businessTimezone` without defining it, and the RET-001 example stored local time against D-038.
+- **Decision:**
+  - The business timezone of a report is `harness.businessTimezone` on its mart contract. Canonical SQL reads it as the reserved parameter `:business_timezone`; renderers write it as a literal.
+  - `business.timezone` in `harness.yaml` (default `Asia/Ho_Chi_Minh`) only proposes the value for new contracts.
+  - Packs do not set it.
+  - Sources that store local time declare it with the ODCS option `logicalTypeOptions.defaultTimezone`; staging converts with `to_utc`.
+- **Consequences:**
+  - The value is part of the approved target contract, so `oracle_hash` and the guard protect it. Changing it after `specified` needs a step back and the label.
+  - Changing `harness.yaml` never moves an approved report.
+  - The function catalog gains `to_utc`.

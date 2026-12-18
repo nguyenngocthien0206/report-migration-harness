@@ -8,7 +8,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
-| `oracle-protection` | solved | 2026-12-17 | on branch `problem/oracle-protection`, not merged yet |
+| `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
@@ -16,7 +16,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `legacy-sql-extraction` | open | | |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
-| `canonical-sql` | open | | |
+| `canonical-sql` | solved | 2026-12-18 | catalog reviewed by the owner; PR pending |
 | `ingestion` | open | | |
 | `transforms` | open | | |
 | `verify-pipeline` | open | | |
@@ -38,9 +38,17 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- No problem in progress. Next: `/next-problem`.
+- No problem in progress. `canonical-sql` is solved on branch `problem/canonical-sql`, waiting for its PR. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-18 (`canonical-sql`, catalog for the owner's review): date functions return dates and treat a timestamp as its date; `date_diff` counts day, month, quarter or year boundaries (no week); weeks start on Monday. `/` divides doubles on every platform (the renderer casts the dividend; `round(1.65 / 1.1, 0)` is 1); `greatest`/`least` ignore nulls; `concat` is null when any input is null; `round` is exact for decimals, and on a double a tie may differ between platforms (Q-035).
+- 2026-12-18 (`canonical-sql`): the catalog has a `kind` field (`scalar`, `aggregate`, `window`) and typed vector values (`{date: ...}`, `{timestamp: ...}`, `{number: ...}`); SPEC 7.2 lists only the minimum fields.
+- 2026-12-18 (`canonical-sql`): canonical SQL syntax is an allowlist of ANSI select nodes; any other node fails NEU-002, so syntax a newer sqlglot reads is refused until reviewed. `any`/`all` subqueries are allowed as ANSI; `||`, `%`, `filter (where)` and `with recursive` are not.
+- 2026-12-18 (`canonical-sql`): every canonical SQL rule is NEU-002. Function and type names are read from tokens, because sqlglot rewrites `ifnull`, `iif` and `decimal`. A NEU-002 finding on a line that NEU-001 already reports is dropped.
+- 2026-12-18 (`canonical-sql`): overrides are templates kept verbatim (`{0}`, `{1}`, `{args}`); harness steps `sha256_hex` and `monday_of` can be overridden but not called. Casts to logical types use the platform typemap; a canonical `timestamp` is zone-free.
+- 2026-12-18 (`canonical-sql`): Fabric maps IANA zone names to Windows names (CLDR 49) inside its override; an unmapped name reaches the warehouse, which rejects it.
+- 2026-12-18 (`canonical-sql`): an input without a server for the platform keeps its alias when rendered; `transforms` resolves it.
+- 2026-12-18 (`canonical-sql`): shared CLI options live in `harness/cli_common.py`, the SQL commands in `harness/cli_sql.py`.
 - 2026-12-17 (`oracle-protection`): gates and entry criteria that nothing can check yet are refused, with the name of the problem that adds the check. Today only `inventoried` to `extracted`, `blocked` and moving back work.
 - 2026-12-17 (`oracle-protection`): `ingestion_ready` is behind G2 like `specified`, because SPEC 27.1 names both. `signoff` decides whether one sign-off covers both.
 - 2026-12-17 (`oracle-protection`): `harness guard --base` decides from the merge base and ignores build mode. Moving a migration back, a file that takes an approved id, and other approved inputs in the manifest need the label too.
@@ -67,6 +75,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
 - Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Both need a `/change-request`:
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
@@ -76,10 +85,17 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+From `canonical-sql`:
+- `platform-rendering`: golden files only show that each platform's SQL compiles as reviewed; none has run on a live engine yet (Q-035).
+- Fabric: an IANA zone missing from the override's map reaches the warehouse, which rejects it when the query runs, not at `harness sql check`.
+- `transforms`: an input without a server for the platform keeps its alias when rendered; the binding resolves it. Parameters other than `:business_timezone` are not substituted yet.
+- `surrogate_key` prints integers and text the same on every platform; other types may print differently, so the catalog advises against them.
+
 From `oracle-protection`, for the owner to apply (an agent cannot edit hooks, settings or the repository settings):
 - `.claude/hooks/protect-paths.sh` lets a path outside the project through before it asks the harness, so a link outside the project that points to an oracle passes. Fix: in the branch `if rel.startswith(".."):`, compute `rel` again from `os.path.realpath(path)` and `os.path.realpath(root)`, and allow only when that is outside too.
 - A crash or timeout of that hook lets the edit through. Claude Code 2.1.295 and later accept `"onFailure": "block"` for a PreToolUse hook (see `docs/REFERENCES.md`).
 - On GitHub, require the `guard` check and branches that are up to date before merging. A pull request can change the guard or its workflow itself, so only a review of `.github/` and `src/harness/core/` stops that.
+  - 2026-12-18: the owner created the ruleset `protect-main` (guard and ci checks, up to date, no force push or deletion), but GitHub does not enforce rulesets on a private repository of a personal account. Until the repository is public or the account is upgraded, the owner merges only pull requests whose `guard` check is green.
 - Appendix C lists "hash" for `inventory/sources/**`, but `oracle_hash` (SPEC 9, D-046) does not cover it. The guard and the hook do. Proposed: remove "hash" from that row with the next `/change-request`.
 
 From `oracle-protection`, for later problems:
@@ -90,7 +106,6 @@ From `oracle-protection`, for later problems:
 
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
-- SPEC 7.1 mentions `harness.businessTimezone`, which is neither in Appendix A nor in `harness.yaml`. Decide before `canonical-sql`.
 - A freshly scaffolded migration cannot pass lint: SPEC 5.3 requires `legacy.bundle`, `legacy.contract`, `target.*` and `parity` from the start, but SPEC 9 creates them in later states. Decide per field from which state it is required, before the problem that scaffolds migrations.
 - `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decide before `pack-framework`.
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
@@ -118,6 +133,8 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-18, `canonical-sql`: `harness.core.sql` checks canonical SQL (NEU-002, also in `harness lint`) and renders it for six platforms; `harness sql check|render`; catalog of 31 functions with vectors on DuckDB; golden SQL per vector for five platforms; user docs. spec-guardian blocked twice: first on unchecked syntax, `/` semantics, golden coverage, silent rendering and missing docs; then on `timestamp with time zone` casts and `at time zone`; the third review passed with four minor follow-ups. All fixed with tests; `round` of doubles and `to_utc` at clock changes are documented as platform-dependent (Q-035). Catalog reviewed and marked solved by the owner. Next: `/next-problem`.
+- 2026-12-18, change request: D-047 declares the business timezone on the mart contract (`harness.businessTimezone`), adds `business.timezone` to `harness.yaml` and `to_utc` to the catalog. The RET-001 example now stores UTC and converts with `to_utc` and `to_local`; its `specified` hash and the dependent evidence and sign-off hashes were refreshed. Next: `/solve canonical-sql`.
 - 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.

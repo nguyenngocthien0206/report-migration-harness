@@ -92,7 +92,8 @@ def test_harmless_sql_is_not_reported(project: Path, edit: Edit, old: str, new: 
     from harness.core.lint import lint
 
     edit(MART_SQL, old, new)
-    assert lint(project).findings == ()
+    # Only tool syntax: unknown functions such as `cross_ref` are NEU-002 (test_sql_check.py).
+    assert [f for f in lint(project).findings if f.rule == "NEU-001"] == []
 
 
 @pytest.mark.parametrize(

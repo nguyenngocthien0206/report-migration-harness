@@ -1,0 +1,2 @@
+SELECT
+  COALESCE(NULL, NULL) AS result

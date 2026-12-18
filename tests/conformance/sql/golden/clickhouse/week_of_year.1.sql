@@ -1,0 +1,2 @@
+SELECT
+  toISOWeek(CAST(CAST('2027-01-01' AS Date32) AS Date32)) AS result

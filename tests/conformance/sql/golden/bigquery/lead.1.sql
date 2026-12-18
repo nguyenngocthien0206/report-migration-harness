@@ -1,0 +1,5 @@
+SELECT
+  LEAD(x, 1, 0) OVER (ORDER BY x) AS result
+FROM UNNEST([STRUCT(1 AS n, 10 AS x), STRUCT(2 AS n, 20 AS x)]) AS t
+ORDER BY
+  n

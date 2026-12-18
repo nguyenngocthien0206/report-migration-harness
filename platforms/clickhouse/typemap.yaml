@@ -1,0 +1,14 @@
+# platforms/clickhouse/typemap.yaml
+# ODCS logicalType -> physical types. `render` is used for DDL; `accept` for conformance checks.
+platform: clickhouse
+version: 0.1.0
+types:
+  string:    {render: String, accept: [String, FixedString]}
+  integer:   {render: Int64, accept: [Int64, Int32, Int16, Int8]}
+  number:    {render: "Decimal({precision},{scale})", default: {precision: 38, scale: 6}, accept: [Decimal, Float64]}
+  boolean:   {render: Bool, accept: [Bool]}
+  date:      {render: Date32, accept: [Date32, Date]}
+  timestamp: {render: "DateTime64(6, 'UTC')", accept: [DateTime64], note: "no zone-less type: UTC ticks with zone UTC (D-047)"}
+  time:      {render: String, accept: [String], note: "Time status not stated in the docs read; HH:MM:SS text"}
+  array:     {render: "Array({items})", accept: [Array]}
+  object:    {render: JSON, accept: [JSON, Tuple, Map]}

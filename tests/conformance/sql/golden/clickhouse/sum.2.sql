@@ -1,0 +1,9 @@
+SELECT
+  SUM(x) AS result
+FROM (
+  SELECT
+    NULL AS x
+  UNION ALL
+  SELECT
+    NULL
+) AS t

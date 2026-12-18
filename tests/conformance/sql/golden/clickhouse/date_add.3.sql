@@ -1,0 +1,2 @@
+SELECT
+  CAST(DATE_ADD(WEEK, -1, CAST(CAST('2026-01-07' AS Date32) AS Date32)) AS Date32) AS result

@@ -1,0 +1,2 @@
+SELECT
+  ABS(CAST('-1.50' AS DECIMAL(3, 2))) AS result

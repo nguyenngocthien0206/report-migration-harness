@@ -1,0 +1,2 @@
+SELECT
+  TO_CHAR(NULL, 'YYYY-MM') AS result

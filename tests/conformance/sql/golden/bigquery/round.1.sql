@@ -1,0 +1,2 @@
+SELECT
+  ROUND(CAST('-2.5' AS NUMERIC), 0) AS result

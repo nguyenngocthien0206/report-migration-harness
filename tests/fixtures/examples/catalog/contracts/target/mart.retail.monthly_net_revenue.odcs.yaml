@@ -89,6 +89,8 @@ customProperties:
     value: mart
   - property: harness.migratedFrom
     value: legacy.retail.ret_001_vw_export_monthly_revenue@1.0.0
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # report months in local time (D-047)
   - property: harness.regulatory
     value: false
   - property: harness.transform

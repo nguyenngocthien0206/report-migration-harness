@@ -1,0 +1,3 @@
+SELECT
+  MAX(x) AS result
+FROM UNNEST([STRUCT(3 AS x), STRUCT(NULL AS x), STRUCT(1 AS x)]) AS t

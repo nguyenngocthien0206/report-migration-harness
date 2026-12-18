@@ -4,6 +4,9 @@ project:
 
 standards: standards/
 
+business:
+  timezone: Asia/Ho_Chi_Minh             # proposed for new mart contracts; approved ones keep their own (D-047)
+
 packs:                                   # locked in packs.lock (name, version, sha256)
   - {name: core, version: "^1.0"}
   - {name: retail-ecommerce, version: "^1.0"}

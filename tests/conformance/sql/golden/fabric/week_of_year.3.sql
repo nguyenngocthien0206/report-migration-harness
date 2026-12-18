@@ -1,0 +1,2 @@
+SELECT
+  DATEPART(ISO_WEEK, NULL) AS result

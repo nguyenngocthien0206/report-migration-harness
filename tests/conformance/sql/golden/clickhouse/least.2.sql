@@ -1,0 +1,2 @@
+SELECT
+  LEAST(NULL, NULL) AS result
