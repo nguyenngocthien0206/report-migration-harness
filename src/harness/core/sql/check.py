@@ -171,7 +171,8 @@ def _tree_findings(parsed: Parsed, context: SqlContext) -> Iterator[Finding]:
         yield from _limits(statement, context)
         yield from _parameters(statement, context)
         yield from _arguments(statement, context)
-        for line, message, hint in syntax_problems(statement, context.columns):
+        known = {*context.functions, *(call.name for call in calls(parsed.tokens))}
+        for line, message, hint in syntax_problems(statement, context.columns, known):
             yield _finding(context, line, message, hint)
 
 
@@ -220,7 +221,7 @@ def _stars(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
 
 def _limits(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
     """`order by` and `limit` belong to the final select (SPEC 7.1); windows order their rows."""
-    for limit in query.find_all(exp.Limit, exp.Fetch):
+    for limit in query.find_all(exp.Limit):
         if limit.parent is not query:
             message = "`limit` is allowed in the final select only."
             hint = "Use `row_number()` in a CTE and filter on it."

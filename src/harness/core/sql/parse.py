@@ -40,7 +40,9 @@ class Canonical(Dialect):
         }
 
 
-# Words that may stand before `(` without calling a function.
+# Words that may stand before `(` without calling a function. `cube`, `rollup` and
+# `grouping sets` are here so that they are not reported as unknown functions; the syntax
+# allowlist refuses them.
 SYNTAX = frozenset(
     {
         TokenType.ALIAS,

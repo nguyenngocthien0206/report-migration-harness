@@ -638,3 +638,26 @@ def test_a_cte_may_reuse_a_date_column_name_for_text() -> None:
         "with m as (select format_year_month(order_date) as order_date from orders)"
         " select order_date from m where order_date = '2026-01'"
     )
+
+
+@pytest.mark.parametrize(
+    ("sql", "text"),
+    [
+        ("select connect_by_root region as r from orders", "connect_by_root"),
+        ("select session_user as who from orders", "session"),
+        ("select user as who from orders", "session"),
+        ("select current_schema as s from orders", "session"),
+    ],
+)
+def test_functions_without_parentheses_and_session_names_fail(sql: str, text: str) -> None:
+    fails(sql, text)
+
+
+def test_a_qualified_column_named_like_the_session_passes() -> None:
+    passes("select o.user as account from orders as o")
+
+
+def test_rollup_and_fetch_are_refused_by_the_allowlist() -> None:
+    found = fails("select region, sum(amount) as a from orders group by rollup (region)", "rollup")
+    assert all("function" not in f.message for f in found), found
+    fails("select order_id from orders fetch first 10 rows only", "fetch")

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 
 from sqlglot import exp
 
+from harness.core.sql.functions import name_of
 from harness.core.sql.parse import line_of
 
 PARAMETER_HINT = "Pass the value as a `:parameter` of the transform."
@@ -56,14 +57,32 @@ ALLOWED: frozenset[type[exp.Expr]] = frozenset(
 )
 # Read as columns, but they are the clock of the session.
 CLOCK_NAMES = frozenset({"sysdate", "systimestamp", "localtimestamp", "localtime", "getdate"})
+# Read as columns or functions without parentheses, but they name who runs the query, or where.
+SESSION_NAMES = frozenset(
+    {"user", "session_user", "system_user", "current_role", "current_schema"}
+    | {"current_catalog", "current_database"}
+)
+SESSION_HINT = "The result must not depend on who runs it; qualify a column of that name."
+# Function nodes that are syntax rather than calls. Clocks are reported from their tokens.
+SYNTAX_FUNCTIONS = (exp.Anonymous, exp.Case, exp.Cast, exp.Exists, exp.If)
+CLOCK_FUNCTIONS = frozenset(
+    {"current_date", "current_time", "current_timestamp", "current_datetime"}
+    | {"localtime", "localtimestamp"}
+)
 DATES = frozenset({"date", "timestamp"})
 COMPARISONS = (exp.EQ, exp.NEQ, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.Between, exp.In)
 
 type Problem = tuple[int | None, str, str]
 
 
-def syntax_problems(query: exp.Query, columns: Mapping[str, str]) -> Iterator[Problem]:
-    """Yield (line, message, hint) for forbidden syntax. `columns` maps input columns to types."""
+def syntax_problems(
+    query: exp.Query, columns: Mapping[str, str], calls: Collection[str] = ()
+) -> Iterator[Problem]:
+    """Yield (line, message, hint) for forbidden syntax.
+
+    `columns` maps input columns to logical types. `calls` names the catalog functions and the
+    calls written with parentheses, which the catalog check reports already.
+    """
     # A CTE or subquery may reuse the name of an input column for another value.
     inner = {
         alias.alias
@@ -78,13 +97,15 @@ def syntax_problems(query: exp.Query, columns: Mapping[str, str]) -> Iterator[Pr
         if node.parent is not None and id(node.parent) in refused:
             refused.add(id(node))  # one finding for a refused construct, not one per part
             continue
-        problems = list(_node_problems(node, columns))
+        problems = list(_node_problems(node, columns, calls))
         if problems and not isinstance(node, (*COMPARISONS, exp.Add, exp.Sub)):
             refused.add(id(node))
         yield from problems
 
 
-def _node_problems(node: exp.Expr, columns: Mapping[str, str]) -> Iterator[Problem]:
+def _node_problems(
+    node: exp.Expr, columns: Mapping[str, str], calls: Collection[str]
+) -> Iterator[Problem]:
     kind = VENDOR.get(type(node))
     if kind is not None:
         yield line_of(node), f"{kind[0]} is not canonical SQL.", kind[1]
@@ -97,6 +118,12 @@ def _node_problems(node: exp.Expr, columns: Mapping[str, str]) -> Iterator[Probl
     elif isinstance(node, exp.Column) and not node.table and node.name in CLOCK_NAMES:
         message = f"`{node.name}` makes the result depend on the clock."
         yield line_of(node), message, PARAMETER_HINT
+    elif isinstance(node, exp.Column) and not node.table and node.name.lower() in SESSION_NAMES:
+        yield line_of(node), f"`{node.name}` names the session.", SESSION_HINT
+    elif isinstance(node, exp.Func) and _bare_function(node, calls):
+        name = name_of(node)
+        hint = SESSION_HINT if name in SESSION_NAMES else "Use a function of the catalog."
+        yield line_of(node), f"`{_snippet(node)}` is not canonical SQL.", hint
     elif isinstance(node, COMPARISONS):
         yield from _string_dates(node, columns)
     elif isinstance(node, exp.Add | exp.Sub):
@@ -104,6 +131,14 @@ def _node_problems(node: exp.Expr, columns: Mapping[str, str]) -> Iterator[Probl
     elif not isinstance(node, exp.Func) and type(node) not in ALLOWED:
         message = f"`{_snippet(node)}` is not canonical SQL."
         yield line_of(node), message, "Write it with the syntax in docs/en/canonical-sql.md."
+
+
+def _bare_function(node: exp.Func, calls: Collection[str]) -> bool:
+    """Tell whether a function node is none of the calls the catalog check sees."""
+    if isinstance(node, SYNTAX_FUNCTIONS) or type(node) in ALLOWED:  # `and`, `or` are functions
+        return False
+    name = name_of(node)
+    return name not in calls and name not in CLOCK_FUNCTIONS
 
 
 def _logical(node: exp.Expr | None, columns: Mapping[str, str]) -> str | None:
