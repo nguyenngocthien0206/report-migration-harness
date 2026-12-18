@@ -1,6 +1,6 @@
 # `legacy-estate`: There is no realistic legacy estate to practice on
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`skeleton`](skeleton.md)
 - **SPEC:** 15.5, 15.6, 22.1
 
@@ -15,7 +15,7 @@ The demo is the test bed for every other problem.
 - The 8 workbooks (pivots, formula patterns, a Power Query query, manual reference sheets, pasted export snapshots; MKT-001 as `.xls`), the RET-003 snapshot, golden outputs
 - RET-003 and MKT-002 are `.xlsm` files that contain VBA, with their modules also exported as text (SPEC 5.4.1, D-049). To verify first: how to generate a workbook with a synthetic VBA project without Excel
 - File-drop and mock-API sources for MKT
-- `demo/docker-compose.yml` with the `legacy` profile (SQL Server 2019 Developer, on by default) and opt-in `catalog`, `bi`, `alerts`; `demo/images.lock`
+- `demo/docker-compose.yml` with the `legacy` profile (SQL Server 2019 Developer, on by default); `demo/images.lock`. The opt-in profiles of SPEC 22.1 belong to the problems that use them: `catalog` to `catalog-and-lineage`, `bi` to `report-layer`, `alerts` to `monitoring-and-alerting` (owner approved, 2026-12-18)
 - `harness demo setup|reset|mutate [--drift|--gap]`, `--no-docker`
 
 ## Solved when

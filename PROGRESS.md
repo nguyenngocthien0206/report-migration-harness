@@ -12,7 +12,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
-| `legacy-estate` | open | | |
+| `legacy-estate` | in-progress | 2026-12-18 | branch `problem/legacy-estate` |
 | `legacy-sql-extraction` | open | | |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- No problem in progress. Next: `/next-problem`.
+- `legacy-estate`: plan approved on 2026-12-18.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-18 (D-049, owner approved): `vba` in a workbook bundle is an object with a required `detected`. `detected: false` with exports or modules fails, and so do modules without exports. Whether the export files exist and match their hash is not checked yet; `excel-logic-extraction` adds it with the extractor.

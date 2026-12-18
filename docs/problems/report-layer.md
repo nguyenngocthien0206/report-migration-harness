@@ -15,6 +15,7 @@ The report is what users judge the migration by.
 - Report bindings: `excel` (full), `evidence` (render, build when Node is present), `lightdash` (render, upload when the `bi` profile is up), stubs `superset`, `metabase`
 - Report conformance suite; V14 report parity (L3b) against replaced workbooks
 - Report specs for all 8 demo migrations
+- Opt-in `bi` profile in `demo/docker-compose.yml` (Lightdash with its Postgres), pinned in `demo/images.lock` (moved from `legacy-estate`)
 
 ## Solved when
 - SPEC 24 criterion 27 passes
