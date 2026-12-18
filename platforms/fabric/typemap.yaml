@@ -1,0 +1,14 @@
+# platforms/fabric/typemap.yaml (Fabric Warehouse)
+# ODCS logicalType -> physical types. `render` is used for DDL; `accept` for conformance checks.
+platform: fabric
+version: 0.1.0
+types:
+  string:    {render: "VARCHAR(8000)", accept: [VARCHAR, CHAR], note: "UTF-8 collation; no NVARCHAR in Fabric Warehouse"}
+  integer:   {render: BIGINT, accept: [BIGINT, INT, SMALLINT]}
+  number:    {render: "DECIMAL({precision},{scale})", default: {precision: 38, scale: 6}, accept: [DECIMAL, NUMERIC, FLOAT, REAL]}
+  boolean:   {render: BIT, accept: [BIT]}
+  date:      {render: DATE, accept: [DATE]}
+  timestamp: {render: "DATETIME2(6)", accept: [DATETIME2], note: "UTC without zone (D-047); precision at most 6"}
+  time:      {render: "TIME(6)", accept: [TIME]}
+  array:     {render: "VARCHAR(MAX)", accept: [VARCHAR], note: "no array type; JSON text"}
+  object:    {render: "VARCHAR(MAX)", accept: [VARCHAR], note: "no object type; JSON text"}

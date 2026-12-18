@@ -1,0 +1,13 @@
+/* Canonical SQL. Rules from analysis: VAT /1.1, round after sum, pending included, */
+/* cancelled and soft-deleted excluded, month in the business timezone. */
+SELECT
+  CONVERT(CHAR(7), CAST(CAST(ordered_at AS DATETIME2(6)) AT TIME ZONE 'UTC' AT TIME ZONE CASE 'Asia/Ho_Chi_Minh' WHEN 'Asia/Ho_Chi_Minh' THEN 'SE Asia Standard Time' WHEN 'Asia/Saigon' THEN 'SE Asia Standard Time' WHEN 'Asia/Bangkok' THEN 'SE Asia Standard Time' WHEN 'Asia/Jakarta' THEN 'SE Asia Standard Time' WHEN 'Asia/Singapore' THEN 'Singapore Standard Time' WHEN 'Asia/Kuala_Lumpur' THEN 'Singapore Standard Time' WHEN 'Asia/Manila' THEN 'Singapore Standard Time' WHEN 'Asia/Tokyo' THEN 'Tokyo Standard Time' WHEN 'Asia/Shanghai' THEN 'China Standard Time' WHEN 'Asia/Kolkata' THEN 'India Standard Time' WHEN 'Asia/Calcutta' THEN 'India Standard Time' WHEN 'Australia/Sydney' THEN 'AUS Eastern Standard Time' WHEN 'Europe/London' THEN 'GMT Standard Time' WHEN 'Europe/Berlin' THEN 'W. Europe Standard Time' WHEN 'Europe/Paris' THEN 'Romance Standard Time' WHEN 'America/New_York' THEN 'Eastern Standard Time' WHEN 'America/Chicago' THEN 'Central Standard Time' WHEN 'America/Los_Angeles' THEN 'Pacific Standard Time' WHEN 'Etc/UTC' THEN 'UTC' WHEN 'UTC' THEN 'UTC' ELSE 'Asia/Ho_Chi_Minh' END AS DATETIME2(6)), 23) AS report_month,
+  region_code AS region,
+  ROUND(SUM(CAST(gross_amount AS FLOAT) / 1.1), 0) AS net_revenue,
+  COUNT_BIG(*) AS order_count
+FROM orders
+WHERE
+  order_status <> 'cancelled' AND NOT is_deleted <> 0
+GROUP BY
+  CONVERT(CHAR(7), CAST(CAST(ordered_at AS DATETIME2(6)) AT TIME ZONE 'UTC' AT TIME ZONE CASE 'Asia/Ho_Chi_Minh' WHEN 'Asia/Ho_Chi_Minh' THEN 'SE Asia Standard Time' WHEN 'Asia/Saigon' THEN 'SE Asia Standard Time' WHEN 'Asia/Bangkok' THEN 'SE Asia Standard Time' WHEN 'Asia/Jakarta' THEN 'SE Asia Standard Time' WHEN 'Asia/Singapore' THEN 'Singapore Standard Time' WHEN 'Asia/Kuala_Lumpur' THEN 'Singapore Standard Time' WHEN 'Asia/Manila' THEN 'Singapore Standard Time' WHEN 'Asia/Tokyo' THEN 'Tokyo Standard Time' WHEN 'Asia/Shanghai' THEN 'China Standard Time' WHEN 'Asia/Kolkata' THEN 'India Standard Time' WHEN 'Asia/Calcutta' THEN 'India Standard Time' WHEN 'Australia/Sydney' THEN 'AUS Eastern Standard Time' WHEN 'Europe/London' THEN 'GMT Standard Time' WHEN 'Europe/Berlin' THEN 'W. Europe Standard Time' WHEN 'Europe/Paris' THEN 'Romance Standard Time' WHEN 'America/New_York' THEN 'Eastern Standard Time' WHEN 'America/Chicago' THEN 'Central Standard Time' WHEN 'America/Los_Angeles' THEN 'Pacific Standard Time' WHEN 'Etc/UTC' THEN 'UTC' WHEN 'UTC' THEN 'UTC' ELSE 'Asia/Ho_Chi_Minh' END AS DATETIME2(6)), 23),
+  region_code

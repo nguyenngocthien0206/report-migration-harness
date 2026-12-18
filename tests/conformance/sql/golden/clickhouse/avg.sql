@@ -1,0 +1,12 @@
+SELECT
+  AVG(x) AS result
+FROM (
+  SELECT
+    1 AS x
+  UNION ALL
+  SELECT
+    2
+  UNION ALL
+  SELECT
+    NULL
+) AS t

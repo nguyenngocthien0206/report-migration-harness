@@ -1,0 +1,14 @@
+# platforms/snowflake/typemap.yaml
+# ODCS logicalType -> physical types. `render` is used for DDL; `accept` for conformance checks.
+platform: snowflake
+version: 0.1.0
+types:
+  string:    {render: VARCHAR, accept: [VARCHAR, STRING, TEXT, CHAR]}
+  integer:   {render: "NUMBER(38,0)", accept: [NUMBER, INT, INTEGER, BIGINT, SMALLINT]}
+  number:    {render: "NUMBER({precision},{scale})", default: {precision: 38, scale: 6}, accept: [NUMBER, DECIMAL, NUMERIC, FLOAT, DOUBLE]}
+  boolean:   {render: BOOLEAN, accept: [BOOLEAN]}
+  date:      {render: DATE, accept: [DATE]}
+  timestamp: {render: TIMESTAMP_NTZ, accept: [TIMESTAMP_NTZ], note: "UTC without zone (D-047)"}
+  time:      {render: TIME, accept: [TIME]}
+  array:     {render: ARRAY, accept: [ARRAY]}
+  object:    {render: OBJECT, accept: [OBJECT, VARIANT, MAP]}

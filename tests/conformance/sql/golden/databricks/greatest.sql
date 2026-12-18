@@ -1,0 +1,2 @@
+SELECT
+  GREATEST(1, NULL, 3) AS result

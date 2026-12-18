@@ -1,0 +1,14 @@
+# platforms/duckdb/typemap.yaml
+# ODCS logicalType -> physical types. `render` is used for DDL; `accept` for conformance checks.
+platform: duckdb
+version: 0.1.0
+types:
+  string:    {render: VARCHAR, accept: [VARCHAR]}
+  integer:   {render: BIGINT, accept: [BIGINT, INTEGER, SMALLINT, TINYINT, HUGEINT]}
+  number:    {render: "DECIMAL({precision},{scale})", default: {precision: 38, scale: 6}, accept: [DECIMAL, DOUBLE]}
+  boolean:   {render: BOOLEAN, accept: [BOOLEAN]}
+  date:      {render: DATE, accept: [DATE]}
+  timestamp: {render: TIMESTAMP, accept: [TIMESTAMP], note: "UTC without zone (D-047)"}
+  time:      {render: TIME, accept: [TIME]}
+  array:     {render: "{items}[]", accept: [LIST]}
+  object:    {render: "STRUCT(...)", accept: [STRUCT, MAP, JSON]}

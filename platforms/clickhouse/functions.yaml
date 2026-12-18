@@ -1,0 +1,16 @@
+# platforms/clickhouse/functions.yaml
+# Translations that sqlglot gets wrong, as templates over arguments already rendered for this
+# platform: `{0}`, `{1}` name one argument, `{args}` all of them (SPEC 7.2).
+# Sources: docs/REFERENCES.md "Canonical SQL and platforms".
+platform: clickhouse
+version: 0.1.0
+functions:
+  round_half_even: "roundBankers({0}, {1})"
+  # Timestamps are DateTime64(6, 'UTC') (typemap); the zone is metadata of the value, so local
+  # wall-clock time is written back as a UTC-typed value (ClickHouse knowledge base).
+  to_local: "toDateTime64(toString({0}, {1}), 6, 'UTC')"
+  to_utc: "toTimeZone(toDateTime64(toString({0}), 6, {1}), 'UTC')"
+  # dateTrunc(week) has no documented week start; toMonday starts on Monday.
+  monday_of: "toMonday({0})"
+  # round on Float64 is half to even; as a decimal it rounds half away from zero (D-038).
+  round: "round(CAST({0} AS Decimal(38, 9)), {1})"

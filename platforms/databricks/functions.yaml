@@ -1,0 +1,8 @@
+# platforms/databricks/functions.yaml
+# Translations that sqlglot gets wrong, as templates over arguments already rendered for this
+# platform: `{0}`, `{1}` name one argument, `{args}` all of them (SPEC 7.2).
+# Sources: docs/REFERENCES.md "Canonical SQL and platforms".
+platform: databricks
+version: 0.1.0
+functions:
+  round_half_even: "BROUND({0}, {1})"

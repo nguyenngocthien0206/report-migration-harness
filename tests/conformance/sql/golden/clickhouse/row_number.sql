@@ -1,0 +1,17 @@
+SELECT
+  ROW_NUMBER() OVER (ORDER BY x NULLS FIRST) AS result
+FROM (
+  SELECT
+    1 AS n,
+    30 AS x
+  UNION ALL
+  SELECT
+    2,
+    10
+  UNION ALL
+  SELECT
+    3,
+    20
+) AS t
+ORDER BY
+  n NULLS FIRST

@@ -1,0 +1,12 @@
+# platforms/snowflake/functions.yaml
+# Translations that sqlglot gets wrong, as templates over arguments already rendered for this
+# platform: `{0}`, `{1}` name one argument, `{args}` all of them (SPEC 7.2).
+# Sources: docs/REFERENCES.md "Canonical SQL and platforms".
+platform: snowflake
+version: 0.1.0
+functions:
+  round_half_even: "ROUND({0}, {1}, 'HALF_TO_EVEN')"
+  # Upper-case format elements: MM is the month (MI would be minutes).
+  format_year_month: "TO_CHAR({0}, 'YYYY-MM')"
+  # IFF(b <> 0, a / b, NULL) may still divide by zero when constants are folded; DIV0NULL gives 0.
+  safe_divide: "{0} / NULLIF({1}, 0)"

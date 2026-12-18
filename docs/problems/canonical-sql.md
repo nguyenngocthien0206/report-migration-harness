@@ -27,5 +27,12 @@ One dialect with fixed semantics is the core of neutrality.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-18: built `harness.core.sql` (parse, check, functions, render, types, vectors, files), `harness sql check|render`, NEU-002 in `harness lint`, the full catalog `platforms/_canonical/functions.yaml` (31 functions, typed vectors, new `kind` field) and profile, typemap and overrides for six platforms. 127 vectors pass on DuckDB; 160 golden files reviewed against the docs in `docs/REFERENCES.md`. Choices within the spec's freedom:
+  - Date functions return dates; `date_diff` counts day, month, quarter or year boundaries and is spelled out with EXTRACT (Databricks counts whole units); weeks start on Monday through an inner step `monday_of`.
+  - `/` is true division (a double on the reference engine); `greatest`/`least` ignore nulls; `concat` is null when any input is null.
+  - Overrides are kept verbatim; casts to logical types use the platform typemap; `timestamp` is zone-free (`TIMESTAMP_NTZ` on Databricks).
+  - Fabric maps IANA zone names to Windows names (CLDR 49) inside the override; ClickHouse rounds through `Decimal(38, 9)`.
+  - An input without a server on the platform keeps its alias for the binding to resolve (`transforms`).
+  Left: live-engine checks (Q-035); the owner's catalog review.
 - 2026-12-18: plan approved; status in-progress.
 - 2026-12-18: change request D-047 added `to_utc` and `:business_timezone` to the scope.

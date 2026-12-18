@@ -1,0 +1,2 @@
+SELECT
+  SAFE_DIVIDE(1, 0) AS result

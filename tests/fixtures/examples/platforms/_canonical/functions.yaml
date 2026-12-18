@@ -1,4 +1,4 @@
-# platforms/_canonical/functions.yaml (excerpt). Full catalog reviewed by the owner before `canonical-sql` is marked solved (D-038).
+# platforms/_canonical/functions.yaml (excerpt). Each entry equals the full catalog entry; the owner reviews the full catalog before `canonical-sql` is marked solved (D-038).
 version: 0.1.0
 functions:
   - name: format_year_month
@@ -6,39 +6,72 @@ functions:
     semantics: "Returns 'YYYY-MM' of the value in its own (local) time; no timezone conversion."
     nulls: "null in, null out"
     vectors:
-      - {in: ["2026-02-28"], out: "2026-02"}
-      - {in: ["2026-12-31T23:59:59"], out: "2026-12"}
+      - {in: [{date: "2026-02-28"}], out: "2026-02"}
+      - {in: [{timestamp: "2026-12-31T23:59:59"}], out: "2026-12"}
       - {in: [null], out: null}
   - name: round
-    signature: "(number, integer) -> number"
-    semantics: "Round half away from zero to n decimals."
+    signature: "(number, integer n) -> number"
+    semantics: "Rounds half away from zero to n decimals (D-038). Defined for decimals: round a double only after casting it to number(p, s)."
     nulls: "null in, null out"
     vectors:
-      - {in: [2.5, 0], out: 3}
-      - {in: [-2.5, 0], out: -3}
-      - {in: [1.005, 2], out: 1.01}
+      - {in: [{number: "2.5"}, 0], out: {number: "3"}}
+      - {in: [{number: "-2.5"}, 0], out: {number: "-3"}}
+      - {in: [{number: "1.005"}, 2], out: {number: "1.01"}}
+      - {in: [{number: "-1.005"}, 2], out: {number: "-1.01"}}
+      - {in: [null, 0], out: null}
   - name: safe_divide
-    signature: "(number, number) -> number"
-    semantics: "a / b; returns null when b = 0 or b is null."
+    signature: "(number a, number b) -> number"
+    semantics: "a / b with the semantics of `/`; returns null when b = 0 or b is null."
     nulls: "null when any input is null"
     vectors:
       - {in: [1, 0], out: null}
       - {in: [3, 2], out: 1.5}
+      - {in: [null, 2], out: null}
+      - {in: [1, null], out: null}
   - name: to_local
     signature: "(timestamp, string tz) -> timestamp"
-    semantics: "Converts a UTC timestamp to local wall-clock time in tz (IANA name); result has no timezone."
+    semantics: "Converts a UTC timestamp to local wall-clock time in tz (IANA name); result has no timezone (D-047)."
     nulls: "null in, null out"
     vectors:
-      - {in: ["2026-01-31T18:30:00Z", "Asia/Ho_Chi_Minh"], out: "2026-02-01T01:30:00"}
+      - {in: [{timestamp: "2026-01-31T18:30:00Z"}, "Asia/Ho_Chi_Minh"], out: {timestamp: "2026-02-01T01:30:00"}}
+      - {in: [{timestamp: "2026-07-01T12:00:00Z"}, "Europe/Berlin"], out: {timestamp: "2026-07-01T14:00:00"}}
+      - {in: [null, "Asia/Ho_Chi_Minh"], out: null}
   - name: to_utc
     signature: "(timestamp, string tz) -> timestamp"
-    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC."
+    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC (D-047)."
     nulls: "null in, null out"
     vectors:
-      - {in: ["2026-02-01T01:30:00", "Asia/Ho_Chi_Minh"], out: "2026-01-31T18:30:00Z"}
+      - {in: [{timestamp: "2026-02-01T01:30:00"}, "Asia/Ho_Chi_Minh"], out: {timestamp: "2026-01-31T18:30:00Z"}}
+      - {in: [{timestamp: "2026-07-01T14:00:00"}, "Europe/Berlin"], out: {timestamp: "2026-07-01T12:00:00Z"}}
+      - {in: [null, "Asia/Ho_Chi_Minh"], out: null}
   - name: surrogate_key
     signature: "(any, ...) -> string"
-    semantics: "Hex SHA-256 of the canonical string form of each argument joined by '|', nulls as '\\N'."
+    semantics: "Hex SHA-256 of the canonical string form of each argument joined by '|', nulls as '\\N'. Use integer and string columns: other types print differently per platform."
     nulls: "nulls encoded, never null output"
     vectors:
       - {in: [1, "HN"], out: "93632e16b7abbdfa6d772c09921b1eccb64ca09340f93b6c38fb85702641dabf"}
+      - {in: [null, "HN"], out: "2f553332310ad02eb720edfb8e95fad86d24f662ae1aa49c4a4c71ea94ad2ed6"}
+  - name: trim
+    signature: "(string) -> string"
+    semantics: "Removes leading and trailing spaces."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["  HN "], out: "HN"}
+      - {in: [null], out: null}
+  - name: sum
+    kind: aggregate
+    signature: "(number) -> number"
+    semantics: "Sum of the values that are not null."
+    nulls: "nulls ignored; null when every value is null"
+    vectors:
+      - {in: [[1, null, 3]], out: 4}
+      - {in: [[{number: "1.5"}, {number: "2.25"}]], out: {number: "3.75"}}
+      - {in: [[null, null]], out: null}
+  - name: count
+    kind: aggregate
+    signature: "(any) -> integer"
+    semantics: "Number of values that are not null; count(*) counts rows."
+    nulls: "nulls ignored; 0 when every value is null"
+    vectors:
+      - {in: [[1, null, 3]], out: 2}
+      - {in: [[null]], out: 0}

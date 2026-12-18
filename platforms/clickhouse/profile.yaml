@@ -1,0 +1,10 @@
+name: clickhouse
+version: 0.1.0
+status: planned
+sql_dialect: clickhouse
+naming: {identifier_case: preserve, max_identifier_length: 255, levels: [database, table], reserved_words: []}
+sandbox: {isolation: schema, pattern: "sbx_{id_lower}", cleanup: "drop schema sbx_{id_lower} cascade"}
+bindings:
+  transform: {plain_sql: {}}
+query: {connector: sqlalchemy, exposes_bytes_scanned: false}
+security: {row_access: null, masking: null}
