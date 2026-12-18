@@ -3,7 +3,7 @@
 SELECT
   formatDateTime(toDateTime64(toString(ordered_at, 'Asia/Ho_Chi_Minh'), 6, 'UTC'), '%Y-%m') AS report_month,
   region_code AS region,
-  round(CAST(SUM(gross_amount / 1.1) AS Decimal(38, 9)), 0) AS net_revenue,
+  round(CAST(SUM(CAST(gross_amount AS Nullable(Float64)) / 1.1) AS Decimal(38, 9)), 0) AS net_revenue,
   COUNT(*) AS order_count
 FROM orders
 WHERE

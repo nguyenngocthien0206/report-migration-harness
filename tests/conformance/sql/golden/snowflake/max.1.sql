@@ -1,0 +1,5 @@
+SELECT
+  MAX(x) AS result
+FROM (VALUES
+  (CAST('2026-01-01' AS DATE)),
+  (CAST('2026-02-01' AS DATE))) AS t(x)

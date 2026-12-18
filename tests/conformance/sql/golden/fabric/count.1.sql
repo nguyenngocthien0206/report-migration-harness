@@ -1,0 +1,4 @@
+SELECT
+  COUNT_BIG(x) AS result
+FROM (VALUES
+  (NULL)) AS t(x)

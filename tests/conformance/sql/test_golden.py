@@ -59,6 +59,12 @@ def cases() -> list[tuple[str, str]]:
     ]
 
 
+def vector_cases() -> list[tuple[str, str, int]]:
+    """Return (platform, function, vector index) for every vector a platform runs (SPEC 7.3)."""
+    counts = {str(raw["name"]): len(raw.get("vectors") or []) for raw in raw_functions()}
+    return [(p, name, index) for p, name in cases() for index in range(counts[name])]
+
+
 def golden_file(platform: str, name: str) -> Path:
     return GOLDEN / platform / f"{name}.sql"
 
@@ -77,17 +83,17 @@ def compare_with_golden(platform: str, name: str, rendered: str) -> None:
     assert rendered.strip() == expected, f"{shown} differs; golden files are never overwritten"
 
 
-def render_vector(platform: str, name: str) -> str:
+def render_vector(platform: str, name: str, index: int = 0) -> str:
     function = functions()[name]
-    canonical = vector_sql(function, function.vectors[0])
+    canonical = vector_sql(function, function.vectors[index])
     return render_sql(
         canonical, dialect(platform), overrides=overrides(platform), typemap=typemap(platform)
     )
 
 
-@pytest.mark.parametrize(("platform", "name"), cases())
-def test_function_translation_equals_golden(platform: str, name: str) -> None:
-    compare_with_golden(platform, name, render_vector(platform, name))
+@pytest.mark.parametrize(("platform", "name", "index"), vector_cases())
+def test_function_translation_equals_golden(platform: str, name: str, index: int) -> None:
+    compare_with_golden(platform, f"{name}.{index}", render_vector(platform, name, index))
 
 
 @pytest.mark.parametrize(
@@ -136,7 +142,9 @@ def test_golden_file_parses_in_its_dialect(platform: str, name: str) -> None:
 @pytest.mark.parametrize(("platform", "name"), golden_files())
 def test_golden_file_belongs_to_a_supported_function(platform: str, name: str) -> None:
     # A stale golden file would hide a function that was removed or marked unsupported.
-    assert name == MART_GOLDEN or (platform, name) in cases(), f"{platform}/{name}.sql is stale"
+    function, _, index = name.rpartition(".")
+    current = index.isdigit() and (platform, function, int(index)) in vector_cases()
+    assert name == MART_GOLDEN or current, f"{platform}/{name}.sql is stale"
 
 
 def test_every_platform_has_golden_files() -> None:

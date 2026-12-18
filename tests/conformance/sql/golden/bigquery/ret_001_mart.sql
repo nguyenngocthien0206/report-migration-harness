@@ -3,7 +3,7 @@
 SELECT
   FORMAT_DATETIME('%Y-%m', DATETIME(TIMESTAMP(ordered_at), 'Asia/Ho_Chi_Minh')) AS report_month,
   region_code AS region,
-  ROUND(SUM(gross_amount / 1.1), 0) AS net_revenue,
+  ROUND(SUM(CAST(gross_amount AS FLOAT64) / 1.1), 0) AS net_revenue,
   COUNT(*) AS order_count
 FROM orders
 WHERE

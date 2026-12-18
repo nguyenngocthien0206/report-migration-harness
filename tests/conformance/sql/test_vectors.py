@@ -13,6 +13,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import Any
 
+import duckdb  # the reference engine: missing, the suite fails instead of skipping
 import pytest
 from sql_catalog import (
     REFERENCE,
@@ -26,8 +27,6 @@ from sql_catalog import (
 
 from harness.core.artifacts.platform import Vector
 from harness.core.sql import render_sql, vector_sql
-
-duckdb = pytest.importorskip("duckdb", reason="the reference engine needs the `duckdb` extra")
 
 ZONE = "Asia/Ho_Chi_Minh"
 

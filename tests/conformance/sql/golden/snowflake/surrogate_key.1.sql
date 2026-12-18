@@ -1,0 +1,5 @@
+SELECT
+  SHA2(
+    CONCAT(COALESCE(CAST(NULL AS VARCHAR), '\\N'), '|', COALESCE(CAST('HN' AS VARCHAR), '\\N')),
+    256
+  ) AS result

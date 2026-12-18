@@ -1,2 +1,0 @@
-SELECT
-  CASE WHEN 0 <> 0 THEN 1 / 0 ELSE NULL END AS result

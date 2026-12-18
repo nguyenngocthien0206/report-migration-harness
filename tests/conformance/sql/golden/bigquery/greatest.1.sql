@@ -1,0 +1,4 @@
+SELECT
+  (
+    (SELECT MAX(v) FROM UNNEST([CAST('2026-01-02' AS DATE), CAST('2026-01-01' AS DATE)]) AS v)
+  ) AS result

@@ -1,0 +1,3 @@
+SELECT
+  SUM(x) AS result
+FROM UNNEST([STRUCT(NULL AS x), STRUCT(NULL AS x)]) AS t

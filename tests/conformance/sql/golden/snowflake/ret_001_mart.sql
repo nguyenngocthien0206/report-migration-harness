@@ -3,7 +3,7 @@
 SELECT
   TO_CHAR(CONVERT_TIMEZONE('UTC', 'Asia/Ho_Chi_Minh', ordered_at), 'YYYY-MM') AS report_month,
   region_code AS region,
-  ROUND(SUM(gross_amount / 1.1), 0) AS net_revenue,
+  ROUND(SUM(CAST(gross_amount AS DOUBLE) / 1.1), 0) AS net_revenue,
   COUNT(*) AS order_count
 FROM orders
 WHERE

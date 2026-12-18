@@ -1,0 +1,2 @@
+SELECT
+  CONVERT(CHAR(7), NULL, 23) AS result

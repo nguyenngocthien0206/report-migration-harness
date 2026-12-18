@@ -1,0 +1,2 @@
+SELECT
+  ROUND(CAST('3.5' AS DECIMAL(2, 1)), 0, 'HALF_TO_EVEN') AS result

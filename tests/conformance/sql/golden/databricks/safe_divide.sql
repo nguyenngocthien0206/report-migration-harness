@@ -1,2 +1,0 @@
-SELECT
-  TRY_DIVIDE(1, 0) AS result

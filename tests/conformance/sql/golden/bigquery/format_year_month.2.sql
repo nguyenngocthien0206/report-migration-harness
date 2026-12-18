@@ -1,0 +1,2 @@
+SELECT
+  FORMAT_DATETIME('%Y-%m', NULL) AS result

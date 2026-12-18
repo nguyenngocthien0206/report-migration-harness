@@ -1,0 +1,2 @@
+SELECT
+  DATETIME(TIMESTAMP(NULL), 'Asia/Ho_Chi_Minh') AS result

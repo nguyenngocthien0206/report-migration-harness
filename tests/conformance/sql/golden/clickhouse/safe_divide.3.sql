@@ -1,0 +1,2 @@
+SELECT
+  CASE WHEN NULL <> 0 THEN CAST(1 AS Nullable(Float64)) / NULL ELSE NULL END AS result

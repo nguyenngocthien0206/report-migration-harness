@@ -1,0 +1,2 @@
+SELECT
+  ROUND(NULL, 0, 'ROUND_HALF_EVEN') AS result

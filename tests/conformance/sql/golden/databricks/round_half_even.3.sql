@@ -1,0 +1,2 @@
+SELECT
+  BROUND(CAST('0.125' AS DECIMAL(3, 3)), 2) AS result
