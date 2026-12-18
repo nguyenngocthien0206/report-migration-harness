@@ -34,7 +34,7 @@ Answered by the owner on 2026-12-17. Do not reopen without a change request (`/c
 | Q-002 | DataHub version and deployment | Self-hosted DataHub via Docker quickstart, opt-in `catalog` profile; version pinned in `demo/images.lock` while solving `catalog-and-lineage` | D-036 |
 | Q-008 | Packs in a separate repo? | No. Packs live in this repo under `packs/`, locked by `packs.lock` | D-037 |
 | Q-010 | OpenMetadata API details | Not needed now: OpenMetadata stays a stub | D-036 |
-| Q-011 | License and visibility | MIT, private | D-037 |
+| Q-011 | License and visibility | MIT. Private until 2026-12-18, then public (D-048) | D-037, D-048 |
 | Q-012 | Pack currency, timezone, MSISDN defaults | Multi-currency and multi-timezone packs; defaults VND, Asia/Ho_Chi_Minh, Vietnam MSISDN pattern as parameters | D-038 |
 | Q-013 | Approval tooling beyond GitHub | GitHub only | D-037, D-041 |
 | Q-014 | SQL Server Developer edition in Docker | Yes, on by default (`legacy` profile); `--no-docker` falls back to emulated | D-036 |

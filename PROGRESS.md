@@ -94,8 +94,7 @@ From `canonical-sql`:
 From `oracle-protection`, for the owner to apply (an agent cannot edit hooks, settings or the repository settings):
 - `.claude/hooks/protect-paths.sh` lets a path outside the project through before it asks the harness, so a link outside the project that points to an oracle passes. Fix: in the branch `if rel.startswith(".."):`, compute `rel` again from `os.path.realpath(path)` and `os.path.realpath(root)`, and allow only when that is outside too.
 - A crash or timeout of that hook lets the edit through. Claude Code 2.1.295 and later accept `"onFailure": "block"` for a PreToolUse hook (see `docs/REFERENCES.md`).
-- On GitHub, require the `guard` check and branches that are up to date before merging. A pull request can change the guard or its workflow itself, so only a review of `.github/` and `src/harness/core/` stops that.
-  - 2026-12-18: the owner created the ruleset `protect-main` (guard and ci checks, up to date, no force push or deletion), but GitHub does not enforce rulesets on a private repository of a personal account. Until the repository is public or the account is upgraded, the owner merges only pull requests whose `guard` check is green.
+- On GitHub, the ruleset `protect-main` requires the `guard` and `checks` status checks on an up-to-date branch and blocks force pushes and deletion; it is enforced since the repository became public (D-048). A pull request can still change the guard or its workflow itself, so only a review of `.github/` and `src/harness/core/` stops that.
 - Appendix C lists "hash" for `inventory/sources/**`, but `oracle_hash` (SPEC 9, D-046) does not cover it. The guard and the hook do. Proposed: remove "hash" from that row with the next `/change-request`.
 
 From `oracle-protection`, for later problems:
@@ -133,6 +132,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-18, change request: D-048 makes the repository public, so that the ruleset `protect-main` on `main` is enforced (amends D-037 and D-041; SPEC 22). Q-011 updated. Next: `/next-problem`.
 - 2026-12-18, `canonical-sql`: `harness.core.sql` checks canonical SQL (NEU-002, also in `harness lint`) and renders it for six platforms; `harness sql check|render`; catalog of 31 functions with vectors on DuckDB; golden SQL per vector for five platforms; user docs. spec-guardian blocked twice: first on unchecked syntax, `/` semantics, golden coverage, silent rendering and missing docs; then on `timestamp with time zone` casts and `at time zone`; the third review passed with four minor follow-ups. All fixed with tests; `round` of doubles and `to_utc` at clock changes are documented as platform-dependent (Q-035). Catalog reviewed and marked solved by the owner. Next: `/next-problem`.
 - 2026-12-18, change request: D-047 declares the business timezone on the mart contract (`harness.businessTimezone`), adds `business.timezone` to `harness.yaml` and `to_utc` to the catalog. The RET-001 example now stores UTC and converts with `to_utc` and `to_local`; its `specified` hash and the dependent evidence and sign-off hashes were refreshed. Next: `/solve canonical-sql`.
 - 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
