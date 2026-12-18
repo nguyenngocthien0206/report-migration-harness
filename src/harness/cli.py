@@ -24,6 +24,7 @@ from harness.cli_common import (
     print_findings,
     print_json,
 )
+from harness.cli_demo import demo_app
 from harness.cli_sql import sql_app
 from harness.core.doctor import overall_status, run_checks
 from harness.core.guard import check_changes, check_path
@@ -43,6 +44,7 @@ schemas_app = typer.Typer(no_args_is_help=True, help="Manage generated JSON Sche
 app.add_typer(schemas_app, name="schemas")
 state_app = typer.Typer(no_args_is_help=True, help="Show and change the state of a migration.")
 app.add_typer(state_app, name="state")
+app.add_typer(demo_app, name="demo")
 
 # Exit code that tells a hook to block (SPEC 16.4).
 HOOK_BLOCK = 2
