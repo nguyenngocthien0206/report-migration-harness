@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3.2 (D-046) · Date: 2026-12-17 · Status: approved for build
+Version: 0.3.3 (D-047) · Date: 2026-12-18 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -341,6 +341,7 @@ incremental:                         # only when materialization = incremental
   cursor: {column: order_date, lookback: {value: 3, unit: day}}
 grain: [report_month, region]
 parameters: {}                       # named, typed, with defaults; referenced as :name in SQL
+                                     # `business_timezone` is reserved: it comes from the output contract (D-047)
 owner: retail-owner@example.com
 binding_hints: {}                    # e.g. dbt: {tags: [finance]}, plain_sql: {}
 ```
@@ -374,6 +375,7 @@ Rules: PAR-001 (reason for tolerance), PAR-003 (two or more cases incl. boundary
 ### 5.9 Project config `harness.yaml`
 Example `docs/examples/harness.yaml`. Keys:
 - `project` (name), `standards`, `packs`
+- `business` (`timezone`: IANA name, default `Asia/Ho_Chi_Minh`). Used when contracts are drafted; approved contracts keep their own value (D-047)
 - `platforms` (enabled, reference engine, platforms with live credentials)
 - `secrets` (`binding`: which secrets binding resolves every `*_secret_ref`, 35.2)
 - `connections` (named, read-only; URLs, hosts and credentials through `*_secret_ref`, with an optional `default_url` for local demo databases)
@@ -461,11 +463,12 @@ Canonical SQL is the only SQL dialect agents write for transforms, metric refere
 - **Syntax:** ANSI SQL SELECT (CTEs, joins, set operations, window functions, CASE, CAST, GROUP BY/HAVING, ORDER BY with LIMIT in final selects only).
 - **Identifiers:** lowercase snake_case, unquoted; input aliases from the transform spec.
 - **Types in CAST:** ODCS logical type names (`string`, `integer`, `number(p,s)`, `boolean`, `date`, `timestamp`), mapped per platform by type maps.
-- **Functions:** only those in `platforms/_canonical/functions.yaml` (e.g. `coalesce`, `round`, `abs`, `date_trunc(unit, x)`, `format_year_month(x)`, `date_add(unit, n, x)`, `date_diff(unit, a, b)`, `to_local(ts, tz)`, `trim`, `lower`, `upper`, `concat`, `nullif`, `greatest`, `least`, `safe_divide(a, b)`), each with documented semantics (null handling, rounding mode, timezone behavior) and test vectors.
+- **Functions:** only those in `platforms/_canonical/functions.yaml` (e.g. `coalesce`, `round`, `abs`, `date_trunc(unit, x)`, `format_year_month(x)`, `date_add(unit, n, x)`, `date_diff(unit, a, b)`, `to_local(ts, tz)`, `to_utc(ts, tz)`, `trim`, `lower`, `upper`, `concat`, `nullif`, `greatest`, `least`, `safe_divide(a, b)`), each with documented semantics (null handling, rounding mode, timezone behavior) and test vectors.
 - **Fixed semantics (D-038):**
   - `round` rounds half away from zero, matching SQL Server and Excel `ROUND`; a different mode needs an explicit function (`round_half_even`).
   - Weeks start on Monday (ISO 8601); `date_trunc('week', x)` and `week_of_year` follow ISO. Legacy logic using `DATEFIRST` 7 (Sunday) is reproduced with `date_trunc_week(x, 'sunday')`, recorded in `analysis.md`.
-  - Timestamps are stored in UTC on every target; business days and report months use `harness.businessTimezone` (default `Asia/Ho_Chi_Minh`) through `to_local`, declared in the transform, never hidden in a binding.
+  - Timestamps are stored in UTC on every target. A source that stores local time declares it with the ODCS option `logicalTypeOptions.defaultTimezone`; staging converts it with `to_utc(ts, '<that zone>')`.
+  - Business days and report months use `to_local(ts, :business_timezone)`. The value of `:business_timezone` is `harness.businessTimezone` of the output contract, which a mart must declare when its SQL uses the parameter; renderers write it into the SQL as a literal, never hidden in a binding. `business.timezone` in `harness.yaml` (default `Asia/Ho_Chi_Minh`) only proposes the value when a contract is drafted.
 - **Forbidden:** non-deterministic functions (`current_date`, `now`, `random`) unless passed as `:parameters`; vendor-specific functions; implicit casts between strings and dates; `select *` outside staging.
 
 ### 7.2 Function catalog and translation
@@ -741,7 +744,7 @@ Initial rules:
 - **core:** generic glossary, currency/timezone/non-negative/date-continuity checks, parity profiles `default`, `financial_amounts`, `counts`.
 - **Multi-currency and multi-timezone (D-038):**
   - Every monetary measure in a pack carries a currency column or a declared constant currency.
-  - Every event timestamp is UTC with the business timezone declared per project or per entity (for example per country of a telco operator).
+  - Every event timestamp is UTC. The business timezone is declared per mart contract (`harness.businessTimezone`), proposed from `business.timezone` in `harness.yaml`; a telco operator per country uses one mart per country or converts with a timezone column. Packs never set it: metrics take local dates.
   - Metrics that sum money across currencies must convert through the `fx_rates` reference entity with a declared rate rule (rate date, rate type); mixing currencies without conversion fails PCK rules.
   - Defaults: reporting currency VND, business timezone `Asia/Ho_Chi_Minh`, MSISDN pattern for Vietnam; all are project parameters.
 
@@ -1545,6 +1548,7 @@ Rules:
 | `harness.accessModes` | output port (ODPS) | list of `sql`, `semantic`, `delivery`, `share`, `api`, `reverse_etl` |
 | `harness.personalData` | property | `{category, subject_key, purpose[], lawful_basis_ref}` |
 | `harness.platform` | server (ODCS) | platform name from `platforms/`, only with `type: custom` |
+| `harness.businessTimezone` | mart contract | IANA time zone; value of `:business_timezone` in its transform (D-047) |
 
 ## Appendix B. Type mapping
 Per platform `typemap.yaml`. Minimum logical types: `string`, `integer`, `number(p,s)`, `boolean`, `date`, `timestamp` (with timezone flag), `time`, `array`, `object`. Unmappable types fail V6 naming platform and column.
