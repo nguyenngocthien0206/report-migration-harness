@@ -27,12 +27,12 @@ group by format_year_month(to_local(ordered_at, :business_timezone)), region_cod
 | One `SELECT` per file; no DDL or DML | Use CTEs to combine steps. |
 | Tables are input aliases or CTE names | The list of input aliases. |
 | Functions come from the catalog | The canonical function to use instead, such as `coalesce` for `nvl`. |
-| `cast` uses ODCS logical types (`string`, `date`, `timestamp`, `integer`, `number`, `boolean`) | The list of types. `::` is not allowed. |
+| `cast` and typed literals use ODCS logical types (`string`, `date`, `timestamp`, `integer`, `number`, `boolean`); only `number(p, s)` takes a size | The list of types. `::` and `timestamp with time zone` are not allowed. |
 | Identifiers are unquoted lowercase snake_case | The name to write. |
 | No clock or randomness (`current_date`, `now`, `getdate`, `random`, ...) | Pass the date as a `:parameter`. |
-| `select *` only in staging; `limit` only in the final select | List the columns; use `row_number()`. |
-| No vendor syntax: `qualify`, `ilike`, regular expressions, `[]`, `interval`, `pivot`, `lateral`, `unnest`, arrays, structs, JSON paths, lambdas, `distinct on`, `group by all` | The canonical way to write it. |
-| No text compared with a date column, no `+` or `-` on a date | Write `cast('2026-01-01' as date)`; use `date_add` or `date_diff`. |
+| `select *` only in staging; `order by` and `limit` only in the final select (windows order their own rows) | List the columns; use `row_number()`. |
+| Only the syntax of an ANSI select: CTEs, joins, set operations, `case`, `cast`, `group by`/`having`, windows, `in`, `between`, `like`, `is`, `exists`, `any`/`all`, `+ - * /`. Everything else fails, such as `qualify`, `ilike`, `at time zone`, `\|\|`, `%`, `collate`, `interval`, `pivot`, `unnest`, `@variables`, table hints, `filter (where ...)` and `with recursive` | The canonical way to write it. |
+| No text compared with a date column, no `+` or `-` on a date column or literal | Write `cast('2026-01-01' as date)`; use `date_add` or `date_diff`. |
 | No tool templating (`{{ }}`, `ref()`) | Use input aliases and `:parameters`. |
 | Functions get the right number of arguments; a literal time zone is an IANA name | The signature in the catalog. |
 | A function marked `unsupported_on` a platform enabled in `harness.yaml` | Use another function, or disable that platform. |
@@ -54,11 +54,11 @@ The catalog is [`platforms/_canonical/functions.yaml`](../../platforms/_canonica
 Meanings that differ from some platforms:
 
 - `/` divides as doubles on every platform; integers are never truncated. A quotient is not exact: `round(1.65 / 1.1, 0)` is 1, because the quotient is 1.4999999999999998.
-- `round` rounds half away from zero (D-038). `round_half_even` rounds half to even.
+- `round` rounds half away from zero (D-038). `round_half_even` rounds half to even. Both are exact for decimals only: on a double, such as a quotient, a tie may round differently on each platform (Q-035). For money, sum and round decimals.
 - `greatest` and `least` ignore null arguments; they return null only when every argument is null.
 - `date_trunc`, `date_add` and `date_trunc_week` return a date. Units are `day`, `week`, `month`, `quarter`, `year`. A `week` starts on Monday (ISO); `date_trunc_week(d, 'sunday')` starts it on Sunday.
 - `date_diff(unit, start, end)` counts the boundaries crossed, so `date_diff('month', '2026-01-31', '2026-02-01')` is 1. It does not accept `week`.
-- `to_local` reads a timestamp as UTC and returns the wall-clock time in a zone; `to_utc` does the reverse. At a clock change, a skipped time is read with the offset before the change, and a repeated time is read as the second one.
+- `to_local` reads a timestamp as UTC and returns the wall-clock time in a zone; `to_utc` does the reverse. At a clock change, a skipped time is read with the offset before the change, and a repeated time is read as the second one. BigQuery and Fabric document other choices, so such times may differ there until Q-035 is settled in `platform-rendering`.
 - `surrogate_key` hashes its arguments with SHA-256 into lowercase hex. A null argument is written as `\N`, and arguments are joined with `|`.
 
 ## The business timezone

@@ -27,12 +27,12 @@ group by format_year_month(to_local(ordered_at, :business_timezone)), region_cod
 | Mỗi file một câu `SELECT`; không có DDL hay DML | Dùng CTE để nối các bước. |
 | Bảng là alias đầu vào hoặc tên CTE | Danh sách alias đầu vào. |
 | Hàm phải có trong danh mục | Hàm canonical dùng thay, ví dụ `coalesce` thay cho `nvl`. |
-| `cast` dùng kiểu logic của ODCS (`string`, `date`, `timestamp`, `integer`, `number`, `boolean`) | Danh sách các kiểu. Không dùng `::`. |
+| `cast` và literal có kiểu dùng kiểu logic của ODCS (`string`, `date`, `timestamp`, `integer`, `number`, `boolean`); chỉ `number(p, s)` được ghi kích thước | Danh sách các kiểu. Không dùng `::` và `timestamp with time zone`. |
 | Tên định danh viết thường, kiểu snake_case, không đặt trong ngoặc kép | Tên nên viết. |
 | Không phụ thuộc đồng hồ hay số ngẫu nhiên (`current_date`, `now`, `getdate`, `random`, ...) | Truyền ngày vào bằng `:tham_số`. |
-| `select *` chỉ ở staging; `limit` chỉ ở câu select cuối | Liệt kê cột; dùng `row_number()`. |
-| Không dùng cú pháp riêng của vendor: `qualify`, `ilike`, biểu thức chính quy, `[]`, `interval`, `pivot`, `lateral`, `unnest`, mảng, struct, đường dẫn JSON, lambda, `distinct on`, `group by all` | Cách viết canonical tương ứng. |
-| Không so sánh chữ với cột ngày, không cộng trừ trực tiếp trên ngày | Viết `cast('2026-01-01' as date)`; dùng `date_add` hoặc `date_diff`. |
+| `select *` chỉ ở staging; `order by` và `limit` chỉ ở câu select cuối (hàm cửa sổ tự sắp xếp dòng của nó) | Liệt kê cột; dùng `row_number()`. |
+| Chỉ dùng cú pháp của câu select ANSI: CTE, join, phép tập hợp, `case`, `cast`, `group by`/`having`, hàm cửa sổ, `in`, `between`, `like`, `is`, `exists`, `any`/`all`, `+ - * /`. Mọi thứ khác đều không qua, ví dụ `qualify`, `ilike`, `at time zone`, `\|\|`, `%`, `collate`, `interval`, `pivot`, `unnest`, biến `@`, table hint, `filter (where ...)` và `with recursive` | Cách viết canonical tương ứng. |
+| Không so sánh chữ với cột ngày, không cộng trừ trực tiếp trên cột ngày hay giá trị ngày viết sẵn | Viết `cast('2026-01-01' as date)`; dùng `date_add` hoặc `date_diff`. |
 | Không dùng template của tool (`{{ }}`, `ref()`) | Dùng alias đầu vào và `:tham_số`. |
 | Hàm nhận đúng số đối số; múi giờ viết sẵn phải là tên IANA | Chữ ký hàm trong danh mục. |
 | Hàm có `unsupported_on` trùng một nền tảng đang bật trong `harness.yaml` | Dùng hàm khác, hoặc tắt nền tảng đó. |
@@ -54,11 +54,11 @@ Danh mục nằm ở [`platforms/_canonical/functions.yaml`](../../platforms/_ca
 Những ý nghĩa khác với một số nền tảng:
 
 - `/` chia theo số thực (double) trên mọi nền tảng; số nguyên không bao giờ bị cắt. Thương không chính xác tuyệt đối: `round(1.65 / 1.1, 0)` ra 1, vì thương là 1.4999999999999998.
-- `round` làm tròn nửa ra xa số 0 (D-038). `round_half_even` làm tròn nửa về số chẵn.
+- `round` làm tròn nửa ra xa số 0 (D-038). `round_half_even` làm tròn nửa về số chẵn. Cả hai chỉ chính xác với số thập phân (decimal): với số double, ví dụ một thương, giá trị nằm đúng ở mức nửa có thể được làm tròn khác nhau trên từng nền tảng (Q-035). Với tiền, hãy cộng và làm tròn trên số thập phân.
 - `greatest` và `least` bỏ qua đối số null; chỉ trả về null khi mọi đối số đều null.
 - `date_trunc`, `date_add` và `date_trunc_week` trả về kiểu date. Đơn vị là `day`, `week`, `month`, `quarter`, `year`. Một `week` bắt đầu từ thứ Hai (ISO); `date_trunc_week(d, 'sunday')` cho tuần bắt đầu từ Chủ nhật.
 - `date_diff(unit, start, end)` đếm số mốc đã vượt qua, nên `date_diff('month', '2026-01-31', '2026-02-01')` ra 1. Hàm không nhận `week`.
-- `to_local` đọc timestamp theo UTC và trả về giờ địa phương của một múi giờ; `to_utc` làm ngược lại. Lúc đổi giờ, giờ bị bỏ qua được đọc theo độ lệch trước khi đổi, còn giờ lặp lại được đọc là lần thứ hai.
+- `to_local` đọc timestamp theo UTC và trả về giờ địa phương của một múi giờ; `to_utc` làm ngược lại. Lúc đổi giờ, giờ bị bỏ qua được đọc theo độ lệch trước khi đổi, còn giờ lặp lại được đọc là lần thứ hai. Tài liệu của BigQuery và Fabric chọn cách khác, nên những thời điểm này có thể cho kết quả khác trên hai nền tảng đó cho tới khi Q-035 được giải quyết trong `platform-rendering`.
 - `surrogate_key` băm các đối số bằng SHA-256 thành chuỗi hex chữ thường. Đối số null được viết là `\N`, các đối số nối với nhau bằng `|`.
 
 ## Múi giờ nghiệp vụ

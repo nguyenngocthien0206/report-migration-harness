@@ -11,7 +11,7 @@ functions:
       - {in: [null], out: null}
   - name: round
     signature: "(number, integer n) -> number"
-    semantics: "Rounds half away from zero to n decimals (D-038). Exact for decimals; a double, such as a quotient, is rounded as stored."
+    semantics: "Rounds half away from zero to n decimals (D-038). Exact for decimals. A double, such as a quotient, is not exact: at a tie the result can differ between platforms (Q-035), so sum and round decimals for money."
     nulls: "null in, null out"
     vectors:
       - {in: [{number: "2.5"}, 0], out: {number: "3"}}
@@ -38,7 +38,7 @@ functions:
       - {in: [null, "Asia/Ho_Chi_Minh"], out: null}
   - name: to_utc
     signature: "(timestamp, string tz) -> timestamp"
-    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC (D-047). A time skipped by a clock change is read with the offset before it; a repeated time is the second one."
+    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC (D-047). A time skipped by a clock change is read with the offset before it; a repeated time is the second one. BigQuery and Fabric document other choices there, so such times may differ on them until Q-035 is settled."
     nulls: "null in, null out"
     vectors:
       - {in: [{timestamp: "2026-02-01T01:30:00"}, "Asia/Ho_Chi_Minh"], out: {timestamp: "2026-01-31T18:30:00Z"}}

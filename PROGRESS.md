@@ -41,8 +41,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Problem in progress: `canonical-sql`, on branch `problem/canonical-sql`. Built, reviewed and fixed; the owner reviews `platforms/_canonical/functions.yaml` and marks it solved.
 
 ## Decisions taken within the spec's freedom
-- 2026-12-18 (`canonical-sql`, catalog for the owner's review): date functions return dates and treat a timestamp as its date; `date_diff` counts day, month, quarter or year boundaries (no week); weeks start on Monday. `/` divides doubles on every platform (the renderer casts the dividend; `round(1.65 / 1.1, 0)` is 1); `greatest`/`least` ignore nulls; `concat` is null when any input is null; `round` is defined for decimals.
+- 2026-12-18 (`canonical-sql`, catalog for the owner's review): date functions return dates and treat a timestamp as its date; `date_diff` counts day, month, quarter or year boundaries (no week); weeks start on Monday. `/` divides doubles on every platform (the renderer casts the dividend; `round(1.65 / 1.1, 0)` is 1); `greatest`/`least` ignore nulls; `concat` is null when any input is null; `round` is exact for decimals, and on a double a tie may differ between platforms (Q-035).
 - 2026-12-18 (`canonical-sql`): the catalog has a `kind` field (`scalar`, `aggregate`, `window`) and typed vector values (`{date: ...}`, `{timestamp: ...}`, `{number: ...}`); SPEC 7.2 lists only the minimum fields.
+- 2026-12-18 (`canonical-sql`): canonical SQL syntax is an allowlist of ANSI select nodes; any other node fails NEU-002, so syntax a newer sqlglot reads is refused until reviewed. `any`/`all` subqueries are allowed as ANSI; `||`, `%`, `filter (where)` and `with recursive` are not.
 - 2026-12-18 (`canonical-sql`): every canonical SQL rule is NEU-002. Function and type names are read from tokens, because sqlglot rewrites `ifnull`, `iif` and `decimal`. A NEU-002 finding on a line that NEU-001 already reports is dropped.
 - 2026-12-18 (`canonical-sql`): overrides are templates kept verbatim (`{0}`, `{1}`, `{args}`); harness steps `sha256_hex` and `monday_of` can be overridden but not called. Casts to logical types use the platform typemap; a canonical `timestamp` is zone-free.
 - 2026-12-18 (`canonical-sql`): Fabric maps IANA zone names to Windows names (CLDR 49) inside its override; an unmapped name reaches the warehouse, which rejects it.
@@ -74,7 +75,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
-- Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, greatest and round, Databricks month end, BigQuery FORMAT_DATETIME), to check in `platform-rendering`.
+- Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
 - Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Both need a `/change-request`:
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
@@ -131,7 +132,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-18, `canonical-sql`: `harness.core.sql` checks canonical SQL (NEU-002, also in `harness lint`) and renders it for six platforms; `harness sql check|render`; catalog of 31 functions with vectors on DuckDB; golden SQL per vector for five platforms; user docs. spec-guardian blocked on unchecked syntax, `/` semantics, golden coverage, silent rendering and missing docs; all fixed with tests. Next: owner reviews the catalog and marks the problem solved.
+- 2026-12-18, `canonical-sql`: `harness.core.sql` checks canonical SQL (NEU-002, also in `harness lint`) and renders it for six platforms; `harness sql check|render`; catalog of 31 functions with vectors on DuckDB; golden SQL per vector for five platforms; user docs. spec-guardian blocked twice: first on unchecked syntax, `/` semantics, golden coverage, silent rendering and missing docs; then on `timestamp with time zone` casts and `at time zone`. All fixed with tests; `round` of doubles and `to_utc` at clock changes are documented as platform-dependent (Q-035). Next: owner reviews the catalog and marks the problem solved.
 - 2026-12-18, change request: D-047 declares the business timezone on the mart contract (`harness.businessTimezone`), adds `business.timezone` to `harness.yaml` and `to_utc` to the catalog. The RET-001 example now stores UTC and converts with `to_utc` and `to_local`; its `specified` hash and the dependent evidence and sign-off hashes were refreshed. Next: `/solve canonical-sql`.
 - 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.

@@ -27,6 +27,9 @@ One dialect with fixed semantics is the core of neutrality.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-18: fixes after the second review (verdict BLOCK on time-zone syntax):
+  - Syntax is now an allowlist of ANSI select nodes, so unknown syntax fails; `at time zone`, `@` variables, table hints, `collate`, `similar to`, `glob`, `||`, `%`, `filter`, `with recursive` have their own hints. Cast types and typed literals are read whole, so `timestamp with time zone` and `string(10)` fail. `order by` is allowed in the final select only; date literals count for date arithmetic; CTE aliases and clashing input column types no longer give false findings.
+  - Catalog and docs: `round` of a double and `to_utc` at a clock change may differ between platforms (Q-035 extended).
 - 2026-12-18: fixes after the spec-guardian review (verdict BLOCK, every blocker and major fixed):
   - Syntax rules (`syntax.py`): vendor syntax (`qualify`, `ilike`, regular expressions, `[]`, `interval`, `pivot`, `lateral`, `unnest`, arrays, structs, JSON paths, lambdas, `distinct on`, `group by all`), more clock names, text compared with a date column, `+`/`-` on a date, argument counts, IANA names of literal zones. No more false findings on CTE column lists and `some`.
   - `/` divides doubles on every platform: the renderer casts the dividend, as DuckDB does; `round` of a quotient rounds the stored double. Snowflake `safe_divide` and week start fixed through overrides.
