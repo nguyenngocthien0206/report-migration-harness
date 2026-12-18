@@ -38,9 +38,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `legacy-estate`: plan approved on 2026-12-18.
+- `legacy-estate`: built, in review. Waits for the owner to open the 8 workbooks in Excel.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-18 (`legacy-estate`, owner approved): the compose file has only the `legacy` profile; `catalog`, `bi` and `alerts` moved to the problems that use them. Starting SQL Server accepts the EULA of the Developer edition, as the user docs say.
+- 2026-12-18 (`legacy-estate`): the generator lives in `demo/`, and `harness demo` runs it as a subprocess, so no tool import enters `src/harness`. Generated workbooks, snapshot, usage and golden files are committed, and a test regenerates and compares them.
+- 2026-12-18 (`legacy-estate`): our own code writes the VBA project and the `.xls` file from the Microsoft specifications. `xlwt` is rejected (licence, archived, no saved results). `olefile` is a dev dependency for tests.
+- 2026-12-18 (`legacy-estate`): golden answers are in `tests/golden/legacy/<ID>/<case>.{oracle,report}.csv`: what the SQL object returns, and what people read after the workbook logic. The RET-003 snapshot is in `inventory/sources/snapshots/`.
+- 2026-12-18 (`legacy-estate`): SQL Server 2019 on Linux cannot load UTF-8 in bulk, so tables with `nvarchar` are loaded with INSERT.
 - 2026-12-18 (D-049, owner approved): `vba` in a workbook bundle is an object with a required `detected`. `detected: false` with exports or modules fails, and so do modules without exports. Whether the export files exist and match their hash is not checked yet; `excel-logic-extraction` adds it with the extractor.
 - 2026-12-18 (`canonical-sql`, catalog for the owner's review): date functions return dates and treat a timestamp as its date; `date_diff` counts day, month, quarter or year boundaries (no week); weeks start on Monday. `/` divides doubles on every platform (the renderer casts the dividend; `round(1.65 / 1.1, 0)` is 1); `greatest`/`least` ignore nulls; `concat` is null when any input is null; `round` is exact for decimals, and on a double a tie may differ between platforms (Q-035).
 - 2026-12-18 (`canonical-sql`): the catalog has a `kind` field (`scalar`, `aggregate`, `window`) and typed vector values (`{date: ...}`, `{timestamp: ...}`, `{number: ...}`); SPEC 7.2 lists only the minimum fields.
@@ -76,6 +81,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-036 (SQL Server on ARM machines), to answer in `legacy-oracle`.
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
 - Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Q-033 is applied (D-049). Q-032 still needs a `/change-request`:
@@ -85,6 +91,11 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+From `legacy-estate`:
+- `legacy-sql-extraction`: sqlglot 30.40 does not parse `fn_QuarterStart` and reads TRY/CATCH, the cursor in `usp_ExportCustomerList_2019` and `usp_ExportEmailStats_2018` as plain commands.
+- `legacy-sql-extraction`: `inventory/**` has no schema yet (`inventory/plan.yaml`).
+- `legacy-oracle`: no CI job runs SQL Server yet. `tests/estate/test_sqlserver.py` is skipped, with a reason, when the image is not there.
+
 From `canonical-sql`:
 - `platform-rendering`: golden files only show that each platform's SQL compiles as reviewed; none has run on a live engine yet (Q-035).
 - Fabric: an IANA zone missing from the override's map reaches the warehouse, which rejects it when the query runs, not at `harness sql check`.
