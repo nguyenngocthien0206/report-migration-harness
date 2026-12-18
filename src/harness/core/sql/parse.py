@@ -11,7 +11,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.dialects.dialect import Dialect
 from sqlglot.errors import ParseError, TokenError
-from sqlglot.parser import Parser
+from sqlglot.parser import Parser as BaseParser
 from sqlglot.tokens import Token, TokenType
 
 from harness.core.sql.functions import BUILDERS
@@ -31,11 +31,11 @@ def _kept(name: str) -> Callable[[list[exp.Expr]], exp.Expr]:
 class Canonical(Dialect):
     """The default dialect, except that harness functions stay calls of their own name."""
 
-    class Parser(Parser):
+    class Parser(BaseParser):
         """Reads harness functions as plain calls."""
 
         FUNCTIONS: ClassVar[dict[str, Callable[..., exp.Expr]]] = {
-            **Parser.FUNCTIONS,
+            **BaseParser.FUNCTIONS,
             **{name.upper(): _kept(name) for name in KEPT},
         }
 
@@ -192,7 +192,7 @@ def typed_literals(tokens: tuple[Token, ...]) -> Iterator[CastType]:
             continue
         start = index
         while start > 0 and (
-            tokens[start - 1].token_type in Parser.TYPE_TOKENS
+            tokens[start - 1].token_type in BaseParser.TYPE_TOKENS
             or tokens[start - 1].text.lower() in TYPE_WORDS
         ):
             start -= 1
