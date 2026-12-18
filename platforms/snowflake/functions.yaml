@@ -9,4 +9,6 @@ functions:
   # Upper-case format elements: MM is the month (MI would be minutes).
   format_year_month: "TO_CHAR({0}, 'YYYY-MM')"
   # IFF(b <> 0, a / b, NULL) may still divide by zero when constants are folded; DIV0NULL gives 0.
-  safe_divide: "{0} / NULLIF({1}, 0)"
+  safe_divide: "CAST({0} AS DOUBLE) / NULLIF({1}, 0)"
+  # DATE_TRUNC('WEEK') follows the session parameter WEEK_START; DAYOFWEEKISO does not. Q-035
+  monday_of: "DATEADD(DAY, 1 - DAYOFWEEKISO({0}), {0})"

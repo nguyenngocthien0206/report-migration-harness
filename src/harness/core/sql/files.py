@@ -69,7 +69,21 @@ def context_of(project: Project, path: str) -> SqlContext:
         functions=catalog_of(project),
         enabled=tuple(_enabled(project)),
         business_timezone=zone if isinstance(zone, str) else None,
+        columns=_columns(project, transform.get("inputs") or {}),
     )
+
+
+def _columns(project: Project, inputs: dict[str, Any]) -> dict[str, str]:
+    """Return the logical type of every input column by name, from the input contracts."""
+    found: dict[str, str] = {}
+    for target in inputs.values():
+        transform = project.by_id("transform").get(str(target))
+        name = (transform.data.get("output") or {}).get("contract") if transform else target
+        for item in _contract(project, name).get("schema") or []:
+            for column in item.get("properties") or [] if isinstance(item, dict) else []:
+                if isinstance(column, dict) and isinstance(column.get("logicalType"), str):
+                    found.setdefault(str(column.get("name")), column["logicalType"])
+    return found
 
 
 def check_file(project: Project, path: str) -> list[Finding]:
@@ -134,20 +148,24 @@ def _profile(project: Project, platform: str) -> PlatformProfile:
         raise ConfigError(f"{artifact.path} is not valid; run `harness lint`.\n{error}") from error
 
 
-def _typemap(project: Project, platform: str) -> Typemap | None:
-    artifact = project.artifacts.get(f"platforms/{platform}/typemap.yaml")
-    if artifact is None:
-        return None
+def _typemap(project: Project, platform: str) -> Typemap:
+    artifact = _platform_file(project, platform, "typemap.yaml")
     try:
         return Typemap.model_validate(artifact.data)
     except ValidationError as error:
         raise ConfigError(f"{artifact.path} is not valid; run `harness lint`.\n{error}") from error
 
 
-def _overrides(project: Project, platform: str) -> dict[str, str]:
-    artifact = project.artifacts.get(f"platforms/{platform}/functions.yaml")
+def _platform_file(project: Project, platform: str, name: str) -> Artifact:
+    """Every platform declares its typemap and its overrides, even none (SPEC 8)."""
+    artifact = project.artifacts.get(f"platforms/{platform}/{name}")
     if artifact is None:
-        return {}
+        raise ConfigError(f"`platforms/{platform}/{name}` is missing; it is needed to render SQL.")
+    return artifact
+
+
+def _overrides(project: Project, platform: str) -> dict[str, str]:
+    artifact = _platform_file(project, platform, "functions.yaml")
     try:
         return dict(FunctionOverrides.model_validate(artifact.data).functions)
     except ValidationError as error:

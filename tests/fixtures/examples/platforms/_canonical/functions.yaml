@@ -11,7 +11,7 @@ functions:
       - {in: [null], out: null}
   - name: round
     signature: "(number, integer n) -> number"
-    semantics: "Rounds half away from zero to n decimals (D-038). Defined for decimals: round a double only after casting it to number(p, s)."
+    semantics: "Rounds half away from zero to n decimals (D-038). Exact for decimals; a double, such as a quotient, is rounded as stored."
     nulls: "null in, null out"
     vectors:
       - {in: [{number: "2.5"}, 0], out: {number: "3"}}
@@ -21,7 +21,7 @@ functions:
       - {in: [null, 0], out: null}
   - name: safe_divide
     signature: "(number a, number b) -> number"
-    semantics: "a / b with the semantics of `/`; returns null when b = 0 or b is null."
+    semantics: "a / b as doubles, like `/`; returns null when b = 0 or b is null."
     nulls: "null when any input is null"
     vectors:
       - {in: [1, 0], out: null}
@@ -38,11 +38,13 @@ functions:
       - {in: [null, "Asia/Ho_Chi_Minh"], out: null}
   - name: to_utc
     signature: "(timestamp, string tz) -> timestamp"
-    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC (D-047)."
+    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC (D-047). A time skipped by a clock change is read with the offset before it; a repeated time is the second one."
     nulls: "null in, null out"
     vectors:
       - {in: [{timestamp: "2026-02-01T01:30:00"}, "Asia/Ho_Chi_Minh"], out: {timestamp: "2026-01-31T18:30:00Z"}}
       - {in: [{timestamp: "2026-07-01T14:00:00"}, "Europe/Berlin"], out: {timestamp: "2026-07-01T12:00:00Z"}}
+      - {in: [{timestamp: "2026-03-29T02:30:00"}, "Europe/Berlin"], out: {timestamp: "2026-03-29T01:30:00Z"}}
+      - {in: [{timestamp: "2026-10-25T02:30:00"}, "Europe/Berlin"], out: {timestamp: "2026-10-25T01:30:00Z"}}
       - {in: [null, "Asia/Ho_Chi_Minh"], out: null}
   - name: surrogate_key
     signature: "(any, ...) -> string"

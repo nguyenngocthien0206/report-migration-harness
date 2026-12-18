@@ -158,6 +158,42 @@ def test_render_prints_platform_sql_with_the_zone_literal(run_tool: Run, example
     assert sqlglot.parse_one(result.stdout, read="databricks") is not None
 
 
+DIALECTS = {
+    "duckdb": "duckdb",
+    "databricks": "databricks",
+    "fabric": "fabric",
+    "snowflake": "snowflake",
+    "bigquery": "bigquery",
+    "clickhouse": "clickhouse",
+}
+
+
+@pytest.mark.parametrize("file", [MART_SQL, STAGING_SQL])
+@pytest.mark.parametrize("platform", sorted(DIALECTS))
+def test_render_works_on_every_platform(
+    run_tool: Run, examples: Path, file: str, platform: str
+) -> None:
+    result = run_tool("harness", "sql", "render", str(examples / file), "--platform", platform)
+    assert result.returncode == 0, result.stderr
+    # IANA names reach Fabric only through its map to Windows names.
+    assert "'Asia/Ho_Chi_Minh'" in result.stdout
+    if platform == "fabric":
+        assert "'SE Asia Standard Time'" in result.stdout
+    assert sqlglot.parse_one(result.stdout, read=DIALECTS[platform]) is not None
+
+
+@pytest.mark.parametrize("name", ["typemap.yaml", "functions.yaml"])
+def test_render_refuses_a_platform_without_its_data(
+    run_tool: Run, project: Path, name: str
+) -> None:
+    (project / "platforms" / "fabric" / name).unlink()
+    result = run_tool(
+        "harness", "sql", "render", str(project / MART_SQL), "--platform", "fabric", "--json"
+    )
+    assert result.returncode == 2
+    assert name in json.loads(result.stdout)["error"]["message"]
+
+
 def test_render_json_shape(run_tool: Run, examples: Path) -> None:
     result = run_tool(
         "harness", "sql", "render", str(examples / MART_SQL), "--platform", "snowflake", "--json"

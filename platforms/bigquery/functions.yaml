@@ -12,6 +12,7 @@ functions:
   # Timestamps are DATETIME in UTC (typemap); TIMESTAMP(dt) reads a DATETIME as UTC.
   to_local: "DATETIME(TIMESTAMP({0}), {1})"
   to_utc: "DATETIME(TIMESTAMP({0}, {1}))"
+  # FORMAT_DATETIME takes a DATE through the implicit DATE to DATETIME conversion. Q-035
   format_year_month: "FORMAT_DATETIME('%Y-%m', {0})"
   # SHA256 returns BYTES.
   sha256_hex: "TO_HEX(SHA256({0}))"

@@ -102,7 +102,7 @@ def test_every_example_is_valid_against_its_generated_schema(examples: Path) -> 
         errors = [e.message for e in validator_for(content)(content).iter_errors(load(path))]
         assert errors == [], f"{path.relative_to(examples)}: {errors}"
         seen.add(kind)
-    assert seen == set(MODELS) - {"function_overrides"}
+    assert seen == set(MODELS)  # every kind has an example
 
 
 def test_generated_schemas_reject_an_unknown_key(examples: Path) -> None:

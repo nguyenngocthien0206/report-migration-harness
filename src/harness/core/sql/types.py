@@ -31,6 +31,15 @@ def zone_free(tree: exp.Expr) -> exp.Expr:
     return tree
 
 
+def double_division(tree: exp.Expr) -> exp.Expr:
+    """`/` divides doubles on every platform, as on the reference engine (catalog header)."""
+    for node in list(tree.find_all(exp.Div, exp.SafeDivide)):
+        dividend = node.this
+        if not (isinstance(dividend, exp.Cast) and dividend.to.this == T.DOUBLE):
+            node.set("this", exp.cast(dividend.copy(), exp.DataType.build("double")))
+    return tree
+
+
 def physical_types(tree: exp.Expr, typemap: Typemap, platform: str) -> exp.Expr:
     """Write every cast to a logical type with the `render` type of the platform's typemap."""
     for cast in list(tree.find_all(exp.Cast)):

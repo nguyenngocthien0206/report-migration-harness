@@ -7,14 +7,14 @@ version: 0.1.0
 functions:
   # DATEPART(week) follows @@DATEFIRST; iso_week is ISO 8601.
   week_of_year: "DATEPART(ISO_WEEK, {0})"
-  # FORMAT needs the CLR and is not deterministic; style 23 is yyyy-MM-dd, cut to 7 characters.
+  # FORMAT needs the CLR and is not deterministic; style 23 is yyyy-MM-dd, cut to 7 characters. Q-035
   format_year_month: "CONVERT(CHAR(7), {0}, 23)"
   # HASHBYTES returns varbinary; style 2 writes upper-case hex without 0x.
   sha256_hex: "LOWER(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', {0}), 2))"
   # AVG of integers returns an integer.
   avg: "AVG(CAST({0} AS FLOAT))"
   # AT TIME ZONE takes Windows zone names. IANA names map through CLDR windowsZones.xml (aliases
-  # resolved); an unmapped name is passed on, so the warehouse rejects it instead of guessing.
+  # resolved); an unmapped name is passed on, so the warehouse rejects it instead of guessing. Q-035
   to_local: "CAST(CAST({0} AS DATETIME2(6)) AT TIME ZONE 'UTC' AT TIME ZONE CASE {1} WHEN 'Asia/Ho_Chi_Minh' THEN 'SE Asia Standard Time' WHEN 'Asia/Saigon' THEN 'SE Asia Standard Time' WHEN 'Asia/Bangkok' THEN 'SE Asia Standard Time' WHEN 'Asia/Jakarta' THEN 'SE Asia Standard Time' WHEN 'Asia/Singapore' THEN 'Singapore Standard Time' WHEN 'Asia/Kuala_Lumpur' THEN 'Singapore Standard Time' WHEN 'Asia/Manila' THEN 'Singapore Standard Time' WHEN 'Asia/Tokyo' THEN 'Tokyo Standard Time' WHEN 'Asia/Shanghai' THEN 'China Standard Time' WHEN 'Asia/Kolkata' THEN 'India Standard Time' WHEN 'Asia/Calcutta' THEN 'India Standard Time' WHEN 'Australia/Sydney' THEN 'AUS Eastern Standard Time' WHEN 'Europe/London' THEN 'GMT Standard Time' WHEN 'Europe/Berlin' THEN 'W. Europe Standard Time' WHEN 'Europe/Paris' THEN 'Romance Standard Time' WHEN 'America/New_York' THEN 'Eastern Standard Time' WHEN 'America/Chicago' THEN 'Central Standard Time' WHEN 'America/Los_Angeles' THEN 'Pacific Standard Time' WHEN 'Etc/UTC' THEN 'UTC' WHEN 'UTC' THEN 'UTC' ELSE {1} END AS DATETIME2(6))"
   to_utc: "CAST(CAST({0} AS DATETIME2(6)) AT TIME ZONE CASE {1} WHEN 'Asia/Ho_Chi_Minh' THEN 'SE Asia Standard Time' WHEN 'Asia/Saigon' THEN 'SE Asia Standard Time' WHEN 'Asia/Bangkok' THEN 'SE Asia Standard Time' WHEN 'Asia/Jakarta' THEN 'SE Asia Standard Time' WHEN 'Asia/Singapore' THEN 'Singapore Standard Time' WHEN 'Asia/Kuala_Lumpur' THEN 'Singapore Standard Time' WHEN 'Asia/Manila' THEN 'Singapore Standard Time' WHEN 'Asia/Tokyo' THEN 'Tokyo Standard Time' WHEN 'Asia/Shanghai' THEN 'China Standard Time' WHEN 'Asia/Kolkata' THEN 'India Standard Time' WHEN 'Asia/Calcutta' THEN 'India Standard Time' WHEN 'Australia/Sydney' THEN 'AUS Eastern Standard Time' WHEN 'Europe/London' THEN 'GMT Standard Time' WHEN 'Europe/Berlin' THEN 'W. Europe Standard Time' WHEN 'Europe/Paris' THEN 'Romance Standard Time' WHEN 'America/New_York' THEN 'Eastern Standard Time' WHEN 'America/Chicago' THEN 'Central Standard Time' WHEN 'America/Los_Angeles' THEN 'Pacific Standard Time' WHEN 'Etc/UTC' THEN 'UTC' WHEN 'UTC' THEN 'UTC' ELSE {1} END AT TIME ZONE 'UTC' AS DATETIME2(6))"
   # IIF(b <> 0, a / b, NULL) may still divide by zero when constants are folded.

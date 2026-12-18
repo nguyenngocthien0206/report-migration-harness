@@ -14,7 +14,7 @@ from harness.core.artifacts.platform import Typemap
 from harness.core.sql.check import BUSINESS_TIMEZONE
 from harness.core.sql.functions import BUILDERS, name_of
 from harness.core.sql.parse import parse
-from harness.core.sql.types import physical_types, zone_free
+from harness.core.sql.types import double_division, physical_types, zone_free
 from harness.errors import CheckFailedError, ConfigError
 
 
@@ -80,7 +80,8 @@ class _Target:
     typemap: Typemap | None
 
     def typed(self, tree: exp.Expr) -> exp.Expr:
-        """Write casts with physical types before any override prints its arguments."""
+        """Divide doubles and write physical types before any override prints its arguments."""
+        tree = double_division(tree)
         if self.typemap is None:
             return tree
         return physical_types(tree, self.typemap, self.platform)

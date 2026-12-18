@@ -21,11 +21,12 @@ TRANSFORM = "transforms/mart/retail/mart_monthly_net_revenue.transform.yaml"
 SQL = "transforms/mart/retail/mart_monthly_net_revenue.sql"
 WAVE = "waves/wave-1.yaml"
 
-# `function_overrides` is the only kind without an example.
+# Every kind has an example.
 KINDS = {
     "access_policy", "ai_usage_policy", "approval_matrix", "bundle", "canonical_sql",
     "change_policy", "classification_policy", "config", "conformed_dimensions", "contract",
-    "control_figure", "delivery", "evidence", "functions", "ingest", "legal_holds", "manifest",
+    "control_figure", "delivery", "evidence", "function_overrides", "functions", "ingest",
+    "legal_holds", "manifest",
     "metric", "metric_fixture", "monitor", "pack", "pipeline", "platform_profile", "principals",
     "product", "purposes_policy", "recon", "refdata", "report", "residency_policy", "resources",
     "retention_policy", "roles", "rules", "signoff", "transform", "typemap", "waivers", "wave",
