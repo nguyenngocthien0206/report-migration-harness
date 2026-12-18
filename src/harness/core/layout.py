@@ -78,7 +78,7 @@ PATTERNS: tuple[tuple[str, str], ...] = (
 # Known files without a check yet. The problem that owns each one adds its schema.
 UNCHECKED = (
     "standards/standards.yaml",  # standards
-    "inventory/**",  # legacy-estate
+    "inventory/**",  # legacy-sql-extraction
     "ops/**",  # operations
     "packs/*/glossary/**",  # pack-framework, down to `seeds`
     "packs/*/reference-contracts/**",

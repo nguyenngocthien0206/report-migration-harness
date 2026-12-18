@@ -1,0 +1,15 @@
+database,schema,object,type,executions_180d,last_executed_on,last_executed_by
+SalesDB,dbo,vw_ExportMonthlyRevenue,view,14,2026-07-01,retail-analyst
+SalesDB,dbo,usp_ExportTopProducts,procedure,27,2026-07-02,retail-analyst
+SalesDB,dbo,usp_ExportInventoryTurnover,procedure,4,2026-07-01,supply-analyst
+SalesDB,dbo,fn_QuarterStart,function,4,2026-07-01,supply-analyst
+SalesDB,dbo,vw_ExportMonthlyRevenue_OLD,view,0,,
+SalesDB,dbo,usp_ExportCustomerList_2019,procedure,0,2024-06-21,retail-analyst
+BssDB,dbo,vw_ExportArpu,view,12,2026-07-01,telco-analyst
+BssDB,dbo,usp_ExportChurn,procedure,7,2026-07-01,telco-analyst
+BssDB,dbo,vw_ExportRechargeDaily,view,121,2026-07-03,telco-analyst
+BssDB,dbo,usp_LoadSubscriberDaily,procedure,180,2026-07-03,svc-sqlagent
+BssDB,dbo,vw_ExportPlanMix_TEST,view,0,,
+MktDB,dbo,usp_ExportCampaignSpendRevenue,procedure,9,2026-07-02,marketing-analyst
+MktDB,dbo,vw_ExportTouchpointConversions,view,16,2026-07-02,marketing-analyst
+MktDB,dbo,usp_ExportEmailStats_2018,procedure,0,2023-06-26,marketing-analyst

@@ -71,6 +71,8 @@ Every distribution below accepts Python 3.12 according to its `requires_python`,
 | `mssql` | pyodbc 5.5.0 | `pyodbc` | MIT-0 | `mssql+pyodbc://` dialect is built into SQLAlchemy. Linux needs unixODBC installed separately (https://github.com/mkleehammer/pyodbc/wiki/Install) |
 | `mssql` (alternative) | mssql-python 1.19.0 | `mssql_python` | MIT, but its dependency mssql-python-odbc is proprietary (Microsoft) | Official Microsoft driver, GA, no driver manager needed. `mssql+mssqlpython://` since SQLAlchemy 2.1 (https://docs.sqlalchemy.org/en/21/dialects/mssql.html) |
 | `excel` | openpyxl 3.1.5 | `openpyxl` | MIT | oletools 0.60.2 (BSD) was rejected (Q-033): it has a mandatory dependency on pcodedmp 1.2.6, which is **GPLv3** |
+| (none, **rejected**) | xlwt 1.3.0 (2017-08-22, the last release) | `xlwt` | BSD on PyPI; parts carry a 4-clause and an LGPL licence, see the notes | Rejected while solving `legacy-estate`: mixed licence and archived repository. Our own code writes the `.xls`. Retrieved 2026-12-18. No dependencies, no `requires_python`, classifiers stop at Python 3.6, wheel `py2.py3-none-any`; not run on 3.12 here. Repository archived on 2020-05-04, read-only (https://github.com/python-excel/xlwt). `LICENSE` (https://raw.githubusercontent.com/python-excel/xlwt/master/LICENSE, read as a summary): 3-clause BSD, plus the 4-clause pyExcelerator licence with an advertising clause, plus LGPL text for the pyXLWriter portions of `xlwt.Utils` |
+| (dev only, tests) | olefile 0.47 (2023-12-01) | `olefile` | BSD-2-Clause plus the permissive PIL licence (https://raw.githubusercontent.com/decalage2/olefile/master/LICENSE.txt) | Retrieved 2026-12-18. No runtime dependencies; `requires_python` >=2.7, not 3.0 to 3.4; classifiers up to 3.12. Reads compound files. Writing only overwrites an existing stream with data of **exactly the same size**; creating a new file is not documented (https://olefile.readthedocs.io/en/latest/Howto.html) |
 | `dlt` | dlt 1.33.0 | `dlt` | Apache-2.0 | Own extras include `duckdb` and `sql_database` |
 | `dbt` | dbt-core 1.12.8, dbt-duckdb 1.12.0 | `dbt` (`dbt.cli.main`, `dbt.adapters.duckdb`) | Apache-2.0 | dbt-core now depends on metricflow |
 | `metricflow` | metricflow 0.214.0, dbt-metricflow 0.16.0 | `metricflow`, `dbt_metricflow` | Apache-2.0 | dbt-metricflow pins `metricflow==0.214.0` and `dbt-core>=1.11,<1.13` |
@@ -439,3 +441,384 @@ Inference: a harness map has to resolve aliases first (`Asia/Ho_Chi_Minh` to `As
 [bq-conv]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/conversion_rules
 [ch-conv]: https://clickhouse.com/docs/sql-reference/functions/type-conversion-functions
 [ch-kb-tz]: https://clickhouse.com/docs/resources/support-center/knowledge-base/queries-sql/convert-timestamps-with-time-zone-from-column
+
+## Synthetic legacy estate (verified while solving `legacy-estate`)
+
+All facts retrieved 2026-12-18. Microsoft pages are hosted docs without a version tag. Links in brackets are listed at the end of this section. "Inference" marks a conclusion that no source states. "Not documented" means the pages read do not say. The facts come from reading. What was run since: the T-SQL on SQL Server 2019 (15.0.4520.7), and all 8 workbooks opened by hand in LibreOffice 26.8 (no automated test). Nothing was opened in Excel yet.
+
+### VBA project streams (MS-OVBA)
+Integers are little-endian. Records are `u16 id, u32 size, data` unless noted.
+- Storage tree: the root has the `VBA` storage and the `PROJECT` stream (required); `PROJECTwm` is optional [ovba-root]. `VBA` has `_VBA_PROJECT`, `dir` and one stream per module (required) [ovba-vba]. `__SRP_n` streams are optional and ignored on read [ovba-srp].
+- `_VBA_PROJECT`: u16 `0x61CC`, u16 version `0xFFFF` on write, u8 `0x00`, 2 undefined bytes. A performance cache must not be written, so the stream is 7 bytes [ovba-vp]. The official example ends in `01 00`: `CC 61 FF FF 00 01 00` [ovba-vp-ex].
+- `dir` is one compressed container: PROJECTINFORMATION, PROJECTREFERENCES, PROJECTMODULES, then u16 `0x0010` and u32 0 [ovba-dir].
+- PROJECTINFORMATION, in this order [ovba-info]; every id, size and value is in the byte-level example [ovba-info-ex]:
+
+  | Record | Id | Data |
+  | --- | --- | --- |
+  | SYSKIND | `0x0001` | u32: 0 Win16, 1 Win32, 2 Mac, 3 Win64 |
+  | COMPATVERSION (optional) | `0x004A` | u32 [ovba-compat]; absent in the example |
+  | LCID, LCIDINVOKE | `0x0002`, `0x0014` | u32 `0x409` each |
+  | CODEPAGE | `0x0003` | u16 (size 2), example 1252 |
+  | NAME | `0x0004` | MBCS, 1 to 128 bytes |
+  | DOCSTRING | `0x0005` | MBCS, then u16 `0x0040`, u32 size, UTF-16 |
+  | HELPFILEPATH | `0x0006` | MBCS, then u16 `0x003D`, u32 size, the same bytes |
+  | HELPCONTEXT, LIBFLAGS | `0x0007`, `0x0008` | u32 each |
+  | VERSION | `0x0009` | u32 **`4`**, u32 major, u16 minor: the size field says 4, but 6 bytes follow |
+  | CONSTANTS (optional) | `0x000C` | MBCS, then u16 `0x003C`, u32 size, UTF-16 [ovba-const] |
+
+- PROJECTREFERENCES: an array that ends where u16 `0x000F` starts [ovba-refs]. Whether it may be empty is not documented. A REFERENCE is an optional name record plus one of `0x002F`, `0x0033`, `0x000D`, `0x000E` [ovba-ref]. Name: `0x0016`, size, MBCS, u16 `0x003E`, size, UTF-16 [ovba-refname]. Registered library: `0x000D`, u32 total size, u32 libid size, libid, u32 0, u16 0 [ovba-refreg].
+- PROJECTMODULES: `0x000F`, size 2, u16 count; cookie `0x0013`, size 2, `0xFFFF`; then the MODULE records [ovba-mods], [ovba-mods-ex].
+- MODULE, in this order [ovba-mod]: name `0x0019`; optional Unicode name `0x0047`; stream name `0x001A` + `0x0032` (MBCS, UTF-16); doc string `0x001C` + `0x0048`; offset `0x0031` (u32); help context `0x001E` (u32); cookie `0x002C` (size 2, `0xFFFF`); type `0x0021` (standard module) or `0x0022` (document, class, designer) with u32 0 [ovba-modtype]; optional read-only and private records (ids not read); terminator u16 `0x002B`, u32 0. Each module needs its line in `PROJECT`.
+- Module stream: `TextOffset` bytes of performance cache (ignored on read), then the compressed source in the project code page [ovba-modstream]. Inference: offset 0 means no cache.
+- Source headers: `Attribute VB_Name = "ThisWorkbook"` followed by VB_Base, VB_GlobalNameSpace, VB_Creatable, VB_PredeclaredId, VB_Exposed, VB_TemplateDerived and VB_Customizable, with CRLF. VB_Base is `"0{00020819-0000-0000-C000-000000000046}"` for the workbook [ovba-twb-ex] and `"0{00020820-…}"` for a sheet [ovba-sheet-ex].
+- `PROJECTwm`: per module a null-terminated MBCS name and a null-terminated UTF-16 name, then u16 0 [ovba-wm].
+
+### VBA compression (MS-OVBA 2.4.1)
+- Container: byte `0x01`, then chunks [ovba-container]. The input is cut every 4096 bytes; only the last piece may be shorter [ovba-dbuf].
+- Chunk header, u16: bits 0 to 11 = whole chunk size (with header) minus 3, bits 12 to 14 = `0b011`, bit 15 = 1 compressed or 0 raw. A raw chunk must have size field 4095 [ovba-header].
+- Compressed data: a flag byte, then up to 8 tokens, lowest bit first; 0 = literal byte, 1 = 2-byte copy token [ovba-tokens].
+- Literals only is valid. Official vector for `abcdefghijklmnopqrstuv.` [ovba-nocomp]: `01 19 B0 00 61 62 63 64 65 66 67 68 00 69 6A 6B 6C 6D 6E 6F 70 00 71 72 73 74 75 76 2E`.
+- Inference: literals only fits at most 3640 input bytes per chunk (3640 + 455 flag bytes = 4095; the limit is 4096). A full 4096-byte piece has to be raw (`FF 3F` + 4096 bytes) or use copy tokens.
+- Copy token: `BitCount = max(ceil(log2(position in chunk)), 4)`, `LengthMask = 0xFFFF >> BitCount`, maximum length `LengthMask + 3` [ovba-cthelp]; token = `((offset - 1) << (16 - BitCount)) | (length - 3)` [ovba-ctpack].
+- Not documented on the pages read: how a last piece shorter than 4096 bytes is padded when it has to be raw. Avoid the case with copy tokens.
+
+### PROJECT stream and protection fields
+- Text in the project code page. The official example [ovba-proj-ex], with CRLF, contains in order `ID="{GUID}"`, `Document=ThisWorkbook/&H00000000`, `Document=Sheet1/&H00000000`, `Package=`, `BaseClass=`, `HelpFile=`, `Name="VBAProject"`, `HelpContextID=`, `Description=`, `VersionCompatible32="393222000"`, `CMG=`, `DPB=`, `GC=`, an empty line, `[Host Extender Info]`, `&H00000001={3832D640-CF90-11CF-8E43-00A0C911005A};VBE;&H00000000`, an empty line, `[Workspace]`. A standard module is `Module=<name>` [ovba-pmod]. `Name` must equal the PROJECTNAME record [ovba-pname]. The workspace section is optional [ovba-pws].
+- Encrypted values for an unprotected project: CMG = 4 bytes `00 00 00 00` [ovba-cmg]; DPB = one byte `00`, no password [ovba-dpb]; GC = one byte `FF`, visible [ovba-gc].
+- Encryption [ovba-enc], all modulo 256: `VersionEnc = Seed ^ 2`; `ProjKey` = sum of the bytes of the project ID text; `ProjKeyEnc = Seed ^ ProjKey`. Start with `U1 = ProjKey`, `E1 = ProjKeyEnc`, `E2 = VersionEnc`. For `(Seed & 6) / 2` arbitrary bytes, then the u32 length, then the data: `enc = b ^ (E2 + U1)`, `E2 = E1`, `E1 = enc`, `U1 = b`. Write everything as hex.
+- Checked by hand on the official example: the key sum includes the braces of the GUID (`0xDF` for `{917DED54-440B-4FD1-A5C1-74ACF261E600}`), and seed `07` gives the prefix `07 05 D8` of its CMG value.
+- Not documented on the pages read: the required order and the optional set of the properties, the ABNF of the line ends.
+
+### Compound file, version 3 (MS-CFB)
+- Header, 512 bytes [cfb-header]: `00` signature `D0 CF 11 E0 A1 B1 1A E1`; `08` 16 zero bytes; `18` minor `0x003E`; `1A` major 3; `1C` `0xFFFE`; `1E` sector shift 9; `20` mini sector shift 6; `22` 6 zero bytes; `28` directory sector count 0; `2C` FAT sector count; `30` first directory sector; `34` 0; `38` `0x1000`; `3C` first mini FAT sector; `40` mini FAT sector count; `44` `0xFFFFFFFE`; `48` 0; `4C` DIFAT[109], unused entries `0xFFFFFFFF`. (Offsets in hex.) Worked example: [cfb-header-ex].
+- Markers: DIFSECT `0xFFFFFFFC`, FATSECT `0xFFFFFFFD`, ENDOFCHAIN `0xFFFFFFFE`, FREESECT `0xFFFFFFFF` [cfb-markers].
+- Sector n is at `(n + 1) * 512`. A FAT sector holds 128 u32 entries and marks itself FATSECT [cfb-fat]. No DIFAT sector is needed below 6.875 MB [cfb-difat].
+- Streams below 4096 bytes go to the mini stream (64-byte sectors) [cfb-storage]. The mini stream is the chain of the root entry, the mini FAT is chained in the FAT [cfb-minifat].
+- Directory entry, 128 bytes [cfb-dir]: name UTF-16 (64 bytes), u16 name length in bytes with the null, u8 type (0 unused, 1 storage, 2 stream, 5 root), u8 colour (0 red, 1 black), u32 left, right, child (`0xFFFFFFFF` = none), 16-byte CLSID, u32 state, u64 created, u64 modified, u32 start sector, u64 size.
+- Siblings: the shorter name sorts first, equal lengths compare as uppercase UTF-16. Marking every node black is allowed, so a plain search tree is valid [cfb-tree].
+
+### Macro-enabled workbook parts
+- Workbook part content type `application/vnd.ms-excel.sheet.macroEnabled.main+xml` [offmacro-wb]. VBA part: content type `application/vnd.ms-office.vbaProject`, relationship `http://schemas.microsoft.com/office/2006/relationships/vbaProject` from the workbook part, at most one, with no relationships of its own [offmacro-vba]. The name `xl/vbaProject.bin` is a convention; the pages read do not state it.
+- `workbookPr/@codeName` is the name of the workbook object for scripts, at most 31 characters [oi-wbcode]; `sheetPr/@codeName` is below 32 characters [oi-shcode]. No page read says with MUST that it equals the document module name. Inference: keep them equal.
+
+### Power Query (MS-QDEFF)
+- Custom XML part [qdeff-part] with root `<DataMashup xmlns="http://schemas.microsoft.com/DataMashup">base64</DataMashup>`, `sqmid` optional [qdeff-root]. The part name and the encoding of the outer XML are not documented on the pages read.
+- Binary stream: u32 version 0, then four blocks of u32 length plus bytes: package parts, permissions, metadata, permission bindings [qdeff-stream]. The page does not state the byte order; the official example [qdeff-ex] decodes as little-endian.
+- Package parts: an OPC zip with `/Config/Package.xml`, `/Formulas/Section1.m` and `[Content_Types].xml` [qdeff-pkg]. `Package.xml` has `Version`, `MinVersion` and `Culture` [qdeff-pkgxml]. `Section1.m` is `section Section1;` with `shared <name> = …;` members [qdeff-m].
+- Permissions: XML with `CanEvaluateFuturePackages` false, `FirewallEnabled` true, `WorkbookGroupType` nil [qdeff-perm].
+- Metadata: u32 version 0, u32 length plus XML, u32 length plus an OPC package (0 = absent) [qdeff-meta]. The XML holds one `AllFormulas` item and one `Formula` item per query (`Section1/<name>`) [qdeff-metaex]. Values have a type prefix: `l`, `f`, `s`, `c`, `d`.
+- Permission bindings: a DPAPI-protected hash, or length 1 and one `00` byte [qdeff-bind]. Inference: the second form (`01 00 00 00 00`) is the only one that can be written off Windows.
+- Conflict inside the spec: the schema declares target namespace `http://schemas.microsoft.com/DataMashup` for the metadata XML [qdeff-metaxsd], but the decoded example has no default namespace there (it has a UTF-8 BOM). Inference: write as the example, read both.
+
+### Connections and query tables
+- The only official connection string found is in an `.odc` example: `Provider=Microsoft.Mashup.OleDb.1;Data Source=$Workbook$;Location=DimCustomer`, command `SELECT * FROM [DimCustomer]`, type SQL, name `Query - DimCustomer` [odcff-ex]. The variant that ends in `;Extended Properties=""` was found only in community answers.
+- `connection`: `type` 5 is OLE DB; child `dbPr` has `connection`, `command`, `commandType` (default 2) [ox-conn]. Required: `id`, `refreshedVersion`, `dbPr/@connection`; for `queryTable`: `name`, `connectionId` [sml-xsd].
+- Connections part: `…spreadsheetml.connections+xml`, relationship `…/relationships/connections` [sdk-conn]. Query table part: `…spreadsheetml.queryTable+xml`, relationship `…/relationships/queryTable` [sdk-qt].
+
+### Pivot tables in SpreadsheetML
+Content types start with `application/vnd.openxmlformats-officedocument.spreadsheetml.`, relationship types with `http://schemas.openxmlformats.org/officeDocument/2006/relationships/`.
+- `pivotTable+xml` and `pivotTable` [sdk-pt]; `pivotCacheDefinition+xml` and `pivotCacheDefinition` [sdk-pcd]; `pivotCacheRecords+xml` and `pivotCacheRecords` [sdk-pcr]. Workbook to cache definition to records; worksheet to pivot table to cache definition [ox-pivot].
+- `workbook/pivotCaches/pivotCache` needs `cacheId` and `r:id` [ox-pivotcache]. `pivotCaches` comes after `calcPr`, `oleSize` and `customWorkbookViews`, and before `extLst` [sml-xsd].
+- `pivotTableDefinition` needs `name`, `cacheId`, `dataCaption` and the child `location` (`ref`, `firstHeaderRow`, `firstDataRow`, `firstDataCol`); the cache needs `cacheSource/@type` and `cacheFields`; `cacheField` needs `name`; `pageField` and `dataField` need `fld` [sml-xsd].
+- Filters: `pageField/@fld` is the field index and `@item` the index of the one selected item [ox-pagefield]. `pivotField/@multipleItemSelectionAllowed` allows several items in a page field [ox-pivotfield]. `item/@h` = hidden and `item/@x` = index in the shared items [ox-item]. Inference: "exclude one category" is `multipleItemSelectionAllowed="1"` with `h="1"` on that item and no `pageField/@item`.
+
+[sml-xsd] is a copy of the ECMA-376 schema kept by python-docx, read through a summary, not the ECMA download.
+
+### SQL Server 2019 container
+- Newest 2019 tag: `mcr.microsoft.com/mssql/server:2019-CU32-GDR14-ubuntu-20.04` [mcr-tags], digest `sha256:e3c2c8911e8f28802fc739927755be889bb28576442a639275f2cf6c4a3dce5e`, amd64, 2026-12-08; `2019-latest` had the same digest [mcr-digest].
+- Runs only on x86-64 Linux hosts. Emulation (Rosetta 2, Prism, QEMU) is not "tested or supported". At least 2 GB of disk and 2 GB of RAM [ms-docker].
+- Environment: `ACCEPT_EULA` (any value) and `MSSQL_SA_PASSWORD` are required; `SA_PASSWORD` is deprecated; `MSSQL_PID=Developer`; `MSSQL_COLLATION`; `MSSQL_MEMORY_LIMIT_MB` (default 80 % of memory) [ms-env]. Default collation `SQL_Latin1_General_CP1_CI_AS`. Password: at least 8 characters from 3 of 4 sets, otherwise the container stops [ms-docker].
+- Developer edition is "licensed for use as a development and test system, not as a production server" [ms-2019-ed]. The EULA link in the environment page leads to a **preview** licence text [ms-eula], so the demo names the Developer edition terms for Linux instead, https://go.microsoft.com/fwlink/?linkid=857698 (`License_Dev_Linux.rtf`, redirect checked 2026-12-18).
+- Tools: since 2019 CU 28 the image has `/opt/mssql-tools18/bin/sqlcmd` instead of `/opt/mssql-tools/bin` [ms-docker]. `-C` trusts the server certificate, `-No` makes encryption optional (the default is mandatory), `-b` returns 1 for errors above severity 10, `-Q` runs and exits [ms-sqlcmd].
+- Readiness: the log says `SQL Server is now ready for client connections` in `/var/opt/mssql/log/errorlog` [ms-docker]. The pages read show no Docker HEALTHCHECK. An old example in the Microsoft repository polls `SELECT SUM(state) FROM sys.databases` until it is 0 [mssql-docker-cfg].
+
+### BULK INSERT on Linux (SQL Server 2019)
+- **`CODEPAGE`: "For SQL Server 2019 (15.x), only the `'RAW'` option is allowed" on Linux**, so `'65001'` cannot be used [ms-bulk]. `DATAFILETYPE = 'widechar'` loads UTF-16 files that start with `FF FE` [ms-widechar]. Whether it works with `FORMAT = 'CSV'` is not documented.
+- `FORMAT = 'CSV'`, `FIELDQUOTE` (default `"`), `ROWTERMINATOR = '0x0a'`, `FIRSTROW` (1-based; "isn't intended to skip column headers", although the examples use 2), `MAXERRORS` default 10 [ms-bulk].
+- On Linux before 2022 only **sysadmin** can run it [ms-bulk-linux]. The two pages disagree on the first 2022 and 2025 update that changes this; it does not affect 2019.
+- An empty field loads the column default, or NULL with `KEEPNULLS` [ms-keepnulls]. A quoted empty string with `FORMAT = 'CSV'` is not documented.
+
+### T-SQL decimal arithmetic
+- A constant with a decimal point is numeric "using the minimum precision and scale necessary" [ms-decimal]. Inference: `1.1` is `numeric(2,1)`. An int operand counts as `decimal(10,0)` [ms-precision].
+- Multiplication: precision `p1 + p2 + 1`, scale `s1 + s2`. Addition: scale `max(s1, s2)`, precision `max(s1, s2) + max(p1 - s1, p2 - s2) + 1`. Division: see "Division" above. Over 38 digits, `*` and `/` cut the scale: integral part below 32 gives `min(scale, 38 - integral)`; above 32 the scale stays if it is below 6 and becomes 6 if it is above 6 [ms-precision]. Integral part equal to 32 is not covered.
+- `SUM(decimal(p,s))` is `decimal(38,s)`; SUM over int is int [ms-sum]. `AVG(decimal(p,s))` is `decimal(38,max(s,6))`; AVG over int is int [ms-avg]. `ROUND(decimal(p,s), n)` keeps `decimal(p,s)` and rounds half away from zero [ms-round]. Converting to a lower scale rounds [ms-decimal].
+- Inference from the formulas: `decimal(18,2) / 1.1` is `decimal(23,6)`. `SUM(decimal(18,2)) / 1.1` computes to precision 43 and scale 6, so it is capped at `decimal(38,6)`.
+- Not documented: whether the last digit of a decimal division is rounded or truncated. Measured on SQL Server 2019 (15.0.4520.7) on 2026-12-18: **truncated**. `CAST(2.00 AS decimal(18,2)) / 3` gives `.666666`, and `CAST(200 AS decimal(18,2)) / 1.1` gives `181.818181`. Converting to a lower scale rounds (`.67`).
+
+### BIFF8 workbook stream (MS-XLS)
+MS-XLS 12.2 (2025-08-19), retrieved 2026-12-18, one page per tag. Integers are little-endian, bit 0 is the lowest bit, `str8` is ShortXLUnicodeString and `str16` is XLUnicodeString. "Derived" marks bytes worked out by hand from the layouts. LibreOffice reads the file written from them. Record ids come from [xls-ids], which lists them in decimal.
+
+**Stream and record order**
+- The stream MUST be named `Workbook`: the globals substream, then one substream per sheet [xls-stream]. A record is u16 id, u16 size (0 to 8224, header not counted), data [xls-record]. Longer data continues in `Continue` records, 0x003C [xls-continue].
+- Globals, required records in order [xls-globals]: BOF, InterfaceHdr, Mms, InterfaceEnd, WriteAccess, CodePage, DSF, RRTabId, WinProtect, Protect, Password, Prot4Rev, Prot4RevPass, Window1, Backup, HideObj, Date1904, CalcPrecision, RefreshAll, BookBool, Font, Format (8 to 218), XF (16 or more), Style, UsesELFs, BoundSheet8, Country, EOF. Optional ones used here sit between Country and EOF, in this order: SupBook, ExternSheet, RecalcId, SST with its Continue records.
+- Worksheet, required records in order [xls-sheet] [xls-common]: BOF, Index, CalcMode, CalcCount, CalcRefMode, CalcIter, CalcDelta, CalcSaveRecalc, PrintRowCol, PrintGrid, GridSet, Guts, DefaultRowHeight, WsBool, Header, Footer, HCenter, VCenter, Setup, DefColWidth, ColInfo (0 to 255), Dimensions, cell table, Window2, EOF. The cell table is blocks of up to 32 rows: the Row records, then the cells, then DBCell. A String record directly follows its Formula.
+- The CalcMode group is in each worksheet substream, not in the globals.
+- **Not documented**: the smallest set that real Excel or a lenient reader accepts. The grammar above is the only defined minimum.
+
+**Globals records**
+
+| Record | Id | Data | Source |
+| --- | --- | --- | --- |
+| BOF | 0x0809 | 16 bytes: u16 0x0600; u16 type (0x0005 globals, 0x0010 worksheet); u16 build; u16 year (0x07CC or 0x07CD); u32 flags (bit 0 MUST be 1, bit 3 SHOULD be 1, bits 14-17 highest Excel version); u32 (bits 0-7 = 6, bits 8-11 last Excel version). Derived flags for Excel 2003: `09 C0 00 00 06 03 00 00` | [xls-bof] |
+| InterfaceHdr, Mms, InterfaceEnd | 0x00E1, 0x00C1, 0x00E2 | u16 0x04B0; 2 zero bytes; no data | [xls-ifhdr] [xls-mms] [xls-ifend] |
+| WriteAccess | 0x005C | 112 bytes: `str16` user name (54 characters or fewer), then filler. Two spaces mean no name | [xls-writeaccess] |
+| CodePage | 0x0042 | u16 1200 | [xls-codepage] |
+| DSF | 0x0161 | u16 0 | [xls-dsf] |
+| RRTabId | 0x013D | one unique u16 per sheet, in BoundSheet8 order | [xls-rrtabid] |
+| WinProtect, Protect, Password | 0x0019, 0x0012, 0x0013 | u16 0 each = not protected. All three MUST exist in the globals. In a sheet, Protect exists only if the sheet is protected | [xls-winprotect] [xls-protect] [xls-password] |
+| Prot4Rev, Prot4RevPass | 0x01AF, 0x01BC | u16 0 each | [xls-prot4rev] [xls-prot4revpass] |
+| Window1 | 0x003D | 18 bytes: i16 x, y, width, height (width and height at least 1); u16 flags (0x0038 = both scroll bars and the tabs); u16 active tab; u16 first tab; u16 selected tabs; u16 tab ratio (1000 or less) | [xls-window1] |
+| Backup, HideObj | 0x0040, 0x008D | u16 0; u16 0 (show all) | [xls-backup] [xls-hideobj] |
+| Date1904 | 0x0022 | u16 0 = 1900 system, serial 1 is 1900-01-01. Serial 60 is the non-existent 1900-02-29, so 1 March 1900 is 61 | [xls-date1904] |
+| CalcPrecision | 0x000E | u16 **1** = full precision. 0 selects "precision as displayed" | [xls-calcprecision] |
+| RefreshAll | 0x01B7 | u16 0, MUST be 0 unless the file is a template | [xls-refreshall] |
+| BookBool | 0x00DA | u16, 0 is valid | [xls-bookbool] |
+| Font | 0x0031 | u16 height in twips; u16 flags (bit 1 italic, bit 3 strike); u16 colour (0x7FFF allowed); u16 weight 400 or 700; u16 script; u8 underline; u8 family; u8 charset (0xA3 Vietnamese); u8 unused; `str8` name, whose flag byte MUST be 1 (UTF-16). The first four MUST exist; index 4 is never used, so the fifth record is index 5 | [xls-font] [xls-fontindex] |
+| Format | 0x041E | u16 id (custom ids from 0x00A4); `str16` format code | [xls-format] |
+| XF | 0x00E0 | 20 bytes, see below | [xls-xf] |
+| Style | 0x0293 | Built-in: u16 (bits 0-11 XF index, bit 15 = 1), u8 style id, u8 level (0xFF). Derived for Normal: `00 80 00 FF`; that id 0 is Normal comes from an ECMA-376 list that was not opened | [xls-style] |
+| UsesELFs | 0x0160 | u16 0 | [xls-useselfs] |
+| BoundSheet8 | 0x0085 | u32 stream position of the sheet's BOF; u8 state (0 visible, 1 hidden, 2 very hidden); u8 type 0; `str8` name (1 to 31 characters) | [xls-boundsheet] |
+| Country | 0x008C | u16 + u16 country codes: 1 United States, 84 Viet Nam | [xls-country] |
+| SupBook (this workbook) | 0x01AE | 4 bytes: u16 sheet count, u16 0x0401 | [xls-supbook] |
+| ExternSheet | 0x0017 | u16 count, then per entry u16 SupBook index, i16 first sheet, i16 last sheet (0-based BoundSheet8 index) | [xls-externsheet] [xls-xti] |
+| RecalcId | 0x01C1 | 8 bytes: u16 449, u16 0, u32 engine id | [xls-recalcid] |
+| SST | 0x00FC | i32 total references, i32 unique strings, then the strings: u16 length in characters, u8 flags (bit 0 = UTF-16, bits 2 and 3 = extra data, 0 here), characters | [xls-sst] [xls-richstr] |
+| EOF | 0x000A | no data | [xls-eof] |
+
+- XF data: u16 font; u16 format; u16 (bit 0 locked, bit 2 style XF, bits 4-15 parent, 0xFFF for a style XF); u32 alignment and, in bits 26-31 of a cell XF, the "attribute used" flags; u32 left, right, top, bottom borders (4 bits each) and colours; u32 colours and fill pattern (bits 26-31); u16 fill colours (derived default `C0 20`) [xls-cellxf] [xls-stylexf] [xls-icvxf]. Vertical alignment is bits 4-6 of the alignment field, and 0 is **top**, 2 is bottom [xls-valign]. Derived, font 0, format 0, bottom aligned: style XF `00 00 00 00 F5 FF 20 00 00 00 00 00 00 00 00 00 00 00 C0 20`; default cell XF the same with `01 00` in place of `F5 FF`.
+- XF order: 0 is the Normal style, 1 to 14 are outline level styles, 15 is the default cell format; other cell formats come last. Cells use 15 or higher [xls-xfindex] [xls-ixfcell].
+- `str8` is u8 length, u8 flag (bit 0 = UTF-16), characters [xls-str8]; `str16` has a u16 length [xls-str16]. With flag 0 each character is one byte, the low byte of its code.
+- SST split: the fixed fields of one string stay in one record. If the characters are split, the Continue data starts with a new flag byte, and a UTF-16 character is never cut in half [xls-sst]. Below 8224 bytes no Continue is needed.
+
+**Worksheet records**
+
+| Record | Id | Data | Source |
+| --- | --- | --- | --- |
+| Index | 0x020B | u32 0; u32 first row with data; u32 last row + 1; u32 stream position of DefColWidth; u32 position of each DBCell. Wrong DBCell positions "can cause performance issues" | [xls-index] |
+| CalcMode | 0x000D | u16: 0 manual, 1 automatic, 2 automatic except tables | [xls-calcmode] |
+| CalcCount, CalcRefMode, CalcIter | 0x000C, 0x000F, 0x0011 | u16 1 to 32767; u16 1 = A1 style; u16 0 = no iteration | [xls-calccount] [xls-calcrefmode] [xls-calciter] |
+| CalcDelta, CalcSaveRecalc | 0x0010, 0x005F | f64, 0 or more; u16 1 = recalculate before saving (manual mode only) | [xls-calcdelta] [xls-calcsaverecalc] |
+| PrintRowCol, PrintGrid, GridSet | 0x002A, 0x002B, 0x0082 | u16 0; u16 0; u16 **1** (MUST). The PrintRowCol page describes both 0 and 1 as "not printed", which looks like an error | [xls-printrowcol] [xls-printgrid] [xls-gridset] |
+| Guts | 0x0080 | 8 bytes, all 0 = no outline | [xls-guts] |
+| DefaultRowHeight | 0x0225 | u16 flags 0; i16 height in twips (1 to 8179) | [xls-defrowheight] |
+| WsBool | 0x0081 | u16: bit 0 show page breaks; bit 4 (dialog sheet) MUST be 0 here | [xls-wsbool] |
+| Header, Footer | 0x0014, 0x0015 | `str16`; record size 0 when there is no text | [xls-header] [xls-footer] |
+| HCenter, VCenter | 0x0083, 0x0084 | u16 0 each | [xls-hcenter] [xls-vcenter] |
+| Setup | 0x00A1 | 34 bytes: u16 paper, scale, first page, fit width, fit height, flags, dpi, vertical dpi; f64 header margin; f64 footer margin (inches); u16 copies. Flag bit 2 = 1 (derived 0x0004) makes the paper, scale, dpi, copies and orientation fields ignored | [xls-setup] |
+| DefColWidth | 0x0055 | u16 characters (255 or less) | [xls-defcolwidth] |
+| ColInfo | 0x007D | 12 bytes: u16 first column, last column, width in 1/256 character, XF, flags (bit 0 hidden, bit 1 set by the user), unused | [xls-colinfo] |
+| Dimensions | 0x0200 | 14 bytes: u32 first row, u32 last row + 1, u16 first column, u16 last column + 1, u16 0 | [xls-dimensions] |
+| Row | 0x0208 | 16 bytes: u16 row, first column, last column + 1, height in twips, 0, unused; u8 flags (bit 5 hidden, bit 6 height set by hand, bit 7 has a format); u8 1; u16 XF | [xls-row] |
+| LabelSst | 0x00FD | 10 bytes: u16 row, column, XF; u32 SST index | [xls-labelsst] |
+| Number | 0x0203 | 14 bytes: u16 row, column, XF; f64 | [xls-number] |
+| Formula | 0x0006 | 22 bytes and the tokens: u16 row, column, XF; 8-byte cached value; u16 flags (bit 0 = calculate at the next recalculation); u32 0; u16 token size; tokens | [xls-formula] [xls-cellformula] |
+| String | 0x0207 | `str16` | [xls-string] |
+| DBCell | 0x00D7 | u32 distance back to the first Row record; per row a u16: the first counts from the end of the first Row record to its first cell, the others from the previous row's first cell | [xls-dbcell] [xls-lookup] |
+| Window2 | 0x023E | 18 bytes: u16 flags, top row, left column, grid colour (64 with the default flag), 0, 0, 0 (zoom, 0 = default), unused, 0. Derived flags: 0x06B6 for the active sheet, 0x00B6 for others | [xls-window2] |
+
+- **Cached value of a formula** [xls-formulavalue]: an f64, or a special value when the last two bytes are `FF FF`. Byte 0 is then 0 text (a String record follows), 1 Boolean, 2 error, or **3 blank string**. So a cached `""` is `03 00 00 00 00 00 FF FF` and has no String record.
+- **Recalculation**: Excel recalculates all formulas right after loading if the RecalcId engine id is lower than its own [xls-recalcid]. Not documented: what happens without RecalcId, and the id of each Excel version. `Uncalced` (0x005E) says that formulas were still waiting for a recalculation at saving, so leave it out when the cached values are right [xls-uncalced]. `ForceFullCalculation` (0x08A3) makes every calculation a full one [xls-forcefull].
+
+**Formula tokens**
+- The class is in bits 5-6 of the first byte: 0x2x reference, 0x4x value, 0x6x array [xls-ptgclass] [xls-ptg] [xls-rgce].
+- `PtgRef` 0x24/44/64: u16 row, u16 column [xls-ptgref]. Column word: bits 0-13 column, bit 14 column relative, bit 15 row relative [xls-colrelu].
+- `PtgArea3d` 0x3B/5B/7B: u16 ExternSheet entry, u16 first row, u16 last row, u16 first column, u16 last column [xls-ptgarea3d].
+- `PtgStr` 0x17 `str8` [xls-ptgstr]; `PtgBool` 0x1D u8 [xls-ptgbool]; `PtgInt` 0x1E u16 [xls-ptgint]; `PtgNum` 0x1F f64 [xls-ptgnum]; `PtgMul` 0x05, `PtgDiv` 0x06, `PtgEq` 0x0B [xls-ptg].
+- `PtgFuncVar` 0x22/42/62: u8 argument count, u16 function: IF is 1, VLOOKUP is 0x66 [xls-ptgfuncvar] [xls-ftab].
+- `PtgAttrIf` `19 02` u16: size of the tokens after it up to and including the first `PtgAttrGoto` [xls-attrif]. `PtgAttrGoto` `19 08` u16: size of all tokens after it, minus 1 [xls-attrgoto].
+- **IF**: the grammar has a form with `PtgAttrIf` and `PtgAttrGoto`, and also allows IF as a plain `PtgFuncVar` [xls-rgce] [xls-ftab]. So the jump tokens are not required. Which form Excel itself writes is not stated.
+- Derived, row 2, ExternSheet entry 0. For another row change the row words.
+  - `=E2*VLOOKUP(A2,'Ty gia'!$A$2:$B$7,2,FALSE)`, 31 bytes: `44 01 00 04 C0 | 44 01 00 00 C0 | 3B 00 00 01 00 06 00 00 00 01 00 | 1E 02 00 | 1D 00 | 42 04 66 00 | 05`
+  - `=IF(G2=0,"",F2/G2)`, 39 bytes: `44 01 00 06 C0 | 1E 00 00 | 0B | 19 02 07 00 | 17 00 00 | 19 08 12 00 | 44 01 00 05 C0 | 44 01 00 06 C0 | 06 | 19 08 03 00 | 42 03 01 00`
+  - The same IF without jump tokens, 27 bytes: `44 01 00 06 C0 | 1E 00 00 | 0B | 17 00 00 | 44 01 00 05 C0 | 44 01 00 06 C0 | 06 | 42 03 01 00`
+- Official example with the same encoding: `SQRT(B5*2)` is `44 04 00 01 C0 1E 02 00 05 41 14 00` [xls-formula-ex].
+
+[ovba-root]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/637d884f-1593-4456-9d2f-7378ba969c96
+[ovba-vba]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/b693e0ba-489f-4ac8-ac9d-6387fb5779bb
+[ovba-srp]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/170f52a0-4cd6-4729-b51a-d08155cbd213
+[ovba-vp]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/ef7087ac-3974-4452-aab2-7dba2214d239
+[ovba-vp-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/43531f35-2801-4cac-b6da-88dc975056da
+[ovba-dir]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/3d07f2c3-dee0-4ae3-b91f-3e32b789c534
+[ovba-info]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/5abef063-3661-46dd-ba80-8cb507afdb1d
+[ovba-info-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/c9a212b9-ceb8-4805-8a7a-212556985b12
+[ovba-compat]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/ed5d7ede-5d7d-4645-bba3-ddfd9bdc76ed
+[ovba-const]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/042a3b56-56bc-4897-bcb1-4138e05b996e
+[ovba-refs]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/1cf3c0b7-71ca-41cb-83f8-6360181512e2
+[ovba-ref]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/2e06f06a-90ca-465f-b3fc-3e17c64dc491
+[ovba-refname]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/135dd749-c217-4d73-8549-b54e52e89945
+[ovba-refreg]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/6c39388e-96f5-4b93-b90a-ae625a063fcf
+[ovba-mods]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/93ec5c79-b87f-4f5b-95d8-c6ac12e09ec5
+[ovba-mods-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/b024408e-b5f1-4923-b411-a38ee5b4b2af
+[ovba-mod]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/f6475ef5-0436-47c6-b31f-ea8f23810dc6
+[ovba-modtype]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/23c0f42e-2c9b-4688-8fab-bbeaec2b7203
+[ovba-modstream]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/c66b58a6-f8ba-4141-9382-0612abce9926
+[ovba-twb-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/1075ecf1-679a-4a19-b68d-1fb97e859e9b
+[ovba-sheet-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/ca44af28-96d5-4c6f-9ec6-61e2cfe81d64
+[ovba-wm]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/c458f2e6-f2cc-4c2d-96c7-91a3e63f2fe1
+[ovba-container]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/546208ab-f2c1-42af-962c-e4c920890c8b
+[ovba-dbuf]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/ec9b2c7b-c68e-4246-8d68-7eef2458180b
+[ovba-header]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/ec1bc788-27de-47d9-8db4-6be2b5cff52b
+[ovba-tokens]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/de5c80af-ac75-42ab-a0d2-a21173f49c9a
+[ovba-nocomp]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/515cce92-0cbb-4588-b273-1d93ec583ba6
+[ovba-cthelp]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/220bde4c-02b5-41ef-9f9a-8608718ce913
+[ovba-ctpack]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/dfda3c57-8415-47ac-abb9-918cb63af6b4
+[ovba-proj-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/dfd72140-85a6-4f25-8a17-70a89c00db8c
+[ovba-pmod]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/570bc7e4-4a30-434c-b1e1-20ccde0024ac
+[ovba-pname]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/d8912a96-7735-4083-8b00-d9eb7112f195
+[ovba-pws]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/8be329b1-7b79-4485-a3c8-8ad37e70df1e
+[ovba-cmg]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/55e770e2-e1a4-4d1c-a8a4-dcfca27d6663
+[ovba-dpb]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/79685426-30fe-43cd-9cbf-7f161c3de7d8
+[ovba-gc]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/690c96e8-e862-497f-bb7d-5eacf4dc742a
+[ovba-enc]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-ovba/1ad481e0-7df4-4cac-a9a4-9c29a1340123
+[cfb-header]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/05060311-bfce-4b12-874d-71fd4ce63aea
+[cfb-header-ex]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/68530324-9d3d-4441-9ea9-66a2c8f79567
+[cfb-markers]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/9d33df18-7aee-4065-9121-4eabe41c29d4
+[cfb-fat]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/30e1013a-a0ff-4404-9ccf-d75d835ff404
+[cfb-difat]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/0afa4e43-b18f-432a-9917-4f276eca7a73
+[cfb-minifat]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/c5d235f7-b73c-4ec5-bf8d-5c08306cd023
+[cfb-storage]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/b37413bb-f3ef-4adc-b18e-29bddd62c26e
+[cfb-dir]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/60fe8611-66c3-496b-b70d-a504c94c9ace
+[cfb-tree]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cfb/d30e462c-5f8a-435b-9c4c-cc0b9ea89956
+[offmacro-wb]: https://learn.microsoft.com/en-us/openspecs/office_standards/ms-offmacro2/fa1f6007-088f-4f54-ba65-83b5a9d635a6
+[offmacro-vba]: https://learn.microsoft.com/en-us/openspecs/office_standards/ms-offmacro2/1527aa6b-c091-435f-86b3-1413abe8f8f4
+[oi-wbcode]: https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/a251e7c6-7b8a-4e2f-b284-025f9f09ba3e
+[oi-shcode]: https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/e2b7325c-9129-47e1-abc7-3cc75ca1e2d8
+[qdeff-part]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/24d92eb5-86e8-4a67-b924-107266f6c6c9
+[qdeff-root]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/41c5ab1e-6fcc-4355-9543-3125b01bed19
+[qdeff-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/53987872-d68d-4d8b-8790-d3f78ebc3392
+[qdeff-stream]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/22557f6d-7c29-4554-8fe4-7b7a54ac7a2b
+[qdeff-pkg]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/a4c2d0b9-9a9d-452d-8802-d68339374d57
+[qdeff-pkgxml]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/972646b1-4132-485e-8758-b8cd6a5eea7f
+[qdeff-m]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/31e4aedb-e1ae-4ade-948c-1d377184fd52
+[qdeff-perm]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/6b44b8dd-3f8b-4a50-b428-ba4f91581592
+[qdeff-meta]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/778afc2c-02b2-4d91-aa30-52a6067b8cb9
+[qdeff-metaxsd]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/aef664f7-e00b-4683-9724-0dec509dc658
+[qdeff-metaex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/9b66d6df-c786-4469-973a-2dbfd76fffd4
+[qdeff-bind]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-qdeff/d0959ba8-ac8d-4bee-bb58-9a869d7b226a
+[odcff-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-odcff/051e93e5-88e2-4574-9792-e3f8c3a41064
+[ox-conn]: https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.connection?view=openxml-3.0.1
+[ox-pivot]: https://learn.microsoft.com/en-us/office/open-xml/spreadsheet/working-with-pivottables
+[ox-pivotcache]: https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.pivotcache?view=openxml-3.0.1
+[ox-pagefield]: https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.pagefield?view=openxml-3.0.1
+[ox-pivotfield]: https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.pivotfield?view=openxml-3.0.1
+[ox-item]: https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.spreadsheet.item?view=openxml-3.0.1
+[sml-xsd]: https://raw.githubusercontent.com/python-openxml/python-docx/master/ref/xsd/sml.xsd
+[sdk-conn]: https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/parts/ConnectionsPart.json
+[sdk-qt]: https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/parts/QueryTablePart.json
+[sdk-pt]: https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/parts/PivotTablePart.json
+[sdk-pcd]: https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/parts/PivotTableCacheDefinitionPart.json
+[sdk-pcr]: https://raw.githubusercontent.com/dotnet/Open-XML-SDK/main/data/parts/PivotTableCacheRecordsPart.json
+[mcr-tags]: https://mcr.microsoft.com/v2/mssql/server/tags/list
+[mcr-digest]: https://mcr.microsoft.com/api/v1/catalog/mssql/server/tags?reg=mar
+[ms-docker]: https://learn.microsoft.com/en-us/sql/linux/install-upgrade/quickstart-install-docker?view=sql-server-ver17
+[ms-env]: https://learn.microsoft.com/en-us/sql/linux/configure/environment-variables?view=sql-server-ver17
+[ms-2019-ed]: https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2019
+[ms-eula]: https://go.microsoft.com/fwlink/?LinkId=746388
+[ms-sqlcmd]: https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility
+[mssql-docker-cfg]: https://raw.githubusercontent.com/microsoft/mssql-docker/master/linux/preview/examples/mssql-customize/configure-db.sh
+[ms-bulk]: https://learn.microsoft.com/en-us/sql/t-sql/statements/bulk-insert-transact-sql?view=sql-server-ver17
+[ms-bulk-linux]: https://learn.microsoft.com/en-us/sql/linux/security/bulk-operations?view=sql-server-ver17
+[ms-widechar]: https://learn.microsoft.com/en-us/sql/relational-databases/import-export/use-unicode-character-format-to-import-or-export-data-sql-server
+[ms-keepnulls]: https://learn.microsoft.com/en-us/sql/relational-databases/import-export/keep-nulls-or-use-default-values-during-bulk-import-sql-server?view=sql-server-ver17
+[ms-decimal]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/decimal-and-numeric-transact-sql
+[ms-sum]: https://learn.microsoft.com/en-us/sql/t-sql/functions/sum-transact-sql
+[ms-avg]: https://learn.microsoft.com/en-us/sql/t-sql/functions/avg-transact-sql
+[xls-ids]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/7d9326d6-691a-4fa1-8dce-42082f38e943
+[xls-stream]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/f682f4b0-8c6b-444e-83f8-52d156f1e8ba
+[xls-record]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/170e90ce-87d7-4758-9331-dcf14cd72388
+[xls-continue]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/999fae21-d3d9-42e8-8290-639782460c67
+[xls-globals]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/ca4c1748-8729-4a93-abb9-4602b3a01fb1
+[xls-sheet]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/f41c06f2-9057-49a1-8c3f-a4a4d211fc56
+[xls-common]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/a1b3d8b4-7442-41fd-9c57-bbd2a6394082
+[xls-bof]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/4d6a3d1e-d7c5-405f-bbae-d01e9cb79366
+[xls-ifhdr]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/38ca272e-f4b9-44a5-9469-29f7a18ab3e2
+[xls-mms]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/1ab827b8-bfc3-4404-bd0d-b933c34802e2
+[xls-ifend]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/d0142973-c4e5-4e6e-8b92-998cb2bd3013
+[xls-writeaccess]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/231de348-d93c-4be3-a12b-a19173a45d69
+[xls-codepage]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/03651cf7-1926-4356-b42b-a378938975e5
+[xls-dsf]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/638f5c45-2742-4681-9304-c9e2e46a52a9
+[xls-rrtabid]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/e1b235b2-c955-4d38-b7ad-fab84d93d4bc
+[xls-winprotect]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/e2fe0d8d-6b97-4223-b267-df0eddd8ee7d
+[xls-protect]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/b32708d5-35d2-4005-9488-abbfc319ae1f
+[xls-password]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/1d0e4db7-cc6a-4143-b72c-27d972f72f05
+[xls-prot4rev]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/0e300242-0575-45f3-b3e0-df888710697a
+[xls-prot4revpass]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/7ea7d419-fec1-4f92-95bb-ad6e3b3582c6
+[xls-window1]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/5e7b0663-0af0-4ff5-83fb-b3c42a7ed54f
+[xls-backup]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/8ab3b52b-ae5f-473f-834b-0e65c36b0462
+[xls-hideobj]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/8107b973-334c-41a7-86db-fe32fd929fce
+[xls-date1904]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/4a5e900a-0eb0-4355-8fc1-81aab8f46e8b
+[xls-calcprecision]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/102f9376-fbe8-471f-8ede-844d6078e857
+[xls-refreshall]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/d3c2f340-c49d-427c-8b46-0a7e2c044aeb
+[xls-bookbool]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/088a5950-1c45-44a3-9c47-939e1c6af485
+[xls-font]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/291a910c-cb69-4799-875e-a201845d4fd1
+[xls-fontindex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/b3413c2b-ca5b-4988-86be-ab44bfe9e4d3
+[xls-format]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/300280fd-e4fe-4675-a924-4d383af48d3b
+[xls-xf]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/993d15c4-ec04-43e9-ba36-594dfb336c6d
+[xls-cellxf]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/671c8577-901f-4215-9ebf-6f5890e5896d
+[xls-stylexf]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/38cad019-5977-49bf-a55a-6e2e9feaca74
+[xls-icvxf]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/6502ad1b-0918-4ee7-9034-10a968f39dad
+[xls-valign]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/1e9eb7d3-0cd8-42a3-af1e-f523105a5e93
+[xls-xfindex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/0b683865-eeee-4621-a3d8-b18d20a2afd9
+[xls-ixfcell]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/f9bc4767-4570-4f60-9a8e-6fd3f32ddf3b
+[xls-style]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/13bec5eb-e6ec-4dc1-9235-0e7f9e5426a1
+[xls-useselfs]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/53f1e0af-a1c8-431d-ae85-96a279417432
+[xls-boundsheet]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/b9ec509a-235d-424e-871d-f8e721106501
+[xls-country]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/440b4cc6-215f-439a-af5b-f1b666c1af78
+[xls-supbook]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/31ed3738-e4ff-4b60-804c-ac49ac1ee6c0
+[xls-externsheet]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/475df8d4-a3be-47a5-9a01-4ec828059f43
+[xls-xti]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/5adbad90-093d-4bc6-acc1-b662270bc0d7
+[xls-recalcid]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/95ba561a-69a6-4661-a8dd-e03305bbff3f
+[xls-sst]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/b6231b92-d32e-4626-badd-c3310a672bab
+[xls-richstr]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/173d9f51-e5d3-43da-8de2-be7f22e119b9
+[xls-str8]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/05162858-0ca9-44cb-bb07-a720928f63f8
+[xls-str16]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/36ca6de7-be16-48bc-aa5e-3eaf4942f671
+[xls-eof]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/012176fe-5802-423b-9135-78e22642456b
+[xls-index]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/67c20922-0427-4c2d-96cc-2267d3f09e8c
+[xls-calcmode]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/792088e4-c3b4-4020-8ff8-37ed95e82a34
+[xls-calccount]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/e141e17f-650d-4a1d-a846-cbafe9d2d891
+[xls-calcrefmode]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/ba6ce09d-4996-4a87-a540-5ab0740c1428
+[xls-calciter]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/c2e725ae-7d9d-40e9-b9fd-7af1b3cc3ed9
+[xls-calcdelta]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/2ce1588b-2670-4a20-a81e-100fe2473254
+[xls-calcsaverecalc]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/04568ab3-9e16-4df0-9082-1dea52f2149c
+[xls-printrowcol]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/6fd25fc4-1487-42b0-a208-2be11ea3b0e5
+[xls-printgrid]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/9b085462-c1fd-4a64-8afa-0a81b31039d9
+[xls-gridset]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/6026846d-f9f3-4a1a-92a1-9930808ea6d7
+[xls-guts]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/13b8e6ce-7463-4501-9bd3-287b04d1b54a
+[xls-defrowheight]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/407c7fd6-d378-4901-8c79-432bfe38cef9
+[xls-wsbool]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/ccbd73f9-ff1d-4069-be31-13d16c074ec4
+[xls-header]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/b64cf6b8-9472-4f97-9a69-d839f0fa1089
+[xls-footer]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/10606f3c-5e9b-4e7d-8bd9-7a28489fea4d
+[xls-hcenter]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/fd61eeaf-f759-4245-8020-5232dc61e69e
+[xls-vcenter]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/320e7b0b-8c6f-46ac-8e7e-35947f0d16f7
+[xls-setup]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/23642d03-de0e-4a7f-94da-c2e594020bf2
+[xls-defcolwidth]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/30dc2bcb-4f99-43a3-a745-fbc54b5b8161
+[xls-colinfo]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/2c339a18-0819-4221-9c5d-3e9cf304224b
+[xls-dimensions]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/5fd3837c-9f3d-4952-8a85-ad93ddb37ced
+[xls-row]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/4aab09eb-49ed-4d01-a3b1-1d726247d3c2
+[xls-labelsst]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/3f52609d-816f-44a7-aad1-e0fe2abccebd
+[xls-number]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/a40c74c6-3df4-4e81-9a43-85521cc92c0a
+[xls-formula]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/8e3c6978-6c9f-4915-a826-07613204b244
+[xls-cellformula]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/7dd67f0a-671d-4905-b87b-4cc07295e442
+[xls-formulavalue]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/39a0757a-c7bb-4e85-b144-3e7837b059d7
+[xls-string]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/504b6cfc-d57b-4296-92f4-ceefc0a2ca9b
+[xls-dbcell]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/e08dc762-bf8a-457c-b3ba-39055bff423a
+[xls-lookup]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/24bbaffd-ab88-489e-983f-3c400c8a8559
+[xls-window2]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/80576ec8-e7f0-4c99-90a7-d850587bc97b
+[xls-uncalced]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/2bcabcfa-1054-4ae2-ab3c-63a021ae0a14
+[xls-forcefull]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/4c925b9a-6860-4b4d-8acf-ba02e1146302
+[xls-ptg]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/9310c3bb-d73f-4db0-8342-28e1e0fcb68f
+[xls-rgce]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/6cdf7d38-d08c-4e56-bd2f-6c82b8da752e
+[xls-ptgclass]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/80d504ba-eb5d-4a0f-a5da-3dcc792dd78e
+[xls-ptgref]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/fc7c380b-d793-4219-a897-e47e13c4e055
+[xls-colrelu]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/6e5eed10-5b77-43d6-8dd0-37345f8654ad
+[xls-ptgarea3d]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/869033ad-6304-4b9a-b2ba-1e7794ae345a
+[xls-ptgstr]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/87c2a057-705c-4473-a168-6d5fac4a9eba
+[xls-ptgbool]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/d59e28db-4d6f-4c86-bcc9-c8a783e352ec
+[xls-ptgint]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/508ecf18-3b81-4628-95b3-7a9d2a295bca
+[xls-ptgnum]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/40e69183-2cd3-4051-87ba-2f3ccb82bcfa
+[xls-ptgfuncvar]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/5d105171-6b73-4f40-a7cd-6bf2aae15e83
+[xls-ftab]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/00b5dd7d-51ca-4938-b7b7-483fe0e5933b
+[xls-attrif]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/d81e5fb4-3004-409a-9a31-1a60662d9e59
+[xls-attrgoto]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/081e17b9-02a6-4e78-ad28-09538f35a312
+[xls-formula-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/bccb00ac-67a1-490a-9f0b-5ce59978eb9a

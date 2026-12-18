@@ -6,6 +6,18 @@ All commands and options. This page will be generated.
 
 Stub. This page is written while solving [`docs-and-ci`](../problems/docs-and-ci.md).
 
+## harness demo
+
+Runs `demo/generate.py` of the project, so it works in this repository only. All commands take `--root DIR` and `--json`.
+
+| Command | Does |
+| --- | --- |
+| `harness demo setup [--no-docker] [--scale N] [--api-port P] [--sql-port P]` | Build the synthetic legacy estate, load it and start its sources. Running it again starts from scratch. |
+| `harness demo mutate [--drift \| --gap]` | Add one more day of changes. `--drift` changes the schema of `SalesOrder` instead; `--gap` adds orders that an incremental load misses. |
+| `harness demo reset` | Stop the API and SQL Server, and remove the files that `setup` and `mutate` wrote in `.local/`. Other files stay. |
+
+Details: [Getting started](getting-started.md#set-up-the-demo).
+
 ## harness sql
 
 | Command | Does |

@@ -1,0 +1,18 @@
+# Local services of the demo (SPEC 22.1). `harness demo setup` starts them.
+# Starting SQL Server accepts the Microsoft licence terms of the Developer edition:
+# https://go.microsoft.com/fwlink/?linkid=857698
+services:
+  sqlserver:
+    profiles: [legacy]
+    # SQL Server 2019. Keep in step with images.lock. Published for x86-64 only.
+    image: mcr.microsoft.com/mssql/server@sha256:e3c2c8911e8f28802fc739927755be889bb28576442a639275f2cf6c4a3dce5e
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${HARNESS_DEMO_SA_PASSWORD:?run harness demo setup}
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    ports:
+      - "127.0.0.1:${HARNESS_DEMO_SQL_PORT:-14330}:1433"
+    volumes:
+      - ${HARNESS_DEMO_LOAD:?run harness demo setup}:/load:ro

@@ -13,6 +13,7 @@ Discovery and impact analysis depend on it.
 ## Scope
 - OpenLineage emission (file transport); static lineage export
 - Catalog: `file` and `datahub` (self-hosted quickstart, `catalog` profile): push products, contracts and lineage, read back; `openmetadata` stub
+- Opt-in `catalog` profile in `demo/docker-compose.yml` (DataHub quickstart), pinned in `demo/images.lock` (moved from `legacy-estate`)
 
 ## Solved when
 - Lineage for RET-001 is complete from source table to report

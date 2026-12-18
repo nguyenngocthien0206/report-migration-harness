@@ -48,6 +48,7 @@ dev = [
     "detect-secrets>=1.5",
     "import-linter>=2.17",
     "mypy>=2.5",
+    "olefile>=0.47",
     "packaging>=24",
     "pre-commit>=4",
     "pytest>=8.3",
@@ -65,7 +66,7 @@ module-name = "harness"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src", "tests", "demo"]
 # Ruff also formats code blocks in Markdown. Docs, and the protected SPEC above all, stay as written.
 extend-exclude = ["*.md"]
 
@@ -78,10 +79,13 @@ ignore = ["ANN401", "D107"]
 # Pydantic copies mutable defaults, and ruff does not see that these classes are models.
 "src/harness/core/artifacts/**" = ["RUF012"]
 "tests/**" = ["D1", "S101", "S603", "S607"]
+# The demo builds SQL from its own constants and runs Docker and itself.
+"demo/**" = ["S603", "S607", "S608", "T20"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src", "tests"]
+files = ["src", "tests", "demo"]
+mypy_path = "demo"
 warn_redundant_casts = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -103,8 +107,13 @@ strict_equality = true
 extra_checks = true
 implicit_reexport = false
 
+[[tool.mypy.overrides]]
+module = ["olefile", "openpyxl.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["demo"]
 addopts = "-ra --strict-markers --strict-config"
 
 # Neutrality (NEU-003, SPEC 4.2).

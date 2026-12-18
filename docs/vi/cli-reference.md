@@ -6,6 +6,18 @@ Toàn bộ lệnh và tùy chọn. Trang này sẽ được sinh tự động.
 
 Bản khung. Trang này được viết khi giải [`docs-and-ci`](../problems/docs-and-ci.md).
 
+## harness demo
+
+Chạy `demo/generate.py` của project, nên chỉ dùng được trong repository này. Mọi lệnh đều có `--root DIR` và `--json`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness demo setup [--no-docker] [--scale N] [--api-port P] [--sql-port P]` | Dựng hệ thống cũ giả lập, nạp dữ liệu và bật các nguồn của nó. Chạy lại thì làm lại từ đầu. |
+| `harness demo mutate [--drift \| --gap]` | Thêm một ngày thay đổi. `--drift` đổi schema của `SalesOrder`; `--gap` thêm những đơn mà lần nạp tăng dần sẽ bỏ sót. |
+| `harness demo reset` | Dừng API và SQL Server, xóa các file mà `setup` và `mutate` đã ghi trong `.local/`. File khác được giữ nguyên. |
+
+Chi tiết: [Bắt đầu](getting-started.md#dựng-demo).
+
 ## harness sql
 
 | Lệnh | Việc |
