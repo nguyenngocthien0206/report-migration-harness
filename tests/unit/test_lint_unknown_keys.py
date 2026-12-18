@@ -190,6 +190,12 @@ def test_unknown_harness_property_is_reported(
     expect_finding(file, rule, f"Did you mean `{known}`?")
 
 
+@pytest.mark.parametrize("zone", ["Asia/Saigonn", "UTC+7", ""])
+def test_business_timezone_is_an_iana_name(edit: Edit, expect_finding: Expect, zone: str) -> None:
+    edit(MART, "value: Asia/Ho_Chi_Minh                  # report months", f'value: "{zone}"  # x')
+    expect_finding(MART, "CON-001", "harness.businessTimezone")
+
+
 @pytest.mark.parametrize(
     ("file", "old", "new", "name"),
     [
@@ -203,6 +209,9 @@ def test_unknown_harness_property_is_reported(
          "property: harness.migratedFrom\n    value: "
          "legacy.retail.ret_001_vw_export_monthly_revenue@1.0.0",
          "harness.migratedFrom"),  # mart contracts only
+        (INPUT, "property: harness.transform\n    value: tr.staging.sales.stg_salesdb__sales_order",
+         "property: harness.businessTimezone\n    value: Asia/Ho_Chi_Minh",
+         "harness.businessTimezone"),  # mart contracts only (D-047)
         (SYSTEM, "property: harness.retentionClass\n    value: source_system",
          "property: harness.ingestionSpec\n    value: ing.salesdb.sales_order",
          "harness.ingestionSpec"),  # land contracts only

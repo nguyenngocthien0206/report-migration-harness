@@ -48,7 +48,7 @@ schema:
         severity: error
     properties:
       - {name: order_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: From OrderID.}
-      - {name: order_date, logicalType: timestamp, required: true, classification: internal, description: "From OrderDate (UTC+7 local time, no offset stored)."}
+      - {name: order_date, logicalType: timestamp, logicalTypeOptions: {timezone: false, defaultTimezone: Asia/Ho_Chi_Minh}, required: true, classification: internal, description: "From OrderDate (local time, no offset stored)."}
       - {name: region_code, logicalType: string, required: true, classification: internal, description: From RegionCode (may contain trailing spaces).}
       - {name: customer_id, logicalType: integer, required: true, classification: confidential, description: From CustomerID.}
       - {name: amount_vnd, logicalType: number, required: true, classification: internal, description: From AmountVND (includes VAT).}

@@ -8,7 +8,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | --- | --- | --- | --- |
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
-| `oracle-protection` | solved | 2026-12-17 | on branch `problem/oracle-protection`, not merged yet |
+| `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
@@ -90,7 +90,6 @@ From `oracle-protection`, for later problems:
 
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
-- SPEC 7.1 mentions `harness.businessTimezone`, which is neither in Appendix A nor in `harness.yaml`. Decide before `canonical-sql`.
 - A freshly scaffolded migration cannot pass lint: SPEC 5.3 requires `legacy.bundle`, `legacy.contract`, `target.*` and `parity` from the start, but SPEC 9 creates them in later states. Decide per field from which state it is required, before the problem that scaffolds migrations.
 - `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decide before `pack-framework`.
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
@@ -118,6 +117,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-18, change request: D-047 declares the business timezone on the mart contract (`harness.businessTimezone`), adds `business.timezone` to `harness.yaml` and `to_utc` to the catalog. The RET-001 example now stores UTC and converts with `to_utc` and `to_local`; its `specified` hash and the dependent evidence and sign-off hashes were refreshed. Next: `/solve canonical-sql`.
 - 2026-12-17, `oracle-protection`: D-046 defines `oracle_hash`; `harness guard`, `harness state`, rule `V2/oracle`, the guard workflow and hook protocol tests. spec-guardian: first blocked on two ways around the guard; every finding of both reviews is fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, `artifact-validation`: models and schemas of all artifacts, corrected examples, `harness lint`. spec-guardian: pass with follow-ups; findings fixed or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-17, change request: D-044 aligns contract, manifest and config fields with the examples. Next: `/solve artifact-validation`.

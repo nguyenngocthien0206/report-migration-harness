@@ -10,7 +10,7 @@ approvals:
     conditions: []
     comment: Contract and parity cases are right.
     evidence:
-      - {path: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, sha256: "93d4cb1d1f73969dbd9075a47f71f858baa8f68687f0bb25fcc6c7104e86e332"}
+      - {path: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, sha256: "07dd831b44d8b159fe88d7eeb41fc53bcce507175de950d97cbf154314c44e7a"}
   - role: platform_owner
     principal: platform-owner@example.com
     at: "2026-12-19T07:55:00Z"
@@ -18,5 +18,5 @@ approvals:
     conditions: []
     comment: Ingestion and naming follow the platform.
     evidence:
-      - {path: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, sha256: "93d4cb1d1f73969dbd9075a47f71f858baa8f68687f0bb25fcc6c7104e86e332"}
+      - {path: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, sha256: "07dd831b44d8b159fe88d7eeb41fc53bcce507175de950d97cbf154314c44e7a"}
 status: approved

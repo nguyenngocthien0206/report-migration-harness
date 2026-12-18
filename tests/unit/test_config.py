@@ -22,6 +22,14 @@ def test_example_config_is_loaded(examples: Path) -> None:
     assert config["connections"]["salesdb"]["url_secret_ref"] == "SALESDB_URL"  # noqa: S105 - a name
     assert config["environments"]["uat"]["promotion_gate"] == "G3"
     assert config["agent"]["runners"]["generic"]["cmd"] == "agent --json"
+    assert config["business"]["timezone"] == "Asia/Ho_Chi_Minh"
+
+
+def test_business_timezone_defaults_to_vietnam(project: Path, edit: Edit) -> None:
+    """D-038 and D-047: the default only proposes a value for new mart contracts."""
+    edit("harness.yaml", "business:\n  timezone: Asia/Ho_Chi_Minh", "")
+    config = load_config(project, {"AGENT_CMD": "agent"})
+    assert config.business.timezone == "Asia/Ho_Chi_Minh"
 
 
 @pytest.mark.parametrize(
@@ -69,6 +77,7 @@ def test_only_the_given_environment_is_used(
         ("reference_engine: duckdb", "reference_engine: [duckdb]", "reference_engine"),
         ("shadow: {cycles: 0}", "shadow: {cycles: 0}\nshadow: {cycles: 1}", "shadow"),
         ("shadow: {cycles: 0}", "shadow: {cycles: 0", "harness.yaml"),
+        ("timezone: Asia/Ho_Chi_Minh ", "timezone: Asia/Hanoi ", "timezone"),
     ],
 )
 def test_invalid_config_is_a_config_error(

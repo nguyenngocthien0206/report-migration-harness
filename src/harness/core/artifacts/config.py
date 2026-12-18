@@ -17,6 +17,7 @@ from harness.core.artifacts.base import (
     SecretName,
     Slug,
     Text,
+    TimeZone,
 )
 
 type Names = Annotated[list[Identifier], Field(min_length=1)]
@@ -26,6 +27,12 @@ class ProjectInfo(Model):
     """The project."""
 
     name: Slug
+
+
+class BusinessConfig(Model):
+    """Business defaults of the project. Approved contracts keep their own values (D-047)."""
+
+    timezone: TimeZone = "Asia/Ho_Chi_Minh"
 
 
 class PackPin(Model):
@@ -256,6 +263,7 @@ class ProjectConfig(Model):
     project: ProjectInfo
     standards: Text
     packs: Annotated[list[PackPin], Field(min_length=1)]
+    business: BusinessConfig = BusinessConfig()
     platforms: Platforms
     secrets: SecretsConfig
     connections: dict[Identifier, Connection]

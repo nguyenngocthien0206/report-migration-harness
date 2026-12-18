@@ -30,6 +30,12 @@ functions:
     nulls: "null in, null out"
     vectors:
       - {in: ["2026-01-31T18:30:00Z", "Asia/Ho_Chi_Minh"], out: "2026-02-01T01:30:00"}
+  - name: to_utc
+    signature: "(timestamp, string tz) -> timestamp"
+    semantics: "Reads a timestamp without timezone as wall-clock time in tz (IANA name) and returns it in UTC."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["2026-02-01T01:30:00", "Asia/Ho_Chi_Minh"], out: "2026-01-31T18:30:00Z"}
   - name: surrogate_key
     signature: "(any, ...) -> string"
     semantics: "Hex SHA-256 of the canonical string form of each argument joined by '|', nulls as '\\N'."

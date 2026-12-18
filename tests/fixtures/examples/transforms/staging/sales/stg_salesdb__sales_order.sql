@@ -1,7 +1,7 @@
 -- Canonical SQL (SPEC 7). Inputs are referenced by alias only; renderers map aliases to relations.
 select
     order_id,
-    order_date as ordered_at,
+    to_utc(order_date, 'Asia/Ho_Chi_Minh') as ordered_at,  -- defaultTimezone of the landing column
     cast(order_date as date) as order_date,
     trim(region_code) as region_code,
     customer_id,
