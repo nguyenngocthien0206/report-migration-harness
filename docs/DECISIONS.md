@@ -375,3 +375,17 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - Only people with triage permission can add labels, so only the owner can add `oracle-change-approved`.
   - Pull requests from forks run `guard` and `ci` with a read-only token and no secrets. Workflows must keep the `pull_request` trigger and never use `pull_request_target`.
   - A pull request can still change the guard or its workflow, so changes to `.github/` and `src/harness/core/` need the owner's review (follow-up from `oracle-protection`).
+
+## D-049 VBA is detected, not extracted (amends D-034, D-040; SPEC 5.4.1, 6.4, 15.5, 15.6)
+- **Context:** Owner answer to Q-033. `oletools` always installs `pcodedmp` (GPLv3), and VBA is expected to be rare. SPEC 15.5 also gave RET-003 an `.xlsx` workbook with VBA, a format that cannot hold macros.
+- **Decision:**
+  - The harness only detects that a workbook contains VBA. It does not read code from the workbook, and `oletools` is not used.
+  - A person exports the modules as text. The extractor reads that text and records the path and hash of each file.
+  - VBA without exported text needs human review: it needs a disposition before G1.
+  - When detection is not possible, the workbook counts as containing VBA.
+  - The RET-003 workbook is `.xlsm`.
+- **Consequences:**
+  - No GPL dependency.
+  - The harness cannot prove that the exported text is complete or matches the workbook. The G1 approvers confirm it.
+  - The `vba` field of the workbook bundle becomes an object.
+- **Revisit when:** VBA turns out to be common, or a library with a permissive license can read it.

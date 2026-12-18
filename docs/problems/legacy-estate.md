@@ -12,7 +12,8 @@ The demo is the test bed for every other problem.
 
 ## Scope
 - `demo/generate.py`: three SQL Server-shaped systems; scripted T-SQL for views, export procedures and ETL procedures; usage CSV and job list
-- The 8 workbooks (pivots, formula patterns, a Power Query query, VBA modules as text, manual reference sheets, pasted export snapshots; MKT-001 as `.xls`), the RET-003 snapshot, golden outputs
+- The 8 workbooks (pivots, formula patterns, a Power Query query, manual reference sheets, pasted export snapshots; MKT-001 as `.xls`), the RET-003 snapshot, golden outputs
+- RET-003 and MKT-002 are `.xlsm` files that contain VBA, with their modules also exported as text (SPEC 5.4.1, D-049). To verify first: how to generate a workbook with a synthetic VBA project without Excel
 - File-drop and mock-API sources for MKT
 - `demo/docker-compose.yml` with the `legacy` profile (SQL Server 2019 Developer, on by default) and opt-in `catalog`, `bi`, `alerts`; `demo/images.lock`
 - `harness demo setup|reset|mutate [--drift|--gap]`, `--no-docker`
