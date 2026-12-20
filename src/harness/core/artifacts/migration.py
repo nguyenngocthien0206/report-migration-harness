@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import Field, JsonValue, model_validator
 
@@ -58,6 +58,23 @@ STATES: tuple[str, ...] = (
     "cut_over",
     "retired",
 )
+# The state from which a manifest field is required (SPEC 5.3, D-050).
+REQUIRED_FROM: dict[str, tuple[str, ...]] = {
+    "extracted": ("legacy.bundle",),
+    "analyzed": ("legacy.contract", "legacy.oracle.mode", "presentation", "distribution"),
+    "ingestion_ready": ("ingestion", "transforms", "target.inputs"),
+    "specified": (
+        "target.product",
+        "target.contract",
+        "target.platforms",
+        "parity",
+        "reconciliations",
+        "accepted_differences",
+    ),
+    "implemented": ("target.transform",),
+    "uat": ("uat.cases",),
+}
+MAY_BE_EMPTY = ("distribution", "accepted_differences")
 type LegacyTool = Literal[
     "sqlserver_object",
     "ssrs",
@@ -69,6 +86,29 @@ type LegacyTool = Literal[
     "access",
     "manual",
 ]
+
+
+class MissingFieldsError(ValueError):
+    """Fields that the state needs. Lint reports each message on its own."""
+
+    def __init__(self, messages: list[str]) -> None:
+        super().__init__("; ".join(messages))
+        self.messages = messages
+
+
+def missing_fields(data: dict[str, Any], state: str) -> list[str]:
+    """Return a message for each field that a manifest needs in a state and does not have."""
+    found = []
+    for since, fields in REQUIRED_FROM.items():
+        if STATES.index(state) < STATES.index(since):
+            continue
+        for field in fields:
+            value: Any = data
+            for name in field.split("."):
+                value = value.get(name) if isinstance(value, dict) else None
+            if value is None or (not value and field not in MAY_BE_EMPTY):
+                found.append(f"`{field}` is required from state `{since}`")
+    return found
 
 
 class HistoryEntry(Model):
@@ -127,21 +167,21 @@ class Legacy(Model):
     tool: LegacyTool
     object: Text
     dataset: int | Text
-    bundle: Text
-    contract: ContractId
+    bundle: Text | None = None
+    contract: ContractId | None = None
     workbooks: list[Text] = []
     upstream: list[UpstreamObject] = []
-    oracle: Oracle
+    oracle: Oracle | None = None
 
 
 class Target(Model):
     """What replaces the legacy object."""
 
-    product: ProductId
-    contract: ContractId
-    transform: TransformId
-    inputs: Annotated[list[ContractId], Field(min_length=1)]
-    platforms: Annotated[list[Identifier], Field(min_length=1)]
+    product: ProductId | None = None
+    contract: ContractId | None = None
+    transform: TransformId | None = None
+    inputs: list[ContractId] = []
+    platforms: list[Identifier] = []
 
 
 class ParityMeasure(Model):
@@ -284,19 +324,19 @@ class Manifest(Model):
     status: State
     history: Annotated[list[HistoryEntry], Field(min_length=1)]
     legacy: Legacy
-    ingestion: list[Text]
-    transforms: list[Text]
+    ingestion: list[Text] = []
+    transforms: list[Text] = []
     reconciliations: list[ReconId] = []
-    target: Target
-    parity: Parity
+    target: Target = Target()
+    parity: Parity | None = None
     security: Security = Security()
     performance: dict[Identifier, Budget] = {}
     uat: Uat = Uat()
-    presentation: list[PresentationItem]
+    presentation: list[PresentationItem] = []
     reports: list[Text] = []
     deliveries: list[Text] = []
-    distribution: list[DistributionEntry]
-    accepted_differences: list[AcceptedDifference]
+    distribution: list[DistributionEntry] | None = None
+    accepted_differences: list[AcceptedDifference] | None = None
 
     @model_validator(mode="after")
     def _history_leads_to_status(self) -> Self:
@@ -314,26 +354,23 @@ class Manifest(Model):
 
     @model_validator(mode="after")
     def _later_states_need_more(self) -> Self:
-        if self._reached("analyzed") and not self.presentation:
-            raise ValueError("`presentation` may only be empty until state `analyzed`")
-        if self._reached("specified") and not self.reconciliations:
-            raise ValueError("`reconciliations` is required from state `specified`")
-        if self._reached("uat") and not self.uat.cases:
-            raise ValueError("`uat.cases` is required from state `uat`")
+        # Extra states such as `blocked` keep the needs of the last state on the main path.
+        main = [entry.to for entry in self.history if entry.to in STATES]
+        missing = missing_fields(self.model_dump(), main[-1]) if main else []
+        if missing:
+            raise MissingFieldsError(missing)
         return self
 
     @model_validator(mode="after")
     def _used_snapshot_is_described(self) -> Self:
         used = any(case.compare_with == "workbook_snapshot" for case in self.uat.cases)
-        if used and self.legacy.oracle.workbook_snapshot is None:
+        oracle = self.legacy.oracle
+        if used and (oracle is None or oracle.workbook_snapshot is None):
             raise ValueError(
                 "a UAT case compares with `workbook_snapshot`, "
                 "so `legacy.oracle.workbook_snapshot` is required"
             )
         return self
-
-    def _reached(self, state: str) -> bool:
-        return self.status in STATES and STATES.index(self.status) >= STATES.index(state)
 
 
 class Wave(Model):

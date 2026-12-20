@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
-from harness.core.artifacts.migration import STATES, State
+from harness.core.artifacts.migration import STATES, State, missing_fields
 from harness.core.lint import check_artifact
 from harness.core.loading import DocumentError, parse_yaml
 from harness.core.oracle import (
@@ -21,7 +21,7 @@ from harness.core.oracle import (
     outside_legacy,
     recorded_hash,
 )
-from harness.core.project import Artifact, Project, find, texts
+from harness.core.project import Artifact, Project, texts
 from harness.core.protection import main_state, reached
 from harness.errors import CheckFailedError, ConfigError
 
@@ -103,6 +103,8 @@ def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
         and approved.value != oracle_hash(project, manifest, approved.state)
     ):
         yield f"The oracle is not the one approved for `{approved.state}`. Restore it first."
+    if to in STATES:
+        yield from (f"{message}." for message in missing_fields(manifest.data, to))
     if to == "extracted":
         bundles = [f"{manifest.folder}/{name}" for name in texts(manifest.data, "legacy.bundle")]
         yield from _valid(project, bundles, "legacy bundle")
@@ -114,9 +116,6 @@ def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
         yield from (reason for _, reason in outside_legacy(project, manifest))
     elif to == "specified":
         yield from _valid(project, _contracts(project, manifest, "target"), "target contract")
-        for block in ("parity", "reconciliations"):
-            if not any(value for _, value in find(manifest.data, block)):
-                yield f"The manifest has no `{block}`."
 
 
 def _contracts(project: Project, manifest: Artifact, side: str) -> list[str]:

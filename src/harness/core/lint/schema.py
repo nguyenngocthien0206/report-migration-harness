@@ -14,6 +14,7 @@ from jsonschema.exceptions import best_match
 from pydantic import ValidationError
 
 from harness.core.artifacts import MODELS
+from harness.core.artifacts.migration import MissingFieldsError
 from harness.core.lint.findings import finding, schema_rule, show_path
 from harness.core.lint.hints import allowed_keys, suggestion
 from harness.core.lint.tool_syntax import is_tool_key
@@ -91,6 +92,9 @@ def _model_findings(artifact: Artifact, errors: Sequence[Mapping[str, Any]]) -> 
             name = str(location[-1])
             where = f" in `{show_path(path)}`" if path else ""
             yield finding(artifact, path, rule, f"`{name}` is missing{where}.", f"Add `{name}`.")
+        elif isinstance(cause := error.get("ctx", {}).get("error"), MissingFieldsError):
+            for message in cause.messages:
+                yield finding(artifact, path, rule, f"{message}.")
         else:
             message = error["msg"].removeprefix("Value error, ")
             others.setdefault(path, []).append(message)

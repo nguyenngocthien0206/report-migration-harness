@@ -12,7 +12,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `signoff` | open | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
-| `legacy-estate` | solved | 2026-12-18 | branch `problem/legacy-estate` |
+| `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | open | | |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- None in progress. Next: merge `problem/legacy-estate`, then `/next-problem`.
+- None in progress. Next: `/solve legacy-sql-extraction`, after the change request D-050 is merged.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-18 (`legacy-estate`, owner approved): the compose file has only the `legacy` profile; `catalog`, `bi` and `alerts` moved to the problems that use them. Starting SQL Server accepts the EULA of the Developer edition, as the user docs say.
@@ -111,14 +111,13 @@ From `oracle-protection`, still open:
 
 From `oracle-protection`, for later problems:
 - `signoff`: a step forward that was written by hand, without a sign-off, is not detected. Evidence is protected only by the hook until sign-offs bind it by hash.
-- `docs-and-ci`: no workflow runs `harness lint` on the project yet, so in CI only the guard protects oracles. A scaffolded migration must pass lint first (see below).
+- `docs-and-ci`: no workflow runs `harness lint` on the project yet, so in CI only the guard protects oracles. A scaffolded migration passes lint since D-050.
 - `legacy-sql-extraction`: "lineage computed" for `extracted` is not checked. Extracting a merged legacy object again needs the label.
 - Pull requests that change `governance/`, `reference_data/` or metric fixtures already on `main` need the label.
 
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 5.4.1 converts `.xlsb` files if found, but D-040 rejects them. Decide before `excel-logic-extraction`.
 - SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
-- A freshly scaffolded migration cannot pass lint: SPEC 5.3 requires `legacy.bundle`, `legacy.contract`, `target.*` and `parity` from the start, but SPEC 9 creates them in later states. Decide per field from which state it is required, before the problem that scaffolds migrations.
 - `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decide before `pack-framework`.
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
 - The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` has no described content and is not checked; `standards` owns it.
@@ -145,6 +144,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-20, change request: D-050 names the state from which each manifest field is required (SPEC 5.3, 6.1, 9), so a new migration passes `harness lint`. `harness state set` refuses a state while a field is missing. `legacy-sql-extraction` now also covers `inventory/plan.yaml` and its schema. Next: `/solve legacy-sql-extraction`.
 - 2026-12-18, `legacy-estate`: synthetic estate in `demo/` (three databases, 14 T-SQL objects, 8 workbooks, file drops, API, golden answers) and `harness demo setup|reset|mutate`. spec-guardian: pass with follow-ups; all 11 findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-18, hook hardening (follow-up from `oracle-protection`): the owner changed `protect-paths.sh` to judge a link outside the project by its real target, and set `"onFailure": "block"` on both PreToolUse hooks (needs Claude Code 2.1.295 or later). Tests in `tests/hooks`. Next: `/next-problem`.
 - 2026-12-18, change request: D-048 makes the repository public, so that the ruleset `protect-main` on `main` is enforced (amends D-037 and D-041; SPEC 22). Q-011 updated. Next: `/next-problem`.

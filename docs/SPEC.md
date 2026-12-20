@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3.4 (D-049) · Date: 2026-12-18 · Status: approved for build
+Version: 0.3.5 (D-050) · Date: 2026-12-20 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -252,28 +252,33 @@ JSON Schema `src/harness/core/schemas/manifest.schema.json`; example `docs/examp
 | --- | --- | --- | --- |
 | `id`, `title`, `pack`, `owner`, `reviewers`, `priority`, `regulatory` | | yes | `pack` in retail-ecommerce, telco, marketing |
 | `status`, `history` | | yes | section 9; history append-only with `oracle_hash` at approvals |
-| `legacy.system`, `legacy.tool`, `legacy.object`, `legacy.dataset`, `legacy.bundle`, `legacy.contract` | | yes | `tool` in sqlserver_object (full), ssrs, crystal, oracle_reports, bo, cognos, microstrategy, access, manual; `object` like `SalesDB.dbo.vw_ExportMonthlyRevenue`; `dataset` = result set index or name |
+| `legacy.system`, `legacy.tool`, `legacy.object`, `legacy.dataset` | | yes | `tool` in sqlserver_object (full), ssrs, crystal, oracle_reports, bo, cognos, microstrategy, access, manual; `object` like `SalesDB.dbo.vw_ExportMonthlyRevenue`; `dataset` = result set index or name |
+| `legacy.bundle` | path | from `extracted` | |
+| `legacy.contract` | id | from `analyzed` | |
 | `legacy.workbooks` | list[path] | no | workbook bundles (5.4.1) of the consuming workbooks; each bundle names its source file under `inventory/sources/workbooks/` |
 | `legacy.upstream` | list | no | ETL procedures and helper objects in the lineage chain, each with its migration decision (`transform`, `ingest_output`, `drop`) |
-| `legacy.oracle.mode` | enum | yes | `live`, `emulated`, `snapshot`, `workbook_snapshot` |
+| `legacy.oracle.mode` | enum | from `analyzed` | `live`, `emulated`, `snapshot`, `workbook_snapshot` |
 | `legacy.oracle.snapshot` + `sha256` | | if snapshot | |
 | `legacy.oracle.emulation` | path | no | demo only |
 | `legacy.oracle.postfilter` | SQL predicate | when parity is checked against post-Excel numbers | owner-approved SQL equivalent of filters applied outside SQL (for example Excel pivot filters or report tool filters); may use `:Param` |
 | `legacy.oracle.workbook_snapshot` | object | if `workbook_snapshot` is used | `{sheet, range, as_of, gating}`; `gating` is false unless the owner sets it (6.6) |
-| `ingestion` | list[path] | yes | must cover all lineage tables |
-| `transforms` | list[path] | yes | transform specs used (staging to mart) |
+| `ingestion` | list[path] | from `ingestion_ready` | at least one; must cover all lineage tables |
+| `transforms` | list[path] | from `ingestion_ready` | at least one; transform specs used (staging to mart) |
 | `reconciliations` | list[id] | from `specified` | recon spec ids (25.2). Ids, not paths, because auto-generated recons live in `build/recon/` |
-| `target.product`, `target.contract`, `target.transform` | | yes | `target.transform` = mart transform spec id |
-| `target.inputs` | list[id] | yes | subset of product input ports |
-| `target.platforms` | list | yes | platforms to verify on; reference engine always included |
-| `parity` | object | yes | 5.8 |
+| `target.product`, `target.contract` | id | from `specified` | |
+| `target.transform` | id | from `implemented` | mart transform spec id |
+| `target.inputs` | list[id] | from `ingestion_ready` | at least one; subset of product input ports |
+| `target.platforms` | list | from `specified` | at least one; platforms to verify on; reference engine always included |
+| `parity` | object | from `specified` | 5.8 |
 | `security.personas`, `performance` | | no | |
-| `accepted_differences` | list | yes, may be empty | 5.8 |
+| `accepted_differences` | list | from `specified`, may be empty | 5.8 |
 | `uat.cases` | list | from `uat` | `{name, report_params, compare_with: oracle or workbook_snapshot}`, plus an optional persona; chosen by the business (27.3) |
-| `presentation` | list | yes, may be empty until `analyzed` | `{ref, disposition, target_ref?, note?}` for every object and workbook item (39, PRS-001) |
+| `presentation` | list | from `analyzed` | at least one; `{ref, disposition, target_ref?, note?}` for every object and workbook item (39, PRS-001) |
 | `reports` | list[path] | no | report specs replacing the workbooks (section 40) |
 | `deliveries` | list[path] | no | delivery specs that replace `distribution` entries (34.2) |
-| `distribution` | list | yes, may be empty | how outputs reached people before (who ran the export, how files were shared), each mapped to a delivery or an approved retirement (DLV-001) |
+| `distribution` | list | from `analyzed`, may be empty | how outputs reached people before (who ran the export, how files were shared), each mapped to a delivery or an approved retirement (DLV-001) |
+
+"From `<state>`" means that the field is required in that state and every later one (D-050). It may be filled in earlier, and is then checked like any other value. A `blocked` or `retire_without_migration` migration needs what its last state on the main path needs.
 
 ### 5.4 Legacy bundle `legacy/bundle.yaml`
 Extractor output, deterministic. Fields:
@@ -427,7 +432,7 @@ Example `docs/examples/evidence-summary.json`.
   - `merge-with:<id>`: lineage and column overlap above 80 percent
   - `absorb`: an ETL procedure that becomes transforms of the exports that need it
 
-`harness inventory plan [--create]` ranks by `usage x priority / complexity`, writes `inventory/plan.yaml`, and scaffolds one migration per export dataset. Upstream ETL procedures are attached to the migrations that need them (`legacy.upstream`). Shared ETL procedures are migrated once and referenced by all migrations that depend on them.
+`harness inventory plan [--create]` ranks by `usage x priority / complexity`, writes `inventory/plan.yaml`, and scaffolds one migration per export dataset. Upstream ETL procedures are attached to the migrations that need them (`legacy.upstream`). Shared ETL procedures are migrated once and referenced by all migrations that depend on them. `title`, `pack`, `owner`, `reviewers`, `priority` and `regulatory` come from `inventory/plan.yaml`, where a human completes them. `--create` skips an entry that lacks one of them and names what is missing. A scaffolded migration passes `harness lint`.
 
 ### 6.2 Extractor interface
 `interfaces.Extractor`: `can_handle(path_or_ref)`, `extract(ref, out_dir) -> LegacyBundle`. Extractors are deterministic, offline (or read-only live), LLM-free and golden-tested.
@@ -527,6 +532,7 @@ Extra states: `blocked` (with reason) and `retire_without_migration` (needs G6-l
 
 Transitions:
 - Only `harness state set <ID> <to>` changes state.
+- A state can be entered only when the manifest has every field that 5.3 requires from it.
 - A transition guarded by a gate requires a valid sign-off record (section 27).
 - Agents can never perform gated transitions.
 - Moving back to an earlier state needs a reason and is never done by an agent.

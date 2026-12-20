@@ -25,6 +25,24 @@ Two more states exist: `blocked`, and `retire_without_migration` (gate G6) for a
 
 The bundle and the legacy SQL are read-only for agents as soon as they are on `main`, even in `inventoried`. To extract again, start from a branch where they are not merged yet, or use the label.
 
+## What the manifest needs in each state
+
+`migration.yaml` grows with the migration. A field is required from the state that creates it, and in every later one:
+
+| From | Fields |
+| --- | --- |
+| `inventoried` | `id`, `title`, `pack`, `owner`, `reviewers`, `priority`, `regulatory`, `status`, `history`, `legacy.system`, `legacy.tool`, `legacy.object`, `legacy.dataset` |
+| `extracted` | `legacy.bundle` |
+| `analyzed` | `legacy.contract`, `legacy.oracle.mode`, `presentation`, `distribution` (may be empty) |
+| `ingestion_ready` | `ingestion`, `transforms`, `target.inputs` |
+| `specified` | `target.product`, `target.contract`, `target.platforms`, `parity`, `reconciliations`, `accepted_differences` (may be empty) |
+| `implemented` | `target.transform` |
+| `uat` | `uat.cases` |
+
+- You may fill in a field earlier. `harness lint` then checks it like any other value.
+- `harness lint` and `harness state set` name each field that is missing.
+- A `blocked` migration needs what it needed before the block.
+
 ## Commands
 
 ```bash

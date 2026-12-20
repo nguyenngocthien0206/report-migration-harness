@@ -389,3 +389,16 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - The harness cannot prove that the exported text is complete or matches the workbook. The G1 approvers confirm it.
   - The `vba` field of the workbook bundle becomes an object.
 - **Revisit when:** VBA turns out to be common, or a library with a permissive license can read it.
+
+## D-050 Manifest fields are required from the state that creates them (amends SPEC 5.3, 6.1, 9)
+- **Context:** SPEC 5.3 required the bundle, contracts, target and parity from the start, but SPEC 9 creates them in later states. A freshly scaffolded migration could not pass `harness lint`.
+- **Decision:**
+  - SPEC 5.3 names the state from which each field is required.
+  - A field may be filled in earlier, and is then checked.
+  - `harness state set` refuses a state when a field required from it is missing.
+  - A blocked migration keeps the requirements of its last state on the main path.
+  - People complete owner, reviewers, pack, priority and regulatory in `inventory/plan.yaml` before scaffolding.
+- **Consequences:**
+  - `harness lint` can run on every migration from its first commit.
+  - The JSON Schema lists only the fields that are always required. `harness lint` checks the rest.
+- **Revisit when:** the states of SPEC 9 change.

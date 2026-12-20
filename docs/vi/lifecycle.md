@@ -25,6 +25,24 @@ Còn hai trạng thái nữa: `blocked`, và `retire_without_migration` (cổng 
 
 Agent không sửa được bundle và SQL legacy ngay khi chúng có trên `main`, kể cả lúc còn `inventoried`. Muốn trích xuất lại thì làm trên branch mà các file đó chưa được merge, hoặc dùng label.
 
+## Manifest cần gì ở mỗi trạng thái
+
+`migration.yaml` đầy dần theo tiến độ migration. Mỗi trường bắt buộc từ trạng thái tạo ra nó, và ở mọi trạng thái sau đó:
+
+| Từ | Trường |
+| --- | --- |
+| `inventoried` | `id`, `title`, `pack`, `owner`, `reviewers`, `priority`, `regulatory`, `status`, `history`, `legacy.system`, `legacy.tool`, `legacy.object`, `legacy.dataset` |
+| `extracted` | `legacy.bundle` |
+| `analyzed` | `legacy.contract`, `legacy.oracle.mode`, `presentation`, `distribution` (được rỗng) |
+| `ingestion_ready` | `ingestion`, `transforms`, `target.inputs` |
+| `specified` | `target.product`, `target.contract`, `target.platforms`, `parity`, `reconciliations`, `accepted_differences` (được rỗng) |
+| `implemented` | `target.transform` |
+| `uat` | `uat.cases` |
+
+- Có thể điền một trường sớm hơn. Khi đó `harness lint` kiểm tra nó như mọi giá trị khác.
+- `harness lint` và `harness state set` nêu tên từng trường còn thiếu.
+- Migration `blocked` cần những gì nó đã cần trước khi bị chặn.
+
 ## Các lệnh
 
 ```bash
