@@ -45,12 +45,13 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 rows
 
 ## What every binding does
 
-- **Columns** get the snake_case name of the source column and the type of the landing contract. A value that does not fit stops the run. The message names the column and the row, never the value.
+- **Columns** get the snake_case name of the source column and the type of the landing contract. A value that does not fit stops the run. The message names the column and the row, never the value. Floating-point columns land with 6 decimals; when that would cut digits, the run stops. Set `load.type_overrides`, for example `decimal(38,12)`.
 - **Times** with an offset are stored in UTC. Times without one stay as they are; staging converts them.
-- **Incremental runs** read from the highest cursor value in landing on, that value included, and skip the rows that did not change. Rows without a cursor value never load. L0 shows them.
-- **Files** are known by name and SHA-256. A file that did not change is not loaded again. A changed file with a known name replaces its old rows. `file_key: [checksum]` makes the content the identity.
+- **Incremental runs** read from the highest cursor value in landing on, that value included, and skip the rows that did not change. Rows without a cursor value never load. L0 shows them. The start is read from landing itself, so after `drop table` everything loads again.
+- **Files** are known by name and SHA-256. A file that did not change is not loaded again. A changed file with a known name replaces its old rows. `file_key: [checksum]` makes the content the identity. `file_key: [name, checksum]` keeps every version of a file, with a warning; the key check is red when a new version repeats keys.
 - **Keys** that are empty or occur twice in the source stop the run.
 - **A failed run** leaves landing as it was. Run it again after fixing the cause.
+- **A landing table** belongs to the binding that made it, because each binding adds columns of its own. After another binding becomes the preferred one, drop the table and load it again. The run stops and says so.
 
 ## When the source changes its structure
 
@@ -62,11 +63,17 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 rows
 | `ignore` | Left out, with a warning | Converted to the old type, with a warning | New rows are null, with a warning |
 | `fail` | Stops | Stops | Stops |
 
-A lost column that is required, or that is the key, the cursor or the delete flag, always stops the run. Types are compared where the source declares them: databases and Parquet. In CSV and JSON the values decide.
+A lost column that is required, or that is the key, the cursor or the delete flag, always stops the run. Types are compared where the source declares them: databases and Parquet. In CSV and JSON the values decide. A time that gains or loses its offset always stops the run, because the same clock time would mean another moment.
+
+APIs, JSON and JSON lines leave out what is empty. A field that is missing there is null and not a lost column, whatever `drop_columns` says. When no new record has it, the run gives a warning. When the source has dropped it for good, L0 is red, because landing still has the old values.
+
+A new column is only filled in rows that load from now on. Older rows stay null, and L0 is red if the source has values for them. Drop the table and load it again to fill them.
 
 ## L0: source against landing
 
-After every run the harness reads both sides again and compares row count, money totals, a checksum per column, the highest cursor value, deleted rows and the checksum of every file. A difference gives exit code 1 and changes nothing. Both sides are read whole, so on a large source this takes as long as a full load.
+After every run the harness reads both sides again and compares row count, money totals, a checksum per column, the highest cursor value, deleted rows and the checksum of every file. A difference gives exit code 1 and changes nothing. For databases, the highest cursor value is read before the load, so rows that a binding missed show up even when nothing loaded.
+
+Both sides are read whole, so on a large source this takes as long as a full load. An API is read once more before the load, to see every field. A source that changes during the run can make L0 red; the next run settles it.
 
 ## Secrets
 

@@ -45,12 +45,13 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 dòng
 
 ## Điều mọi binding đều làm
 
-- **Cột** mang tên snake_case của cột nguồn và kiểu của contract landing. Giá trị không vừa kiểu sẽ dừng lần chạy. Thông báo nêu tên cột và số dòng, không bao giờ nêu giá trị.
+- **Cột** mang tên snake_case của cột nguồn và kiểu của contract landing. Giá trị không vừa kiểu sẽ dừng lần chạy. Thông báo nêu tên cột và số dòng, không bao giờ nêu giá trị. Cột số thực được lưu với 6 chữ số thập phân; nếu phải cắt bớt chữ số thì lần chạy dừng. Khi đó đặt `load.type_overrides`, ví dụ `decimal(38,12)`.
 - **Thời gian** có múi giờ được lưu theo UTC. Thời gian không có múi giờ giữ nguyên; staging sẽ đổi.
-- **Nạp tăng dần** đọc từ giá trị cursor lớn nhất trong landing, tính cả giá trị đó, rồi bỏ qua dòng không đổi. Dòng không có giá trị cursor không bao giờ được nạp. L0 cho thấy chúng.
-- **File** được nhận ra bằng tên và SHA-256. File không đổi thì không nạp lại. File đổi nội dung mà trùng tên sẽ thay các dòng cũ của nó. `file_key: [checksum]` lấy nội dung làm định danh.
+- **Nạp tăng dần** đọc từ giá trị cursor lớn nhất trong landing, tính cả giá trị đó, rồi bỏ qua dòng không đổi. Dòng không có giá trị cursor không bao giờ được nạp. L0 cho thấy chúng. Điểm bắt đầu được đọc từ chính landing, nên sau `drop table` mọi thứ được nạp lại.
+- **File** được nhận ra bằng tên và SHA-256. File không đổi thì không nạp lại. File đổi nội dung mà trùng tên sẽ thay các dòng cũ của nó. `file_key: [checksum]` lấy nội dung làm định danh. `file_key: [name, checksum]` giữ mọi phiên bản của một file, có cảnh báo; bước kiểm tra khóa báo đỏ khi phiên bản mới lặp lại khóa cũ.
 - **Khóa** trống hoặc xuất hiện hai lần ở nguồn sẽ dừng lần chạy.
 - **Lần chạy lỗi** để landing nguyên như trước. Sửa nguyên nhân rồi chạy lại.
+- **Bảng landing** thuộc về binding đã tạo ra nó, vì mỗi binding thêm cột riêng. Khi đổi binding ưu tiên, hãy xóa bảng rồi nạp lại. Lần chạy sẽ dừng và nói rõ điều này.
 
 ## Khi nguồn đổi cấu trúc
 
@@ -62,11 +63,17 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 dòng
 | `ignore` | Bỏ qua, có cảnh báo | Đổi về kiểu cũ, có cảnh báo | Dòng mới là null, có cảnh báo |
 | `fail` | Dừng | Dừng | Dừng |
 
-Mất cột bắt buộc, cột khóa, cột cursor hoặc cột cờ xóa thì luôn dừng. Kiểu chỉ được so ở nơi nguồn có khai báo: database và Parquet. Với CSV và JSON, giá trị quyết định.
+Mất cột bắt buộc, cột khóa, cột cursor hoặc cột cờ xóa thì luôn dừng. Kiểu chỉ được so ở nơi nguồn có khai báo: database và Parquet. Với CSV và JSON, giá trị quyết định. Cột thời gian mới có thêm hoặc vừa mất múi giờ thì luôn dừng, vì cùng một giờ sẽ chỉ một thời điểm khác.
+
+API, JSON và JSON lines bỏ luôn field trống. Field thiếu ở đó là null, không phải mất cột, dù `drop_columns` ghi gì. Nếu không bản ghi mới nào có field đó, lần chạy đưa ra cảnh báo. Nếu nguồn đã bỏ hẳn field, L0 báo đỏ, vì landing vẫn còn giá trị cũ.
+
+Cột mới chỉ có giá trị ở những dòng được nạp từ lúc này. Dòng cũ vẫn là null, và L0 báo đỏ nếu ở nguồn chúng có giá trị. Muốn điền đủ thì xóa bảng rồi nạp lại.
 
 ## L0: so nguồn với landing
 
-Sau mỗi lần chạy, harness đọc lại cả hai bên rồi so số dòng, tổng tiền, checksum từng cột, giá trị cursor lớn nhất, số dòng đã xóa và checksum từng file. Có khác biệt thì mã thoát là 1 và không có gì bị sửa. Cả hai bên được đọc toàn bộ, nên với nguồn lớn, bước này lâu bằng một lần nạp đủ.
+Sau mỗi lần chạy, harness đọc lại cả hai bên rồi so số dòng, tổng tiền, checksum từng cột, giá trị cursor lớn nhất, số dòng đã xóa và checksum từng file. Có khác biệt thì mã thoát là 1 và không có gì bị sửa. Với database, giá trị cursor lớn nhất được đọc trước khi nạp, nên dòng mà binding bỏ sót vẫn lộ ra, kể cả khi không nạp được dòng nào.
+
+Cả hai bên được đọc toàn bộ, nên với nguồn lớn, bước này lâu bằng một lần nạp đủ. API được đọc thêm một lần trước khi nạp để thấy mọi field. Nguồn thay đổi trong lúc chạy có thể làm L0 đỏ; lần chạy sau sẽ khớp lại.
 
 ## Secret
 

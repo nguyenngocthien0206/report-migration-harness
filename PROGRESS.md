@@ -48,6 +48,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-20 (`ingestion`): meaning of `allow`, `ignore` and `fail` in `schema_evolution`, which SPEC 5.5 does not define: see `docs/en/ingestion.md`. A lost column that is required, a key, the cursor or the delete flag always stops the run.
 - 2026-12-20 (`ingestion`): the first binding of `harness.yaml` lands in `<schema_prefix><schema>`. Another one, chosen with `--binding`, lands in `sbx_<binding>_<schema>`, so a comparison never touches the real landing.
 - 2026-12-20 (`ingestion`): an incremental run reads from the highest landed cursor value on, inclusive, and drops rows that equal landing. A column that the source lost does not count in that comparison. Rows without a cursor value never load from a database, and L0 shows them.
+- 2026-12-20 (`ingestion`): landing is the only memory. The `dlt` binding does not use dlt's own cursor and file state, so a dropped table loads again and the two can never disagree.
+- 2026-12-20 (`ingestion`): a field that JSON records lack is null, not a lost column, and L0 always compares it. The harness reads all new pages of an API before the load, so a new field on any page follows the policy.
+- 2026-12-20 (`ingestion`): L0 takes the highest cursor value of a database before the load, so rows that a binding missed are seen. A time that gains or loses its offset always stops the run. Floats are only rounded by their own inexactness.
 - 2026-12-20 (`ingestion`): `dlt` reads a DuckDB source directly. `duckdb-engine` turns decimals into floats with SQLAlchemy 2.1 (`docs/REFERENCES.md`). Other databases go through `sql_table` and SQLAlchemy.
 - 2026-12-20 (`ingestion`): `harness discover` writes facts only, with no description and no team, and never changes a contract. Types of files and APIs are guesses from a sample. `--name` is needed for both.
 - 2026-12-20 (`ingestion`): the `deletes` of a profile say what a service can follow: `soft` is a flag in the source, `hard` a row that is gone. So Openflow has `hard`, although it keeps the row with a flag.
@@ -122,7 +125,7 @@ From `ingestion`:
 - Not supported by any binding that runs here: `cdc`, `deletes: hard`, `scd2`, `xlsx`, SFTP, object storage, `archive_after_load`, and `stream` and `saas` sources. `harness plan` says so.
 - `dlt` only runs against DuckDB here. Its other destinations are accepted by `harness plan`, but nobody has run them.
 - CI has no SQL Server, so the SQLAlchemy way is tested with SQLite there. PostgreSQL, Oracle and MySQL were never tried.
-- `docs-and-ci`: the ingestion tests start about 400 processes and take minutes. CI runs everything in one job.
+- `docs-and-ci`: the ingestion tests start about 400 processes and take minutes. CI splits them over jobs.
 
 From `legacy-sql-extraction`:
 - `excel-logic-extraction`: `retire` does not look at workbooks yet, so its reason says so. `--workbooks`, the link from a workbook to its object, and `workbook_logic_items` in the complexity are missing.
