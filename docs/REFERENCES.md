@@ -1070,3 +1070,159 @@ documentation leaves open, or says differently:
 [sq-odbcha]: https://learn.microsoft.com/en-us/sql/connect/odbc/odbc-driver-support-for-high-availability-disaster-recovery
 [sq-odbcconfig]: https://learn.microsoft.com/en-us/sql/connect/odbc/configure-connections
 [sq-pyodbcerr]: https://raw.githubusercontent.com/mkleehammer/pyodbc/5.5.0/src/errors.cpp
+
+## Ingestion (verified while solving `ingestion`, 2026-12-20)
+
+All facts retrieved 2026-12-20. The dlt facts come from **reading** the installed package `dlt` 1.33.0 (`.venv/lib/python3.12/site-packages/dlt/`, paths below are relative to it); nothing was run, so behaviour that matters needs a test. "Inference" marks a conclusion that no source states. "Not documented" means the pages read do not say. "Search summary" marks a fact seen only in a search result over the vendor's docs, with the page not opened.
+
+### dlt 1.33.0: SQL source
+- `sql_table(credentials, table, schema, metadata, incremental, chunk_size=50000, backend="sqlalchemy", reflection_level="full", defer_table_reflect, table_adapter_callback, type_adapter_callback, query_adapter_callback, backend_kwargs, engine_kwargs, included_columns, excluded_columns, write_disposition="append", primary_key, merge_key, ...)`: `sources/sql_database/__init__.py` L188-212. `sql_database(...)` (L39-58) adds `table_names` and `include_views`; it has no `included_columns`. `credentials` may be an `Engine`, which dlt returns as is and never disposes (`helpers.py` L641-658).
+- Backends: `sqlalchemy` (default, lists of dicts), `pyarrow`, `pandas`, `connectorx`.
+- `reflection_level`: `minimal` (names, nullability, primary key), `full` (types; `Numeric` already carries precision and scale), `full_with_precision` (also lengths of text and binary, integer width). The reflected primary key becomes the `primary_key` hint (`schema_types.py` L282).
+- Types (`schema_types.py` L98-205): `Numeric` to `decimal` (or `double` when `asdecimal=False`); `DateTime` to `timestamp` with `timezone` true or false taken from the SQL type; `Boolean` to `bool`; `Date` to `date`; `Time` to `time`; `Uuid` to `text`; unknown types only log a warning. MSSQL `MONEY` becomes `Numeric(19,4)` and `SMALLMONEY` `Numeric(10,4)` (`helpers.py` L825-832).
+- `pyarrow` backend: decimal128 up to precision 38, decimal256 up to 76; bool; timestamps aware or naive as the column says, unless the destination supports only one of the two (`common/libs/pyarrow.py` L237-299). `safe_arrow_conversion=True` by default, so a lossy cast raises.
+- **`_dlt_load_id` and `_dlt_id` are added to dict data by default, but not to Arrow or Parquet data** (`normalize/configuration.py` L30-36). Switch on with `[normalize.parquet_normalizer] add_dlt_load_id=true`, `add_dlt_id=true` (section used in `extract/extractors.py` L406-411).
+
+### dlt 1.33.0: incremental cursor
+- `Incremental(cursor_path, initial_value, last_value_func=max, primary_key, end_value, row_order, allow_external_schedulers, on_cursor_value_missing="raise", lag, range_start="closed", range_end="open")`: `extract/incremental/__init__.py` L174-187. `on_cursor_value_missing`: `raise`, `include`, `exclude`.
+- SQL filter (`sources/sql_database/helpers.py` L171-225): `cursor >= last` when `range_start="closed"`, `cursor > last` when `"open"`. `ORDER BY` only when `row_order` is set.
+- Boundary de-duplication (`extract/incremental/transform.py` L92-107, L291-336, Arrow L500-516; also [dlt-cursor]): for rows whose cursor equals the last value, the state keeps hashes of the **primary key** when the incremental or the resource has one, otherwise of the **whole row**.
+  - With a key (including one reflected by `sql_table`), a boundary row whose content changed but whose cursor did not is **dropped silently**. Without a key its hash differs, so it is loaded again.
+  - A new row with the same cursor value and another key is loaded.
+  - De-duplication is off with `range_start="open"`, with `end_value`, with `lag`, or with `primary_key=()` on the incremental (`compute_deduplication_disabled`, `__init__.py` L149-164).
+  - Inference: `primary_key=()` on the incremental with `merge` by key re-reads all boundary rows and stays idempotent. `range_start="open"` misses rows that arrive later with the same cursor value.
+- `lag`: seconds for datetime cursors, days for date cursors, a number otherwise; ignored with `end_value`.
+- A run with `end_value` is stateless. The cursor state is stored at the destination in `_dlt_pipeline_state`.
+
+### dlt 1.33.0: schema, types and contracts
+- Column hints include `data_type`, `precision`, `scale`, `timezone` (default true), `nullable` (default true), `primary_key`, `merge_key`, `hard_delete`, `dedup_sort`, `partition`, `cluster`, `sort` (`common/schema/typing.py` L66-87). Data types: text, double, bool, timestamp, bigint, binary, json, decimal, wei, date, time.
+- duckdb (`destinations/impl/duckdb/factory.py` L23-118): `timestamp` becomes `TIMESTAMP WITH TIME ZONE`; with `timezone: false` it becomes `TIMESTAMP` (precision 6, the default), `TIMESTAMP_S`, `TIMESTAMP_MS` or `TIMESTAMP_NS`. Text length is ignored.
+- `timezone: false` elsewhere: Databricks `TIMESTAMP_NTZ` (Parquet only, not jsonl), Snowflake `TIMESTAMP_NTZ`, ClickHouse `DateTime64` without zone. **BigQuery always uses `TIMESTAMP`, Fabric always `datetime2`** whatever the hint says.
+- System tables (`common/schema/utils.py` L1349-1525): `_dlt_loads` (`load_id`, `schema_name`, `status`, `inserted_at`, `schema_version_hash`), `_dlt_version`, `_dlt_pipeline_state`.
+- Naming conventions: `snake_case` (default), `direct` (case sensitive, keeps almost everything), `sql_cs_v1` (case sensitive, other characters become `_`), `sql_ci_v1`, `duck_case`, `s3_tables`. Config key `schema.naming` (`common/schema/configuration.py` L10-14), env `SCHEMA__NAMING`.
+- `schema_contract` (`common/schema/schema.py` L177-318): entities `tables`, `columns`, `data_type`; modes `evolve` (default), `freeze` (raises `DataValidationError`), `discard_row`, `discard_value`. A new table always accepts its columns. `data_type` also covers changes of precision, scale, nullability and timezone. `_dlt_*` columns are always accepted.
+
+### dlt 1.33.0: write dispositions
+Dispositions: `skip`, `append`, `replace`, `merge`. An unsupported merge strategy raises `DestinationCapabilitiesException`; the default is the first in the list (`common/destination/utils.py` L488-536).
+
+| Destination | Merge strategies (`destinations/impl/<name>/factory.py`) | Replace strategies |
+| --- | --- | --- |
+| duckdb | delete-insert, scd2; upsert, insert-only, cdc with DuckDB >= 1.4.0 (L131-150, L178) | truncate-and-insert, insert-from-staging |
+| databricks | all five (L180) | all three |
+| fabric | all five (L128) | truncate-and-insert, insert-from-staging (inherited, `synapse/factory.py` L111) |
+| snowflake | all five (L199) | all three |
+| bigquery | all five (L162) | all three |
+| clickhouse | **only** delete-insert, scd2 (L231) | all three |
+
+- `merge` with delete-insert and no key falls back to append (`destinations/sql_jobs.py` L840-842). Duplicate keys in one load keep one row, by `dedup_sort`, otherwise an arbitrary one (L287-357).
+- `hard_delete` hint: a bool column deletes on true, any other type deletes on not null (L659-688). Under `upsert` a flagged row that is missing at the destination **is inserted** (L1125-1138). For soft deletes use an ordinary column (inference).
+
+### dlt 1.33.0: files and REST
+- `filesystem(bucket_url, credentials, file_glob="*", files_per_page=100, extract_content=False, incremental, ...)`, usual cursor `modification_date`. Readers: `read_csv` needs pandas, `read_parquet` needs pyarrow, `read_csv_duckdb` needs duckdb, `read_jsonl` needs nothing extra. Extras: `filesystem`/`s3`, `az`, `gs`, `sftp` (paramiko), `parquet`. fsspec and requests are core dependencies.
+- `rest_api` paginators: `json_link`, `header_link`, `header_cursor`, `cursor`, `offset`, `page_number`, `single_page`, `auto` (`sources/rest_api/config_setup.py` L75-87). Auth: `bearer`, `api_key`, `http_basic`, `oauth2_client_credentials` (L89-94). `offset` and `page_number` look for a JSON field `total` by default and raise if it is missing and not set to `None` (`paginators.py` L333-345, L489-502; the raise was read, not run). A missing paginator is guessed, so set it explicitly. Incremental values work as placeholders such as `{incremental.start_value}` in `params`.
+- Retries (`sources/helpers/requests/retry.py`): 429, 500 to 599, connection errors and timeouts; 5 attempts, exponential backoff, `Retry-After` respected, at most 300 s. Settings in section `runtime`: `request_max_attempts`, `request_backoff_factor`, `request_max_retry_delay`, `request_timeout` (env `RUNTIME__REQUEST_MAX_ATTEMPTS` and so on). No client-side rate limiter was found in the files read.
+
+### dlt 1.33.0: configuration, secrets and telemetry
+- Telemetry is on by default. Off: `[runtime] dlthub_telemetry=false` ([dlt-telemetry]) or env `RUNTIME__DLTHUB_TELEMETRY=false` (from the config field, `common/configuration/specs/runtime_configuration.py` L42; the page documents only the file and the CLI).
+- `DLT_DATA_DIR` replaces `~/.dlt`; `DLT_PROJECT_DIR` replaces the working directory where `.dlt/config.toml` and `.dlt/secrets.toml` are read. `pipelines_dir` of `dlt.pipeline(...)` overrides the place of the pipeline working folder (`pipeline/__init__.py` L115-147).
+- Order of providers: environment, `secrets.toml`, `config.toml`.
+- Where credentials could end up: the trace (`trace.pickle` in the pipeline folder) replaces values typed as secret by `None` (`pipeline/trace.py` L286-297), but stores other config values and exception texts, so a connection string inside an error message can be kept (inference). The REST client logs request headers unmasked at DEBUG (`rest_client/client.py` L157-166). Load packages in the pipeline folder contain source rows.
+
+### dlt 1.33.0: atomicity and pending packages
+- duckdb: each data file is one `INSERT` statement; merge and staging-replace SQL of one table chain runs in one transaction (`destinations/job_client_impl.py` L99-120). **There is no transaction over several files or tables.** `replace` with `truncate-and-insert` (the default) empties the table first, so a failure leaves it empty or partial; `insert-from-staging` swaps in a transaction.
+- The row in `_dlt_loads` (status 0) is written only after all jobs finished (`load/load.py` L688-701). Rows whose `_dlt_load_id` is not there belong to an incomplete load.
+- A failed package stays pending. The next `pipeline.run(data)` loads the pending package and returns **without extracting the new data** (`pipeline/pipeline.py` L819-831).
+- `pipeline.abort_packages()` (L1384-1425) removes pending packages and restores the local state including cursors; it does not remove rows already committed. `drop_pending_packages` is deprecated. `pipeline.drop()` resets the working folder.
+
+### SQLAlchemy dialects for DuckDB
+| | duckdb-engine | duckdb-sqlalchemy (fork) |
+| --- | --- | --- |
+| Latest | 0.17.0, 2025-03-29 ([de-pypi]) | 2.0.1.6, 18 December (year not shown on the page) ([ds-rel]); 1.5.6.11 on 2026-11-17 ([ds-pypi]) |
+| Licence | MIT | MIT |
+| Declared ranges | `duckdb>=0.5.0`, `sqlalchemy>=1.3.22`, no upper bounds | `duckdb<3,>=1.3.0`, `sqlalchemy>=1.4.54`, Python >=3.10 |
+| Maintenance | no release for about 21 months; not archived, no deprecation notice seen | several releases in December, one maintainer |
+
+- SQLAlchemy 2.1 reflection uses `pg_collation.collnamespace`, which DuckDB lacks, so column reflection through duckdb-engine fails; SQLAlchemy 2.0.52 works. Reported 2026-12-04 with DuckDB 2.0.1 and SQLAlchemy 2.1.9; fixed on DuckDB main, not in a release on the date read ([ddb-29833]). Whether 1.5.6 is hit too is not stated.
+- duckdb-engine 0.17.0 sends `Numeric` values through float and loses digits beyond about 15 ([de-1411], open). Workaround in the issue: `engine.dialect.supports_native_decimal = True`.
+- duckdb-sqlalchemy tests against SQLAlchemy 2.0.59 and 2.1.10 according to its release notes ([ds-rel]); reflection and decimals with DuckDB 1.5.6 were not checked here. Both packages register `duckdb://`, so only one may be installed.
+
+### Native ingestion per platform
+Depth: enough to choose a binding. Artifact formats stay with Q-006.
+
+| Service | Databases | Incremental by cursor | CDC | Row deletes | Files, API, streams |
+| --- | --- | --- | --- | --- | --- |
+| Databricks Lakeflow Connect, CDC connectors ([lfc-cdc]) | SQL Server (connector GA 2025-08-26, page read; it does not name CDC [db-2025-08]), PostgreSQL (**Public Preview**, [lfc-pg]), MySQL and Oracle (status not stated on the pages read) | no | yes, needs an ingestion gateway on classic compute running continuously, one per pipeline | SCD type 1 overwrites "as they're updated and deleted in the source" ([lfc-scd]) | no |
+| Databricks Lakeflow Connect, query-based ([lfc-qb], [lfc-qbref]) | Oracle, Teradata, SQL Server, MySQL, MariaDB, PostgreSQL, and any Lakehouse Federation source (GA 2026-05-29, page read [db-2026-05]) | yes, exactly one cursor column; rows with a null cursor are skipped; no gateway | no | soft through `deletion_condition`; hard by key snapshot (**Beta**, not with SCD type 2) | no |
+| Databricks Auto Loader ([db-autoloader]) | no | by file | no | not documented | S3, ADLS, GCS, volumes; JSON, CSV, XML, Parquet, Avro, ORC, text, binary. SFTP on DBR 17.3 or above ([db-sftp]; **Public Preview** in the November 2025 notes, search summary) |
+| Fabric Copy job ([fab-conn], [fab-cdc]) | SQL Server, Azure SQL, PostgreSQL, MySQL, Oracle and others | yes, watermark on ROWVERSION, datetime, date, integer or datetime string | SQL Server, Azure SQL DB and MI, Oracle, Snowflake, BigQuery, Lakehouse tables; **not PostgreSQL or MySQL** | CDC with merge removes rows; SCD type 2 (**Preview**) marks them; watermark copies miss deletes | files on S3, ADLS, GCS, SFTP, FTP (full and watermark); HTTP and REST as **full load only**; no Kafka in the connector table |
+| Snowflake Openflow ([of-list]) | SQL Server change tracking (GA, [of-ct]), SQL Server CDC (GA 2026-08-05, search summary of [of-cdcga]), PostgreSQL (GA, [of-pg]), MySQL (gen 1 GA, gen 2 preview, search summary), Oracle (GA 2026-02-27, search summary of [of-oraga]) | no | yes; a primary key is needed (PostgreSQL also accepts a unique index or a logical key); one-node runtime | **soft**: `_SNOWFLAKE_DELETED = TRUE`; `TRUNCATE` is ignored | Kafka, Kinesis. Files: COPY INTO and Snowpipe ([sf-pipe]) |
+| BigQuery Datastream ([ds-src], [ds-bq]) | MySQL, Oracle, PostgreSQL, SQL Server, MongoDB, Spanner | no | yes | append-only mode records them as `CHANGE_TYPE`; BigQuery CDC removes the row on `DELETE` ([bq-cdc]); for merge mode with a key the Datastream page does not say it | no |
+| BigQuery Data Transfer Service ([bq-dts]) | Oracle, PostgreSQL, MySQL; SQL Server **Preview** ([bq-dtsms]) | yes, `TIMESTAMP` watermark; **Preview** for SQL Server and Oracle ([bq-dtsora]); PostgreSQL GA 2026-10-12 (search summary) | no | not synced | Cloud Storage, S3, Azure Blob |
+| ClickHouse ClickPipes ([cp-list]) | PostgreSQL, MySQL, MongoDB (GA). **No SQL Server or Oracle** | no | yes, logical replication for PostgreSQL ([cp-pg]) | a new row version with `_peerdb_is_deleted`; read with `FINAL` and filter | Kafka, Kinesis, S3, GCS, Azure Blob (GA); files above 10 GB are not ingested, and by default new files must sort after the last one by name ([cp-s3]) |
+
+- Lakeflow Connect SQL Server: at most 250 tables per pipeline is a **recommendation**, not a hard limit; several destinations per pipeline are possible through the API only ([lfc-mslimits]). Change tracking needs SQL Server 2012 or later; CDC needs 2012 SP1 CU3 or later, and Enterprise before 2016. Only primary instances. Values over about 10 MB arrive **empty without an error**. The connector takes a unique key or index as key, otherwise all columns together, so duplicate source rows become one ([lfc-msfaq]).
+- Datastream for SQL Server ([ds-ms]): change tables or transaction logs; Express and Web are not supported, Standard needs 2016 SP1 or later.
+- Snowpipe remembers files for 14 days, COPY INTO for 64 days. A corrected file with the same path and name is skipped within that time ([sf-pipe]).
+
+### Physical table design per platform
+| Platform | Table formats | Partitioning | Clustering |
+| --- | --- | --- | --- |
+| Databricks | Delta, managed Iceberg (DBR 16.4 LTS or above) ([db-ice]) | top-level columns, no complex types; advised only above 100 TB with at least 1 GB per partition; on Iceberg the partition columns are treated as clustering keys ([db-part]) | liquid clustering, at most **4** keys (date, timestamp, string, integer, float, decimal); cannot be combined with partitioning or Z-order ([db-clust]) |
+| Fabric Lakehouse | Delta | `PARTITIONED BY`; cannot be changed without a rewrite; at least 1 GB per partition ([fab-part]) | liquid clustering, 1 to 4 columns advised, not binary or boolean; not together with partitioning or Z-order; full rewrites on Runtime 1.3, incremental from Runtime 2.0 ([fab-liquid]) |
+| Fabric Warehouse | no choice of format | **not supported** ([fab-wh]) | `WITH (CLUSTER BY (...))`, 1 to **4** columns, **Preview**, only at table creation; no bit, varbinary, uniqueidentifier or `(max)` types; decimal above precision 18 is not pushed down ([fab-whclust]) |
+| Snowflake | native, Iceberg ([sf-ice]) | native: micro-partitions managed by Snowflake, no user clause seen; Iceberg: `PARTITION BY` with identity, bucket, truncate, year, month, day, hour ([sf-icect]) | clustering key, 3 or 4 columns **advised**; no GEOGRAPHY, VARIANT, OBJECT or ARRAY directly ([sf-clust]); not on Iceberg tables with an external catalog ([sf-ice]) |
+| BigQuery | native (Iceberg not checked) | **one** column: DATE, TIMESTAMP, DATETIME or INTEGER range, or ingestion time; hourly, daily, monthly, yearly; 10,000 partitions ([bq-part]) | at most **4** top-level columns, order matters; can be combined with partitioning ([bq-clust]) |
+| ClickHouse | native MergeTree family (others not checked) | optional expression; advised monthly at most, as a data management tool ([ch-mt]) | `ORDER BY` is the layout; `PRIMARY KEY` must be a prefix of it; no fixed limit on columns; nullable keys need `allow_nullable_key` and are discouraged ([ch-mt]) |
+| DuckDB 1.5 | native | no partition clause on the `CREATE TABLE` page ([ddb-ct]); only files written with `COPY ... PARTITION_BY` ([ddb-part]) | none documented on that page |
+
+[dlt-cursor]: https://dlthub.com/docs/general-usage/incremental/cursor
+[dlt-telemetry]: https://dlthub.com/docs/reference/telemetry
+[de-pypi]: https://pypi.org/pypi/duckdb-engine/json
+[ds-pypi]: https://pypi.org/pypi/duckdb-sqlalchemy/json
+[ds-rel]: https://github.com/leonardovida/duckdb-sqlalchemy/releases
+[ddb-29833]: https://github.com/duckdb/duckdb/issues/29833
+[de-1411]: https://github.com/Mause/duckdb_engine/issues/1411
+[lfc-cdc]: https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/cdc-overview
+[lfc-pg]: https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/postgresql-limits
+[lfc-scd]: https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/scd
+[lfc-qb]: https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/query-based-overview
+[lfc-qbref]: https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/query-based-reference
+[lfc-mslimits]: https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/sql-server-limits
+[lfc-msfaq]: https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/sql-server-faq
+[db-2025-08]: https://docs.databricks.com/aws/en/release-notes/product/2025/august
+[db-2026-05]: https://docs.databricks.com/aws/en/release-notes/product/2026/may
+[db-autoloader]: https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/
+[db-sftp]: https://docs.databricks.com/aws/en/ingestion/sftp
+[db-ice]: https://docs.databricks.com/aws/en/iceberg/
+[db-part]: https://docs.databricks.com/aws/en/tables/partitions
+[db-clust]: https://docs.databricks.com/aws/en/delta/clustering
+[fab-conn]: https://learn.microsoft.com/en-us/fabric/data-factory/copy-job-connectors
+[fab-cdc]: https://learn.microsoft.com/en-us/fabric/data-factory/cdc-copy-job
+[fab-part]: https://learn.microsoft.com/en-us/fabric/data-engineering/delta-lake-partitioning
+[fab-liquid]: https://learn.microsoft.com/en-us/fabric/data-engineering/liquid-clustering
+[fab-wh]: https://learn.microsoft.com/en-us/fabric/data-warehouse/tables
+[fab-whclust]: https://learn.microsoft.com/en-us/fabric/data-warehouse/data-clustering
+[of-list]: https://docs.snowflake.com/en/user-guide/data-integration/openflow/connectors/about-openflow-connectors
+[of-ct]: https://docs.snowflake.com/en/user-guide/data-integration/openflow/connectors/sql-server/about
+[of-pg]: https://docs.snowflake.com/en/user-guide/data-integration/openflow/connectors/postgres/about
+[of-cdcga]: https://docs.snowflake.com/en/release-notes/2026/other/2026-08-05-openflow-sql-server-cdc-ga
+[of-oraga]: https://docs.snowflake.com/en/release-notes/2026/other/2026-02-27-openflow-oracle-ga
+[sf-pipe]: https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro
+[sf-clust]: https://docs.snowflake.com/en/user-guide/tables-clustering-keys
+[sf-ice]: https://docs.snowflake.com/en/user-guide/tables-iceberg
+[sf-icect]: https://docs.snowflake.com/en/sql-reference/sql/create-iceberg-table-snowflake
+[ds-src]: https://docs.cloud.google.com/datastream/docs/sources
+[ds-bq]: https://docs.cloud.google.com/datastream/docs/destination-bigquery
+[ds-ms]: https://docs.cloud.google.com/datastream/docs/sources-sqlserver
+[bq-cdc]: https://docs.cloud.google.com/bigquery/docs/change-data-capture
+[bq-dts]: https://docs.cloud.google.com/bigquery/docs/dts-introduction
+[bq-dtsms]: https://docs.cloud.google.com/bigquery/docs/sqlserver-transfer
+[bq-dtsora]: https://docs.cloud.google.com/bigquery/docs/oracle-transfer
+[bq-part]: https://docs.cloud.google.com/bigquery/docs/partitioned-tables
+[bq-clust]: https://docs.cloud.google.com/bigquery/docs/clustered-tables
+[cp-list]: https://clickhouse.com/docs/integrations/clickpipes
+[cp-pg]: https://clickhouse.com/docs/integrations/clickpipes/postgres
+[cp-s3]: https://clickhouse.com/docs/integrations/clickpipes/object-storage/s3/overview
+[ch-mt]: https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree
+[ddb-ct]: https://duckdb.org/docs/1.5/sql/statements/create_table
+[ddb-part]: https://duckdb.org/docs/1.5/data/partitioning/partitioned_writes
