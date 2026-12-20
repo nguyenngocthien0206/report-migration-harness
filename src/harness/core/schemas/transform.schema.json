@@ -195,7 +195,7 @@
     },
     "Physical": {
       "additionalProperties": false,
-      "description": "Neutral physical design. It never changes results.",
+      "description": "Physical design of a transform. A contract names its class in `harness.retentionClass`.",
       "properties": {
         "cluster_by": {
           "default": [],

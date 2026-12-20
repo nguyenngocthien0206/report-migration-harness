@@ -22,7 +22,7 @@ Status legend:
 | 6 | Source systems: event streams (Kafka, Event Hubs, Kinesis, Pub/Sub) | Interface | ingestion spec `source.type: stream` | stubs (render later) | 30 |
 | 7 | Source schema discovery and drift | Full | sys contracts | information_schema / inspector connectors | 13, 28 |
 | 8 | Storage zones (landing, staging, intermediate, marts) | Full | contract kinds, transform layers | all transform bindings | 5.1, 5.6 |
-| 9 | Physical design (table format, partitioning, clustering, file format, compression) | Render | `physical` block | per-platform renderers | 31 |
+| 9 | Physical design (table format, partitioning, clustering, file format, compression) | Render | `physical` block of transforms, `harness.physical` of landing contracts | per-platform renderers | 31 |
 | 10 | Data modeling patterns (facts, dimensions, SCD 0/1/2, snapshots, bridges, conformed dimensions, surrogate keys, late-arriving data) | Full | transform `pattern` | plain_sql, dbt | 32 |
 | 11 | Reference data (mappings, code lists, FX rates, calendars, exclusion lists) | Full | refdata specs + data files | plain_sql, dbt seeds | 33 |
 | 12 | Master data (golden records, matching, survivorship) | Out | extension point: `mdm` binding layer | none | 33.4 |

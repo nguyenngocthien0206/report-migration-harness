@@ -20,6 +20,7 @@ from harness.core.artifacts.base import (
     TimeZone,
     TransformId,
 )
+from harness.core.artifacts.transform import PhysicalDesign
 from harness.core.loading import DataPath
 
 PREFIX = "harness."
@@ -87,6 +88,7 @@ PROPERTIES: dict[str, PropertySpec] = {
     "harness.metricRef": _spec("column", MetricRef, "mart"),
     "harness.migratedFrom": _spec("contract", LegacyVersion, "mart"),
     "harness.personalData": _spec("column", PersonalData),
+    "harness.physical": _spec("contract", PhysicalDesign, "land"),  # D-051
     "harness.platform": _spec("server", Identifier),
     "harness.regulatory": _spec("contract", bool, "mart"),
     "harness.replacedBy": _spec("product", ProductId),

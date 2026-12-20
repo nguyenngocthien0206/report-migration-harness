@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3.5 (D-050) · Date: 2026-12-20 · Status: approved for build
+Version: 0.3.6 (D-051) · Date: 2026-12-20 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -1319,15 +1319,17 @@ Demo: MKT-001 ad spend arrives as daily CSV drops; MKT-002 touchpoints come from
 
 ## 31. Physical design
 
-Landing contracts and transform specs MAY declare a neutral `physical` block:
+Landing contracts and transform specs MAY declare a neutral physical design. A transform spec has it in the `physical` block. A landing contract has it in the custom property `harness.physical`, because ODCS allows no other keys (D-051). Fields:
 - `table_format`: `native | iceberg | delta | hudi`
 - `file_format`, `compression`
 - `partition_by`: list of `{column, transform: identity|day|month|year|bucket(n)}`
 - `cluster_by`
 - `sort_by`
-- `retention_class` (36)
+- `retention_class` (36), in transform specs only; a contract has `harness.retentionClass`
+- `optional`: bool, default `false`
 
 Rules:
+- In a landing contract, every column of the block MUST be in the contract, and the ODCS fields `partitioned` and `partitionKeyPosition` are not used, because they cannot hold a partition transform.
 - Renderers translate the block per platform using profile capabilities. Unsupported items are reported by the planner and ignored only if marked `optional: true`.
 - Physical design never changes results. The transform conformance suite runs with and without the block and must give identical outputs.
 
@@ -1550,6 +1552,7 @@ Rules:
 | `harness.rowAccessPolicy` | mart contract | description + canonical predicate template |
 | `harness.costBudget` | mart contract | `{max_seconds, max_bytes_scanned}` |
 | `harness.ingestionSpec` | land contract | ingestion spec id |
+| `harness.physical` | land contract | neutral physical design (31), without `retention_class` (D-051) |
 | `harness.transform` | in/mart contract | transform spec id producing it |
 | `harness.replaces` / `harness.replacedBy` | product | product id |
 | `harness.controlTotal` | land/in/mart property | bool; include in L0 to L2 control totals |

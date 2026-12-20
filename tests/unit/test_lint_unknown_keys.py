@@ -225,6 +225,9 @@ def test_business_timezone_is_an_iana_name(edit: Edit, expect_finding: Expect, z
          "type: databricks\n    catalog: dev\n    schema: landing_salesdb\n"
          "    customProperties:\n      - {property: harness.platform, value: databricks}\n",
          "harness.platform"),  # only with `type: custom` (D-045)
+        (INPUT, "property: harness.transform\n    value: tr.staging.sales.stg_salesdb__sales_order",
+         "property: harness.physical\n    value: {cluster_by: [order_id]}",
+         "harness.physical"),  # land contracts only (D-051)
         (PRODUCT, "property: harness.replaces\n    value: legacy.retail.salesdb-exports",
          "property: harness.accessModes\n    value: [sql]",
          "harness.accessModes"),  # belongs to an output port

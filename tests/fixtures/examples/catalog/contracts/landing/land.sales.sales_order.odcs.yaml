@@ -66,3 +66,8 @@ customProperties:
     value: ing.salesdb.sales_order
   - property: harness.retentionClass
     value: landing_90d
+  - property: harness.physical           # layout only, never changes results (SPEC 31, D-051)
+    value:
+      partition_by: [{column: order_date, transform: month}]
+      cluster_by: [order_id]
+      optional: true                     # a platform without one of these ignores it

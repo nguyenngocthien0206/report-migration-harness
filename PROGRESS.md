@@ -13,7 +13,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `standards` | open | | |
 | `pack-framework` | open | | |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
-| `legacy-sql-extraction` | solved | 2026-12-20 | branch `problem/legacy-sql-extraction` |
+| `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `legacy-sql-extraction` is solved and waits for its PR. Next: `/next-problem`.
+- None in progress. Next: `/solve ingestion`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-20 (`legacy-sql-extraction`, owner approved): the repository root is a harness project: `harness.yaml`, four `packs/*/pack.yaml` with `status: skeleton` (`core` too, because `harness.yaml` pins it), `inventory/inventory.yaml`, a completed `inventory/plan.yaml` and 8 manifests in state `inventoried`. The bundles are not committed there, because a bundle on `main` is locked; the golden ones are in `tests/golden/bundles/<ID>/`.
@@ -139,7 +139,6 @@ From `oracle-protection`, for later problems:
 
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 5.4.1 converts `.xlsb` files if found, but D-040 rejects them. Decide before `excel-logic-extraction`.
-- SPEC 31 allows a `physical` block on landing contracts, but ODCS forbids extra keys and Appendix A has no `harness.physical`. Decide before `ingestion`.
 - `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decide before `pack-framework`.
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
 - The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` has no described content and is not checked; `standards` owns it.
@@ -165,6 +164,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-20, change request: D-051 puts the physical design of a landing contract into the custom property `harness.physical` (SPEC 31, Appendix A), because ODCS allows no other keys. `harness lint` checks its columns and refuses the ODCS partition fields there. Next: `/solve ingestion`.
 - 2026-12-20, `legacy-sql-extraction`: `harness inventory scan|plan` and `harness extract`, from scripts and from a running server; golden bundles for all 8 reports; the repository root is a harness project. spec-guardian: blocked twice, then pass with follow-ups; all findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-050 names the state from which each manifest field is required (SPEC 5.3, 6.1, 9), so a new migration passes `harness lint`. `harness state set` refuses a state while a field is missing. `legacy-sql-extraction` now also covers `inventory/plan.yaml` and its schema. Next: `/solve legacy-sql-extraction`.
 - 2026-12-18, `legacy-estate`: synthetic estate in `demo/` (three databases, 14 T-SQL objects, 8 workbooks, file drops, API, golden answers) and `harness demo setup|reset|mutate`. spec-guardian: pass with follow-ups; all 11 findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
