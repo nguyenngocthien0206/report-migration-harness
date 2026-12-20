@@ -14,6 +14,95 @@ VIEW_OF_A = "CREATE VIEW dbo.vA AS SELECT ID, Val FROM dbo.A WHERE Val > 0"
 JOINED = "CREATE VIEW dbo.vAB AS SELECT a.ID, b.Amt FROM dbo.A a JOIN dbo.B b ON b.AID = a.ID"
 
 
+C = "CREATE TABLE dbo.C (ID int NOT NULL, BID int NULL);"
+AB = "dbo.A a INNER JOIN dbo.B b ON b.AID = a.ID"
+
+
+# --- sources --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("source", "nullable"),
+    [
+        (f"({AB}) INNER JOIN dbo.C c ON c.BID = b.ID", (False, False, False)),
+        (f"(({AB}) INNER JOIN dbo.C c ON c.BID = b.ID)", (False, False, False)),
+        (f"({AB}) LEFT JOIN dbo.C c ON c.BID = b.ID", (False, False, True)),
+        (f"({AB}) RIGHT JOIN dbo.C c ON c.BID = b.ID", (True, True, False)),
+        (
+            "dbo.A a LEFT JOIN (dbo.B b INNER JOIN dbo.C c ON c.BID = b.ID) ON b.AID = a.ID",
+            (False, True, True),
+        ),
+        (
+            "dbo.A a LEFT JOIN dbo.B b INNER JOIN dbo.C c ON c.BID = b.ID ON b.AID = a.ID",
+            (False, True, True),
+        ),
+        (
+            "((SELECT ID, AID FROM dbo.B) b INNER JOIN dbo.A a ON b.AID = a.ID), dbo.C c",
+            (False, False, False),
+        ),
+    ],
+)
+def test_joins_in_parentheses(source: str, nullable: tuple[bool, ...]) -> None:
+    """Microsoft Access writes them. They are no queries, so the aliases inside stay known."""
+    facts = view(f"SELECT a.ID AS A, b.ID AS B, c.ID AS C FROM {source}", C)  # noqa: S608
+    assert facts.reads == ("Db.dbo.A", "Db.dbo.B", "Db.dbo.C")
+    assert (facts.parse_status, facts.review) == ("complete", ())
+    assert tuple(column[2] for column in columns_of(facts)) == nullable
+
+
+@pytest.mark.parametrize("verb", ["UPDATE a SET Val = b.Amt", "DELETE a"])
+def test_a_write_to_an_alias_in_parentheses(verb: str) -> None:
+    facts = proc(f"{verb} FROM ({AB})")
+    assert (facts.writes, facts.reads) == (("Db.dbo.A",), ("Db.dbo.A", "Db.dbo.B"))
+    assert facts.parse_status == "complete"
+
+
+def test_the_rows_of_a_merge_as_a_source() -> None:
+    facts = proc(
+        "INSERT INTO dbo.B (ID, AID) SELECT ID, AID FROM (\n"
+        "MERGE dbo.A t USING dbo.C s ON s.ID = t.ID WHEN MATCHED THEN UPDATE SET Val = 1\n"
+        "OUTPUT inserted.ID, s.ID AS AID) x",
+        C,
+    )
+    assert facts.parse_status == "partial"
+    assert any("dbo.C" in note and "not followed" in note for note in facts.review)
+
+
+def test_the_columns_of_a_pivot_over_a_query_are_open() -> None:
+    facts = view(
+        "SELECT * FROM (SELECT AID, ID, Amt FROM dbo.B) s PIVOT (SUM(Amt) FOR ID IN ([1], [2])) p"
+    )
+    assert facts.reads == ("Db.dbo.B",)
+    assert "PIVOT or UNPIVOT: check the columns by hand." in facts.review
+    assert facts.result_sets[0].columns == ()
+
+
+def test_rows_made_of_columns() -> None:
+    facts = view("SELECT a.ID, v.One FROM dbo.A a CROSS APPLY (VALUES (a.Val), (a.ID)) v (One)")
+    assert columns_of(facts) == [("ID", "int", False), ("One", "int", True)]
+    assert facts.review == ()
+
+
+@pytest.mark.parametrize("function", ["CONTAINSTABLE(dbo.B, *, 'x')", "FREETEXTTABLE(B, Amt, 'x')"])
+def test_a_full_text_search_reads_its_table(function: str) -> None:
+    facts = view(f"SELECT a.ID FROM dbo.A a JOIN {function} k ON k.[KEY] = a.ID")  # noqa: S608
+    assert facts.reads == ("Db.dbo.A", "Db.dbo.B")
+
+
+def test_check_option_is_no_part_of_the_query() -> None:
+    facts = view("SELECT ID FROM dbo.A WHERE Val > 0\nWITH CHECK OPTION;")
+    assert (facts.parse_status, facts.review) == ("complete", ())
+
+
+def test_the_notes_of_a_used_object_name_it() -> None:
+    inner = "CREATE VIEW dbo.vh AS SELECT ID, Srv.Far.dbo.f(ID) AS Q FROM Srv.Far.dbo.T"
+    middle = "CREATE VIEW dbo.vm AS SELECT ID FROM dbo.vh"
+    facts = view("SELECT ID FROM dbo.vm", inner, middle)
+    notes = [note for note in facts.review if "linked server" in note]
+    assert notes
+    assert all(note.startswith("In `Db.dbo.vh`: ") for note in notes)
+
+
 # --- writes ---------------------------------------------------------------------------------------
 
 
@@ -38,6 +127,21 @@ def test_a_write_through_a_view_of_two_tables_is_not_certain() -> None:
     assert facts.writes == ("Db.dbo.vAB",)
     assert facts.parse_status == "partial"
     assert any("not certain" in note for note in facts.review)
+
+
+def test_a_write_to_an_object_without_definition() -> None:
+    """It may be a synonym, so the table behind it is another one."""
+    facts = proc("INSERT INTO dbo.Orders SELECT ID FROM dbo.A")
+    assert facts.writes == ("Db.dbo.Orders",)
+    assert "`Db.dbo.Orders` is not among the definitions." in facts.review
+    new = proc("SELECT ID INTO dbo.New FROM dbo.A")
+    assert not any("not among" in note for note in new.review)
+
+
+def test_bulk_insert_writes_its_table() -> None:
+    facts = proc("BULK INSERT dbo.A FROM 'c:\\x.csv' WITH (FIRSTROW = 2)\nSELECT ID FROM dbo.B")
+    assert (facts.writes, facts.reads) == (("Db.dbo.A",), ("Db.dbo.B",))
+    assert "Line 3: BULK INSERT loads a file." in facts.review
 
 
 def test_update_statistics_writes_nothing() -> None:
@@ -114,6 +218,15 @@ def test_a_branch_that_returns_excludes_the_rest() -> None:
     other = "IF @x = 1 BEGIN SELECT ID FROM dbo.A; RETURN; END\nSELECT Amt FROM dbo.B"
     facts = proc(other, parameters="@x int")
     assert "The columns of the result depend on a condition." in facts.review
+
+
+def test_both_branches_of_an_inner_if_return() -> None:
+    inner = (
+        "IF @y = 1 BEGIN SELECT ID FROM dbo.A; RETURN END\n"
+        "ELSE BEGIN SELECT ID FROM dbo.B; RETURN END"
+    )
+    facts = proc(f"IF @x = 1 BEGIN {inner} END\nSELECT ID FROM dbo.A", parameters="@x int, @y int")
+    assert (len(facts.result_sets), facts.review) == (1, ())
 
 
 def test_rows_after_a_branch_without_return_are_a_second_result() -> None:

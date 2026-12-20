@@ -35,6 +35,7 @@ ANSWERS: dict[str, list[tuple[Any, ...]]] = {
         ("dbo", "Sales", "ID", "int", 4, 10, 0, False),
         ("dbo", "Sales", "Total", "decimal", 9, 18, 2, True),
     ],
+    "'TR', 'SN'": [("dbo", "tr_Sales", "TR"), ("dbo", "Orders", "SN")],
     "sqlserver_start_time": [(DAY,)],
     "dm_exec_procedure_stats": [("Big DB", "dbo", "usp_Load", 5, DAY)],
     "dm_exec_query_stats": [("Big DB", "select * from dbo.vw_Sales", 3, DAY)],
@@ -56,6 +57,7 @@ ANSWERS: dict[str, list[tuple[Any, ...]]] = {
 OPTIONAL = {
     "has_perms_by_name": "Permissions in `Big DB`",
     ".sys.columns": "Tables of `Big DB`",
+    "'TR', 'SN'": "Triggers and synonyms of `Big DB`",
     "sqlserver_start_time": "The start time of the server",
     "dm_exec_procedure_stats": "Procedure statistics",
     "dm_exec_query_stats": "Query statistics",
@@ -114,6 +116,8 @@ def test_everything_is_read(project: Path, monkeypatch: pytest.MonkeyPatch) -> N
     assert "`Big DB.dbo.fn_Clr` has no readable definition (CLR code)" in warnings
     assert "`Big DB.dbo.usp_Secret` has no readable definition (encrypted" in warnings
     assert "since 2026-12-01" in warnings
+    assert "The trigger `Big DB.dbo.tr_Sales` is not read." in warnings
+    assert "The synonym `Big DB.dbo.Orders` is not read." in warnings
 
 
 @pytest.mark.parametrize(("question", "what"), OPTIONAL.items())

@@ -179,10 +179,37 @@ def test_definitions_that_nothing_uses_now_go_away(root: Path) -> None:
         "w.sql", "SalesDB.sales.w.sql", "emulation.sql",
     }  # fmt: skip
     script(root, "SalesDB/views/dbo.w", "CREATE VIEW dbo.w AS SELECT ID FROM dbo.Raw")
-    harness(root, "extract", "RET-002")
+    output = harness(root, "extract", "RET-002")
+    assert [file.rpartition("/")[2] for file in output["removed"]] == ["SalesDB.sales.w.sql"]
+    assert not {"SalesDB.sales.w.sql"} & {f.rpartition("/")[2] for f in output["changed"]}
     assert {path.name for path in folder.glob("*.sql")} == {"w.sql", "emulation.sql"}
     assert "dbo.Raw" in (folder / "w.sql").read_text(encoding="utf-8")
     assert manifests(root)["RET-002"]["legacy"]["bundle"] == "legacy/bundle.yaml"
+
+
+def test_a_file_of_a_person_stays(root: Path) -> None:
+    """It holds a definition, for example of an encrypted procedure, and no bundle names it."""
+    harness(root, "extract", "RET-001")
+    file = migration(root, "RET-001") / "legacy" / "usp_Hidden.sql"
+    text = "CREATE PROCEDURE dbo.usp_Hidden AS SELECT ID FROM dbo.Raw\n"
+    file.write_text(text, encoding="utf-8")
+    output = harness(root, "extract", "RET-001")
+    assert file.read_text(encoding="utf-8") == text
+    assert (output["changed"], output["removed"]) == ([], [])
+
+
+def test_triggers_and_synonyms_are_warnings(root: Path) -> None:
+    """They can hide logic: a trigger changes other tables, a synonym hides the table behind it."""
+    script(
+        root,
+        "SalesDB/views/others",
+        "CREATE SYNONYM dbo.Orders FOR Other.dbo.Orders\nGO\n"
+        "CREATE OR ALTER TRIGGER [dbo].[tr_Raw] ON dbo.Raw AFTER INSERT AS SELECT 1",
+    )
+    scan(root)
+    warnings = "\n".join(load(root / "inventory" / "inventory.yaml")["warnings"])
+    assert "The synonym `SalesDB.dbo.Orders` is not read." in warnings
+    assert "The trigger `SalesDB.dbo.tr_Raw` is not read." in warnings
 
 
 # --- addresses ------------------------------------------------------------------------------------

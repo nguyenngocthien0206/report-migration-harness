@@ -189,7 +189,7 @@ def test_output_of_the_command(extracted: Path, outputs: dict[str, Any]) -> None
     for report in REPORT_OBJECTS:
         output = outputs[report]
         assert set(output) == {
-            "id", "files", "changed", "parse_status", "needs_human_review", "review",
+            "id", "files", "changed", "removed", "parse_status", "needs_human_review", "review",
         }  # fmt: skip
         assert (output["id"], output["parse_status"]) == (report, "complete")
         assert (output["needs_human_review"], list(output["review"])) == (False, [])

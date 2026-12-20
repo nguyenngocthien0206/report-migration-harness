@@ -108,6 +108,21 @@ def test_a_password_never_shows() -> None:
     assert caught.value.__cause__ is None
 
 
+@pytest.mark.parametrize(
+    "address",
+    [
+        f"reader:12?ab@{SECRET}@host/db",  # `?` starts the options, so the rest looks like one
+        f"?odbc_connect=DRIVER%3DMissing%3BSERVER%3Dx%3BUID%3Dreader%3BPWD%3D{SECRET}",
+    ],
+)
+def test_a_password_in_the_options_never_shows(address: str) -> None:
+    url = f"mssql+pyodbc://{address}"
+    with pytest.raises((ConfigError, InfrastructureError)) as caught:
+        SqlAlchemyConnector(name="legacy", url=url, dialect="tsql").query("select 1", max_rows=1)
+    assert SECRET not in repr(caught.value)
+    assert caught.value.__cause__ is None
+
+
 @pytest.mark.parametrize("url", [f"reader:{SECRET}", f"nosuch://u:{SECRET}@host/db", ""])
 def test_a_wrong_address_is_not_repeated(url: str) -> None:
     with pytest.raises(ConfigError) as caught:
