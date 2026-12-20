@@ -18,6 +18,25 @@ Chạy `demo/generate.py` của project, nên chỉ dùng được trong reposit
 
 Chi tiết: [Bắt đầu](getting-started.md#dựng-demo).
 
+## harness inventory
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness inventory scan --source sqlserver [--connection NAME] [--usage FILE] [--root DIR] [--json]` | Liệt kê mọi object cũ kèm vai trò, mức sử dụng, lineage và đề xuất vào `inventory/inventory.yaml`. Đọc file script, hoặc đọc server khi có tên kết nối. |
+| `harness inventory plan [--root DIR] [--json]` | Xếp hạng các export trong `inventory/plan.yaml`. Những gì người đã điền được giữ nguyên. |
+| `harness inventory plan --create` | Tạo migration cho mỗi mục đã điền đủ. Mục còn thiếu bị bỏ qua, kèm tên trường thiếu. |
+| `harness inventory plan --treat-as-export OBJECT --note TEXT [--by EMAIL]` | Sửa vai trò của một object. Agent gọi thì bị từ chối. |
+
+Chi tiết: [Extractor](extractors.md).
+
+## harness extract
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness extract <ID> [--connection NAME] [--root DIR] [--json]` | Ghi bundle của một migration đang ở trạng thái `inventoried`. Ở trạng thái sau đó thì bundle đã được duyệt, nên lệnh từ chối. |
+
+Chi tiết: [Extractor](extractors.md).
+
 ## harness sql
 
 | Lệnh | Việc |

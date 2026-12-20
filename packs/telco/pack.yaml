@@ -1,0 +1,15 @@
+# Empty for now: `pack-framework` and `industry-packs` add the content.
+name: telco
+version: 0.1.0
+status: skeleton
+industry: telco
+description:
+  en: Telco knowledge pack.
+  vi: Gói tri thức viễn thông.
+maintainers:
+  - {name: Telco SME, email: telco-sme@example.com, role: owner}
+license: MIT
+requires: {harness: ">=0.1,<0.2"}
+depends_on: []
+provides:
+  parity_profiles: []

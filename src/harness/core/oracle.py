@@ -30,6 +30,11 @@ def _digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+def text_digest(text: str) -> str:
+    """Hash text that has LF line endings."""
+    return _digest(text.encode())
+
+
 def file_digest(path: Path) -> str:
     """Hash text with LF line endings, so that a checkout on another system gives the same."""
     try:

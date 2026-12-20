@@ -18,6 +18,25 @@ Runs `demo/generate.py` of the project, so it works in this repository only. All
 
 Details: [Getting started](getting-started.md#set-up-the-demo).
 
+## harness inventory
+
+| Command | Does |
+| --- | --- |
+| `harness inventory scan --source sqlserver [--connection NAME] [--usage FILE] [--root DIR] [--json]` | List every legacy object with role, usage, lineage and a recommendation in `inventory/inventory.yaml`. Reads scripts, or a server when a connection is named. |
+| `harness inventory plan [--root DIR] [--json]` | Rank the exports in `inventory/plan.yaml`. What people filled in stays. |
+| `harness inventory plan --create` | Create a migration for every complete entry. Incomplete entries are skipped, with the names of the missing fields. |
+| `harness inventory plan --treat-as-export OBJECT --note TEXT [--by EMAIL]` | Correct the role of an object. Refused for agents. |
+
+Details: [Extractors](extractors.md).
+
+## harness extract
+
+| Command | Does |
+| --- | --- |
+| `harness extract <ID> [--connection NAME] [--root DIR] [--json]` | Write the legacy bundle of a migration in state `inventoried`. In a later state the bundle is approved, so the command refuses. |
+
+Details: [Extractors](extractors.md).
+
 ## harness sql
 
 | Command | Does |

@@ -1,0 +1,24 @@
+# created by harness inventory plan --create; only `harness state set` changes the status
+id: TEL-002
+title: Monthly churn by subscription type
+pack: telco
+owner: telco-owner@example.com
+reviewers:
+- platform-owner@example.com
+priority: high
+regulatory: false
+status: inventoried
+history:
+- from: null
+  to: inventoried
+  at: '2026-12-20T05:06:32Z'
+  by: harness
+  note: inventory plan --create
+legacy:
+  system: bssdb
+  tool: sqlserver_object
+  object: BssDB.dbo.usp_ExportChurn
+  dataset: 0
+  upstream:
+  - object: BssDB.dbo.usp_LoadSubscriberDaily
+    decision: transform

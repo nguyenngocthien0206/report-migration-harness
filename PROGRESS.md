@@ -13,7 +13,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `standards` | open | | |
 | `pack-framework` | open | | |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
-| `legacy-sql-extraction` | open | | |
+| `legacy-sql-extraction` | solved | 2026-12-20 | branch `problem/legacy-sql-extraction` |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
@@ -38,9 +38,21 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- None in progress. Next: `/solve legacy-sql-extraction`, after the change request D-050 is merged.
+- `legacy-sql-extraction` is solved and waits for its PR. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-20 (`legacy-sql-extraction`, owner approved): the repository root is a harness project: `harness.yaml`, four `packs/*/pack.yaml` with `status: skeleton` (`core` too, because `harness.yaml` pins it), `inventory/inventory.yaml`, a completed `inventory/plan.yaml` and 8 manifests in state `inventoried`. The bundles are not committed there, because a bundle on `main` is locked; the golden ones are in `tests/golden/bundles/<ID>/`.
+- 2026-12-20 (`legacy-sql-extraction`): sqlglot reads procedures wrongly without an error (everything after `IF ... DROP TABLE` became part of the branch). Our own code splits a definition into statements by tokens, and sqlglot only reads single SELECT, INSERT, UPDATE, DELETE and MERGE statements.
+- 2026-12-20 (`legacy-sql-extraction`): column types and nullability are inferred by rules that were compared with about 300 answers of SQL Server 2019 (`tests/extraction/server_answers.json`). What has no rule is `unknown` and needs a person.
+- 2026-12-20 (`legacy-sql-extraction`): `legacy.upstream` lists the ETL chain and the helpers (SPEC 5.3), at any depth, with the decision `transform` until a person changes it. So RET-003 has `fn_QuarterStart` there.
+- 2026-12-20 (`legacy-sql-extraction`): `harness extract` adds `legacy.bundle` to the manifest but changes no state, and refuses any state but `inventoried`. It also copies the SQL of the ETL chain and of the helpers.
+- 2026-12-20 (`legacy-sql-extraction`): `inventory.yaml` has `result_sets` (a count), because one result set is one migration. `merge-with:` names an object, because an export has no id yet. Reasons for a review are in `inventory.yaml` and in the command output; the bundle only has the flag.
+- 2026-12-20 (`legacy-sql-extraction`): a live scan reads all databases of the server with one connection. `BindingInfo.factory` names the class of a binding, and `core/registry.load` imports it when needed.
+- 2026-12-20 (`legacy-sql-extraction`): definitions are stored with LF and without empty lines at both ends, so a script and the server give the same hash.
+- 2026-12-20 (`legacy-sql-extraction`): `inventory/plan.yaml` keeps the answers about an object that is not planned any more under `parked`. `plan` refuses to run while a manifest cannot be read, because it could create a second migration for the same object.
+- 2026-12-20 (`legacy-sql-extraction`): rows that a CATCH block returns are no result set, and a branch that ends with RETURN excludes the rest. A write through a view counts as a write to its table, or the bundle is `partial` when there are several.
+- 2026-12-20 (`legacy-sql-extraction`): golden bundles are written by `HARNESS_WRITE_GOLDEN=1` when missing and never overwritten, like the golden SQL of `canonical-sql`. Hand-written tables in `tests/extraction/estate_table.py` and `estate_shapes.py` check them.
+- 2026-12-20 (`legacy-sql-extraction`): `docs/examples/bundle.yaml` said that three columns of RET-001 cannot be null. SQL Server 2019 says they can, so the example changed, with the hashes that depend on it (manifest, evidence, and the sign-offs G3 and G4 of the synthetic example project).
 - 2026-12-18 (`legacy-estate`, owner approved): the compose file has only the `legacy` profile; `catalog`, `bi` and `alerts` moved to the problems that use them. Starting SQL Server accepts the EULA of the Developer edition, as the user docs say.
 - 2026-12-18 (`legacy-estate`): the generator lives in `demo/`, and `harness demo` runs it as a subprocess, so no tool import enters `src/harness`. Generated workbooks, snapshot, usage and golden files are committed, and a test regenerates and compares them.
 - 2026-12-18 (`legacy-estate`): our own code writes the VBA project and the `.xls` file from the Microsoft specifications. `xlwt` is rejected (licence, archived, no saved results). `olefile` is a dev dependency for tests.
@@ -82,6 +94,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
 - Q-036 (SQL Server on ARM machines), to answer in `legacy-oracle`.
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
 - Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
@@ -92,11 +105,20 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+From `legacy-sql-extraction`:
+- `excel-logic-extraction`: `retire` does not look at workbooks yet, so its reason says so. `--workbooks`, the link from a workbook to its object, and `workbook_logic_items` in the complexity are missing.
+- `legacy-oracle`: CI has no SQL Server, so `tests/extraction/test_live_scan.py` is skipped there. It uses the `sqlcmd` of the container. The `sqlalchemy` connector itself ran once by hand against SQL Server 2019 with ODBC driver 18.5 (see the problem log).
+- `ingestion`: the `sqlalchemy` connector only reads, and the `env` secrets binding only resolves. Writing, the conformance suite and the other dialects are missing.
+- `pack-framework`: the id prefixes RET, TEL and MKT are in `core/inventory/plan.py`; they belong to the packs.
+- `ingestion`: `core/connect.py` always opens a legacy server with the `sqlalchemy` connector. `harness.yaml` chooses connectors per target platform only, so there is no setting for the legacy side yet.
+- SQL Server 2017 was not tried, only 2019.
+- Triggers and synonyms are only warned about. A synonym is not resolved to its table, and the effects of a trigger are not part of the lineage.
+- `harness extract` removes only files that the last bundle names. A helper that only an ETL procedure used may stay in `legacy/` after a change, and so may the copy of an object that was dropped from the source.
+- `INSERT ... SELECT ... FROM (MERGE ... OUTPUT)`, `OPENROWSET(BULK ...)`, `WITH XMLNAMESPACES` and `CHANGETABLE` are not followed, so the bundle is `partial`.
+- The approaches that the stub extractors print are plans. Nobody checked them against the documentation of those tools.
+
 From `legacy-estate`:
-- `legacy-sql-extraction`: sqlglot 30.40 does not parse `fn_QuarterStart` and reads TRY/CATCH, the cursor in `usp_ExportCustomerList_2019` and `usp_ExportEmailStats_2018` as plain commands.
-- `legacy-sql-extraction`: `inventory/**` has no schema yet (`inventory/plan.yaml`).
 - `legacy-oracle`: no CI job runs SQL Server yet. `tests/estate/test_sqlserver.py` is skipped, with a reason, when the image is not there. So a green CI does not prove what the T-SQL computes; the static tests only check its structure.
-- `legacy-sql-extraction`: the running server has no SQL Agent jobs in `msdb` and Query Store is off, although SPEC 22.1 names both. Usage and jobs exist only as CSV files in `inventory/usage/`.
 - No test opens a workbook in LibreOffice or Excel. LibreOffice was used by hand.
 
 From `canonical-sql`:
@@ -132,7 +154,6 @@ From `artifact-validation`, for later problems:
 - `${VAR}` in `harness.yaml` only works in free text values, not in fields with a fixed list or a number.
 
 From `skeleton`:
-- Entry points expose only `BindingInfo`. Nothing can obtain a working binding object yet; the first problem that implements a binding must add a lazy reference to its class.
 - Protocols for run-time layers (monitoring, alerting, approvals, break store) only have the common methods. Their own problems add the rest.
 - The `dbt` binding counts as installed when `dbt-core` is present, even without `dbt-duckdb`.
 - `detect-secrets` reports names such as `secret_ref` in the examples; they are in `.secrets.baseline` and are not secrets.
@@ -144,6 +165,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-20, `legacy-sql-extraction`: `harness inventory scan|plan` and `harness extract`, from scripts and from a running server; golden bundles for all 8 reports; the repository root is a harness project. spec-guardian: blocked twice, then pass with follow-ups; all findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-050 names the state from which each manifest field is required (SPEC 5.3, 6.1, 9), so a new migration passes `harness lint`. `harness state set` refuses a state while a field is missing. `legacy-sql-extraction` now also covers `inventory/plan.yaml` and its schema. Next: `/solve legacy-sql-extraction`.
 - 2026-12-18, `legacy-estate`: synthetic estate in `demo/` (three databases, 14 T-SQL objects, 8 workbooks, file drops, API, golden answers) and `harness demo setup|reset|mutate`. spec-guardian: pass with follow-ups; all 11 findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-18, hook hardening (follow-up from `oracle-protection`): the owner changed `protect-paths.sh` to judge a link outside the project by its real target, and set `"onFailure": "block"` on both PreToolUse hooks (needs Claude Code 2.1.295 or later). Tests in `tests/hooks`. Next: `/next-problem`.

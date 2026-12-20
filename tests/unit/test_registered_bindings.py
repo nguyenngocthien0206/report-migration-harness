@@ -152,8 +152,18 @@ def test_only_ingestion_bindings_declare_source_types() -> None:
     assert [b for b in discover_bindings() if b.layer != "ingestion" and b.source_types] == []
 
 
-def test_empty_binding_modules_are_not_reported_as_implemented() -> None:
-    assert [(b.layer, b.name) for b in discover_bindings() if b.implemented] == []
+# Grows when a problem implements a binding.
+IMPLEMENTED = [
+    ("connectors", "sqlalchemy"),
+    ("extractors", "manual"),
+    ("extractors", "sqlserver_object"),
+    ("secrets", "env"),
+]
+
+
+def test_only_bindings_with_code_are_reported_as_implemented() -> None:
+    assert [(b.layer, b.name) for b in discover_bindings() if b.implemented] == IMPLEMENTED
+    assert [(b.layer, b.name) for b in discover_bindings() if b.factory] == IMPLEMENTED
 
 
 # Two-binding rule of SPEC 10 (D-023), checked on the plan: conformance proves it later.

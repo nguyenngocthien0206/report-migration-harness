@@ -822,3 +822,251 @@ MS-XLS 12.2 (2025-08-19), retrieved 2026-12-18, one page per tag. Integers are l
 [xls-attrif]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/d81e5fb4-3004-409a-9a31-1a60662d9e59
 [xls-attrgoto]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/081e17b9-02a6-4e78-ad28-09538f35a312
 [xls-formula-ex]: https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-xls/bccb00ac-67a1-490a-9f0b-5ce59978eb9a
+
+## SQL Server catalog, usage and typing (2026-12-20)
+
+All facts retrieved 2026-12-20 for `legacy-sql-extraction`, from documentation, except the part "Measured on SQL Server 2019". Scope is SQL Server 2017 and 2019; "2019+" marks a difference. The Microsoft Learn pages are the current ones (default view SQL Server 2025), which state version limits in the text. Links in brackets are listed at the end of this section or in an earlier one. "Inference" marks a conclusion that no source states. "Not documented" means the pages read do not say.
+
+### Catalog views
+
+| View | Columns the extractor can use |
+|---|---|
+| `sys.objects` [sq-objects] | `name` sysname, `object_id` int, `schema_id` int, `parent_object_id` int, `type` char(2), `type_desc` nvarchar(60), `create_date` datetime, `modify_date` datetime, `is_ms_shipped` bit |
+| `sys.schemas` [sq-schemas] | `name` sysname, `schema_id` int, `principal_id` int |
+| `sys.sql_modules` [sq-modules] | `object_id` int, `definition` nvarchar(max), `uses_ansi_nulls`, `uses_quoted_identifier`, `is_schema_bound`, `uses_database_collation`, `is_recompiled`, `null_on_null_input` bit, `execute_as_principal_id` int, `uses_native_compilation` bit. 2019+ only: `is_inlineable`, `inline_type` bit |
+| `sys.parameters` [sq-parameters] | `object_id` int, `name` sysname, `parameter_id` int, `system_type_id` tinyint, `user_type_id` int, `max_length` smallint, `precision` tinyint, `scale` tinyint, `is_output` bit, `is_cursor_ref` bit, `has_default_value` bit, `default_value` sql_variant, `is_readonly` bit, `is_nullable` bit |
+| `sys.columns` [sq-columns] | `object_id` int, `name` sysname, `column_id` int, `system_type_id` tinyint, `user_type_id` int, `max_length` smallint, `precision` tinyint, `scale` tinyint, `collation_name` sysname, `is_nullable`, `is_identity`, `is_computed` bit |
+| `sys.types` [sq-types] | `name` sysname, `system_type_id` tinyint, `user_type_id` int, `schema_id` int, `max_length` smallint, `precision` tinyint, `scale` tinyint, `is_nullable`, `is_user_defined`, `is_assembly_type`, `is_table_type` bit |
+| `sys.sql_expression_dependencies` [sq-deps] | `referencing_id` int, `referencing_minor_id` int, `referencing_class` tinyint, `is_schema_bound_reference` bit, `referenced_class` tinyint, `referenced_server_name`, `referenced_database_name`, `referenced_schema_name`, `referenced_entity_name` sysname, `referenced_id` int, `referenced_minor_id` int, `is_caller_dependent`, `is_ambiguous` bit |
+
+- `sys.objects.type`: `V` view, `P` SQL procedure, `FN` SQL scalar function, `IF` inline table function, `TF` multi-statement table function, `FS` CLR scalar, `FT` CLR table function, `PC` CLR procedure, `U` user table, `SN` synonym, `TR` trigger, `X` extended procedure. `modify_date` also changes when an index on the table or view is created or altered [sq-objects].
+- `sys.sql_modules` has no row for CLR objects (`FS`, `FT`, `PC`). `definition` is NULL for an encrypted module. `sp_rename` does not change the name inside `definition` [sq-modules].
+- `max_length` is in **bytes** (nvarchar(50) is 100); -1 means a max type or xml [sq-parameters] [sq-columns].
+- `parameter_id = 0` is the return value of a scalar function, with an empty name. `has_default_value` is **always 0 for T-SQL objects**: read the default from `definition` [sq-parameters]. CREATE PROCEDURE confirms it: the default is recorded only for CLR procedures [sq-createproc].
+- Join on `user_type_id`, which is unique in the database [sq-types].
+- `referenced_id` is NULL for cross-database and cross-server references, for missing objects and for caller-dependent references. `referenced_server_name` is filled for four-part names, `referenced_database_name` for three- and four-part names, `referenced_schema_name` only when written [sq-deps].
+- Not tracked: temporary tables and procedures, system objects, CLR procedures and functions as the referencing side, numbered procedures above 1. Only names in persisted SQL expressions are tracked [sq-deps]. Inference: objects used only in dynamic SQL are missing.
+- **Permission on `sys.sql_expression_dependencies`: VIEW DEFINITION on the database and SELECT on the view; SELECT is granted by default only to `db_owner`** [sq-deps].
+
+### Usage: DMVs and Query Store
+
+| Object | Columns | Permission on 2017 and 2019 |
+|---|---|---|
+| `sys.dm_exec_procedure_stats` [sq-procstats] | `database_id`, `object_id` int, `type` char(2) (`P`, `PC`, `X`), `sql_handle`, `plan_handle`, `cached_time`, `last_execution_time` datetime, `execution_count` bigint | VIEW SERVER STATE |
+| `sys.dm_exec_query_stats` [sq-querystats] | `sql_handle`, `statement_start_offset`, `statement_end_offset` int (bytes), `plan_handle`, `creation_time`, `last_execution_time` datetime, `execution_count` bigint, `query_hash` | VIEW SERVER STATE |
+| `sys.dm_exec_function_stats` [sq-funcstats] | same shape as procedure stats, type `FN` | VIEW SERVER STATE |
+| `sys.dm_exec_sql_text(handle)` [sq-sqltext] | `dbid` smallint, `objectid` int, `number` smallint, `encrypted` bit, `text` nvarchar(max) | VIEW SERVER STATE |
+| `sys.dm_os_sys_info` [sq-sysinfo] | `sqlserver_start_time` datetime, local time of the last start | VIEW SERVER STATE |
+| `sys.database_query_store_options` [sq-qsopt] | `actual_state` smallint, `actual_state_desc` (`OFF`, `READ_ONLY`, `READ_WRITE`, `ERROR`), `readonly_reason` int, `stale_query_threshold_days` bigint, `query_capture_mode_desc` | VIEW DATABASE STATE |
+| `sys.query_store_query` [sq-qsquery] | `query_id`, `query_text_id`, `object_id` bigint (0 = ad hoc), `is_internal_query` bit, `last_execution_time` datetimeoffset | VIEW DATABASE STATE |
+| `sys.query_store_query_text` [sq-qstext] | `query_text_id` bigint, `query_sql_text` nvarchar(max), `is_part_of_encrypted_module` bit | **VIEW SERVER STATE, according to its page** |
+| `sys.query_store_plan` [sq-qsplan] | `plan_id`, `query_id` bigint, `last_execution_time` datetimeoffset | VIEW DATABASE STATE |
+| `sys.query_store_runtime_stats` [sq-qsstats] | `plan_id`, `runtime_stats_interval_id` bigint, `execution_type` tinyint, `first_execution_time`, `last_execution_time` datetimeoffset, `count_executions` bigint | VIEW DATABASE STATE |
+
+- The counts live only as long as the plan is cached: the row disappears when the plan is evicted, and `execution_count` counts since the last compile. One object can have several rows, so aggregate. A restart is the outer limit, not the only one [sq-procstats] [sq-querystats]. Inference: a DMV count is a lower bound.
+- `sys.dm_exec_function_stats` has no table functions and no scalar functions that were inlined (Scalar UDF Inlining, 2019+) [sq-funcstats].
+- `objectid` from `sys.dm_exec_sql_text` is NULL for ad hoc and prepared SQL; `text` is NULL when encrypted [sq-sqltext].
+- `count_executions` is per interval; sum over intervals and plans. `execution_type`: 0 regular, 3 aborted, 4 exception [sq-qsstats].
+- Query Store is **off by default on 2016, 2017 and 2019** (on for new databases from 2022) and cannot be used for `master` or `tempdb`. Turn on: `ALTER DATABASE <db> SET QUERY_STORE = ON (OPERATION_MODE = READ_WRITE);` [sq-qs]. Retention defaults to 30 days (`STALE_QUERY_THRESHOLD_DAYS`), maximum size to 100 MB up to 2017 and 1 GB from 2019; when full it becomes READ_ONLY with `readonly_reason` 65536 [sq-qsopt].
+- **Executions of a view**: no statistics view for views was found. Query Store says that the optimizer expands non-indexed views, so "only the underlying tables remain" [sq-qsquery]. Inference: the only evidence is the view name in the statement text (`sys.dm_exec_sql_text`, `sys.query_store_query_text`).
+
+### SQL Agent (`msdb`)
+
+| Table | Columns |
+|---|---|
+| `dbo.sysjobs` [sq-jobs] | `job_id` uniqueidentifier, `name` sysname, `enabled` tinyint, `description` nvarchar(512), `start_step_id` int, `owner_sid` varbinary(85), `date_created`, `date_modified` datetime |
+| `dbo.sysjobsteps` [sq-jobsteps] | `job_id`, `step_id` int, `step_name` sysname, `subsystem` nvarchar(40), `command` nvarchar(max), `database_name` sysname, `last_run_outcome`, `last_run_date`, `last_run_time` int |
+| `dbo.sysjobschedules` [sq-jobsched] | `schedule_id` int, `job_id`, `next_run_date`, `next_run_time` int; refreshed every 20 minutes |
+| `dbo.sysschedules` [sq-sched] | `schedule_id` int, `name` sysname, `enabled` int, `freq_type`, `freq_interval`, `freq_subday_type`, `freq_subday_interval`, `freq_relative_interval`, `freq_recurrence_factor`, `active_start_date`, `active_end_date`, `active_start_time`, `active_end_time` int |
+| `dbo.sysjobhistory` [sq-jobhist] | `instance_id` int, `job_id`, `step_id` int, `run_status` int, `run_date`, `run_time`, `run_duration` int, `message` nvarchar(4000) |
+
+- Dates are int `yyyymmdd`, times and durations int `hhmmss`. `run_status`: 0 failed, 1 succeeded, 2 retry, 3 canceled, 4 in progress [sq-jobhist]. `last_run_outcome`: 0, 1, 2, 3 the same, 5 unknown [sq-jobsteps].
+- `freq_type`: 1 once, 4 daily, 8 weekly, 16 monthly, 32 monthly relative, 64 at Agent start, 128 idle. For weekly, `freq_interval` is a bit mask: 1 Sunday, 2 Monday, 4 Tuesday, 8 Wednesday, 16 Thursday, 32 Friday, 64 Saturday. `freq_subday_type`: 1 at the time, 2 seconds, 4 minutes, 8 hours [sq-sched].
+- `SQLAgentReaderRole` sees the list, properties and history of all jobs. It includes `SQLAgentUserRole`, so it **can also create, change, run and delete its own jobs and use proxies granted to that role: it is not read-only** [sq-agentroles]. SELECT on the `msdb` tables or on `sysjobs_view` through the role is **not documented**. The documented read path is `sp_help_job` [sq-helpjob] and `sp_help_jobstep` (needs `@job_id` or `@job_name`) [sq-helpjobstep].
+- Create a job, in `msdb`: `dbo.sp_add_job @job_name`, `dbo.sp_add_jobstep @job_name, @step_name, @subsystem = N'TSQL', @command, @database_name`, `dbo.sp_add_schedule @schedule_name, @freq_type, @freq_interval, @active_start_time`, `dbo.sp_attach_schedule @job_name, @schedule_name`, `dbo.sp_add_jobserver @job_name` (`@server_name` defaults to the local server) [sq-linuxjob] [sq-addjob] [sq-addjobserver].
+- Defaults of `sp_add_jobstep`: `@subsystem` `TSQL`; `@database_name` NULL, which means `master`; `@on_success_action` 1 (quit with success, so a job of several steps needs 3 = next step); `@on_fail_action` 2. Brackets are not allowed in `@database_name` [sq-addjobstep].
+- On Linux the Agent ships with `mssql-server` (since 2017 CU4) and is disabled by default [sq-linuxagent]; in a container `MSSQL_AGENT_ENABLED=true` enables it [ms-env]. With `Agent XPs` 0 the Agent extended procedures are not available [sq-agentxps].
+- **Not documented, tested on 2026-12-20** (2019 container, Agent disabled): `sp_add_job`, `sp_add_jobstep`, `sp_add_schedule`, `sp_attach_schedule`, `sp_add_jobserver` and `sp_delete_job` work while the Agent is stopped. `GRANT SELECT` on `sysjobs`, `sysjobsteps`, `sysjobschedules` and `sysschedules` is enough to read the jobs.
+- Tested on the same day: with the default capture mode the Query Store did not record a query that ran once or twice; with `QUERY_CAPTURE_MODE = ALL` it did. `CONNECT ANY DATABASE`, `VIEW ANY DEFINITION` and `VIEW SERVER STATE` are enough for definitions, the execution DMVs and the Query Store views.
+
+### Without permission
+
+Texts from the error list [sq-errors]. The table for 2017 was read in full; the later tables on the page show the same values.
+
+| Error | Severity | Text |
+|---|---|---|
+| 102 | 15 | `Incorrect syntax near '%.*ls'.` |
+| 208 | 16 | `Invalid object name '%.*ls'.` |
+| 229 | 14 | `The %ls permission was denied on the object '%.*ls', database '%.*ls', schema '%.*ls'.` (230 is the column version) |
+| 262 | 16 | `%ls permission denied in database '%.*ls'.` |
+| 297 | 16 | `The user does not have permission to perform this action.` |
+| 300 | 14 | `%ls permission was denied on object '%.*ls', database '%.*ls'.` |
+| 916 | 14 | `The server principal "%.*ls" is not able to access the database "%.*ls" under the current security context.` [sq-916] |
+
+- Not documented, tested on 2026-12-20 on 2019: a login without rights gets 300 from the execution DMVs, 262 from the Query Store views (no VIEW DATABASE STATE) and 229 from the `msdb` tables.
+- **Catalog views do not raise an error: they return fewer rows or none, and a definition is NULL** without VIEW DEFINITION [sq-metavis]. So an empty result is not proof that nothing exists, and a NULL `definition` means either encrypted or no permission.
+- Metadata visibility does not apply to the SQL Agent tables and their `sp_help` procedures [sq-metavis]. Inference: a missing SELECT there raises 229.
+
+### First result set
+
+- `sp_describe_first_result_set @tsql, @params, @browse_information_mode` (0, 1 or 2) returns, among others: `is_hidden` bit, `column_ordinal` int, `name` sysname, `is_nullable` bit, `system_type_id` int, `system_type_name` nvarchar(256) (with length, precision and scale), `max_length` smallint, `precision`, `scale` tinyint, `collation_name`, `is_identity_column`, `is_computed_column`. It has no error columns: it raises the error [sq-describe].
+- `sys.dm_exec_describe_first_result_set(@tsql, @params, @include_browse_information)` returns the same columns plus `error_number`, `error_severity`, `error_state` int, `error_message` nvarchar(4096), `error_type` int, `error_type_desc` nvarchar(60): 1 MISC, 2 SYNTAX, 3 CONFLICTING_RESULTS, 4 DYNAMIC_SQL, 5 CLR_PROCEDURE, 6 CLR_TRIGGER, 7 EXTENDED_PROCEDURE, 8 UNDECLARED_PARAMETER, 9 RECURSION, 10 TEMPORARY_TABLE, 11 UNSUPPORTED_STATEMENT, 12 OBJECT_TYPE_NOT_SUPPORTED, 13 OBJECT_DOES_NOT_EXIST [sq-describedmf].
+- `sys.dm_exec_describe_first_result_set_for_object(@object_id, @include_browse_information)` accepts only T-SQL procedures and triggers [sq-describeobj].
+- Static analysis: the statement is not run. Only the **first** result set is described. It fails for temporary tables, non-literal dynamic SQL, and branches whose first result sets differ in column count or type. `EXECUTE (@sql) WITH RESULT SETS (...)` works. No rows means no result set [sq-describe].
+- `is_nullable = 1` also means "could not be determined"; `name` is NULL when it cannot be determined [sq-describe].
+- Permission: permission to execute the `@tsql` argument [sq-describe]. Tested on 2026-12-20: without it the function returns a row with error 229, and 11529 after it, and VIEW DEFINITION does not help.
+
+### Types and nullability of expressions
+
+Adds to "T-SQL decimal arithmetic" above.
+
+- Precedence, high to low (2017 and 2019): sql_variant, xml, user-defined, datetimeoffset, datetime2, datetime, smalldatetime, date, time, float, real, decimal, money, smallmoney, bigint, int, smallint, tinyint, bit, ntext, text, image, timestamp, uniqueidentifier, nvarchar, nchar, varchar, char, varbinary, binary [sq-precedence].
+- Decimal result types [ms-precision]:
+
+| Operation | Precision | Scale |
+|---|---|---|
+| `+`, `-` | max(s1,s2) + max(p1-s1,p2-s2) + 1 | max(s1,s2) |
+| `*` | p1 + p2 + 1 | s1 + s2 |
+| `/` | p1 - s1 + s2 + max(6, s1+p2+1) | max(6, s1+p2+1) |
+| UNION, EXCEPT, INTERSECT | max(s1,s2) + max(p1-s1,p2-s2) | max(s1,s2) |
+| `%` | min(p1-s1,p2-s2) + max(s1,s2) | max(s1,s2) |
+
+- Above precision 38 [ms-precision]: precision becomes 38. `+` and `-`: scale is min(precision, 38) - max(p1-s1,p2-s2) when there is not enough room. `*` and `/`, with integral part i = precision - scale: i < 32 gives scale min(scale, 38-i); i > 32 keeps a scale below 6 and reduces a larger one to 6. i = 32 exactly is not documented.
+- **Integer constants**: int, smallint, tinyint and bigint keep their type among themselves, but with a decimal or float operand a constant that is not autoparameterized becomes the smallest decimal that holds it (`1` is decimal(1,0), `250` is decimal(3,0)); when autoparameterized it is decimal(10,0) [sq-int]. This qualifies the earlier note "an int operand counts as decimal(10,0)", which holds for int columns and variables. Integer literals above 2,147,483,647 are decimal, not bigint [sq-int].
+- Literals: `12.345` is numeric(5,3) [ms-decimal]; `1E3` is float, `$1` is money, `'x'` is varchar, `N'x'` is nvarchar, `0x` is binary [sq-constants]. The length given to a short string literal is not documented.
+- Aggregates: SUM of tinyint, smallint, int is int; of bigint bigint; of decimal(p,s) decimal(38,s); of money money; of float float [ms-sum]. MIN keeps the input type [sq-min]. COUNT is int, COUNT_BIG bigint [sq-count]. ROW_NUMBER is bigint [sq-rownumber].
+- **COUNT is NOT NULL as a value, but "SQL Server always treats COUNT expressions as int NULL in metadata, unless wrapped in ISNULL"** [sq-count].
+- ISNULL has the type of its first argument; the second is converted to it and may be truncated [sq-isnull]. COALESCE [sq-coalesce], CASE [sq-case] and IIF [sq-iif] take the type with the highest precedence among the results; NULLIF takes the type of the first expression [sq-nullif]. Whether CASE over two decimals uses the UNION rule for precision and scale is not documented.
+- Strings: `+` gives the sum of the lengths, up to 8000 bytes or 4000 byte pairs unless one side is a max type; UNION takes the longer length [ms-precision] [sq-concatop]. CONCAT treats NULL as an empty string; result nvarchar(up to 4000) if any argument is nvarchar, else varchar(up to 8000), with a max argument a max type [sq-concat]. LEFT, SUBSTRING and UPPER return varchar or nvarchar [sq-left] [sq-substring] [sq-upper]; REPLACE returns nvarchar if any input is nvarchar [sq-replace]. The result **length** of LEFT, SUBSTRING, LTRIM, UPPER and REPLACE is not documented.
+- CAST and CONVERT: length defaults to 30 (1 in a declaration [sq-varchar]); decimal to decimal rounds, decimal or float to int truncates, decimal to money and money to int round [ms-cast]. Default decimal is (18,0) [ms-decimal].
+- EOMONTH [sq-eomonth] and DATEFROMPARTS [sq-datefromparts] return date, GETDATE [sq-getdate] datetime, YEAR [sq-year] int.
+- **Nullability of computed expressions has no complete documented rule.** For computed columns: "The result of most expressions is considered nullable even if only nonnullable columns are present, because possible underflows or overflows also produce NULL results"; ISNULL with a non-null constant makes the result NOT NULL [sq-createtable]. The COALESCE page says both that COALESCE of non-nullable expressions is non-nullable and that, unlike ISNULL, it "is considered to be NULL" [sq-coalesce]. All columns of a recursive CTE are nullable [sq-cte]. CAST, CASE, SUM, MIN, MAX and the inner side of an outer join: not documented. Settle these with `sys.dm_exec_describe_first_result_set` on the 2019 container.
+
+### Grammar
+
+- `;` is optional for most statements, but "will be required in a future version" [sq-conventions]. Required today: before `WITH` of a CTE that is not first in the batch [sq-cte] (error 319 [sq-errors]), before `THROW` [sq-throw], and at the end of `MERGE` (error 10713) [sq-merge].
+- `GO [count]` is a command of sqlcmd, osql and Management Studio, not T-SQL: a driver that sends it gets a syntax error. No statement may share its line, a comment may, and `GO;` is an error. `count` runs the batch that many times [sq-go].
+- Block comments nest: every `/*` inside a comment needs its own `*/`, also when it is inside a quoted string in the comment [sq-comment].
+- `SET QUOTED_IDENTIFIER ON` (default): `"x"` is an identifier. `OFF`: `"x"` is a string. `[x]` is always an identifier. The setting at creation time is stored with a procedure or view and used to parse it [sq-quotedid] [sq-createview]; read it from `sys.sql_modules.uses_quoted_identifier`. A doubled `""` escapes the quote [sq-quotedid].
+- `CREATE OR ALTER` for views, procedures and functions since 2016 SP1 [sq-createview] [sq-createproc] [sq-createfunc]. CREATE VIEW must be the first statement in its batch [sq-createview]; CREATE PROCEDURE cannot share a batch with other statements [sq-createproc].
+- Procedure parameters: `@p type [ VARYING ] [ NULL ] [ = default ] [ OUT | OUTPUT | READONLY ]`; the parentheses are optional in the examples; the default is a constant or NULL; `; number` after the name is a deprecated group number [sq-createproc].
+- Functions: inline is `RETURNS TABLE ... RETURN [(] select [)]`; multi-statement is `RETURNS @t TABLE (...) ... BEGIN ... RETURN END`; `AS` is optional in both; the parentheses after the name are required [sq-createfunc].
+- Names have up to four parts, `server.database.schema.object`; middle parts may be empty (`db..object`, `server...object`) [sq-conventions].
+- Dynamic SQL: `EXEC ( { @var | [N]'text' } [ + ...n ] )`; `EXEC @proc_var` runs a procedure whose name is in a variable; `sp_executesql @stmt, @params, ...` takes a Unicode constant or variable, not an expression [sq-execute] [sq-executesql]. `EXEC` may be omitted only for the first statement of a batch [sq-execute].
+- Remote: `EXEC ('...') AT linked_server` (`AT DATA_SOURCE name` 2019+) [sq-execute]; `OPENQUERY(linked_server, 'query')` takes no variables, at most 8 KB, returns only the first result set [sq-openquery]; `OPENROWSET('provider', { 'datasource';'user';'password' | 'provider_string' }, { object | 'query' })` takes no variables, returns only the first result set and needs the `Ad Hoc Distributed Queries` option [sq-openrowset]. The `'user';'password'` form puts a password in the module text.
+
+### Reading with a driver
+
+- SQLAlchemy 2.1 URL forms [sq-sqlalchemy]:
+  - In both forms below `<login>` is the user name, a colon and the password.
+  - DSN: `mssql+pyodbc://<login>@some_dsn`
+  - Host: `mssql+pyodbc://<login>@host:1433/database?driver=ODBC+Driver+18+for+SQL+Server&TrustServerCertificate=yes`. The `driver` key is required for this form and must be lower case; other keys are passed through to the ODBC string.
+  - Exact string: `URL.create("mssql+pyodbc", query={"odbc_connect": "<odbc string>"})`
+  - Without user and password the dialect adds `Trusted_Connection=yes`.
+- Linux: `msodbcsql18` from packages.microsoft.com with `ACCEPT_EULA=Y`; the registered name is `ODBC Driver 18 for SQL Server`. On Debian also `libgssapi-krb5-2`, which the package does not declare. `unixodbc-dev` is optional (headers) [sq-odbclinux]. The current Linux instructions do not list unixODBC as a separate step; that the package depends on it is an inference from the use of `odbcinst` there.
+- **Licence of `msodbcsql18`: proprietary Microsoft Software License Terms, not open source.** The text is installed as `/usr/share/doc/msodbcsql18/LICENSE.txt` [sq-odbclinux]. A copy published by a third party allows any number of copies "to develop and test your applications", and redistribution only of the listed distributable code inside an application that adds significant functionality, under terms at least as protective [sq-odbcterms]. No Microsoft page with the full text was found: check `LICENSE.txt` of the installed version before shipping the driver in an image.
+- Encryption: driver 18 defaults to `Encrypt=yes`, driver 17 to `no`. With `Encrypt=yes` and `TrustServerCertificate=no` the certificate is checked; `TrustServerCertificate=yes` encrypts without checking it [sq-odbckeys]. The examples on the page use `TrustServerCertificate=no`; that this is the default when the key is missing is not stated on the page. Inference: a container with a self-signed certificate needs `TrustServerCertificate=yes` or `Encrypt=no`.
+- **`ApplicationIntent=ReadOnly` does not make a connection read-only.** It requests read-only routing through an availability group listener; without a read target the connection goes to the primary [sq-odbcha]. "This setting isn't a substitute for read-only database permissions"; the default is `ReadWrite` [sq-odbcconfig]. Only the permissions of the login protect the server.
+- pyodbc 5.5.0 raises a DB-API exception with `args = (sqlstate, message)`. The SQL Server error number is only in the message, in parentheses: `[42000] <driver text> (229) (SQLExecDirectW)`; further records are appended as `; [state] text (number)`. There is no separate attribute for it in this code [sq-pyodbcerr]. The class comes from the SQLSTATE: `42xxx` ProgrammingError, `28000` and `IM002` InterfaceError, `08001` and `HYT00` OperationalError [sq-pyodbcerr]. Inference: match `\((\d+)\)` after a `[SQL Server]` text, not the whole message, because the text is localized.
+
+### Measured on SQL Server 2019
+
+Asked on 2026-12-20 with `sys.dm_exec_describe_first_result_set` on a local container of
+`mcr.microsoft.com/mssql/server:2019-latest`, synthetic tables only. About 300 expressions and 25 queries with their
+answers are in `tests/extraction/server_answers.json`. The rules in `src/harness/core/sql/tsql/` follow them. What the
+documentation leaves open, or says differently:
+
+- Nullable whatever the operands are: `CAST`, `CONVERT`, every aggregate with `COUNT`, window functions, `LEFT`,
+  `RIGHT`, `SUBSTRING`, `LTRIM`, `RTRIM`, `UPPER`, `LOWER`, `REPLACE`, `DATEADD`, `DATEDIFF`, `YEAR`, and arithmetic on
+  integers and decimals.
+- Not nullable: `ISNULL` when either side is not nullable, `CONCAT`, `GETDATE` and the other clocks, `@@ROWCOUNT`.
+- `CASE` and `COALESCE` follow their branches. A branch whose silent conversion can fail or lose digits makes the result
+  nullable: `bigint` or `decimal` to `float`, `date` to `datetime`, `datetime` to `datetime2`, text to a number.
+- An integer literal beside a decimal counts with its own digits: `d / 2` uses `decimal(1,0)`, not `decimal(10,0)`.
+- `char + char` is `char`. `RTRIM(char(3))` is `varchar(3)`. `REPLACE` is always `varchar(8000)` or `nvarchar(4000)`.
+- `CONCAT` gives a value that is no text a fixed room: `int` 12, `bigint` 24, `decimal` 41, `money` 40, `float` 23.
+- `ROLLUP`, `CUBE` and `GROUPING SETS` make every column nullable.
+- `PRINT x THROW` is a syntax error: the statement before `THROW` needs a semicolon.
+
+[sq-objects]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-objects-transact-sql
+[sq-schemas]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/schemas-catalog-views-sys-schemas
+[sq-modules]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-sql-modules-transact-sql
+[sq-parameters]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-parameters-transact-sql
+[sq-columns]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-columns-transact-sql
+[sq-types]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-types-transact-sql
+[sq-deps]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-sql-expression-dependencies-transact-sql
+[sq-procstats]: https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-procedure-stats-transact-sql
+[sq-querystats]: https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-query-stats-transact-sql
+[sq-funcstats]: https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-function-stats-transact-sql
+[sq-sqltext]: https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-sql-text-transact-sql
+[sq-sysinfo]: https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-os-sys-info-transact-sql
+[sq-qs]: https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store
+[sq-qsopt]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-database-query-store-options-transact-sql
+[sq-qsquery]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-query-store-query-transact-sql
+[sq-qstext]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-query-store-query-text-transact-sql
+[sq-qsplan]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-query-store-plan-transact-sql
+[sq-qsstats]: https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-query-store-runtime-stats-transact-sql
+[sq-jobs]: https://learn.microsoft.com/en-us/sql/relational-databases/system-tables/dbo-sysjobs-transact-sql
+[sq-jobsteps]: https://learn.microsoft.com/en-us/sql/relational-databases/system-tables/dbo-sysjobsteps-transact-sql
+[sq-jobsched]: https://learn.microsoft.com/en-us/sql/relational-databases/system-tables/dbo-sysjobschedules-transact-sql
+[sq-sched]: https://learn.microsoft.com/en-us/sql/relational-databases/system-tables/dbo-sysschedules-transact-sql
+[sq-jobhist]: https://learn.microsoft.com/en-us/sql/relational-databases/system-tables/dbo-sysjobhistory-transact-sql
+[sq-agentroles]: https://learn.microsoft.com/en-us/ssms/agent/sql-server-agent-fixed-database-roles
+[sq-helpjob]: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-help-job-transact-sql
+[sq-helpjobstep]: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-help-jobstep-transact-sql
+[sq-linuxjob]: https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-run-sql-server-agent-job
+[sq-addjob]: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-add-job-transact-sql
+[sq-addjobstep]: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-add-jobstep-transact-sql
+[sq-addjobserver]: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-add-jobserver-transact-sql
+[sq-linuxagent]: https://learn.microsoft.com/en-us/sql/linux/install-upgrade/setup-sql-agent?view=sql-server-ver17
+[sq-agentxps]: https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/agent-xps-server-configuration-option
+[sq-errors]: https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/database-engine-events-and-errors-0-to-999
+[sq-916]: https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-916-database-engine-error
+[sq-metavis]: https://learn.microsoft.com/en-us/sql/relational-databases/security/metadata-visibility-configuration
+[sq-describe]: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-describe-first-result-set-transact-sql
+[sq-describedmf]: https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-describe-first-result-set-transact-sql
+[sq-describeobj]: https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-objects/sys-dm-exec-describe-first-result-set-for-object-transact-sql
+[sq-precedence]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql
+[sq-int]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/int-bigint-smallint-and-tinyint-transact-sql
+[sq-constants]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/constants-transact-sql
+[sq-varchar]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/char-and-varchar-transact-sql
+[sq-min]: https://learn.microsoft.com/en-us/sql/t-sql/functions/min-transact-sql
+[sq-count]: https://learn.microsoft.com/en-us/sql/t-sql/functions/count-transact-sql
+[sq-rownumber]: https://learn.microsoft.com/en-us/sql/t-sql/functions/row-number-transact-sql
+[sq-isnull]: https://learn.microsoft.com/en-us/sql/t-sql/functions/isnull-transact-sql
+[sq-coalesce]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/coalesce-transact-sql
+[sq-case]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/case-transact-sql
+[sq-iif]: https://learn.microsoft.com/en-us/sql/t-sql/functions/logical-functions-iif-transact-sql
+[sq-nullif]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/nullif-transact-sql
+[sq-concatop]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/string-concatenation-transact-sql
+[sq-concat]: https://learn.microsoft.com/en-us/sql/t-sql/functions/concat-transact-sql
+[sq-left]: https://learn.microsoft.com/en-us/sql/t-sql/functions/left-transact-sql
+[sq-substring]: https://learn.microsoft.com/en-us/sql/t-sql/functions/substring-transact-sql
+[sq-upper]: https://learn.microsoft.com/en-us/sql/t-sql/functions/upper-transact-sql
+[sq-replace]: https://learn.microsoft.com/en-us/sql/t-sql/functions/replace-transact-sql
+[sq-eomonth]: https://learn.microsoft.com/en-us/sql/t-sql/functions/eomonth-transact-sql
+[sq-datefromparts]: https://learn.microsoft.com/en-us/sql/t-sql/functions/datefromparts-transact-sql
+[sq-getdate]: https://learn.microsoft.com/en-us/sql/t-sql/functions/getdate-transact-sql
+[sq-year]: https://learn.microsoft.com/en-us/sql/t-sql/functions/year-transact-sql
+[sq-createtable]: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-table-transact-sql
+[sq-conventions]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/transact-sql-syntax-conventions-transact-sql
+[sq-cte]: https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql
+[sq-throw]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/throw-transact-sql
+[sq-merge]: https://learn.microsoft.com/en-us/sql/t-sql/statements/merge-transact-sql
+[sq-go]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/sql-server-utilities-statements-go
+[sq-comment]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/slash-star-comment-transact-sql
+[sq-quotedid]: https://learn.microsoft.com/en-us/sql/t-sql/statements/set-quoted-identifier-transact-sql
+[sq-createview]: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-view-transact-sql
+[sq-createproc]: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-procedure-transact-sql
+[sq-createfunc]: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-function-transact-sql
+[sq-execute]: https://learn.microsoft.com/en-us/sql/t-sql/language-elements/execute-transact-sql
+[sq-executesql]: https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-executesql-transact-sql
+[sq-openquery]: https://learn.microsoft.com/en-us/sql/t-sql/functions/openquery-transact-sql
+[sq-openrowset]: https://learn.microsoft.com/en-us/sql/t-sql/functions/openrowset-transact-sql
+[sq-sqlalchemy]: https://docs.sqlalchemy.org/en/21/dialects/mssql.html
+[sq-odbclinux]: https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server
+[sq-odbcterms]: https://www.chainguard.dev/legal/software-license-agreement-msodbc
+[sq-odbckeys]: https://learn.microsoft.com/en-us/sql/connect/odbc/dsn-connection-string-attribute
+[sq-odbcha]: https://learn.microsoft.com/en-us/sql/connect/odbc/odbc-driver-support-for-high-availability-disaster-recovery
+[sq-odbcconfig]: https://learn.microsoft.com/en-us/sql/connect/odbc/configure-connections
+[sq-pyodbcerr]: https://raw.githubusercontent.com/mkleehammer/pyodbc/5.5.0/src/errors.cpp

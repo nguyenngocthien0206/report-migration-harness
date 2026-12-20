@@ -25,6 +25,31 @@ PORT = 14330
 START_SECONDS = 90
 SEPARATOR = "\x1f"
 INSERT_ROWS = 1000  # the most that one INSERT takes
+# Job, step, database, command, schedule, `freq_type` (4 daily, 16 monthly), start time, enabled.
+# The jobs of inventory/usage/agent_jobs.csv. They never run: the Agent is off in the container.
+JOBS = (
+    (
+        "BSS nightly load",
+        "Load SubscriberDaily",
+        "BssDB",
+        "DECLARE @day date = DATEADD(DAY, -1, SYSDATETIME());\n"
+        "EXEC dbo.usp_LoadSubscriberDaily @SnapshotDate = @day;",
+        "daily 01:15",
+        4,
+        11500,
+        1,
+    ),
+    (
+        "Customer list 2019",
+        "Export",
+        "SalesDB",
+        "EXEC dbo.usp_ExportCustomerList_2019;",
+        "monthly day 1 06:00",
+        16,
+        60000,
+        0,
+    ),
+)
 # The password stays inside the container, so that it never shows in a process list.
 SQLCMD = (
     'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" exec /opt/mssql-tools18/bin/sqlcmd'
@@ -149,7 +174,8 @@ class SqlServer:
 
     def load_files(self) -> None:
         """Load the CSV files that are already written."""
-        script = "\nGO\n".join(_statements(self.root, database) for database in DATABASES)
+        parts = [_statements(self.root, database) for database in DATABASES]
+        script = "\nGO\n".join([*parts, *_jobs()])
         self._sqlcmd("-d", "master", text=script + "\nGO\n")
 
     def run(self, database: str, statements: list[str]) -> None:
@@ -197,6 +223,10 @@ def _statements(root: Path, database: str) -> str:
         f" DROP DATABASE {database}; END",
         f"CREATE DATABASE {database}",
         f"ALTER DATABASE {database} SET RECOVERY SIMPLE",
+        # Off by default on 2019. An inventory scan reads the runs from here. The default capture
+        # mode leaves out what runs seldom, such as a monthly report.
+        f"ALTER DATABASE {database} SET QUERY_STORE = ON (OPERATION_MODE = READ_WRITE,"
+        " QUERY_CAPTURE_MODE = ALL)",
         f"USE {database}",
     ]
     for table in tables(root, database):
@@ -206,3 +236,24 @@ def _statements(root: Path, database: str) -> str:
     for kind in KINDS[1:]:
         batches += [path.read_text(encoding="utf-8") for path in objects(root, database, kind)]
     return "\nGO\n".join(batches)
+
+
+def _jobs() -> list[str]:
+    """Create the jobs of SQL Agent. Jobs that were there are replaced, with their schedules."""
+    batches = ["USE msdb"]
+    for job, step, database, command, schedule, frequency, start, enabled in JOBS:
+        name = f"@job_name = N{_quoted(job)}"
+        batches += [
+            f"IF EXISTS (SELECT 1 FROM dbo.sysjobs WHERE name = N{_quoted(job)})"
+            f" EXEC dbo.sp_delete_job {name}",
+            f"EXEC dbo.sp_add_job {name}, @enabled = {enabled}",
+            f"EXEC dbo.sp_add_jobstep {name}, @step_name = N{_quoted(step)},"
+            f" @subsystem = N'TSQL', @database_name = N'{database}',"
+            f" @command = N{_quoted(command)}",
+            f"EXEC dbo.sp_add_schedule @schedule_name = N{_quoted(schedule)},"
+            f" @freq_type = {frequency}, @freq_interval = 1, @freq_recurrence_factor = 1,"
+            f" @active_start_time = {start}",
+            f"EXEC dbo.sp_attach_schedule {name}, @schedule_name = N{_quoted(schedule)}",
+            f"EXEC dbo.sp_add_jobserver {name}",
+        ]
+    return batches

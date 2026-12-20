@@ -21,7 +21,9 @@ class BindingInfo:
     """What a binding declares about itself, without importing its tool.
 
     `target_status` is the status planned in SPEC 10. It says nothing about today's code:
-    `implemented` does, and stays false while the module is empty.
+    `implemented` does, and stays false while the module is empty. `factory` names the class as
+    `module:Class`, so that a listing never imports the tool. `approach` says how a stub is meant
+    to work.
     """
 
     name: str
@@ -31,6 +33,21 @@ class BindingInfo:
     extra: str | None = None
     modules: tuple[str, ...] = ()
     source_types: tuple[str, ...] = ()
+    factory: str | None = None
+    approach: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractorContext:
+    """What an extractor works with: the project, and a server when the source is live.
+
+    `connector` is a `Connector`. `usage` is a file that replaces the default usage export.
+    """
+
+    root: Path
+    source_name: str | None = None
+    connector: Any = None
+    usage: Path | None = None
 
 
 @dataclass(frozen=True, slots=True)

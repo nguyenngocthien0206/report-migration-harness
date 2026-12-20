@@ -32,10 +32,11 @@ class InfrastructureError(HarnessError):
 class BindingNotImplementedError(ConfigError):
     """A binding is registered but has no code yet."""
 
-    def __init__(self, layer: str, name: str) -> None:
+    def __init__(self, layer: str, name: str, approach: str = "") -> None:
         self.layer = layer
         self.name = name
-        super().__init__(f"Binding '{layer}/{name}' is planned but not implemented yet.")
+        plan = f" Planned approach: {approach}" if approach else ""
+        super().__init__(f"Binding '{layer}/{name}' is planned but not implemented yet.{plan}")
 
 
 class BindingNotInstalledError(ConfigError):

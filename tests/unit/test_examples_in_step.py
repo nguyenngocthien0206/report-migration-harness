@@ -43,6 +43,7 @@ COPIES = {
     "evidence-summary.json": f"{MIGRATION}/evidence/summary.json",
     "harness.yaml": "harness.yaml",
     "ingest.yaml": "ingestion/salesdb/sales_order.ingest.yaml",
+    "inventory.yaml": "inventory/inventory.yaml",
     "legacy/vw_ExportMonthlyRevenue.sql": f"{MIGRATION}/legacy/vw_ExportMonthlyRevenue.sql",
     "metric-fixture.net_revenue.pending_and_cancelled.yaml": (
         f"{FIXTURES}/net_revenue/pending_and_cancelled.yaml"
@@ -52,6 +53,7 @@ COPIES = {
     "monitor.yaml": "monitors/retail_kpi_drift.monitor.yaml",
     "pack.yaml": "packs/retail-ecommerce/pack.yaml",
     "pipeline.yaml": "pipelines/retail_daily.pipeline.yaml",
+    "plan.yaml": "inventory/plan.yaml",
     "platform-profile.databricks.yaml": "platforms/databricks/profile.yaml",
     "products/legacy.retail.salesdb-exports.odps.yaml": (
         "catalog/products/legacy/legacy.retail.salesdb-exports.odps.yaml"

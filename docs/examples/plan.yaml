@@ -1,0 +1,23 @@
+# inventory/plan.yaml
+# Written by `harness inventory plan`. People fill the fields from `id` down; a later run keeps them.
+overrides: []                          # roles a person corrected with `--treat-as-export`
+migrations:
+  - object: SalesDB.dbo.vw_ExportMonthlyRevenue
+    dataset: 0                         # result set index; one result set is one migration
+    rank: 1
+    score: 84.0                        # runs x priority weight / complexity
+    executions_180d: 14
+    complexity: 0.5
+    upstream: []
+    id: RET-001                        # proposed from the pack; may be changed until `--create`
+    system: salesdb                    # proposed from the connections in harness.yaml
+    title: Monthly net revenue by region
+    pack: retail-ecommerce
+    owner: retail-owner@example.com
+    reviewers: [platform-owner@example.com]
+    priority: high
+    regulatory: false
+not_migrated:
+  - object: SalesDB.dbo.vw_ExportMonthlyRevenue_OLD
+    recommendation: retire
+    reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
