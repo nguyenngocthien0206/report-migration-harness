@@ -10,7 +10,7 @@ An extractor reads one legacy object and writes a bundle: what the object return
 4. `harness inventory plan --create` makes one `migrations/<ID>-<title>/migration.yaml` for every complete entry. It never changes a migration that exists.
 5. `harness extract <ID>` writes `legacy/bundle.yaml` and the SQL of the object, of its ETL procedures and of its helpers.
 
-Steps 1, 2 and 5 can run again at any time. What people wrote into the fields of the plan stays. If a later scan no longer plans an object, its answers wait under `parked` and come back with it. Comments in the plan do not stay, because the file is written anew. An extract without changes leaves the files as they are.
+Steps 1, 2 and 5 can run again at any time. What people wrote into the fields of the plan stays. If a later scan no longer plans an object, its answers wait under `parked` and come back with it. Comments in the plan do not stay, because the file is written anew. An extract without changes leaves the files as they are. If the object no longer uses another object, the extract removes the SQL of that one and prints `Removed`. Files that you put into the folder stay.
 
 ## Roles and recommendations
 
@@ -75,13 +75,16 @@ Things to know:
 - **Run counts are estimates.** SQL Server forgets them at a restart and when its cache is full, and the Query Store is off by default on 2017 and 2019. Runs of something that last ran more than 180 days ago do not count. An object without a trace is "not known" and is never recommended for `retire`. For a real answer, collect usage for some months and pass it with `--usage`.
 - **Column types** are inferred from the definitions. If the login may also run the object (`SELECT` on a view, `EXECUTE` on a procedure), the server describes the first result set, and the bundle says `source: described`. Do not grant `EXECUTE` only for this: the login could then run procedures that write.
 - **Encrypted objects and CLR code** have no readable definition. A warning names them.
+- **Triggers and synonyms are not read**, neither from scripts nor from a server. A warning names each one. A trigger can change other tables when rows change, so read it yourself.
 
 ## When a person has to look
 
 The bundle says `parse_status: partial` or `needs_human_review: true`, and the command prints the reason. Nothing is guessed. Usual reasons:
 
 - SQL that is built as text and run with `EXEC` or `sp_executesql`
-- a statement that the parser cannot read
+- a statement that the parser cannot read, or a table in it that the harness cannot follow
+- an object without a definition. It may be a synonym, so the real table has another name.
+- `PIVOT` and `UNPIVOT`, whose columns come from the data
 - a column without a name, or a type that cannot be inferred (`unknown`)
 
 The SQL is copied word for word, apart from line endings and empty lines at both ends. Check it for passwords before you commit: `OPENROWSET` and `OPENDATASOURCE` can hold one, and the harness reports where they are.

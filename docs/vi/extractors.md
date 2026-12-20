@@ -10,7 +10,7 @@ Extractor đọc một object cũ rồi ghi ra một bundle: object trả về g
 4. `harness inventory plan --create` tạo một `migrations/<ID>-<title>/migration.yaml` cho mỗi mục đã điền đủ. Nó không bao giờ sửa migration đã có.
 5. `harness extract <ID>` ghi `legacy/bundle.yaml` và SQL của object, của các procedure ETL và của các helper mà nó cần.
 
-Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người đã điền vào các trường của kế hoạch được giữ nguyên. Nếu lần quét sau không còn xếp một object vào kế hoạch, các câu trả lời về nó chờ ở mục `parked` và trở lại cùng với nó. Ghi chú (comment) trong file kế hoạch thì không giữ được, vì file được ghi lại từ đầu. Extract lại khi không có gì đổi thì file cũng không đổi.
+Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người đã điền vào các trường của kế hoạch được giữ nguyên. Nếu lần quét sau không còn xếp một object vào kế hoạch, các câu trả lời về nó chờ ở mục `parked` và trở lại cùng với nó. Ghi chú (comment) trong file kế hoạch thì không giữ được, vì file được ghi lại từ đầu. Extract lại khi không có gì đổi thì file cũng không đổi. Nếu object không còn dùng một object khác nữa, lệnh extract xóa SQL của object đó và in ra `Removed`. File do người đặt vào thư mục thì được giữ lại.
 
 ## Vai trò và đề xuất
 
@@ -75,13 +75,16 @@ Những điều cần biết:
 - **Số lần chạy chỉ là ước lượng.** SQL Server quên chúng khi khởi động lại và khi bộ nhớ đệm đầy, và Query Store mặc định tắt trên bản 2017 và 2019. Thứ gì chạy lần cuối cách đây hơn 180 ngày thì không được tính. Object không có dấu vết là "không biết" và không bao giờ bị đề xuất `retire`. Muốn chắc, hãy thu thập dữ liệu sử dụng vài tháng rồi đưa vào bằng `--usage`.
 - **Kiểu cột** được suy ra từ định nghĩa. Nếu login còn được chạy object (`SELECT` trên view, `EXECUTE` trên procedure) thì server tự mô tả result set đầu tiên, và bundle ghi `source: described`. Đừng cấp `EXECUTE` chỉ vì việc này: khi đó login chạy được cả procedure có ghi dữ liệu.
 - **Object bị mã hóa và code CLR** không có định nghĩa đọc được. Cảnh báo nêu tên chúng.
+- **Trigger và synonym không được đọc**, dù quét từ script hay từ server. Cảnh báo nêu tên từng cái. Trigger có thể sửa bảng khác khi dữ liệu đổi, nên hãy tự đọc nó.
 
 ## Khi nào cần người xem
 
 Bundle ghi `parse_status: partial` hoặc `needs_human_review: true`, và lệnh in ra lý do. Không có gì được đoán. Các lý do thường gặp:
 
 - SQL được ghép thành chữ rồi chạy bằng `EXEC` hoặc `sp_executesql`
-- câu lệnh mà bộ đọc không hiểu
+- câu lệnh mà bộ đọc không hiểu, hoặc có một bảng mà harness không lần theo được
+- object không có định nghĩa. Nó có thể là synonym, khi đó bảng thật mang tên khác.
+- `PIVOT` và `UNPIVOT`, vì cột của chúng phụ thuộc vào dữ liệu
 - cột không có tên, hoặc kiểu không suy ra được (`unknown`)
 
 SQL được chép nguyên văn, trừ ký tự xuống dòng và dòng trống ở hai đầu. Hãy tìm mật khẩu trong đó trước khi commit: `OPENROWSET` và `OPENDATASOURCE` có thể chứa mật khẩu, và harness báo chỗ có chúng.
