@@ -5,6 +5,15 @@ sql_dialect: duckdb
 naming: {identifier_case: lower, max_identifier_length: 255, levels: [catalog, schema, table], reserved_words: []}
 sandbox: {isolation: schema, pattern: "sbx_{id_lower}", cleanup: "drop schema sbx_{id_lower} cascade"}
 bindings:
+  ingestion:
+    sqlserver: {native: sql_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
+    postgres: {native: sql_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
+    oracle: {native: sql_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
+    mysql: {native: sql_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
+    duckdb: {native: sql_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
+    files: {native: file_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
+    api: {native: http_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
   transform: {plain_sql: {}}
 query: {connector: duckdb, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
+physical: {table_formats: [native]}         # no partitions, clustering or sort order in CREATE TABLE

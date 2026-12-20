@@ -190,6 +190,128 @@
       "title": "Naming",
       "type": "object"
     },
+    "PhysicalSupport": {
+      "additionalProperties": false,
+      "description": "Which parts of a physical design (SPEC 31) a platform can carry out.",
+      "properties": {
+        "cluster": {
+          "default": false,
+          "title": "Cluster",
+          "type": "boolean"
+        },
+        "compressions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Compressions",
+          "type": "array"
+        },
+        "file_formats": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "File Formats",
+          "type": "array"
+        },
+        "maturity": {
+          "$ref": "#/$defs/Maturity",
+          "default": "ga"
+        },
+        "max_cluster_columns": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cluster Columns"
+        },
+        "max_partition_columns": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Partition Columns"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "partition_transforms": {
+          "default": [],
+          "items": {
+            "enum": [
+              "identity",
+              "day",
+              "month",
+              "year",
+              "bucket"
+            ],
+            "type": "string"
+          },
+          "title": "Partition Transforms",
+          "type": "array"
+        },
+        "partition_with_cluster": {
+          "default": true,
+          "title": "Partition With Cluster",
+          "type": "boolean"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuestionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sort": {
+          "default": false,
+          "title": "Sort",
+          "type": "boolean"
+        },
+        "table_formats": {
+          "default": [
+            "native"
+          ],
+          "items": {
+            "enum": [
+              "native",
+              "iceberg",
+              "delta",
+              "hudi"
+            ],
+            "type": "string"
+          },
+          "title": "Table Formats",
+          "type": "array"
+        }
+      },
+      "title": "PhysicalSupport",
+      "type": "object"
+    },
     "PlatformBindings": {
       "additionalProperties": false,
       "description": "Capabilities per layer, keyed by binding name (by source type for ingestion).",
@@ -432,6 +554,17 @@
     },
     "naming": {
       "$ref": "#/$defs/Naming"
+    },
+    "physical": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PhysicalSupport"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "query": {
       "$ref": "#/$defs/QuerySupport"

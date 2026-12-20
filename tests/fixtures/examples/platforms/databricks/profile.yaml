@@ -1,6 +1,6 @@
 # platforms/databricks/profile.yaml
 # Platform profile (data, not code). Every `unknown` or `preview` value MUST name its open question.
-# Facts come from kickoff research on 2026-12-17; re-verify while solving `platform-rendering` (Q-006).
+# Sources and dates are in docs/REFERENCES.md. Formats of native artifacts are open until `platform-rendering` (Q-006).
 name: databricks
 version: 0.1.0
 status: render_only                      # full | render_only | planned
@@ -19,19 +19,18 @@ bindings:                                # what each layer can use on this platf
     sqlserver:
       native: lakeflow_connect
       fallback: dlt
-      modes: [full, incremental, cdc]
-      deletes: [soft, hard]
-      maturity: unknown                  # docs show preview states that vary by connector and cloud
-      question: Q-006
+      modes: [full, incremental, cdc]    # incremental with the query-based connector, cdc with the other one
+      deletes: [soft, hard]              # hard only with cdc
       artifact: bundle_resource_yaml
       deploy: databricks_cli
-      requires: [unity_catalog_connection, ingestion_gateway]
+      requires: [unity_catalog_connection]   # cdc also needs an ingestion gateway
       limits:
-        destinations_per_pipeline: 1     # one destination catalog + schema per gateway-pipeline pair (verify)
-        max_tables_per_pipeline: 250     # from managed connectors overview (verify)
-    postgres: {native: lakeflow_connect, fallback: dlt, modes: [full, incremental, cdc], maturity: unknown, question: Q-006}
-    oracle: {native: null, fallback: dlt}
+        max_tables_per_pipeline: 250     # advised by the docs, no hard limit
+    postgres: {native: lakeflow_connect, fallback: dlt, modes: [full, incremental, cdc], deletes: [soft, hard], maturity: preview, question: Q-006, note: only change data capture is in preview}
+    oracle: {native: lakeflow_connect, fallback: dlt, modes: [full, incremental], deletes: [soft]}
+    mysql: {native: lakeflow_connect, fallback: dlt, modes: [full, incremental], deletes: [soft]}
     files: {native: null, fallback: dlt}
+    api: {native: null, fallback: dlt}
   transform:
     plain_sql: {incremental_strategies: [merge, append]}
     dbt: {incremental_strategies: [merge, append, insert_overwrite]}
@@ -47,5 +46,12 @@ query:
 security:
   row_access: row_filter_function
   masking: column_mask_function
+physical:
+  table_formats: [native, delta, iceberg]   # native is Delta
+  file_formats: [parquet]
+  partition_transforms: [identity]
+  cluster: true                          # liquid clustering
+  max_cluster_columns: 4
+  partition_with_cluster: false
 binding_hints:
   dbt: {adapter: dbt-databricks, min_version: "1.9", contracts_enforced: true, unit_tests: true}
