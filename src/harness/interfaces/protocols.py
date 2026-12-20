@@ -176,3 +176,7 @@ class Extractor(Protocol):
     def extract(self, ref: str, out_dir: Path) -> Artifact:
         """Write the bundle under `out_dir` and return it."""
         ...
+
+    def review(self, ref: str) -> Sequence[str]:
+        """Return why a person has to look at the bundle."""
+        ...

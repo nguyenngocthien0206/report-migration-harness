@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from importlib.metadata import entry_points
 from importlib.util import find_spec
+from typing import Any
 
 from harness.errors import BindingNotImplementedError, BindingNotInstalledError, ConfigError
 from harness.interfaces import BindingInfo
@@ -87,6 +89,15 @@ def require(layer: str, name: str) -> BindingInfo:
             if not is_installed(info):
                 raise BindingNotInstalledError(layer, name, info.extra)
             if not info.implemented:
-                raise BindingNotImplementedError(layer, name)
+                raise BindingNotImplementedError(layer, name, info.approach)
             return info
     raise ConfigError(f"Unknown binding '{layer}/{name}'. See: harness bindings list")
+
+
+def load(layer: str, name: str) -> Any:
+    """Return the class of a usable binding. Only now its module is imported."""
+    info = require(layer, name)
+    module, _, attribute = (info.factory or "").partition(":")
+    if not attribute:
+        raise ConfigError(f"Binding '{layer}/{name}' names no class.")
+    return getattr(import_module(module), attribute)
