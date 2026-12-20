@@ -31,7 +31,8 @@ jobs:
       matrix:
         part:
           - "tests/conformance/ingestion --ignore-glob=*/test_[e-z]*"
-          - "tests/conformance/ingestion --ignore-glob=*/test_[a-d]*"
+          - "tests/conformance/ingestion --ignore-glob=*/test_[a-dm-z]*"
+          - "tests/conformance/ingestion --ignore-glob=*/test_[a-l]*"
           - "tests/integration"
           - "--ignore=tests/conformance/ingestion --ignore=tests/integration"
     runs-on: ubuntu-latest
