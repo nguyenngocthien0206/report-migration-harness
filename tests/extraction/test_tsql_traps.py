@@ -68,6 +68,23 @@ def test_the_rows_of_a_merge_as_a_source() -> None:
     assert any("dbo.C" in note and "not followed" in note for note in facts.review)
 
 
+def test_a_note_never_shows_a_text() -> None:
+    """It ends up in `inventory.yaml`, and the text of a remote query can hold a password."""
+    facts = proc(
+        "INSERT INTO dbo.B (ID) SELECT ID FROM (MERGE dbo.A t\n"
+        "USING OPENROWSET('SQLNCLI', 'UID=u;Pwd=HIDDEN', N'HIDDEN') s ON s.ID = t.ID\n"
+        "WHEN MATCHED THEN DELETE OUTPUT deleted.ID) z (ID)"
+    )
+    assert facts.parse_status == "partial"
+    assert "HIDDEN" not in " ".join(facts.review)
+
+
+def test_print_uses_a_function() -> None:
+    function = "CREATE FUNCTION dbo.f() RETURNS int AS BEGIN RETURN (SELECT MAX(ID) FROM dbo.B) END"
+    facts = proc("PRINT dbo.f()\nPRINT 'done'", function)
+    assert (facts.depends_on, facts.parse_status) == (("Db.dbo.f",), "complete")
+
+
 def test_the_columns_of_a_pivot_over_a_query_are_open() -> None:
     facts = view(
         "SELECT * FROM (SELECT AID, ID, Amt FROM dbo.B) s PIVOT (SUM(Amt) FOR ID IN ([1], [2])) p"
@@ -87,6 +104,7 @@ def test_rows_made_of_columns() -> None:
 def test_a_full_text_search_reads_its_table(function: str) -> None:
     facts = view(f"SELECT a.ID FROM dbo.A a JOIN {function} k ON k.[KEY] = a.ID")  # noqa: S608
     assert facts.reads == ("Db.dbo.A", "Db.dbo.B")
+    assert not any("KEY" in str(column) for column in facts.columns)
 
 
 def test_check_option_is_no_part_of_the_query() -> None:

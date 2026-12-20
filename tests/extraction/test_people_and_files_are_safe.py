@@ -198,6 +198,21 @@ def test_a_file_of_a_person_stays(root: Path) -> None:
     assert (output["changed"], output["removed"]) == ([], [])
 
 
+def test_a_definition_that_the_source_lacks_stays(root: Path) -> None:
+    """The harness asks for it, so a person adds it."""
+    body = "CREATE PROCEDURE dbo.p AS\nEXEC dbo.usp_Missing;\nSELECT ID FROM dbo.Raw"
+    script(root, "SalesDB/procedures/dbo.p", body)
+    scan(root)
+    plan(root)
+    edit_entry(root, "SalesDB.dbo.p", id="RET-002", **answers("RET-002"))
+    harness(root, "inventory", "plan", "--create")
+    harness(root, "extract", "RET-002")
+    file = migration(root, "RET-002") / "legacy" / "usp_Missing.sql"
+    file.write_text("CREATE PROCEDURE dbo.usp_Missing AS SELECT 1\n", encoding="utf-8")
+    assert harness(root, "extract", "RET-002")["removed"] == []
+    assert file.is_file()
+
+
 def test_triggers_and_synonyms_are_warnings(root: Path) -> None:
     """They can hide logic: a trigger changes other tables, a synonym hides the table behind it."""
     script(

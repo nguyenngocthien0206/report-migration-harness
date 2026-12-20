@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from sqlalchemy.exc import DBAPIError
 
 from harness.bindings.connectors.sqlalchemy.connector import SqlAlchemyConnector
 from harness.errors import ConfigError, InfrastructureError
@@ -121,6 +122,22 @@ def test_a_password_in_the_options_never_shows(address: str) -> None:
         SqlAlchemyConnector(name="legacy", url=url, dialect="tsql").query("select 1", max_rows=1)
     assert SECRET not in repr(caught.value)
     assert caught.value.__cause__ is None
+
+
+@pytest.mark.parametrize("value", [SECRET, f"{{{SECRET};x}}"])
+def test_a_password_in_the_answer_of_the_driver_is_hidden(value: str) -> None:
+    connector = SqlAlchemyConnector(name="legacy", url="sqlite://", dialect="tsql")
+    connector._url = connector._url.update_query_dict({"odbc_connect": f"UID=sa;PWD={value}"})
+    error = DBAPIError("select 1", None, Exception(f"refused PWD={value}; {value.strip('{}')}"))
+    assert SECRET not in connector._message(error)
+
+
+def test_a_user_name_may_hold_an_at_sign() -> None:
+    url = "mssql+pyodbc://host/db?UID=me%40corp.example"
+    try:
+        SqlAlchemyConnector(name="legacy", url=url, dialect="tsql")
+    except ConfigError as error:  # without unixODBC
+        assert "URL encoding" not in str(error)
 
 
 @pytest.mark.parametrize("url", [f"reader:{SECRET}", f"nosuch://u:{SECRET}@host/db", ""])
