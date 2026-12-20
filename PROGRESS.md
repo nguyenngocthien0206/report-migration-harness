@@ -113,8 +113,8 @@ From `legacy-sql-extraction`:
 - `ingestion`: `core/connect.py` always opens a legacy server with the `sqlalchemy` connector. `harness.yaml` chooses connectors per target platform only, so there is no setting for the legacy side yet.
 - SQL Server 2017 was not tried, only 2019.
 - Triggers and synonyms are only warned about. A synonym is not resolved to its table, and the effects of a trigger are not part of the lineage.
-- `harness extract` removes only files that the last bundle names. A helper that only an ETL procedure used may stay in `legacy/` after a change.
-- `INSERT ... SELECT ... FROM (MERGE ... OUTPUT)`, `WITH XMLNAMESPACES` and `CHANGETABLE` are not followed, so the bundle is `partial`.
+- `harness extract` removes only files that the last bundle names. A helper that only an ETL procedure used may stay in `legacy/` after a change, and so may the copy of an object that was dropped from the source.
+- `INSERT ... SELECT ... FROM (MERGE ... OUTPUT)`, `OPENROWSET(BULK ...)`, `WITH XMLNAMESPACES` and `CHANGETABLE` are not followed, so the bundle is `partial`.
 - The approaches that the stub extractors print are plans. Nobody checked them against the documentation of those tools.
 
 From `legacy-estate`:
