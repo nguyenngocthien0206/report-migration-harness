@@ -110,6 +110,12 @@ def choose(project: Project, config: ProjectConfig, job: Job) -> PlatformPlan:
                 plan.warnings.append(
                     f"`{name}` is marked `{support.maturity}` there ({support.question})."
                 )
+            if not plan.ready:
+                # A binding of the harness answers for every field. Here only the profile does.
+                plan.warnings.append(
+                    f"The profile does not say whether `{name}` supports `load.strategy: "
+                    f"{job.strategy}` and `schema_evolution`. Check it before you use it."
+                )
         if not plan.ready:
             plan.warnings.append(
                 f"`{name}` cannot be rendered yet. That is part of `platform-rendering`."
@@ -136,11 +142,13 @@ def plan_ingestion(
         plan = choose(project, config, job)
         design = custom_property(contract.data if contract else None, "harness.physical")
         if design is not None:
-            plan.physical = list(
-                _physical(
-                    PhysicalDesign.model_validate(design), read_profile(project, current).physical
+            support = read_profile(project, current).physical
+            plan.physical = list(_physical(PhysicalDesign.model_validate(design), support))
+            if support is not None and support.maturity != "ga":
+                plan.warnings.append(
+                    f"The physical design is marked `{support.maturity}` there"
+                    f" ({support.question})."
                 )
-            )
             plan.warnings += [
                 f"`{item.item}` is ignored: {item.detail}."
                 for item in plan.physical

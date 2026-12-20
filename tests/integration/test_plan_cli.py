@@ -178,6 +178,31 @@ def test_a_native_binding_without_a_renderer_is_chosen_but_not_ready(own: Projec
     assert found["duckdb"]["ready"] is True
 
 
+def test_plan_says_which_fields_nobody_checked(own: Project) -> None:
+    """The profile knows modes and deletes of a native binding, and nothing about the rest."""
+    found = plans(own, SALES)
+    unchecked = {
+        platform
+        for platform, plan in found.items()
+        if any(
+            "load.strategy: merge" in text and "schema_evolution" in text
+            for text in plan["warnings"]
+        )
+    }
+    assert unchecked == {"databricks", "snowflake"}
+
+
+def test_an_uncertain_physical_design_is_marked(real: Project) -> None:
+    found = plans(real, SALES)
+    marked = {
+        platform
+        for platform, plan in found.items()
+        if any("physical design is marked" in text and "Q-006" in text for text in plan["warnings"])
+    }
+    assert "fabric" in marked
+    assert "databricks" not in marked
+
+
 def test_a_preview_names_its_open_question(own: Project) -> None:
     found = plans(own, SALES)
     assert (found["snowflake"]["maturity"], found["snowflake"]["question"]) == ("preview", "Q-006")
