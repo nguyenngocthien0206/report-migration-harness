@@ -26,7 +26,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`excel-logic-extraction`](excel-logic-extraction.md) | Business logic hidden in Excel workbooks is invisible | `legacy-estate`, `artifact-validation` | open |
 | [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | open |
 | [`canonical-sql`](canonical-sql.md) | Agents would write vendor SQL that only runs on one platform | `skeleton` | solved |
-| [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | open |
+| [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | in-progress |
 | [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | open |
 | [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms` | open |
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |

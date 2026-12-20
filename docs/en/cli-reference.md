@@ -37,6 +37,32 @@ Details: [Extractors](extractors.md).
 
 Details: [Extractors](extractors.md).
 
+## harness discover
+
+| Command | Does |
+| --- | --- |
+| `harness discover <connection> [--schema S] [--tables A,B] [--from-lineage ID] [--domain D] [--root DIR] [--json]` | Draft a `sys.*` contract for every table of a database. Existing contracts are compared, never changed. |
+| `harness discover <connection> --pattern P --name N` | The same for the files of a folder. |
+| `harness discover <connection> --endpoint E --name N [--record-path R]` | The same for an API, from its first page. |
+
+Details: [Ingestion](ingestion.md#discover).
+
+## harness plan
+
+| Command | Does |
+| --- | --- |
+| `harness plan <spec> [--platform P] [--root DIR] [--json]` | Show the ingestion binding of every enabled platform, its fallback, and unsupported parts of `harness.physical`. Exit 1 when a platform cannot do what the spec asks. |
+
+Details: [Ingestion](ingestion.md#bindings).
+
+## harness ingest
+
+| Command | Does |
+| --- | --- |
+| `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Load what is new into `.local/target.duckdb`, then compare source and landing (L0). `--binding` runs another binding in a schema of its own. Exit 1 on a difference. |
+
+Details: [Ingestion](ingestion.md).
+
 ## harness sql
 
 | Command | Does |

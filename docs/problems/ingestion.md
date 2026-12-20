@@ -1,6 +1,6 @@
 # `ingestion`: Data cannot be moved into the new platform without picking a tool
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`canonical-sql`](canonical-sql.md), [`legacy-estate`](legacy-estate.md)
 - **SPEC:** 5.5, 13, 30, 31 (landing contracts), 35 (secrets)
 
@@ -24,4 +24,8 @@ Ingestion is where most vendor lock-in starts.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-20: built and tested; waits for the owner.
+  - Commands `harness discover`, `harness plan` and `harness ingest run`. Bindings `sql_copy`, `file_copy`, `http_copy` and `dlt`, connector `duckdb`, L0 of one run, `ingestion` and `physical` in all six platform profiles, real contracts and specs for the three demo sources.
+  - By hand on SQL Server 2019 with ODBC driver 18 in temporary containers, both bindings: 2340 rows, 28 after `harness demo mutate`, then 0, with equal landing tables and L0 green. Wrong password and closed port: exit 3 without the password. A table with `datetimeoffset`, `datetime2(7)`, `money`, `float`, `uniqueidentifier`, `decimal(38,10)`, `time` and `xml` landed the same; this showed that drivers write a GUID differently, which is fixed.
+  - Left: see "Known gaps" of `PROGRESS.md`.
 - 2026-12-20: change request D-051 adds `harness.physical` on landing contracts to the planner.
