@@ -154,9 +154,14 @@ def test_only_ingestion_bindings_declare_source_types() -> None:
 
 # Grows when a problem implements a binding.
 IMPLEMENTED = [
+    ("connectors", "duckdb"),
     ("connectors", "sqlalchemy"),
     ("extractors", "manual"),
     ("extractors", "sqlserver_object"),
+    ("ingestion", "dlt"),
+    ("ingestion", "file_copy"),
+    ("ingestion", "http_copy"),
+    ("ingestion", "sql_copy"),
     ("secrets", "env"),
 ]
 

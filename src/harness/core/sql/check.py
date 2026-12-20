@@ -12,6 +12,7 @@ from sqlglot.tokens import TokenType
 
 from harness.core.artifacts.base import TimeZone
 from harness.core.artifacts.platform import CanonicalFunction
+from harness.core.naming import snake
 from harness.core.sql.functions import BUILDERS, name_of
 from harness.core.sql.parse import Parsed, calls, cast_types, line_of, parse, typed_literals
 from harness.core.sql.syntax import syntax_problems
@@ -199,12 +200,7 @@ def _identifiers(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
             yield _finding(context, line, message, "Identifiers are unquoted snake_case.")
         elif not NAME.match(name):
             message = f"`{name}` is not lowercase snake_case."
-            yield _finding(context, line, message, f"Write `{_snake(name)}`.")
-
-
-def _snake(name: str) -> str:
-    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name)
-    return re.sub(r"[^a-z0-9_]+", "_", spaced.lower()).strip("_") or "name"
+            yield _finding(context, line, message, f"Write `{snake(name)}`.")
 
 
 def _stars(query: exp.Query, context: SqlContext) -> Iterator[Finding]:

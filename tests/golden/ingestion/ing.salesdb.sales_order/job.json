@@ -1,0 +1,133 @@
+{
+  "spec": "ing.salesdb.sales_order",
+  "env": "dev",
+  "connection": "salesdb",
+  "source_system": "sqlserver",
+  "source": {
+    "type": "database",
+    "dialect": "tsql",
+    "address_ref": "SALESDB_URL",
+    "default_address": "duckdb:///.local/legacy/salesdb.duckdb",
+    "object_schema": "dbo",
+    "table": "SalesOrder"
+  },
+  "target": {
+    "platform": "duckdb",
+    "database": ".local/target.duckdb",
+    "schema_name": "dev_landing_salesdb",
+    "table": "sales_order"
+  },
+  "columns": [
+    {
+      "source": "OrderID",
+      "name": "order_id",
+      "kind": "integer",
+      "type": "BIGINT",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "int",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "OrderDate",
+      "name": "order_date",
+      "kind": "timestamp",
+      "type": "TIMESTAMP",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "datetime",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "RegionCode",
+      "name": "region_code",
+      "kind": "string",
+      "type": "VARCHAR",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "char(3)",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "CustomerID",
+      "name": "customer_id",
+      "kind": "integer",
+      "type": "BIGINT",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "int",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "AmountVND",
+      "name": "amount_vnd",
+      "kind": "number",
+      "type": "DECIMAL(18,2)",
+      "precision": 18,
+      "scale": 2,
+      "nullable": false,
+      "declared": "decimal(18,2)",
+      "control_total": true,
+      "lost": false
+    },
+    {
+      "source": "Status",
+      "name": "status",
+      "kind": "string",
+      "type": "VARCHAR",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "char(1)",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "ModifiedAt",
+      "name": "modified_at",
+      "kind": "timestamp",
+      "type": "TIMESTAMP",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "datetime2",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "IsDeleted",
+      "name": "is_deleted",
+      "kind": "boolean",
+      "type": "BOOLEAN",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "bit",
+      "control_total": false,
+      "lost": false
+    }
+  ],
+  "mode": "incremental",
+  "strategy": "merge",
+  "keys": [
+    "order_id"
+  ],
+  "cursor": "modified_at",
+  "initial": "2020-01-01T00:00:00",
+  "deletes": "soft",
+  "soft_delete": "is_deleted",
+  "evolution": {
+    "add_columns": "allow",
+    "type_change": "fail",
+    "drop_columns": "fail"
+  },
+  "ignored": []
+}

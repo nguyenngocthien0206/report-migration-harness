@@ -25,6 +25,7 @@ from harness.cli_common import (
     print_json,
 )
 from harness.cli_demo import demo_app
+from harness.cli_ingestion import discover_source, ingest_app, plan
 from harness.cli_inventory import extract, inventory_app
 from harness.cli_sql import sql_app
 from harness.core.doctor import overall_status, run_checks
@@ -286,6 +287,9 @@ def change_state(
 app.add_typer(sql_app, name="sql")
 app.add_typer(inventory_app, name="inventory")
 app.command()(extract)
+app.command("discover")(discover_source)
+app.command()(plan)
+app.add_typer(ingest_app, name="ingest")
 
 
 if __name__ == "__main__":

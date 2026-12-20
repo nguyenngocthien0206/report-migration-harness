@@ -1,0 +1,104 @@
+{
+  "spec": "ing.adspend_drop.ad_spend",
+  "env": "dev",
+  "connection": "adspend_drop",
+  "source_system": "files",
+  "source": {
+    "type": "file",
+    "location": ".local/drops/adspend/",
+    "location_ref": null,
+    "pattern": "adspend_*.csv",
+    "format": "csv",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "header": true,
+    "key": [
+      "name"
+    ],
+    "archive": false
+  },
+  "target": {
+    "platform": "duckdb",
+    "database": ".local/target.duckdb",
+    "schema_name": "dev_landing_adspend_drop",
+    "table": "ad_spend"
+  },
+  "columns": [
+    {
+      "source": "spend_date",
+      "name": "spend_date",
+      "kind": "date",
+      "type": "DATE",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "date",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "campaign_code",
+      "name": "campaign_code",
+      "kind": "string",
+      "type": "VARCHAR",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "varchar(20)",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "spend_usd",
+      "name": "spend_usd",
+      "kind": "number",
+      "type": "DECIMAL(18,2)",
+      "precision": 18,
+      "scale": 2,
+      "nullable": false,
+      "declared": "decimal(18,2)",
+      "control_total": true,
+      "lost": false
+    },
+    {
+      "source": "impressions",
+      "name": "impressions",
+      "kind": "integer",
+      "type": "BIGINT",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "int",
+      "control_total": false,
+      "lost": false
+    },
+    {
+      "source": "clicks",
+      "name": "clicks",
+      "kind": "integer",
+      "type": "BIGINT",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "int",
+      "control_total": false,
+      "lost": false
+    }
+  ],
+  "mode": "incremental",
+  "strategy": "append",
+  "keys": [
+    "spend_date",
+    "campaign_code"
+  ],
+  "cursor": null,
+  "initial": null,
+  "deletes": "none",
+  "soft_delete": null,
+  "evolution": {
+    "add_columns": "allow",
+    "type_change": "fail",
+    "drop_columns": "fail"
+  },
+  "ignored": []
+}
