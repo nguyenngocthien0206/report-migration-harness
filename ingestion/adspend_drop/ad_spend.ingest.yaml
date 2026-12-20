@@ -1,0 +1,25 @@
+# Daily ad spend files of MKT-001 (SPEC 15.5, 30).
+id: ing.adspend_drop.ad_spend
+system: adspend_drop
+description: Daily load of the new ad spend files. A file that comes again replaces its old rows.
+source:
+  type: file
+  connection: adspend_drop
+  contract: sys.marketing.ad_spend_file
+  pattern: "adspend_*.csv"
+  format: csv
+  options: {delimiter: ",", encoding: utf-8, header: true}
+  arrival: {expected_cron: "0 5 * * *", late_after: 6h}
+  file_key: [name]                      # a changed file with a known name counts as the same file
+landing:
+  contract: land.marketing.ad_spend
+  naming: {schema: landing_adspend_drop, table: ad_spend, column_case: snake}
+load:
+  mode: incremental                     # files that landing does not have yet
+  strategy: append
+  primary_key: [spend_date, campaign_code]
+schedule: {cron: "0 6 * * *", timezone: "Asia/Ho_Chi_Minh"}
+schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
+quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
+sla: {latency: {value: 1, unit: d}}
+owner: platform-owner@example.com

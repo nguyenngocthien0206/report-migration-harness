@@ -1,0 +1,55 @@
+# Landing contract. Columns that an ingestion binding adds for itself, such as _source_file, are declared by
+# that binding, not here.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.marketing.ad_spend
+name: ad_spend
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: Rows of the daily ad spend files. A file that comes again replaces its old rows.
+  usage: Read only by staging models. Never read from marts.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - server: duckdb-local
+    type: duckdb
+    database: .local/target.duckdb
+    schema: landing_adspend_drop
+schema:
+  - name: ad_spend
+    physicalName: ad_spend
+    physicalType: table
+    quality:
+      - id: land_ad_spend_rows
+        type: library
+        metric: rowCount
+        mustBeGreaterThan: 0
+        severity: error
+      - id: land_ad_spend_pk_unique
+        type: library
+        metric: duplicateValues
+        arguments: {properties: [spend_date, campaign_code]}
+        mustBe: 0
+        severity: error
+    properties:
+      - {name: spend_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: From spend_date.}
+      - {name: campaign_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: From campaign_code.}
+      - {name: spend_usd, logicalType: number, required: true, classification: internal, description: From spend_usd.}
+      - {name: impressions, logicalType: integer, required: true, classification: internal, description: From impressions.}
+      - {name: clicks, logicalType: integer, required: true, classification: internal, description: From clicks.}
+slaProperties:
+  - property: latency
+    value: 1
+    unit: d
+customProperties:
+  - property: harness.kind
+    value: land
+  - property: harness.ingestionSpec
+    value: ing.adspend_drop.ad_spend
+  - property: harness.retentionClass
+    value: landing_90d

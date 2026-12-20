@@ -1,0 +1,36 @@
+# System contract: the daily ad spend files as the ad platforms deliver them (MKT-001).
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.marketing.ad_spend_file
+name: ad_spend_file
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One CSV file per day, adspend_<date>.csv, with one row per campaign.
+  limitations: A platform that corrects a day delivers the file again under the same name.
+team:
+  name: marketing-app
+  members:
+    - username: marketing-app-owner@example.com
+      role: owner
+servers:
+  - server: adspend-drop
+    type: local
+    path: .local/drops/adspend/adspend_*.csv
+    format: csv
+schema:
+  - name: ad_spend_file
+    physicalName: adspend_*.csv
+    physicalType: file
+    properties:
+      - {name: spend_date, logicalType: date, physicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: Day of the spend.}
+      - {name: campaign_code, logicalType: string, physicalType: varchar(20), required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Campaign code, such as CP001."}
+      - {name: spend_usd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: Spend in USD.}
+      - {name: impressions, logicalType: integer, physicalType: int, required: true, classification: internal, description: Number of times an ad was shown.}
+      - {name: clicks, logicalType: integer, physicalType: int, required: true, classification: internal, description: Number of clicks.}
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

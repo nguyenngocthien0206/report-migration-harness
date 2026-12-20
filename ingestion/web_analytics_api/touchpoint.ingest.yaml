@@ -1,0 +1,27 @@
+# Touchpoints of MKT-002 from the web analytics API (SPEC 15.5, 30).
+id: ing.web_analytics_api.touchpoint
+system: web_analytics_api
+description: Hourly load of new touchpoints, merged on touchpoint_id.
+source:
+  type: api
+  connection: web_analytics_api
+  contract: sys.marketing.touchpoint
+  endpoint: /touchpoints
+  pagination:
+    type: cursor
+    params: {param: cursor, next_path: next_cursor, limit_param: limit, limit: 500}
+  record_path: data
+  incremental: {param: since, cursor_field: touched_at}
+  rate_limit: {requests: 50, per_seconds: 1}
+landing:
+  contract: land.marketing.touchpoint
+  naming: {schema: landing_web_analytics_api, table: touchpoint, column_case: snake}
+load:
+  mode: incremental
+  strategy: merge
+  primary_key: [touchpoint_id]
+schedule: {cron: "15 * * * *", timezone: "Asia/Ho_Chi_Minh"}
+schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
+quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
+sla: {latency: {value: 1, unit: h}}
+owner: platform-owner@example.com

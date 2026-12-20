@@ -1,0 +1,54 @@
+# Landing contract of the touchpoints.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.marketing.touchpoint
+name: touchpoint
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: Touchpoints of the web analytics API, merged on touchpoint_id.
+  usage: Read only by staging models. Never read from marts.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - server: duckdb-local
+    type: duckdb
+    database: .local/target.duckdb
+    schema: landing_web_analytics_api
+schema:
+  - name: touchpoint
+    physicalName: touchpoint
+    physicalType: table
+    quality:
+      - id: land_touchpoint_rows
+        type: library
+        metric: rowCount
+        mustBeGreaterThan: 0
+        severity: error
+      - id: land_touchpoint_pk_unique
+        type: library
+        metric: duplicateValues
+        arguments: {properties: [touchpoint_id]}
+        mustBe: 0
+        severity: error
+    properties:
+      - {name: touchpoint_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: From touchpoint_id.}
+      - {name: visitor_id, logicalType: integer, required: true, classification: confidential, description: From visitor_id.}
+      - {name: campaign_id, logicalType: integer, classification: internal, description: From campaign_id.}
+      - {name: channel_code, logicalType: string, required: true, classification: internal, description: From channel_code.}
+      - {name: touched_at, logicalType: timestamp, required: true, classification: internal, description: "From touched_at, in UTC."}
+slaProperties:
+  - property: latency
+    value: 1
+    unit: h
+customProperties:
+  - property: harness.kind
+    value: land
+  - property: harness.ingestionSpec
+    value: ing.web_analytics_api.touchpoint
+  - property: harness.retentionClass
+    value: landing_90d
