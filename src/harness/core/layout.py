@@ -68,6 +68,8 @@ PATTERNS: tuple[tuple[str, str], ...] = (
     ("deliveries/*.delivery.yaml", "delivery"),
     ("reports/*/*.report.yaml", "report"),
     ("infrastructure/*/*.resources.yaml", "resources"),
+    ("inventory/inventory.yaml", "inventory"),
+    ("inventory/plan.yaml", "plan"),
     ("migrations/*/migration.yaml", "manifest"),
     ("migrations/*/legacy/bundle.yaml", "bundle"),
     ("migrations/*/legacy/workbooks/*.workbook.yaml", "workbook_bundle"),
@@ -78,7 +80,6 @@ PATTERNS: tuple[tuple[str, str], ...] = (
 # Known files without a check yet. The problem that owns each one adds its schema.
 UNCHECKED = (
     "standards/standards.yaml",  # standards
-    "inventory/**",  # legacy-sql-extraction
     "ops/**",  # operations
     "packs/*/glossary/**",  # pack-framework, down to `seeds`
     "packs/*/reference-contracts/**",
@@ -92,6 +93,8 @@ UNCHECKED = (
 
 # Files that are no artifacts, so lint never reads them.
 EXEMPT = (
+    "inventory/sources/**",  # legacy scripts and the workbook manifest of the demo
+    "inventory/usage/**",
     "packs/*/binding_templates/**",  # tool syntax on purpose (SPEC 15.1)
     "migrations/*/legacy/*.sql",  # legacy SQL keeps its dialect (SPEC 6.6)
     "migrations/*/legacy/snapshot/**",

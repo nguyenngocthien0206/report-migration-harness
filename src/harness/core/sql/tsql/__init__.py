@@ -6,8 +6,16 @@ reported for review, never guessed.
 """
 
 from harness.core.sql.tsql.catalog import SchemaCatalog
-from harness.core.sql.tsql.facts import ModuleFacts
+from harness.core.sql.tsql.facts import NO_NAME, ModuleFacts, ResultColumn
 from harness.core.sql.tsql.script import Definition
 from harness.core.sql.tsql.statements import Statement, split_statements
 
-__all__ = ["Definition", "ModuleFacts", "SchemaCatalog", "Statement", "split_statements"]
+__all__ = [
+    "NO_NAME",
+    "Definition",
+    "ModuleFacts",
+    "ResultColumn",
+    "SchemaCatalog",
+    "Statement",
+    "split_statements",
+]

@@ -6,6 +6,7 @@ from collections.abc import Iterable, Sequence
 
 from harness.core.sql.tsql.body import Body, Result
 from harness.core.sql.tsql.facts import (
+    NO_NAME,
     ModuleFacts,
     Name,
     Output,
@@ -14,8 +15,9 @@ from harness.core.sql.tsql.facts import (
     Used,
 )
 from harness.core.sql.tsql.functions import UNKNOWN, Value
+from harness.core.sql.tsql.parser import tokenize
 from harness.core.sql.tsql.scopes import Outputs
-from harness.core.sql.tsql.script import Definition, Script, read_script
+from harness.core.sql.tsql.script import Definition, Script, read_name, read_script
 
 SYSTEM_SCHEMAS = ("sys", "information_schema")
 SYSTEM_DATABASES = ("master", "msdb", "model", "tempdb")
@@ -30,13 +32,19 @@ class SchemaCatalog:
         self._done: dict[str, tuple[Body, tuple[Result, ...]]] = {}
         self._running: list[str] = []
         self._cycle = False
+        self._definitions: dict[str, Definition] = {}
         self.unread: list[Definition] = []  # texts that create no object
+        self.repeated: list[str] = []  # objects with more than one definition; the last one counts
         for definition in definitions:
             script = read_script(definition)
             if script is None:
                 self.unread.append(definition)
-            else:
-                self._scripts[script.full_name.lower()] = script
+                continue
+            key = script.full_name.lower()
+            if key in self._scripts:
+                self.repeated.append(script.full_name)
+            self._scripts[key] = script
+            self._definitions[key] = definition
 
     @property
     def modules(self) -> list[str]:
@@ -47,8 +55,31 @@ class SchemaCatalog:
         """Return the definition of an object, in any case."""
         return self._scripts.get(full_name.lower())
 
-    def analyze(self, full_name: str) -> ModuleFacts:
-        """Return everything the definition of an object tells."""
+    def definition(self, full_name: str) -> Definition:
+        """Return the text of an object as it was given."""
+        return self._definitions[full_name.lower()]
+
+    def mentioned(self, text: str, database: str) -> list[str]:
+        """Return the views, procedures and functions that a command or query names."""
+        tokens = tokenize(text) or []
+        found, position = set(), 0
+        while position < len(tokens):
+            parts, after = read_name(tokens, position)
+            position = max(after, position + 1)
+            if not parts:
+                continue
+            name = Name.of(parts)
+            full = f"{name.database or database}.{name.schema or 'dbo'}.{name.name}"
+            script = self.find(full) if not name.server else None
+            if script is not None and script.kind != "table":
+                found.add(script.full_name)
+        return sorted(found)
+
+    def analyze(self, full_name: str, described: tuple[ResultColumn, ...] = ()) -> ModuleFacts:
+        """Return everything the definition of an object tells.
+
+        `described` are the columns of the first result set as the server sees them. They win.
+        """
         script = self._scripts[full_name.lower()]
         if script.kind == "table":
             raise KeyError(full_name)
@@ -56,17 +87,25 @@ class SchemaCatalog:
         used = body.used
         review = dict(used.review)
         sets = []
-        for index, result in enumerate(results):
-            columns = tuple(
-                ResultColumn(item.name, str(item.value.type or "unknown"), item.value.nullable)
-                for item in result.outputs or ()
+        outputs = [result.outputs or () for result in results] or ([()] if described else [])
+        for index, found in enumerate(outputs):
+            by_server = index == 0 and bool(described)
+            columns = (
+                described
+                if by_server
+                else tuple(
+                    ResultColumn(item.name, str(item.value.type or "unknown"), item.value.nullable)
+                    for item in found
+                )
             )
             if not columns:
                 review.setdefault(f"The columns of result set {index} are not known.")
             unknown = [item.name for item in columns if item.type == "unknown"]
             if unknown:
                 review.setdefault(f"No type found for: {', '.join(unknown)}.")
-            sets.append(ResultSet(index, columns))
+            if any(item.name == NO_NAME for item in columns):
+                review.setdefault(f"Result set {index} has a column without a name.")
+            sets.append(ResultSet(index, columns, "described" if by_server else "inferred"))
         features: dict[str, list[str] | bool] = {
             name: list(found) for name, found in body.features.items()
         }

@@ -4,19 +4,23 @@ from __future__ import annotations
 
 import functools
 import json
+import os
+import subprocess
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from harness.errors import HarnessError
+from harness.errors import ConfigError, HarnessError
 from harness.interfaces import Finding
 
 RootOption = Annotated[
     Path | None,
     typer.Option(help="Project folder. Default: the closest one with harness.yaml, or Git."),
 ]
+# Set for commands that an agent runs. `CLAUDECODE` is also set in the terminal of an IDE.
+AGENT_VARIABLES = ("HARNESS_AGENT", "CLAUDE_CODE_CHILD_SESSION")
 JsonOption = Annotated[bool, typer.Option("--json", help="Print JSON instead of text.")]
 
 
@@ -47,3 +51,22 @@ def handles_errors[**P](command: Callable[P, None]) -> Callable[P, None]:
             raise typer.Exit(error.exit_code) from error
 
     return wrapper
+
+
+def caller(root: Path, by: str | None) -> str:
+    """Return who runs the command. Defense in depth: `signoff` adds a real identity."""
+    in_agent = any(os.environ.get(name) for name in AGENT_VARIABLES)
+    if in_agent and not (by or "").startswith("agent:"):
+        return f"agent:{by}" if by else "agent:unknown"
+    if by:
+        return by
+    result = subprocess.run(
+        ["git", "config", "user.email"],  # noqa: S607 - the Git the user runs
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if not result.stdout.strip():
+        raise ConfigError("Git has no user.email. Say who you are with --by.")
+    return result.stdout.strip()

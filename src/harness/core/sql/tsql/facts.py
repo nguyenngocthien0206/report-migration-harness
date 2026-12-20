@@ -73,6 +73,7 @@ class ResultSet:
 
     index: int
     columns: tuple[ResultColumn, ...]
+    source: str = "inferred"  # or `described`, by the server
 
 
 @dataclass(frozen=True)

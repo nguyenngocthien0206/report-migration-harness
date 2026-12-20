@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import tempfile
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,7 +12,6 @@ from typing import Any, get_args
 
 from harness.core.artifacts.migration import STATES, State, missing_fields
 from harness.core.lint import check_artifact
-from harness.core.loading import DocumentError, parse_yaml
 from harness.core.oracle import (
     RECORDED_IN,
     find_migration,
@@ -23,6 +21,7 @@ from harness.core.oracle import (
 )
 from harness.core.project import Artifact, Project, texts
 from harness.core.protection import main_state, reached
+from harness.core.writing import parsed, write_bytes
 from harness.errors import CheckFailedError, ConfigError
 
 # Tells why a gate is closed, or None when a valid sign-off opens it.
@@ -246,12 +245,12 @@ def _write(path: Path, manifest: Artifact, entry: dict[str, Any]) -> None:
         "status": entry["to"],
         "history": [*manifest.data["history"], entry],
     }
-    if changed is None or _parsed(changed) != expected:
+    if changed is None or parsed(changed) != expected:
         raise CheckFailedError(
             f"{manifest.path}: cannot add a line to `history`. Write it as a list with one `- ` "
             "entry per state."
         )
-    _replace(path, changed.encode("utf-8"))
+    write_bytes(path, changed.encode("utf-8"))
 
 
 def _end_of_item(lines: list[str], start: int, indent: int) -> int:
@@ -274,19 +273,3 @@ def _flow(entry: dict[str, Any]) -> str:
         for key, value in entry.items()
     ]
     return "{" + ", ".join(parts) + "}"
-
-
-def _parsed(text: str) -> Any:
-    try:
-        return parse_yaml(text.replace("\r\n", "\n")).data
-    except DocumentError:
-        return None
-
-
-def _replace(path: Path, content: bytes) -> None:
-    """Write the whole file or nothing."""
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
-        file.write(content)
-    temporary = Path(file.name)
-    temporary.chmod(path.stat().st_mode)
-    temporary.replace(path)

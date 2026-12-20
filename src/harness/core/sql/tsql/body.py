@@ -118,7 +118,8 @@ class Body:
                 if word(token) == "OPENQUERY":
                     server = following.text
             self.remote(server)
-            used.note(f"{name.name.upper()} reads from another server ({server}).")
+            secret = "" if server != name.name.upper() else " Its text may hold a password."
+            used.note(f"{name.name.upper()} reads from another server ({server}).{secret}")
             return None
         if name.name.lower() == "nodes":  # a method of an xml value
             return (Output(NO_NAME, UNKNOWN),)

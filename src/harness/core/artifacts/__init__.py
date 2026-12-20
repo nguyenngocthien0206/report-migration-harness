@@ -26,6 +26,7 @@ from harness.core.artifacts.governance import (
     Signoff,
 )
 from harness.core.artifacts.ingestion import IngestionSpec
+from harness.core.artifacts.inventory import Inventory, Plan
 from harness.core.artifacts.knowledge import (
     ConformedDimensions,
     Metric,
@@ -65,6 +66,7 @@ MODELS: Mapping[str, type[Model]] = {
     "function_overrides": FunctionOverrides,
     "functions": FunctionCatalog,
     "ingest": IngestionSpec,
+    "inventory": Inventory,
     "legal_holds": LegalHolds,
     "manifest": Manifest,
     "metric": Metric,
@@ -72,6 +74,7 @@ MODELS: Mapping[str, type[Model]] = {
     "monitor": MonitorSpec,
     "pack": Pack,
     "pipeline": PipelineSpec,
+    "plan": Plan,
     "platform_profile": PlatformProfile,
     "principals": Principals,
     "purposes_policy": PurposesPolicy,

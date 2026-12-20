@@ -6,7 +6,6 @@ Exit codes: 0 pass, 1 check failed, 2 config or usage, 3 infrastructure.
 from __future__ import annotations
 
 import os
-import subprocess
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,11 +19,13 @@ from harness import __version__
 from harness.cli_common import (
     JsonOption,
     RootOption,
+    caller,
     handles_errors,
     print_findings,
     print_json,
 )
 from harness.cli_demo import demo_app
+from harness.cli_inventory import extract, inventory_app
 from harness.cli_sql import sql_app
 from harness.core.doctor import overall_status, run_checks
 from harness.core.guard import check_changes, check_path
@@ -48,8 +49,6 @@ app.add_typer(demo_app, name="demo")
 
 # Exit code that tells a hook to block (SPEC 16.4).
 HOOK_BLOCK = 2
-# Set for commands that an agent runs. `CLAUDECODE` is also set in the terminal of an IDE.
-AGENT_VARIABLES = ("HARNESS_AGENT", "CLAUDE_CODE_CHILD_SESSION")
 
 
 def show_version(value: bool) -> None:
@@ -284,26 +283,9 @@ def change_state(
         typer.echo(f"{migration}: {before} -> {state}")
 
 
-def caller(root: Path, by: str | None) -> str:
-    """Return who runs the command. Defense in depth: `signoff` adds a real identity."""
-    in_agent = any(os.environ.get(name) for name in AGENT_VARIABLES)
-    if in_agent and not (by or "").startswith("agent:"):
-        return f"agent:{by}" if by else "agent:unknown"
-    if by:
-        return by
-    result = subprocess.run(
-        ["git", "config", "user.email"],  # noqa: S607 - the Git the user runs
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    if not result.stdout.strip():
-        raise ConfigError("Git has no user.email. Say who you are with --by.")
-    return result.stdout.strip()
-
-
 app.add_typer(sql_app, name="sql")
+app.add_typer(inventory_app, name="inventory")
+app.command()(extract)
 
 
 if __name__ == "__main__":
