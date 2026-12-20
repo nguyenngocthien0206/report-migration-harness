@@ -225,6 +225,7 @@ def _column(
     scale = found.scale if found and found.kind == "number" else None
     text, precision, scale = physical_type(typemap, logical, precision, scale)  # type: ignore[arg-type]
     flagged = custom_property(target, "harness.controlTotal")
+    origin = parse_type(str(declared or ""))
     return Column(
         source=source,
         name=name,
@@ -234,6 +235,7 @@ def _column(
         scale=scale,
         nullable=not target.get("required", False),
         declared=str(declared) if declared else None,
+        zoned=bool(origin and origin.zoned),
         control_total=logical == "number" if flagged is None else bool(flagged),
     )
 

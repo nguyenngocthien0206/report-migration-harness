@@ -32,21 +32,17 @@ class CountingOffset(paginators.OffsetPaginator):
         super().update_state(response, data)
 
 
-def read(job: dict[str, Any]) -> Any:
-    """Return the resource that yields the records of the endpoint."""
+def read(job: dict[str, Any], highest: Any) -> Any:
+    """Return the resource that yields the records of the endpoint.
+
+    An incremental run asks for the records since the highest cursor value of landing.
+    """
     source = job["source"]
     base_url = os.environ.get(source["base_url_ref"] or "") or source["base_url"]
     params = {**source["params"], **page_size(source)}
     if job["mode"] == "incremental" and source["since_param"]:
-        cursor = next(column for column in job["columns"] if column["name"] == job["cursor"])
-        params[source["since_param"]] = {
-            "type": "incremental",
-            "cursor_path": cursor["source"],
-            "initial_value": job["initial"],
-            "last_value_func": latest,
-            "primary_key": (),  # `LandingRows` drops the rows that are in landing already
-            "on_cursor_value_missing": "include",
-        }
+        since = since_text(job, job["initial"] if highest is None else highest)
+        params |= {} if since is None else {source["since_param"]: since}
     client: dict[str, Any] = {"base_url": base_url}
     if source["auth_ref"]:
         client["auth"] = {"type": "bearer", "token": os.environ[source["auth_ref"]]}
@@ -65,16 +61,14 @@ def read(job: dict[str, Any]) -> Any:
     return resources[0]
 
 
-def latest(values: Any) -> Any:
-    """Return the highest cursor value. Times can have different offsets, so text will not do."""
-
-    def moment(value: Any) -> Any:
-        try:
-            return dt.datetime.fromisoformat(value) if isinstance(value, str) else value
-        except ValueError:
-            return value
-
-    return max(values, key=moment)
+def since_text(job: dict[str, Any], value: Any) -> str | None:
+    """Return a cursor value as text. Landing keeps UTC, so the text of a zoned time says so."""
+    cursor = next(column for column in job["columns"] if column["name"] == job["cursor"])
+    if isinstance(value, dt.datetime) and value.tzinfo is None and cursor["zoned"]:
+        value = value.replace(tzinfo=dt.UTC)
+    if isinstance(value, dt.date | dt.time):
+        return value.isoformat()
+    return None if value is None else str(value)
 
 
 def page_size(source: dict[str, Any]) -> dict[str, Any]:

@@ -34,7 +34,9 @@
       "nullable": false,
       "declared": "date",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "campaign_code",
@@ -46,7 +48,9 @@
       "nullable": false,
       "declared": "varchar(20)",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "spend_usd",
@@ -58,7 +62,9 @@
       "nullable": false,
       "declared": "decimal(18,2)",
       "control_total": true,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "impressions",
@@ -70,7 +76,9 @@
       "nullable": false,
       "declared": "int",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "clicks",
@@ -82,7 +90,9 @@
       "nullable": false,
       "declared": "int",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     }
   ],
   "mode": "incremental",

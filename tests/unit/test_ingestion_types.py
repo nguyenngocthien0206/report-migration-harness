@@ -87,6 +87,8 @@ def column(kind: str, **more: Any) -> dict[str, Any]:
         ("number", "1.20", Decimal("1.20")),
         ("number", 0.1, Decimal("0.10")),
         ("number", -999.99, Decimal("-999.99")),
+        ("number", 0.1 + 0.2, Decimal("0.30")),
+        ("number", 0.10000000149011612, Decimal("0.10")),  # 0.1 from a `real` column
         ("boolean", "TRUE", True),
         ("boolean", 0, False),
         ("string", "HN ", "HN "),
@@ -108,6 +110,9 @@ def test_values_become_what_landing_keeps(kind: str, value: Any, expected: Any) 
         ("integer", "secret"),
         ("integer", 2**63),
         ("number", "1.234"),
+        ("number", 1.234),
+        ("number", 1.2300000190734863 + 0.001),
+        ("number", 1.5e-12),
         ("number", "1000.00"),
         ("number", True),
         ("number", "NaN"),

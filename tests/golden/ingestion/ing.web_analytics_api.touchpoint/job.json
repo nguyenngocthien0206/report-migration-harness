@@ -40,7 +40,9 @@
       "nullable": false,
       "declared": "bigint",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "visitor_id",
@@ -52,7 +54,9 @@
       "nullable": false,
       "declared": "bigint",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "campaign_id",
@@ -64,7 +68,9 @@
       "nullable": true,
       "declared": "bigint",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "channel_code",
@@ -76,7 +82,9 @@
       "nullable": false,
       "declared": "varchar(20)",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "touched_at",
@@ -88,7 +96,9 @@
       "nullable": false,
       "declared": "timestamp with time zone",
       "control_total": false,
-      "lost": false
+      "zoned": true,
+      "lost": false,
+      "compared": true
     }
   ],
   "mode": "incremental",

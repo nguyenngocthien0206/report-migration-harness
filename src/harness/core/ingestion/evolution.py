@@ -7,6 +7,8 @@ This runs before any binding, so every binding loads the same columns.
 | allow | loaded, nullable | goes on if landing can hold it | new rows are null |
 | ignore | not loaded, warning | cast to the old type, warning | null, warning |
 | fail | stop | stop | stop |
+
+JSON leaves out what is empty. So a field that no record has is null, and not a lost column.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ class Evolved:
 
     job: Job
     changes: tuple[Change, ...]
+    warnings: tuple[str, ...] = ()
 
 
 def evolve(
@@ -54,14 +57,19 @@ def evolve(
     """
     found = {item.name: item for item in observed}
     changes: list[Change] = []
+    warnings: list[str] = []
     columns: list[Column] = []
     for column in job.columns:
         item = found.pop(column.source, None)
+        if item is None and is_json(job) and column.nullable:
+            warnings.append(f"No new record has `{column.source}`. It is null in all of them.")
+            columns.append(column)
+            continue
         if item is None:
             changes.append(_lost(job, column))
             # Files are compared as a whole, and older ones still have the column.
-            lost = job.source.type != "file"
-            columns.append(column.model_copy(update={"lost": lost}))
+            lost = job.source.type == "database"
+            columns.append(column.model_copy(update={"lost": lost, "compared": not lost}))
             continue
         change = _retyped(job, column, item)
         if change is not None:
@@ -80,8 +88,22 @@ def evolve(
             ignored.append(name)
             continue
         columns.append(_added(job, item, columns, landed, typemap))
+    if job.strategy == "append" and landed:
+        # Rows that landing has already would come again, because they have a value there now.
+        here = {item.name for item in landed}
+        columns = [
+            column if column.name in here else column.model_copy(update={"compared": False})
+            for column in columns
+        ]
     update = {"columns": columns, "ignored": tuple(sorted(ignored))}
-    return Evolved(job.model_copy(update=update), tuple(changes))
+    return Evolved(job.model_copy(update=update), tuple(changes), tuple(warnings))
+
+
+def is_json(job: Job) -> bool:
+    """Tell whether the source gives JSON records, which leave out what is empty."""
+    return job.source.type == "api" or (
+        job.source.type == "file" and job.files.format in ("json", "jsonl")
+    )
 
 
 def _stop(job: Job, change: Change) -> CheckFailedError:
@@ -118,6 +140,12 @@ def _retyped(job: Job, column: Column, item: ColumnInfo) -> Change | None:
     change = Change("type_change", column.source, policy, detail)
     if policy == "fail":
         raise _stop(job, change)
+    if new is not None and None not in (old.zoned, new.zoned) and old.zoned != new.zoned:
+        # The same clock time would mean another moment (D-047).
+        raise CheckFailedError(
+            f"{job.spec}: {detail} One has an offset and the other has none, so old and new rows "
+            "would not mean the same. Nothing was loaded. Update the contracts and load it again."
+        )
     if policy == "allow" and not (new and holds(column.kind, column.precision, column.scale, new)):
         raise CheckFailedError(
             f"{job.spec}: {detail} Landing has {column.type}, which cannot hold it. "
@@ -154,4 +182,5 @@ def _added(
         precision=precision,
         scale=scale,
         declared=item.physical_type or None,
+        zoned=bool(found.zoned),
     )

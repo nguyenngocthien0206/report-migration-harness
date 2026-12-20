@@ -12,48 +12,60 @@ import dlt
 CHUNK = 10_000
 
 
-def read(job: dict[str, Any]) -> Any:
-    """Return the resource that yields the rows of the source table."""
+def read(job: dict[str, Any], highest: Any) -> Any:
+    """Return the resource that yields the rows of the source table.
+
+    An incremental run reads from the highest cursor value of landing on, that value included: rows
+    can have come at the very same moment. `LandingRows` drops the ones that did not change.
+    """
     source = job["source"]
     address = os.environ.get(source["address_ref"]) or source["default_address"]
     names = [column["source"] for column in job["columns"] if not column["lost"]]
-    start = start_value(job) if job["mode"] == "incremental" else None
+    cursor, start, rounded = None, None, False
+    if job["mode"] == "incremental":
+        column = next(column for column in job["columns"] if column["name"] == job["cursor"])
+        cursor = column["source"]
+        rounded = source["dialect"] == "tsql" and column["declared"] == "datetime"
+        start = start_value(column, job["initial"] if highest is None else highest)
     if address.startswith("duckdb:///"):
-        return duckdb_table(address.removeprefix("duckdb:///"), source, names, start)
+        return duckdb_table(address.removeprefix("duckdb:///"), source, names, cursor, start)
 
     import sqlalchemy as sa
     from dlt.sources.sql_database import sql_table
+
+    def only_new(query: Any, table: Any) -> Any:
+        if cursor is None:
+            return query
+        field = table.c[cursor]
+        if start is None:
+            return query.where(field.is_not(None))
+        # SQL Server rounds a `datetime`. Against an unrounded value a row would not equal itself.
+        first = sa.cast(sa.literal(start), sa.DATETIME()) if rounded else start
+        return query.where(field >= first)
 
     return sql_table(
         sa.create_engine(address),
         source["table"],
         schema=source["object_schema"],
         included_columns=names,
-        incremental=start,
+        query_adapter_callback=only_new,
         chunk_size=CHUNK,
         reflection_level="minimal",  # the job has the types
     )
 
 
-def start_value(job: dict[str, Any]) -> Any:
-    """Return the cursor: dlt remembers its last value in the target.
-
-    Rows with that same value are read again. By default dlt drops those with a known key, and loses
-    a row that changed at that very moment. `LandingRows` compares the whole row instead.
-    """
-    cursor = next(column for column in job["columns"] if column["name"] == job["cursor"])
-    initial = job["initial"]
-    if cursor["kind"] == "timestamp" and isinstance(initial, str):
-        initial = dt.datetime.fromisoformat(initial)
-    return dlt.sources.incremental(
-        cursor["source"],
-        initial_value=initial,
-        primary_key=(),  # no comparison by dlt
-        on_cursor_value_missing="exclude",
-    )
+def start_value(column: dict[str, Any], value: Any) -> Any:
+    """Return the first cursor value to read. Landing keeps UTC, so a zoned source is told so."""
+    if column["kind"] == "timestamp" and isinstance(value, str):
+        value = dt.datetime.fromisoformat(value)
+    if isinstance(value, dt.datetime) and value.tzinfo is None and column["zoned"]:
+        return value.replace(tzinfo=dt.UTC)
+    return value
 
 
-def duckdb_table(path: str, source: dict[str, Any], names: list[str], first: Any) -> Any:
+def duckdb_table(
+    path: str, source: dict[str, Any], names: list[str], cursor: str | None, start: Any
+) -> Any:
     """Return the resource for a table in a DuckDB file.
 
     Its SQLAlchemy dialect is not used: it turns decimals into floats (docs/REFERENCES.md).
@@ -68,17 +80,17 @@ def duckdb_table(path: str, source: dict[str, Any], names: list[str], first: Any
         f" from {quoted(source['object_schema'])}.{quoted(source['table'])}"
     )
 
-    # dlt only connects a cursor to its state when it is the default of an argument.
+    values = []
+    if cursor is not None:
+        sql += f" where {quoted(cursor)} is not null"
+    if cursor is not None and start is not None:
+        sql, values = f"{sql} and {quoted(cursor)} >= $1", [start]
+
     @dlt.resource(name="source_table")
-    def source_table(start: Any = first) -> Iterator[Any]:
-        condition, values = "", []
-        if start is not None:
-            condition = f" where {quoted(start.cursor_path)} is not null"
-            if start.last_value is not None:
-                condition, values = f" where {quoted(start.cursor_path)} >= $1", [start.last_value]
+    def source_table() -> Iterator[Any]:
         with duckdb.connect(path, read_only=True) as connection:
-            cursor = connection.execute(sql + condition, values)
-            while rows := cursor.fetchmany(CHUNK):
+            found = connection.execute(sql, values)
+            while rows := found.fetchmany(CHUNK):
                 yield [dict(zip(names, row, strict=True)) for row in rows]
 
     return source_table()

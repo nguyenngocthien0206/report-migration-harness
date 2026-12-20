@@ -315,3 +315,9 @@ def unchanged(before: Load, after: Load) -> None:
     assert after.landing.columns == before.landing.columns
     names = list(before.landing.columns)
     assert after.landing.only(names) == before.landing.only(names)
+
+
+def failed_checks(load: Load) -> list[tuple[str, str]]:
+    """Check and scope of every red line of L0."""
+    checks = load.done.data["reconciliation"]["checks"]
+    return [(item["check"], item["scope"]) for item in checks if not item["passed"]]

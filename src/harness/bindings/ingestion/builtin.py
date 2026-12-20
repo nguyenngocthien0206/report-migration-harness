@@ -179,16 +179,21 @@ def create_statements(job: Job) -> str:
 def boundary_statement(job: Job) -> str:
     """Return the query for the new rows without those that are in landing already.
 
-    The source is read from the last cursor value on, so the rows with that value come again. A
-    column that the source has lost does not count: it would make every one of them look changed.
+    The source is read from the last cursor value on, so the rows with that value come again. Two
+    equal rows in the source stay two rows, so this counts them.
     """
-    relation = job.target.relation
-    here = ", ".join(f'"{column.name}"' for column in job.columns if not column.lost)
-    names = ", ".join(f'{"null as " * column.lost}"{column.name}"' for column in job.columns)
+    relation, cursor = job.target.relation, f'"{job.cursor}"'
+    compared = [f'"{column.name}"' for column in job.columns if column.compared]
+    listed = ", ".join(compared)
+    names = ", ".join(f'came."{column.name}"' for column in job.columns)
+    same = "\n  and ".join(f"came.{name} is not distinct from landed.{name}" for name in compared)
     return (
-        f"select {names} from (\nselect {here} from {INCOMING}"  # noqa: S608
-        f'\nexcept all\nselect {here} from {relation}\nwhere "{job.cursor}" is null'
-        f' or "{job.cursor}" = (select max("{job.cursor}") from {relation})\n)'
+        f"select {names}\nfrom (\n"  # noqa: S608
+        f'  select *, row_number() over (partition by {listed}) as "_copy"\n  from {INCOMING}\n'
+        f') as came\nleft join (\n  select {listed}, count(*) as "_copies"\n  from {relation}\n'
+        f"  where {cursor} is null or {cursor} = (select max({cursor}) from {relation})\n"
+        f"  group by {listed}\n) as landed\n  on {same}\n"
+        'where came."_copy" > coalesce(landed."_copies", 0)'
     )
 
 

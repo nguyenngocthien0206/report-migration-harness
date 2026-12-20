@@ -18,6 +18,7 @@ from harness.bindings.ingestion.dlt.binding import redact
 from harness.core.config import load_config
 from harness.core.ingestion.job import compile_job
 from harness.core.ingestion.models import Job
+from harness.core.ingestion.sources import cursor_place
 from harness.core.project import Project
 from harness.core.registry import load
 from harness.interfaces import ExecContext
@@ -52,6 +53,18 @@ def test_the_built_in_bindings_render_the_golden_files(spec: str, tmp_path: Path
         render(spec, BUILTIN[spec], folder)
     golden = {path.name: path.read_text(encoding="utf-8") for path in folder.iterdir()}
     assert render(spec, BUILTIN[spec], tmp_path) == golden
+
+
+def test_a_datetime_cursor_is_compared_as_sql_server_rounds_it() -> None:
+    """Found on SQL Server 2019: `.003` is kept as `.00333`, so the last row was not found again."""
+    job = job_of("ing.salesdb.sales_order")
+    columns = [
+        column.model_copy(update={"declared": "datetime"}) if column.name == job.cursor else column
+        for column in job.columns
+    ]
+    assert cursor_place(job, "start") == ":start"
+    rounded = job.model_copy(update={"columns": columns})
+    assert cursor_place(rounded, "start") == "cast(:start as datetime)"
 
 
 @pytest.mark.parametrize("spec", list(BUILTIN))

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from decimal import Decimal
-from itertools import islice
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
 from harness.core.connect import open_database
+from harness.core.ingestion.evolution import is_json
 from harness.core.ingestion.models import Job
 from harness.core.ingestion.readers import FileProblem, read_records
 from harness.core.ingestion.sources import (
@@ -78,14 +80,15 @@ class Landing:
         ]
 
     def rows(self, extra: Sequence[str] = ()) -> Iterator[Row]:
-        """Yield all rows as the job types them."""
-        if self._connector is None:
+        """Yield all rows as the job types them. A column that landing lacks is null."""
+        here = {item.name for item in self.columns()}
+        if self._connector is None or not here:
             return
         columns = [
             {**c.model_dump(), "source": c.name, "nullable": True} for c in self._job.columns
         ]
         names = [*(column["name"] for column in columns), *extra]
-        listed = ", ".join(f'"{name}"' for name in names)
+        listed = ", ".join(f'{"" if name in here else "null as "}"{name}"' for name in names)
         for batch in self._connector.stream(
             f"select {listed} from {self._job.target.relation}"  # noqa: S608 - names are quoted
         ):
@@ -107,8 +110,9 @@ def observe(
     if job.source.type == "api":
         start = landing.highest() if job.mode == "incremental" else None
         since = since_text(job, job.initial if start is None else start)
-        page = next(open_api(job, secrets).pages(since if job.mode == "incremental" else None), [])
-        return infer(page) if page else None
+        # Every page, because a field can be missing on the first one.
+        pages = open_api(job, secrets).pages(since if job.mode == "incremental" else None)
+        return infer(chain.from_iterable(pages)) or None
     landed = landing.files()
     files = new_files(job, list_files(job, root, secrets), landed)
     return _file_columns(job, files, {name for name, _ in landed}) if files else None
@@ -117,7 +121,7 @@ def observe(
 def _file_columns(
     job: Job, files: Sequence[SourceFile], landed: set[str]
 ) -> list[ColumnInfo] | None:
-    """Return the fields of all new files. A field that one of them lacks counts as gone."""
+    """Return the fields of all new files. A column that one of them lacks counts as gone."""
     found: dict[str, ColumnInfo] = {}
     complete: set[str] | None = None
     for file in files:
@@ -129,12 +133,15 @@ def _file_columns(
                     "Nothing was loaded."
                 )
             continue
-        if job.files.format in ("json", "jsonl"):
+        if is_json(job):
             fields = infer(_json_records(job, file))
         for item in fields:
             found.setdefault(item.name, item)
         names = {item.name for item in fields}
-        complete = names if complete is None else complete & names
+        if complete is None or is_json(job):  # JSON leaves out what is empty
+            complete = names | (complete or set())
+        else:
+            complete &= names
     if complete is None:
         return None
     declared = {column.source for column in job.columns}
@@ -149,20 +156,23 @@ def _json_records(job: Job, file: SourceFile) -> list[Mapping[str, Any]]:
         return []  # reading the rows has reported it
 
 
-def infer(records: Sequence[Mapping[str, Any]]) -> list[ColumnInfo]:
+def infer(records: Iterable[Mapping[str, Any]]) -> list[ColumnInfo]:
     """Return the fields of JSON records with the type that all their values have."""
-    values: dict[str, list[Any]] = {}
-    for record in islice(records, 10_000):
+    kinds: dict[str, set[type]] = {}
+    filled: Counter[str] = Counter()
+    count = 0
+    for count, record in enumerate(records, 1):  # noqa: B007 - used after the loop
         for name, value in record.items():
-            values.setdefault(name, []).append(value)
+            found = kinds.setdefault(name, set())
+            if value is not None:
+                found.add(type(value))
+                filled[name] += 1
     return [
-        ColumnInfo(name, _common_type(found), None in found or len(found) < len(records))
-        for name, found in values.items()
+        ColumnInfo(name, _common_type(found), filled[name] < count) for name, found in kinds.items()
     ]
 
 
-def _common_type(values: Sequence[Any]) -> str:
-    kinds = {type(value) for value in values if value is not None}
+def _common_type(kinds: set[type]) -> str:
     if kinds == {bool}:
         return "boolean"
     if kinds == {int}:

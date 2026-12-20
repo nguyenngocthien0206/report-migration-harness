@@ -10,6 +10,7 @@ from harness.bindings.ingestion.builtin import HEADER, BuiltinBinding, watermark
 from harness.core.ingestion.models import Job
 from harness.core.ingestion.sources import (
     cursor_parameter,
+    cursor_place,
     open_source,
     select_statement,
     table_rows,
@@ -55,4 +56,5 @@ class SqlCopy(BuiltinBinding):
 
 def extract_statement(job: Job) -> str:
     """Return the query on the source. `:start` is the last cursor value."""
-    return select_statement(job, *(["{cursor} >= :start"] if job.mode == "incremental" else []))
+    start = [f"{{cursor}} >= {cursor_place(job, 'start')}"] if job.mode == "incremental" else []
+    return select_statement(job, *start)

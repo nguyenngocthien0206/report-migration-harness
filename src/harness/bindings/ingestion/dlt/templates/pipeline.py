@@ -1,8 +1,9 @@
 """Loads one source object into landing with dlt. `job.json` says what, `source.py` reads it.
 
 Run it from the project folder: python pipeline.py --target <duckdb file> --work <empty folder>
-Addresses and tokens come from the environment variables that `job.json` names. The state lives in
-the target, so the work folder can go after every run. The last line of the output is the result.
+Addresses and tokens come from the environment variables that `job.json` names. Where to go on is
+read from landing itself and not from a state of dlt, so the two can never disagree: drop the table
+and everything loads again. The last line of the output is the result.
 """
 
 from __future__ import annotations
@@ -120,8 +121,38 @@ class LandingRows:
 
 
 def compared(job: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return the columns that tell whether a row changed. One that the source lost does not."""
-    return [column for column in job["columns"] if not column["lost"]]
+    """Return the columns that tell whether a row changed."""
+    return [column for column in job["columns"] if column["compared"]]
+
+
+def is_there(pipeline: Any, job: dict[str, Any]) -> bool:
+    """Tell whether the landing table exists."""
+    with pipeline.sql_client() as client:
+        try:
+            with client.execute_query(f"select 1 from {name_of(client, job)} where 1 = 0"):  # noqa: S608
+                return True
+        except DatabaseUndefinedRelation:
+            return False
+
+
+def name_of(client: Any, job: dict[str, Any]) -> str:
+    """Return the quoted name of the landing table."""
+    return str(client.make_qualified_table_name(job["target"]["table"]))
+
+
+def position(pipeline: Any, job: dict[str, Any]) -> Any:
+    """Return what landing has: the loaded files, or the highest cursor value."""
+    with pipeline.sql_client() as client:
+        table, quoted = name_of(client, job), client.capabilities.escape_identifier
+        if job["source"]["type"] == "file":
+            names = f"{quoted(SOURCE_FILE)}, {quoted(SOURCE_CHECKSUM)}"
+            found = client.execute_sql(f"select distinct {names} from {table}")  # noqa: S608
+            return {(name, checksum) for name, checksum in found}
+        if job["mode"] != "incremental" or not job["cursor"]:
+            return None
+        ((highest,),) = client.execute_sql(f"select max({quoted(job['cursor'])}) from {table}")  # noqa: S608
+    column = next(column for column in job["columns"] if column["name"] == job["cursor"])
+    return convert(highest, column | {"nullable": True})
 
 
 def rows_at_boundary(pipeline: Any, job: dict[str, Any]) -> list[Sequence[Any]]:
@@ -129,18 +160,15 @@ def rows_at_boundary(pipeline: Any, job: dict[str, Any]) -> list[Sequence[Any]]:
     if job["mode"] != "incremental" or not job["cursor"]:
         return []
     with pipeline.sql_client() as client:
-        table = client.make_qualified_table_name(job["target"]["table"])
+        table = name_of(client, job)
         cursor = client.capabilities.escape_identifier(job["cursor"])
         sql = (
             f"select * from {table} where {cursor} is null"  # noqa: S608 - the names are quoted
             f" or {cursor} = (select max({cursor}) from {table})"
         )
-        try:
-            with client.execute_query(sql) as found:
-                names = [item[0] for item in found.description]
-                rows = [dict(zip(names, row, strict=True)) for row in found.fetchall()]
-        except DatabaseUndefinedRelation:
-            return []  # the first run
+        with client.execute_query(sql) as found:
+            names = [item[0] for item in found.description]
+            rows = [dict(zip(names, row, strict=True)) for row in found.fetchall()]
     # Landing lacks a column that the source has only now.
     return [[row.get(column["name"]) for column in compared(job)] for row in rows]
 
@@ -154,15 +182,18 @@ def run(job: dict[str, Any], target: str, work: str) -> dict[str, Any]:
         dataset_name=schema,
         pipelines_dir=work,
     )
-    landing = LandingRows(job, rows_at_boundary(pipeline, job))
+    there = is_there(pipeline, job)
+    landing = LandingRows(job, rows_at_boundary(pipeline, job) if there else [])
 
     @dlt.transformer(name=table)
     def landing_rows(records: list[dict[str, Any]]) -> Iterator[Any]:
         yield landing.page(records)
 
-    resource = read(job) | landing_rows
+    resource = read(job, position(pipeline, job) if there else None) | landing_rows
     resource.apply_hints(table_name=table, columns=column_hints(job), **table_hints(job))
-    info = pipeline.run(resource)
+    # dlt remembers the tables that it made. Without this it would not make a dropped one again.
+    again: Any = None if there else "drop_sources"
+    info = pipeline.run(resource, refresh=again)
     info.raise_on_failed_jobs()
     loads = ", ".join(f"'{name}'" for name in info.loads_ids)
     count = 0

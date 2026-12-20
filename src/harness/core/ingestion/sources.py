@@ -22,8 +22,7 @@ from harness.core.ingestion.readers import (
     matching_files,
     read_records,
 )
-from harness.core.ingestion.types import parse_type
-from harness.core.ingestion.values import ValueProblem, convert_record
+from harness.core.ingestion.values import ValueProblem, convert, convert_record
 from harness.core.registry import load
 from harness.errors import CheckFailedError, InfrastructureError
 from harness.interfaces import ColumnInfo, Connector, ParquetReader
@@ -81,6 +80,17 @@ def select_statement(job: Job, *conditions: str) -> str:
     return f"select {', '.join(names)}\nfrom {table}{clause}\n"
 
 
+def cursor_place(job: Job, name: str) -> str:
+    """Return the placeholder for a cursor value in a query on the source.
+
+    SQL Server keeps 1/300 of a second in a `datetime` and shows .007 for .00666. Against an
+    unrounded parameter the row would not even equal itself.
+    """
+    column = job.column(job.cursor) if job.cursor else None
+    rounded = column and job.database.dialect == "tsql" and column.declared == "datetime"
+    return f"cast(:{name} as datetime)" if rounded else f":{name}"
+
+
 def cursor_parameter(job: Job, value: Any) -> Any:
     """Return a cursor value of landing as the source compares it: with a zone where it has one."""
     if not job.cursor:
@@ -88,10 +98,25 @@ def cursor_parameter(job: Job, value: Any) -> Any:
     column = job.column(job.cursor)
     if column.kind == "timestamp" and isinstance(value, str):
         value = datetime.fromisoformat(value)
-    declared = parse_type(column.declared or "")
-    if isinstance(value, datetime) and value.tzinfo is None and declared and declared.zoned:
+    if isinstance(value, datetime) and value.tzinfo is None and column.zoned:
         return value.replace(tzinfo=UTC)
     return value
+
+
+def highest_cursor(job: Job, root: Path, secrets: Mapping[str, str]) -> Any:
+    """Return the highest cursor value of the source table as landing keeps it, or None."""
+    source = job.database
+    if not job.cursor:
+        return None
+    column = job.column(job.cursor)
+    table = f"{quoted(source.object_schema, source.dialect)}.{quoted(source.table, source.dialect)}"
+    sql = f"select max({quoted(column.source, source.dialect)}) from {table}"  # noqa: S608
+    connector = open_source(job, root, secrets)
+    try:
+        ((value,),) = [row for batch in connector.stream(sql, None) for row in batch]
+    finally:
+        connector.close()
+    return convert(value, {**column.model_dump(), "nullable": True})
 
 
 def table_rows(
@@ -187,8 +212,7 @@ def since_text(job: Job, value: Any) -> str | None:
     """Return a cursor value as text for the API. Landing keeps UTC, so the text says so."""
     if value is None or not job.cursor:
         return None
-    declared = parse_type(job.column(job.cursor).declared or "")
-    if isinstance(value, datetime) and value.tzinfo is None and declared and declared.zoned:
+    if isinstance(value, datetime) and value.tzinfo is None and job.column(job.cursor).zoned:
         value = value.replace(tzinfo=UTC)
     return value.isoformat() if hasattr(value, "isoformat") else str(value)
 
@@ -213,9 +237,14 @@ def new_files(
     return found
 
 
-def api_rows(job: Job, secrets: Mapping[str, str], since: str | None) -> Iterator[Row]:
-    """Yield the records of an API as landing keeps them."""
-    # Fields that are new after the first page would be lost in silence, so they stop the run.
-    known = [*(column.source for column in job.columns), *job.ignored]
+def api_rows(
+    job: Job, secrets: Mapping[str, str], since: str | None, *, strict: bool = True
+) -> Iterator[Row]:
+    """Yield the records of an API as landing keeps them.
+
+    `strict` stops at a field that was not there when the harness looked at the structure. It would
+    be lost in silence.
+    """
+    known = [*(column.source for column in job.columns), *job.ignored] if strict else []
     for number, page in enumerate(open_api(job, secrets).pages(since), 1):
         yield from converted(job, page, partial("page {}, record {}".format, number), known)

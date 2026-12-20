@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -13,21 +13,23 @@ from dlt.sources.filesystem import filesystem
 from harness.core.ingestion.readers import FileProblem, file_checksum, read_records
 
 
-def read(job: dict[str, Any]) -> Any:
+def read(job: dict[str, Any], landed: Iterable[tuple[str, str]] | None) -> Any:
     """Return the resource that yields the records of every file that was not loaded yet."""
     source = job["source"]
     location = os.environ.get(source["location_ref"] or "") or source["location"]
     files = filesystem(bucket_url=str(Path(location).resolve()), file_glob=source["pattern"])
-    return files | dlt.transformer(file_records, name="file_records")(job)
+    return files | dlt.transformer(file_records, name="file_records")(job, landed or ())
 
 
-def file_records(items: Any, job: dict[str, Any]) -> Iterator[Any]:
-    """Yield the records of the new files. Which ones were loaded is part of the dlt state."""
+def file_records(
+    items: Any, job: dict[str, Any], landed: Iterable[tuple[str, str]]
+) -> Iterator[Any]:
+    """Yield the records of the new files. `landed` has name and checksum of those in landing."""
     source = job["source"]
     parts = ("name", "checksum")
     # With the name alone as key, a changed file loads again; one that did not change never does.
     key = [part for part in parts if part in source["key"] or part == "checksum"]
-    loaded: list[dict[str, str]] = dlt.current.resource_state().setdefault("files", [])
+    loaded = [{"name": name, "checksum": checksum} for name, checksum in landed]
     for item in sorted(items, key=lambda item: item["relative_path"]):
         content = item.read_bytes()
         file = {"name": item["relative_path"], "checksum": file_checksum(content)}

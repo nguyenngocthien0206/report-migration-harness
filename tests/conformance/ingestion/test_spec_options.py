@@ -24,6 +24,7 @@ from ingestion_support import (
     ingest,
     sales_rows,
     set_load,
+    set_policy,
     set_source,
     spend_rows,
 )
@@ -112,7 +113,7 @@ def test_type_overrides_give_the_landing_type(pristine: Project, binding: str) -
 
 @pytest.mark.parametrize("binding", FILES)
 def test_name_and_checksum_keep_both_versions(pristine: Project, binding: str) -> None:
-    """The run is red when a corrected file repeats the keys of the first one."""
+    """Here the keys differ. With the same keys the run is red: see `test_nothing_lost.py`."""
     project = pristine.copy(pristine.root.with_name(f"both-{binding}"))
     set_source(project, SPEND, file_key=["name", "checksum"])
     assert ingest(project, SPEND, binding).rows == 1325
@@ -137,8 +138,10 @@ def test_a_rate_limit_is_kept(pristine: Project, binding: str) -> None:
         set_source(project, TOUCH, rate_limit={"requests": 2, "per_seconds": 1})
         assert ingest(project, TOUCH, binding).rows == 3 * SIZE
     times = [at for at, _, _ in api.seen]
-    # The look before the load, the load and L0 each start anew. Within the load: half a second.
-    gaps = [b - a for a, b in itertools.pairwise(times[1:4])]
+    # The look before the load, the load and L0 each read all 3 pages and start anew. Within the
+    # load: half a second.
+    assert len(times) == 9
+    gaps = [b - a for a, b in itertools.pairwise(times[3:6])]
     assert len(gaps) == 2
     assert min(gaps) >= 0.45
 
@@ -167,7 +170,7 @@ def test_offset_paging_counts_what_came_and_not_what_was_asked(
 
 
 @pytest.mark.parametrize("binding", APIS)
-def test_a_field_that_appears_on_a_later_page_is_not_lost_in_silence(
+def test_a_field_that_appears_on_a_later_page_stops_the_run_under_fail(
     pristine: Project, binding: str
 ) -> None:
     rows = records(pristine, 2 * SIZE)
@@ -175,6 +178,7 @@ def test_a_field_that_appears_on_a_later_page_is_not_lost_in_silence(
     api = PagedApi("cursor", rows, TOKEN)
     with serving(api):
         project = paged_project(pristine, f"later-{binding}", api, incremental=False)
+        set_policy(project, TOUCH)
         load = ingest(project, TOUCH, binding)
     error_text(load, "device_type")
     assert load.landing is None or load.landing.rows == []

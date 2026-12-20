@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import struct
 from collections.abc import Iterable, Mapping
 from decimal import ROUND_HALF_EVEN, Context, Decimal, InvalidOperation
 from typing import Any
@@ -79,12 +80,23 @@ def _number(value: Any, column: Mapping[str, Any]) -> Decimal:
         raise ValueError
     scale, precision = int(column["scale"]), int(column["precision"])
     result = exact.quantize(Decimal(1).scaleb(-scale), context=EXACT)
-    # A float is never exact, so it is rounded. Anything else would lose money in silence.
-    if result != exact and not isinstance(value, float):
+    # Dust of a float may go. Anything else would lose money in silence.
+    if result != exact and not (isinstance(value, float) and _is_dust(value, result)):
         raise ValueProblem(f"has more than {scale} decimals")
     if result.adjusted() >= precision - scale and result != 0:
         raise ValueProblem(f"is out of range for {precision} digits with {scale} decimals")
     return result
+
+
+def _is_dust(value: float, result: Decimal) -> bool:
+    """Tell whether rounding a float only took away what the float itself is wrong about."""
+    if abs(Decimal(value) - result) <= abs(Decimal(value)) * Decimal(2) ** -50:
+        return True
+    try:
+        short = struct.unpack("f", struct.pack("f", float(result)))[0]
+    except OverflowError:
+        return False
+    return bool(short == value)  # a `real` column has only 7 digits
 
 
 def _boolean(value: Any, column: Mapping[str, Any]) -> bool:

@@ -28,7 +28,9 @@
       "nullable": false,
       "declared": "int",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "OrderDate",
@@ -40,7 +42,9 @@
       "nullable": false,
       "declared": "datetime",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "RegionCode",
@@ -52,7 +56,9 @@
       "nullable": false,
       "declared": "char(3)",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "CustomerID",
@@ -64,7 +70,9 @@
       "nullable": false,
       "declared": "int",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "AmountVND",
@@ -76,7 +84,9 @@
       "nullable": false,
       "declared": "decimal(18,2)",
       "control_total": true,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "Status",
@@ -88,7 +98,9 @@
       "nullable": false,
       "declared": "char(1)",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "ModifiedAt",
@@ -100,7 +112,9 @@
       "nullable": false,
       "declared": "datetime2",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     },
     {
       "source": "IsDeleted",
@@ -112,7 +126,9 @@
       "nullable": false,
       "declared": "bit",
       "control_total": false,
-      "lost": false
+      "zoned": false,
+      "lost": false,
+      "compared": true
     }
   ],
   "mode": "incremental",

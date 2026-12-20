@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -16,6 +16,8 @@ from harness.core.ingestion.observe import Landing, observe
 from harness.core.ingestion.sources import (
     api_rows,
     cursor_parameter,
+    cursor_place,
+    highest_cursor,
     list_files,
     open_source,
     read_file,
@@ -26,9 +28,9 @@ from harness.core.ingestion.sources import (
 from harness.core.ingestion.types import difference, parse_type
 from harness.core.planner import choose, preferences
 from harness.core.project import Project
-from harness.core.registry import load, require
+from harness.core.registry import discover_bindings, load, require
 from harness.errors import CheckFailedError, ConfigError
-from harness.interfaces import ExecContext, ExecResult
+from harness.interfaces import BindingInfo, ColumnInfo, ExecContext, ExecResult
 
 LOCAL = ".local/"
 
@@ -97,19 +99,23 @@ def run_ingestion(
         raise ConfigError(f"The landing database must be below `{LOCAL}`.")
     secrets = resolve_secrets(config, job, environ)
     changes: tuple[Change, ...] = ()
+    missing: tuple[str, ...] = ()
     with Landing(job, root) as landing:
         observed = observe(job, root, secrets, landing)
         landed = landing.columns()
         if observed is not None:
             typemap = read_typemap(project, job.target.platform)
             evolved = evolve(job, observed, landed, typemap, spec.load.columns.exclude)
-            job, changes = evolved.job, evolved.changes
-        _check_landing(job, landed)
+            job, changes, missing = evolved.job, evolved.changes, evolved.warnings
+        _check_landing(job, landed, chosen)
     build = Path("build", "ingestion", chosen, job.target.platform, name)
     tool = load("ingestion", chosen)()
     tool.render(job.model_dump(mode="json"), {"name": job.target.platform}, root / build)
     if problems := tool.validate(root / build):
         raise CheckFailedError(f"{build}: {problems[0].message}")
+    # Before the load: what the source has now must be in landing after it.
+    incremental = job.source.type == "database" and job.mode == "incremental"
+    highest = highest_cursor(job, root, secrets) if incremental else None
     context = ExecContext(env=env, sandbox=job.target.schema_name, root=root, secrets=secrets)
     result: ExecResult = tool.execute(root / build, context)
     report = RunReport(
@@ -122,9 +128,9 @@ def run_ingestion(
         result=result,
         changes=changes,
         warnings=[f"{c.detail} Policy: {c.policy}." for c in changes if c.policy == "ignore"]
-        + [item.message for item in result.findings],
+        + [*missing, *(item.message for item in result.findings)],
     )
-    _reconcile(job, root, secrets, report)
+    _reconcile(job, root, secrets, report, highest)
     _check_quality(job, root, spec.quality_on_land, report)
     return report
 
@@ -158,8 +164,17 @@ def resolve_secrets(config: ProjectConfig, job: Job, environ: Mapping[str, str])
     return found
 
 
-def _check_landing(job: Job, landed: Any) -> None:
-    """Refuse a landing table whose types are not those of the contract any more."""
+def _check_landing(job: Job, landed: Sequence[ColumnInfo], binding: str) -> None:
+    """Refuse a landing table of another binding, or with other types than the contract."""
+    here = {item.name for item in landed}
+    own = {info.name: _own_columns(info, job) for info in discover_bindings("ingestion")}
+    others = {name for columns in own.values() for name in columns} - own[binding]
+    if here and (own[binding] - here or others & here):
+        raise CheckFailedError(
+            f"{job.spec}: {job.target.relation} was not made by `{binding}`. Each binding has "
+            "columns of its own. Drop the table and load it again, or go back to the binding "
+            "that made it."
+        )
     types = {item.name: parse_type(item.physical_type) for item in landed}
     for column in job.columns:
         have, want = types.get(column.name), parse_type(column.type)
@@ -170,26 +185,41 @@ def _check_landing(job: Job, landed: Any) -> None:
             )
 
 
-def _reconcile(job: Job, root: Path, secrets: Mapping[str, str], report: RunReport) -> None:
-    """Read both sides again and compare them."""
+def _own_columns(info: BindingInfo, job: Job) -> set[str]:
+    """Return the columns that a binding adds to a table of this kind of source."""
+    return {
+        name
+        for name in info.landing_columns
+        if job.source.type == "file" or not name.startswith("_source_")
+    }
+
+
+def _reconcile(
+    job: Job, root: Path, secrets: Mapping[str, str], report: RunReport, highest: Any
+) -> None:
+    """Read both sides again and compare them. No landing table counts as an empty one.
+
+    `highest` is the highest cursor value that the source had before the load.
+    """
     with Landing(job, root) as landing:
-        if not landing.columns():
-            return  # nothing has ever landed, and the source had nothing either
         if job.source.type == "file":
             _reconcile_files(job, root, secrets, landing, report)
             return
         here = summarize(job, landing.rows())
         if job.source.type == "api":
             since = since_text(job, job.initial) if job.mode == "incremental" else None
-            report.checks = compare(job, summarize(job, api_rows(job, secrets, since)), here)
+            rows = api_rows(job, secrets, since, strict=False)
+            report.checks = compare(job, summarize(job, rows), here)
             return
-        # Rows that changed after the load are not missing: they come with the next run.
+        # Rows that came during the load are not missing: they come with the next run.
         conditions, params = [], {}
         if job.mode == "incremental":
-            for key, value, sign in (("first", job.initial, ">="), ("last", here.highest, "<=")):
+            last = max((v for v in (highest, here.highest) if v is not None), default=None)
+            for key, value, sign in (("first", job.initial, ">="), ("last", last, "<=")):
                 if value is not None:
                     # A row without a cursor value never loads, so it has to show up here.
-                    conditions.append(f"({{cursor}} {sign} :{key} or {{cursor}} is null)")
+                    place = cursor_place(job, key)
+                    conditions.append(f"({{cursor}} {sign} {place} or {{cursor}} is null)")
                     params[key] = cursor_parameter(job, value)
         source = open_source(job, root, secrets)
         try:
@@ -224,6 +254,12 @@ def _reconcile_files(
             checksums[label] = (file.checksum, there)
     if gone := {name for name, _ in landed} - set(checksums):
         report.warnings.append(f"{len(gone)} loaded files are not in the folder any more.")
+    if "name" in key and "checksum" in key:
+        old = {pair for pair in landed if pair[0] in checksums and pair[1] != checksums[pair[0]][0]}
+        if old:
+            report.warnings.append(
+                f"Landing keeps older versions of files ({len(old)}). L0 does not compare them."
+            )
     if job.strategy == "merge":
         rows = newest_per_key(job, rows)
         kept = {str(row["_source_file"]) for row in rows}
