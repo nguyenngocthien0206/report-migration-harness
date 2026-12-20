@@ -13,7 +13,7 @@ from typing import Any
 from harness.core.inventory.estate import PERIOD, Estate, Job, Usage
 from harness.core.sql.tsql import NO_NAME, Definition, ResultColumn, SchemaCatalog
 from harness.errors import HarnessError, InfrastructureError
-from harness.extractors.sqlserver_object.files import definition, read_usage
+from harness.extractors.sqlserver_object.files import definition, not_read, read_usage
 from harness.interfaces import Connector, ExtractorContext
 
 MAX_ROWS = 100_000
@@ -28,6 +28,12 @@ from {db}.sys.objects o
 join {db}.sys.schemas s on s.schema_id = o.schema_id
 left join {db}.sys.sql_modules m on m.object_id = o.object_id
 where o.type in ('V', 'P', 'FN', 'IF', 'TF', 'FS', 'FT', 'PC') and o.is_ms_shipped = 0
+order by s.name, o.name"""
+OTHERS = """
+select s.name as schema_name, o.name as name, rtrim(o.type) as type
+from {db}.sys.objects o
+join {db}.sys.schemas s on s.schema_id = o.schema_id
+where o.type in ('TR', 'SN') and o.is_ms_shipped = 0
 order by s.name, o.name"""
 # An alias type joins the type it is made of. A CLR type has none, so it keeps its name.
 COLUMNS = """
@@ -144,6 +150,12 @@ def read_server(connector: Connector, name: str, context: ExtractorContext) -> E
     for database in databases:
         definitions += _tables(server, database)
         definitions += _modules(server, database, dates)
+        server.warnings += not_read(
+            f"{'trigger' if kind == 'TR' else 'synonym'} `{database}.{schema}.{name}`"
+            for schema, name, kind in server.rows(
+                OTHERS.format(db=quoted(database)), f"Triggers and synonyms of `{database}`"
+            )
+        )
     if not definitions:
         raise InfrastructureError(
             f"Connection `{name}` shows no objects. The login needs VIEW DEFINITION."

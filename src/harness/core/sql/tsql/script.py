@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 
 from sqlglot import exp
 from sqlglot.tokens import Token, TokenType
 
-from harness.core.sql.tsql.facts import ModuleType, Output, Parameter, ScriptType
+from harness.core.sql.tsql.facts import ModuleType, Name, Output, Parameter, ScriptType
 from harness.core.sql.tsql.functions import Value
 from harness.core.sql.tsql.parser import (
     closing,
@@ -104,8 +105,37 @@ def _read_module(
         script = replace(script, parameters=parameters, types=types)
     names, position = _column_names(batch, position) if kind == "view" else ([], position)
     body = _after_as(batch, position)
+    if kind == "view":
+        batch = _without_check_option(batch)
     columns = tuple(Output(name, Value(None)) for name in names) if names else None
     return replace(script, tokens=tuple(batch[body:]), columns=columns)
+
+
+def _without_check_option(tokens: Sequence[Token]) -> Sequence[Token]:
+    """Drop `WITH CHECK OPTION` at the end of a view. It only limits writes."""
+    end = len(tokens)
+    while end and tokens[end - 1].token_type is TokenType.SEMICOLON:
+        end -= 1
+    words = " ".join(token.text.upper() for token in tokens[max(0, end - 3) : end])
+    return tokens[: end - 3] if words == "WITH CHECK OPTION" else tokens
+
+
+def other_objects(definition: Definition) -> list[str]:
+    """Return the triggers and synonyms that a definition creates. They are not read."""
+    if not re.search(r"\b(trigger|synonym)\b", definition.text, re.IGNORECASE):
+        return []
+    found = []
+    for batch, _ in _batches(tokenize(definition.text) or [], definition.text):
+        for index, token in enumerate(batch[:-2]):
+            following = [word(item) for item in batch[index + 1 : index + 3]]
+            start = index + (3 if following == ["OR", "ALTER"] else 1)
+            kind = word(batch[start]) if start < len(batch) else ""
+            if word(token) == "CREATE" and kind in ("TRIGGER", "SYNONYM"):
+                name = Name.of(read_name(batch, start + 1)[0])
+                full = f"{definition.database}.{name.schema or 'dbo'}.{name.name}"
+                found.append(f"{kind.lower()} `{full}`")
+                break
+    return found
 
 
 def _tables(database: str, batch: Sequence[Token], text: str) -> Iterator[Script]:

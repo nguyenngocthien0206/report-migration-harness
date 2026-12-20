@@ -147,6 +147,8 @@ def _starts(name: str, token: Token, following: Token | None, current: _Open) ->
         return False
     if name in ("SELECT", "EXEC", "EXECUTE") and current.needs_source:
         return False
+    if name == "INSERT" and kind == previous == "BULK":
+        return False
     if name in ("EXEC", "EXECUTE") and kind in PERMISSIONS and not current.acted:
         return False
     if name == "SELECT":
@@ -195,8 +197,12 @@ def nest(flat: list[Statement]) -> list[Statement]:
         after = tuple((block, arm) for block, arm in left.items() if block not in inside)
         found.append(replace(item, in_loop=in_loop, arms=(*arms, *after), in_catch=in_catch))
         index += 1
-        if item.kind == "RETURN" and arms and not in_loop and not in_catch:
-            left[arms[-1][0]] = 1 - arms[-1][1]
+        if item.kind == "RETURN" and not in_loop and not in_catch:
+            for block, arm in reversed(arms):
+                if left.get(block) != arm:
+                    left[block] = 1 - arm
+                    break
+                del left[block]  # both branches return, so the branch around them does too
         if item.kind == "IF":
             blocks += 1
             block = blocks

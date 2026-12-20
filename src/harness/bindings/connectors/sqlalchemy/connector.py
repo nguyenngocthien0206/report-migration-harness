@@ -40,8 +40,9 @@ class SqlAlchemyConnector:
         self._label = name
         try:
             self._url = sa.make_url(url)
-            if self._url.host and "@" in f"{self._url.host}{self._url.database}":
-                raise ValueError  # a part of the password was taken for the host or database
+            query = {k: v for k, v in self._url.query.items() if k != "odbc_connect"}
+            if self._url.host and "@" in f"{self._url.host}{self._url.database}{query}":
+                raise ValueError  # a part of the password was taken for what follows it
             self._engine = sa.create_engine(self._url, pool_pre_ping=True)
         except (ArgumentError, NoSuchModuleError, TypeError, ValueError):
             raise ConfigError(self._bad_address()) from None
@@ -119,7 +120,8 @@ class SqlAlchemyConnector:
         """Return what the database said, without the statement and without the address."""
         original = error.orig if isinstance(error, DBAPIError) else None
         text = " ".join(str(original or type(error).__name__).split())
-        for secret in (self._url.password, self._url.username, self._url.host):
+        inside = re.findall(r"(?:pwd|password)\s*=\s*([^;]+)", str(self._url.query), re.IGNORECASE)
+        for secret in (*inside, self._url.password, self._url.username, self._url.host):
             if secret:
                 text = text.replace(str(secret), "***")
         hint = ""

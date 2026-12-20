@@ -134,7 +134,7 @@ def _changed(
     tree = parse(f"SELECT 1 {source}") if source else None
     wanted = name.name.lower()
     for item in tree.find_all(exp.Table, exp.Subquery) if tree is not None else ():
-        if item.alias_or_name.lower() != wanted or item.find_ancestor(exp.Subquery) is not None:
+        if item.alias_or_name.lower() != wanted or item.find_ancestor(exp.Select) is not tree:
             continue
         if isinstance(item, exp.Table):
             name = name_of(item)
@@ -286,6 +286,8 @@ def _truncate(body: Body, tokens: Sequence[Token]) -> None:
 
 def _bulk(body: Body, tokens: Sequence[Token]) -> None:
     parts, _ = read_name(tokens, 2)
+    if not parts:
+        raise UnreadableError
     body.write(Name.of(parts), "BULK INSERT")
     body.used.note(f"Line {body.statement.line}: BULK INSERT loads a file.")
 

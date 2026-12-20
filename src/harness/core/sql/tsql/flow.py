@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from sqlglot import exp
 from sqlglot.tokens import Token, TokenType
 
+from harness.core.sql.tsql.facts import written
 from harness.core.sql.tsql.scopes import Outputs
 from harness.core.sql.tsql.statements import Statement
 
@@ -19,6 +21,15 @@ def exclusive(one: Sequence[tuple[int, int]], two: Sequence[tuple[int, int]]) ->
 def shape(outputs: Outputs) -> list[tuple[str, object]] | None:
     """Return names and types, which tell whether two result sets are the same."""
     return None if outputs is None else [(item.name.lower(), item.value.type) for item in outputs]
+
+
+def left_out(tree: exp.Expr) -> list[str]:
+    """Return the tables of a query that the reader did not come across."""
+    found = []
+    for table in tree.find_all(exp.Table):
+        if not table.meta.get("followed") and not isinstance(table.parent, exp.Into):
+            found.append(written(table))
+    return found
 
 
 def is_balanced(statements: Sequence[Statement]) -> bool:

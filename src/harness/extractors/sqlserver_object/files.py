@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from harness.core.inventory.estate import Estate, Job, Usage
@@ -52,6 +52,7 @@ def read_estate(root: Path, usage: Path | None = None) -> Estate:
         for item in catalog.unread
     ]
     warnings += [f"`{name}` is defined more than once." for name in sorted(set(catalog.repeated))]
+    warnings += not_read(catalog.skipped)
     found, more = read_usage(root, usage, catalog)
     return Estate(
         kind="sqlserver",
@@ -62,6 +63,19 @@ def read_estate(root: Path, usage: Path | None = None) -> Estate:
         jobs=tuple(_jobs(root)),
         warnings=(*warnings, *more),
     )
+
+
+def not_read(objects: Iterable[str]) -> list[str]:
+    """Warn about objects that can hide logic, because the harness does not read them."""
+    return [
+        f"The {item} is not read. "
+        + (
+            "It may change other tables when rows change."
+            if item.startswith("trigger")
+            else "Objects that use it name another table than the one behind it."
+        )
+        for item in sorted(objects)
+    ]
 
 
 def read_usage(

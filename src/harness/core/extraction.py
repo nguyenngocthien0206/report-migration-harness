@@ -30,6 +30,7 @@ class Extraction:
     id: str
     files: list[str]
     changed: list[str]
+    removed: list[str]
     parse_status: str
     needs_human_review: bool
     review: list[str]
@@ -67,15 +68,14 @@ def extract(project: Project, manifest: Artifact, extractor: Extractor) -> Extra
         f"legacy/{file}" for file, data in written.items() if write_bytes(folder / file, data)
     ]
     for file in sorted(stale):
-        if (folder / file).is_file():
-            (folder / file).unlink()
-            changed.append(f"legacy/{file}")
+        (folder / file).unlink(missing_ok=True)
     if text is not None and write_bytes(project.root / manifest.path, text):
         changed.append("migration.yaml")
     return Extraction(
         id=name,
         files=[f"{manifest.folder}/legacy/{file}" for file in written],
         changed=[f"{manifest.folder}/{file}" for file in changed],
+        removed=[f"{manifest.folder}/legacy/{file}" for file in sorted(stale)],
         parse_status=str(bundle.get("parse_status")),
         needs_human_review=bool(bundle.get("needs_human_review")),
         review=list(extractor.review(legacy["object"])),

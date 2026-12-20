@@ -186,7 +186,9 @@ def extract(
         return
     for file in result.changed:
         typer.echo(f"Wrote {file}")
-    if not result.changed:
+    for file in result.removed:
+        typer.echo(f"Removed {file}")
+    if not result.changed and not result.removed:
         typer.echo("Nothing changed.")
     for reason in result.review:
         typer.echo(f"Needs a human review: {reason}")

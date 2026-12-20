@@ -14,6 +14,7 @@ from harness.core.sql.tsql.flow import (
     is_balanced,
     is_label,
     is_server_variable,
+    left_out,
     shape,
 )
 from harness.core.sql.tsql.functions import UNKNOWN, Value
@@ -83,6 +84,7 @@ class Body:
     seen: set[str] = field(default_factory=set)
     count: int = 0
     joins: int = 0
+    trees: list[exp.Expr] = field(default_factory=list)  # of the statement
     statement: Statement = field(default_factory=lambda: Statement("", "", 1))
 
     @property
@@ -174,7 +176,11 @@ class Body:
             return
         if name.server:
             self.remote(name.server)
-        label = name.full if name.server else self.outside.relation(name, Used())[0]
+        inside = Used()
+        label = name.full if name.server else self.outside.relation(name, inside)[0]
+        if (label or "").lower() not in self.tables:
+            for note in inside.review:
+                self.used.note(note)
         if name.server:
             self.used.note(f"`{name.full}` is on the linked server {name.server}.")
         if label is None:
@@ -204,6 +210,7 @@ class Body:
         if tree is None:
             raise UnreadableError
         self.joins += sum(1 for _ in tree.find_all(exp.Join))
+        self.trees.append(tree)
         return tree
 
     def visit(self, tokens: Sequence[Token], ctes: Ctes | None = None) -> None:
@@ -272,8 +279,11 @@ class Body:
             if statement.kind in BLOCKS:
                 continue
             self.count += 1
+            self.trees = []
             try:
                 self._follow(statement)
+                for table in (name for tree in self.trees for name in left_out(tree)):
+                    self.unread(f"the use of `{table}` is not followed.")
             except (UnreadableError, RecursionError):
                 self.unread(f"the {statement.kind} statement cannot be read.")
 

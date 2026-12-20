@@ -11,9 +11,9 @@ from typing import Any
 from harness.core.inventory.classify import Classifier, complexity_of
 from harness.core.inventory.estate import PERIOD, Estate
 from harness.core.inventory.plan import read_overrides
-from harness.core.loading import DocumentError, read_text
+from harness.core.loading import DocumentError, load_document
 from harness.core.oracle import text_digest
-from harness.core.sql.tsql import Definition, ModuleFacts, ResultColumn, read_scripts
+from harness.core.sql.tsql import ModuleFacts, ResultColumn
 from harness.core.writing import to_yaml, write_text
 from harness.errors import CheckFailedError
 from harness.extractors.sqlserver_object.files import read_estate
@@ -29,17 +29,14 @@ def safe(name: str) -> str:
     return re.sub(r"[^\w.$#@ -]", "_", name).strip(". ") or "_"
 
 
-def _is_copy(file: Path) -> bool:
-    """Tell whether a file is a definition that an extract wrote. Other SQL belongs to people."""
+def _named_by(bundle: Path) -> set[str]:
+    """Return the files that an earlier extract wrote for the objects in its bundle."""
     try:
-        scripts = read_scripts(Definition("x", read_text(file)))
-    except DocumentError:
-        return False
-    if len(scripts) != 1:
-        return False
-    ((script, _),) = scripts.values()
-    ending = f".{safe(f'{script.schema}.{script.name}')}"
-    return file.stem == safe(script.name) or file.stem.endswith(ending)
+        lineage = load_document(bundle).data["lineage"]
+        names = [*lineage["depends_on"], *lineage["upstream_chain"]]
+    except (DocumentError, KeyError, TypeError):
+        return set()
+    return {f"{safe(text)}.sql" for name in names for text in (name.split(".", 2)[-1], name)}
 
 
 class SqlServerExtractor:
@@ -85,9 +82,10 @@ class SqlServerExtractor:
         chain = self._classifier.upstream(facts.full_name)
         bundle = self._bundle(facts, chain)
         texts = self._definitions(facts, chain)
-        for file in out_dir.glob("*.sql"):
-            if file.name not in texts and _is_copy(file):
-                file.unlink()  # from an earlier run, when the object used other objects
+        # What the last bundle names, and this one does not, came from an earlier run. Any other
+        # file belongs to a person.
+        for name in _named_by(out_dir / "bundle.yaml") - set(texts):
+            (out_dir / name).unlink(missing_ok=True)
         for name, text in texts.items():
             write_text(out_dir / name, text)
         write_text(out_dir / "bundle.yaml", to_yaml(bundle, HEADER))

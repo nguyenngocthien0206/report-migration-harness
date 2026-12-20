@@ -17,7 +17,7 @@ from harness.core.sql.tsql.facts import (
 from harness.core.sql.tsql.functions import UNKNOWN, Value
 from harness.core.sql.tsql.parser import tokenize
 from harness.core.sql.tsql.scopes import Outputs
-from harness.core.sql.tsql.script import Definition, Script, read_name, read_scripts
+from harness.core.sql.tsql.script import Definition, Script, other_objects, read_name, read_scripts
 
 SYSTEM_SCHEMAS = ("sys", "information_schema")
 SYSTEM_DATABASES = ("master", "msdb")
@@ -34,9 +34,11 @@ class SchemaCatalog:
         self._cycle = False
         self._definitions: dict[str, Definition] = {}
         self.unread: list[Definition] = []  # texts that create no object
+        self.skipped: list[str] = []  # triggers and synonyms, which are not read
         self.repeated: list[str] = []  # objects with more than one definition; the last one counts
         for definition in definitions:
             scripts = read_scripts(definition)
+            self.skipped += other_objects(definition)
             if not scripts:
                 self.unread.append(definition)
             for key, (script, text) in scripts.items():
@@ -192,6 +194,9 @@ class _Links:
         body, results = self.catalog._read(script)
         used.depends_on.add(script.full_name)
         used.add(body.used)
+        for note in body.used.review:
+            # A note of an object that this one uses in turn already names its object.
+            used.note(note if note.startswith("In `") else f"In `{script.full_name}`: {note}")
         if body.used.partial:
             used.note(f"`{script.full_name}` could not be read completely.", partial=True)
         return body, results

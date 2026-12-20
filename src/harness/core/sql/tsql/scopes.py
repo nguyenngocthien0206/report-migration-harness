@@ -26,6 +26,7 @@ type Outputs = tuple[Output, ...] | None  # None: the columns are not known
 type Ctes = Mapping[str, Outputs]
 QUERY = (exp.Select, exp.SetOperation)
 METHODS = frozenset({"value", "query", "exist", "nodes", "modify"})  # of an xml value
+FULL_TEXT = frozenset({"containstable", "freetexttable"})  # their first argument is a table
 
 
 class Objects(Protocol):
@@ -163,6 +164,9 @@ class Reader:
             return self._set_operation(node, ctes, outer)
         if isinstance(node, exp.Select):
             return self._select(node, ctes, outer)
+        if isinstance(node, exp.Values):
+            return self._values(Scope(self, ctes, outer), node)
+        self.used.note(f"`{written(node)}` cannot be read as a query.", partial=True)
         return None
 
     def common(self, node: exp.Expr, ctes: Ctes, outer: Sequence[Scope] = ()) -> Ctes:
@@ -245,11 +249,18 @@ class Reader:
 
     def add(self, scope: Scope, node: exp.Expr, *, optional: bool = False) -> None:
         """Add one source with the joins that are nested in it."""
-        source = self._source(scope, node)
-        source.nullable = source.nullable or optional
-        scope.sources.append(source)
+        inside = Scope(self, scope.ctes, (scope, *scope.outer))
+        if _is_group(node):
+            self.add(inside, node.this)
+        else:
+            inside.sources.append(self._source(scope, node))
+        if node.args.get("pivots"):
+            inside.sources = [self._pivot(inside, node)]
         for join in node.args.get("joins") or ():
-            self.join(scope, join)
+            self.join(inside, join)
+        scope.sources += [
+            replace(source, nullable=source.nullable or optional) for source in inside.sources
+        ]
 
     def _source(self, scope: Scope, node: exp.Expr) -> Source:
         alias = node.alias_or_name
@@ -264,20 +275,23 @@ class Reader:
                     scope.visit(item)
                 found = self.relations.table_function(named[0], self.used)
             return Source(alias, _renamed(found, node), nullable=optional)
-        if isinstance(node, exp.Subquery | exp.Select | exp.SetOperation):
+        if isinstance(node, exp.Subquery | exp.Select | exp.SetOperation | exp.Values):
             return Source(alias, _renamed(self.query(node, scope.ctes, scope.outer), node))
-        if isinstance(node, exp.Values):
-            return Source(alias, _renamed(self._values(scope, node), node))
         if isinstance(node, exp.Table):
-            source = self._table(scope, node, alias)
-            return self._pivot(scope, node, source) if node.args.get("pivots") else source
-        self.used.note(f"The source `{written(node)}` cannot be read.")
+            return self._table(scope, node, alias)
+        self.used.note(f"The source `{written(node)}` cannot be read.", partial=True)
         return Source(alias, None)
 
     def _table(self, scope: Scope, node: exp.Table, alias: str) -> Source:
         name = name_of(node)
+        node.meta["followed"] = True
         if isinstance(node.this, exp.Anonymous):
-            for item in node.this.expressions:
+            arguments = node.this.expressions
+            if name.name.lower() in FULL_TEXT and arguments:
+                parts = [part.name for part in arguments[0].parts]
+                label, _ = self.relations.relation(Name.of(parts), self.used)
+                return Source(alias, None, label)
+            for item in arguments:
                 if name.name.lower() not in REMOTE_FUNCTIONS:
                     scope.visit(item)
             return Source(alias, _renamed(self.relations.table_function(name, self.used), node))
@@ -291,17 +305,17 @@ class Reader:
         label, outputs = self.relations.relation(name, self.used)
         return Source(alias if node.alias else name.name, outputs, label)
 
-    def _pivot(self, scope: Scope, node: exp.Table, source: Source) -> Source:
+    def _pivot(self, inside: Scope, node: exp.Expr) -> Source:
         """The columns of a pivot come from data, so only what it reads is noted."""
-        inner = Scope(self, scope.ctes, scope.outer, [source])
+        alias = node.alias_or_name
         for pivot in node.args["pivots"]:
             for item in pivot.expressions:
-                inner.visit(item)
+                inside.visit(item)
             for item in pivot.args.get("fields") or ():
-                inner.visit(item.this)
+                inside.visit(item.this)
             self.used.note("PIVOT or UNPIVOT: check the columns by hand.")
-            source = Source(pivot.alias or source.alias, None, nullable=True)
-        return source
+            alias = pivot.alias or alias
+        return Source(alias, None, nullable=True)
 
     def _values(self, scope: Scope, node: exp.Values) -> Outputs:
         rows = [
@@ -330,6 +344,18 @@ class Reader:
                 value = scope._find(item.name, source.alias) if item.name else item.value
                 found.append(Output(item.name, value or UNKNOWN))
         return tuple(found)
+
+
+def _is_group(node: exp.Expr) -> bool:
+    """Tell whether this is `(a JOIN b ON ...)`, whose tables keep their names outside.
+
+    It is no query. A query in parentheses always has an alias.
+    """
+    return (
+        isinstance(node, exp.Subquery)
+        and not node.alias
+        and isinstance(node.this, exp.Table | exp.Subquery)
+    )
 
 
 def _star(node: exp.Expr) -> str | None:
