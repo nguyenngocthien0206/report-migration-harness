@@ -1,0 +1,216 @@
+"""All definitions of a server, and what the harness knows about each object."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+
+from harness.core.sql.tsql.body import Body, Result
+from harness.core.sql.tsql.facts import (
+    ModuleFacts,
+    Name,
+    Output,
+    ResultColumn,
+    ResultSet,
+    Used,
+)
+from harness.core.sql.tsql.functions import UNKNOWN, Value
+from harness.core.sql.tsql.scopes import Outputs
+from harness.core.sql.tsql.script import Definition, Script, read_script
+
+SYSTEM_SCHEMAS = ("sys", "information_schema")
+SYSTEM_DATABASES = ("master", "msdb", "model", "tempdb")
+
+
+class SchemaCatalog:
+    """The tables, views, procedures and functions of one or more databases."""
+
+    def __init__(self, definitions: Iterable[Definition]) -> None:
+        """Read the headers. The bodies are read on demand."""
+        self._scripts: dict[str, Script] = {}
+        self._done: dict[str, tuple[Body, tuple[Result, ...]]] = {}
+        self._running: list[str] = []
+        self._cycle = False
+        self.unread: list[Definition] = []  # texts that create no object
+        for definition in definitions:
+            script = read_script(definition)
+            if script is None:
+                self.unread.append(definition)
+            else:
+                self._scripts[script.full_name.lower()] = script
+
+    @property
+    def modules(self) -> list[str]:
+        """Return the full names of all views, procedures and functions."""
+        return sorted(s.full_name for s in self._scripts.values() if s.kind != "table")
+
+    def find(self, full_name: str) -> Script | None:
+        """Return the definition of an object, in any case."""
+        return self._scripts.get(full_name.lower())
+
+    def analyze(self, full_name: str) -> ModuleFacts:
+        """Return everything the definition of an object tells."""
+        script = self._scripts[full_name.lower()]
+        if script.kind == "table":
+            raise KeyError(full_name)
+        body, results = self._read(script)
+        used = body.used
+        review = dict(used.review)
+        sets = []
+        for index, result in enumerate(results):
+            columns = tuple(
+                ResultColumn(item.name, str(item.value.type or "unknown"), item.value.nullable)
+                for item in result.outputs or ()
+            )
+            if not columns:
+                review.setdefault(f"The columns of result set {index} are not known.")
+            unknown = [item.name for item in columns if item.type == "unknown"]
+            if unknown:
+                review.setdefault(f"No type found for: {', '.join(unknown)}.")
+            sets.append(ResultSet(index, columns))
+        features: dict[str, list[str] | bool] = {
+            name: list(found) for name, found in body.features.items()
+        }
+        features["multiple_result_sets"] = len(sets) > 1
+        return ModuleFacts(
+            database=script.database,
+            schema=script.schema,
+            name=script.name,
+            type=script.kind,
+            parameters=script.parameters,
+            result_sets=tuple(sets),
+            features=features,
+            reads=tuple(sorted(used.reads)),
+            writes=tuple(sorted(used.writes)),
+            columns=tuple(sorted({_short(*item, script.database) for item in used.columns})),
+            depends_on=tuple(sorted(used.depends_on)),
+            statements=body.count,
+            joins=body.joins,
+            parse_status="partial" if used.partial else "complete",
+            review=tuple(review),
+        )
+
+    def _read(self, script: Script) -> tuple[Body, tuple[Result, ...]]:
+        """Follow the statements of an object once."""
+        key = script.full_name.lower()
+        if key in self._done:
+            return self._done[key]
+        links = _Links(self, script)
+        body = Body(script, links, links.called)
+        if key in self._running:
+            self._cycle = True
+            return body, ()
+        self._running.append(key)
+        try:
+            body.run()
+        finally:
+            self._running.pop()
+        results = tuple(body.results)
+        if script.kind == "view" or (script.kind == "function" and script.returns is None):
+            results = (Result(_named(script, results)),)
+        elif script.kind == "function":
+            results = ()
+        # What was read inside a cycle is not complete, so only the outermost object keeps it.
+        if not self._cycle or not self._running:
+            self._done[key] = (body, results)
+        if not self._running:
+            self._cycle = False
+        return body, results
+
+
+def _named(script: Script, results: Sequence[Result]) -> Outputs:
+    """Return the columns of a view or table-valued function."""
+    if script.table_variable:
+        return script.columns
+    outputs = results[0].outputs if results else None
+    if script.columns is None:
+        return outputs
+    if outputs is None or len(outputs) != len(script.columns):
+        return script.columns
+    return tuple(
+        Output(column.name, item.value)
+        for column, item in zip(script.columns, outputs, strict=True)
+    )
+
+
+class _Links:
+    """Resolves the names that one object uses."""
+
+    def __init__(self, catalog: SchemaCatalog, script: Script) -> None:
+        self.catalog = catalog
+        self.script = script
+
+    def _find(self, name: Name) -> tuple[str, Script | None]:
+        """Return the full name and the definition. A name without schema may be `dbo`."""
+        database = name.database or self.script.database
+        schemas = [name.schema] if name.schema else [self.script.schema, "dbo"]
+        for schema in schemas:
+            found = self.catalog.find(f"{database}.{schema}.{name.name}")
+            if found is not None:
+                return found.full_name, found
+        return f"{database}.{name.schema or 'dbo'}.{name.name}", None
+
+    def _use(self, script: Script, used: Used) -> tuple[Body, tuple[Result, ...]]:
+        """Read another object, and take over what it uses."""
+        body, results = self.catalog._read(script)
+        used.depends_on.add(script.full_name)
+        used.add(body.used)
+        if body.used.partial:
+            used.note(f"`{script.full_name}` could not be read completely.", partial=True)
+        return body, results
+
+    def relation(self, name: Name, used: Used) -> tuple[str | None, Outputs]:
+        """Return the label and columns of a table, or the columns of a view."""
+        if name.schema.lower() in SYSTEM_SCHEMAS or name.database.lower() in SYSTEM_DATABASES:
+            return None, None
+        full, script = self._find(name)
+        if script is None:
+            used.reads.add(full)
+            used.note(f"`{full}` is not among the definitions.")
+            return full, None
+        if script.kind == "table":
+            used.reads.add(full)
+            return full, script.columns
+        _, results = self._use(script, used)
+        return None, results[0].outputs if results else None
+
+    def table_function(self, name: Name, used: Used) -> Outputs:
+        """Return the columns of a table-valued function."""
+        if not name.schema:
+            return None  # built in, for example string_split
+        full, script = self._find(name)
+        if script is None:
+            used.depends_on.add(full)
+            used.note(f"`{full}` is not among the definitions.")
+            return None
+        _, results = self._use(script, used)
+        return results[0].outputs if results else None
+
+    def scalar_function(self, name: Name, used: Used) -> Value:
+        """Return the result of a scalar function."""
+        full, script = self._find(name)
+        if script is None:
+            used.depends_on.add(full)
+            used.note(f"`{full}` is not among the definitions.")
+            return UNKNOWN
+        self._use(script, used)
+        return script.returns or UNKNOWN
+
+    def called(self, name: Name, used: Used) -> Sequence[Result] | None:
+        """Return the result sets of a procedure, or None when it is not known."""
+        full, script = self._find(name)
+        if script is not None:
+            return self._use(script, used)[1]
+        if name.schema.lower() == "sys" or name.name.lower().startswith(("sp_", "xp_")):
+            used.note(f"Runs the system procedure `{name.name}`.")
+            return None
+        used.depends_on.add(full)
+        used.note(f"`{full}` is not among the definitions.", partial=True)
+        return None
+
+
+def _short(table: str, column: str, database: str) -> str:
+    """Return `Table.Column`. Another database, or a schema that is not `dbo`, stays in front."""
+    parts = table.split(".")
+    if len(parts) == 3 and parts[0].lower() == database.lower():
+        parts = parts[2:] if parts[1].lower() == "dbo" else parts[1:]
+    return ".".join([*parts, column])
