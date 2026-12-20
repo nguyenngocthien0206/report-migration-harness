@@ -1,6 +1,6 @@
 # `legacy-sql-extraction`: Business logic hidden in SQL Server views, procedures and ETL chains is invisible
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`legacy-estate`](legacy-estate.md), [`artifact-validation`](artifact-validation.md)
 - **SPEC:** 6.1 to 6.3, 5.4
 

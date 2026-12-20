@@ -13,7 +13,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `standards` | open | | |
 | `pack-framework` | open | | |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
-| `legacy-sql-extraction` | open | | |
+| `legacy-sql-extraction` | in-progress | 2026-12-20 | branch `problem/legacy-sql-extraction` |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- None in progress. Next: `/solve legacy-sql-extraction`, after the change request D-050 is merged.
+- `legacy-sql-extraction`: plan approved on 2026-12-20. Order: T-SQL reader, extractor and bundle, inventory, plan and scaffolds, live scan, stubs, project at the repository root.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-18 (`legacy-estate`, owner approved): the compose file has only the `legacy` profile; `catalog`, `bi` and `alerts` moved to the problems that use them. Starting SQL Server accepts the EULA of the Developer edition, as the user docs say.
