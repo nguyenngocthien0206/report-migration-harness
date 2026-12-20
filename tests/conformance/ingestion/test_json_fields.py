@@ -19,6 +19,7 @@ from ingestion_support import (
     ingest,
     set_policy,
     set_source,
+    unchanged,
 )
 from paged_api import SIZE, PagedApi, landed, paged_project, records, serving
 
@@ -116,6 +117,39 @@ def test_a_new_field_on_a_later_page_is_loaded(pristine: Project, binding: str) 
     assert last.table.only(COLUMNS[TOUCH]) == landed(
         [{k: v for k, v in row.items() if k != "device_type"} for row in api.rows]
     )
+
+
+@pytest.mark.parametrize(
+    ("declared", "text"),
+    [
+        ("timestamp with time zone", "2026-12-01T08:00:00"),
+        ("timestamp", "2026-12-01T08:00:00+07:00"),
+    ],
+)
+@pytest.mark.parametrize("binding", APIS)
+def test_a_record_whose_offset_is_against_the_contract(
+    pristine: Project, binding: str, declared: str, text: str
+) -> None:
+    """One without an offset among others in UTC would be 7 hours wrong, and nobody would know."""
+    rows = records(pristine, 5)
+    local = [row | {"touched_at": row["touched_at"][:19]} for row in rows]
+    first = rows if "zone" in declared else local
+    api = PagedApi("cursor", first, TOKEN)
+    with serving(api):
+        name = f"offset-{binding}-{len(declared)}"
+        project = paged_project(pristine, name, api, incremental=False)
+        edit_column(
+            project,
+            "sys.marketing.touchpoint",
+            "touched_at",
+            lambda column: column.update(physicalType=declared),
+        )
+        before = ingest(project, TOUCH, binding)
+        assert before.rows == 5
+        api.rows = [*first, first[-1] | {"touchpoint_id": 900_001, "touched_at": text}]
+        load = ingest(project, TOUCH, binding)
+    error_text(load, "touched_at", "offset")
+    unchanged(before, load)
 
 
 def json_lines(project: Project, count: int) -> list[Row]:

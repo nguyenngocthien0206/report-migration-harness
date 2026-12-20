@@ -17,6 +17,7 @@ from ingestion_support import (
     SPEND,
     TARGET,
     TOUCH,
+    edit_column,
     error_text,
     failed_checks,
     full_bindings,
@@ -174,9 +175,60 @@ def test_append_does_not_repeat_rows_when_the_source_gains_a_column(
     set_policy(project, SALES, add_columns="allow")
     ingest(project, SALES, binding).done.ok()
     project.sql("alter table dbo.SalesOrder add column SalesChannel varchar default 'WEB'")
-    load = ingest(project, SALES, binding)
+    for count in (0, 0, 1, 0):
+        if count:
+            project.sql(
+                "insert into dbo.SalesOrder by name select * replace (900001 as OrderID,"
+                " timestamp '2026-12-01 08:00:00' as ModifiedAt) from dbo.SalesOrder"
+                " where OrderID = 1"
+            )
+        load = ingest(project, SALES, binding)
+        assert load.done.data["rows"]["loaded"] == count
+        assert load.landing is not None
+        assert load.landing.only(COLUMNS[SALES]) == sales_rows(project)
+        # The old rows have no value in landing. L0 says so instead of hiding it.
+        assert load.done.code == 1, load.done.text
+        assert failed_checks(load) == [("checksum", "sales_channel")]
     assert load.landing is not None
-    assert load.landing.only(COLUMNS[SALES]) == sales_rows(project)
-    # The old rows have no value in landing. L0 says so instead of hiding it.
-    assert load.done.code == 1, load.done.text
-    assert failed_checks(load) == [("checksum", "sales_channel")]
+    filled = [row["order_id"] for row in load.landing.rows if row["sales_channel"]]
+    assert filled == [900_001]
+
+
+@pytest.mark.parametrize("binding", DATABASES)
+def test_a_cursor_finer_than_landing_keeps_l0_green(pristine: Project, binding: str) -> None:
+    """`datetime2(7)` has 100 ns, and landing microseconds."""
+    project = pristine.copy(pristine.root.with_name(f"fine-{binding}"))
+    edit_column(
+        project,
+        "sys.sales.sales_order",
+        "ModifiedAt",
+        lambda column: column.update(physicalType="timestamp_ns"),
+    )
+    project.sql(
+        "alter table dbo.SalesOrder alter ModifiedAt type timestamp_ns",
+        "update dbo.SalesOrder set ModifiedAt = '2026-12-01 08:00:00.1234567'::timestamp_ns"
+        " where OrderID = 1",
+    )
+    assert ingest(project, SALES, binding).rows == 2340
+    assert ingest(project, SALES, binding).rows == 0
+
+
+@pytest.mark.parametrize("binding", DATABASES)
+def test_an_override_rounds_a_float_and_says_so(pristine: Project, binding: str) -> None:
+    project = pristine.copy(pristine.root.with_name(f"float-{binding}"))
+    project.sql(
+        "alter table dbo.SalesOrder alter AmountVND type double",
+        "update dbo.SalesOrder set AmountVND = OrderID / 3.0",
+    )
+    edit_column(
+        project,
+        "sys.sales.sales_order",
+        "AmountVND",
+        lambda column: column.update(physicalType="double"),
+    )
+    error_text(ingest(project, SALES, binding), "amount_vnd", "decimals")
+    set_load(project, SALES, type_overrides={"AmountVND": "decimal(38,12)"})
+    load = ingest(project, SALES, binding)
+    amounts = {row["order_id"]: str(row["amount_vnd"]) for row in load.table.rows}
+    assert amounts[1] == "0.333333333333"
+    assert any("12 decimals" in warning for warning in load.done.data["warnings"])

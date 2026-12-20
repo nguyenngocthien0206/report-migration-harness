@@ -40,9 +40,10 @@
       "nullable": false,
       "declared": "bigint",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "visitor_id",
@@ -54,9 +55,10 @@
       "nullable": false,
       "declared": "bigint",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "campaign_id",
@@ -68,9 +70,10 @@
       "nullable": true,
       "declared": "bigint",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "channel_code",
@@ -82,9 +85,10 @@
       "nullable": false,
       "declared": "varchar(20)",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "touched_at",
@@ -98,7 +102,8 @@
       "control_total": false,
       "zoned": true,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     }
   ],
   "mode": "incremental",

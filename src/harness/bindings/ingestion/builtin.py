@@ -77,6 +77,7 @@ class BuiltinBinding:
             "job.json": json.dumps(job.model_dump(mode="json"), indent=2, ensure_ascii=False)
             + "\n",
             "create.sql": HEADER + create_statements(job),
+            "select.sql": HEADER + select_statement(job),
             "load.sql": HEADER + load_statements(job),
             **self.extra_files(job),
         }
@@ -90,7 +91,7 @@ class BuiltinBinding:
 
     def validate(self, out: Path) -> list[Finding]:
         """Check that everything is there."""
-        wanted = ("job.json", "create.sql", "load.sql")
+        wanted = ("job.json", "create.sql", "select.sql", "load.sql")
         missing = [name for name in wanted if not (out / name).is_file()]
         return [
             Finding("ING-001", "error", f"{name} is missing.", location=name) for name in missing
@@ -110,8 +111,10 @@ class BuiltinBinding:
                 names = [name for name, _ in landing_columns(job)]
                 target.insert(INCOMING, names, ([row[name] for name in names] for row in rows))
                 check_keys(job, target)
-                target.execute((out / "load.sql").read_text(encoding="utf-8"))
+                target.execute((out / "select.sql").read_text(encoding="utf-8"))
                 loaded = target.query(f"select count(*) from {FRESH}", max_rows=1).rows[0][0]  # noqa: S608
+                if loaded or job.strategy == "replace":
+                    target.execute((out / "load.sql").read_text(encoding="utf-8"))
         finally:
             target.close()
         return ExecResult(success=True, rows=int(loaded), items=tuple(items))
@@ -163,16 +166,28 @@ def create_statements(job: Job) -> str:
     ]
     body = ",\n".join(columns)
     # A column that was added to the source later. Others are there since the table was created.
-    added = "".join(
-        f'alter table {target.relation} add column if not exists "{name}" {column.type};\n'
-        for name, column in landing_columns(job)
-        if column and column.nullable
-    )
+    added = add_columns(job, [c for c in job.columns if c.nullable and c not in late_columns(job)])
     return (
         f'create schema if not exists "{target.schema_name}";\n'
         f"create table if not exists {target.relation} (\n{body}\n);\n"
         f"{added}"
         f"create or replace temp table {INCOMING} (\n{body}\n);\n"
+    )
+
+
+def late_columns(job: Job) -> list[Column]:
+    """Return the columns that landing gets only together with rows that fill them.
+
+    With `append`, an empty new column would make the last rows look changed in the next run.
+    """
+    return [column for column in job.columns if not column.compared and not column.lost]
+
+
+def add_columns(job: Job, columns: Iterable[Column]) -> str:
+    """Return the DDL for columns that landing may lack."""
+    return "".join(
+        f'alter table {job.target.relation} add column if not exists "{c.name}" {c.type};\n'
+        for c in columns
     )
 
 
@@ -197,12 +212,10 @@ def boundary_statement(job: Job) -> str:
     )
 
 
-def load_statements(job: Job) -> str:
-    """Return the SQL that moves the new rows to landing."""
-    relation = job.target.relation
+def select_statement(job: Job) -> str:
+    """Return the SQL that keeps the rows to load in a temporary table."""
     names = ", ".join(f'"{name}"' for name, _ in landing_columns(job))
     everything = f"select {names} from {INCOMING}"  # noqa: S608
-    statements = []
     if job.source.type == "file" and job.strategy == "merge":
         keys = ", ".join(f'"{name}"' for name in job.keys)
         everything += (
@@ -210,7 +223,14 @@ def load_statements(job: Job) -> str:
         )
     elif job.mode == "incremental" and job.cursor:
         everything = boundary_statement(job)
-    statements.append(f"create or replace temp table {FRESH} as\n{everything}")
+    return f"create or replace temp table {FRESH} as\n{everything};\n"
+
+
+def load_statements(job: Job) -> str:
+    """Return the SQL that moves the rows to landing. It only runs when there are any."""
+    relation = job.target.relation
+    names = ", ".join(f'"{name}"' for name, _ in landing_columns(job))
+    statements = []
     if job.strategy == "replace":
         statements.append(f"delete from {relation}")  # noqa: S608
     if job.source.type == "file" and "name" in job.files.key and "checksum" not in job.files.key:
@@ -223,4 +243,4 @@ def load_statements(job: Job) -> str:
         same = " and ".join(f'landed."{name}" = fresh."{name}"' for name in job.keys)
         statements.append(f"delete from {relation} as landed using {FRESH} as fresh\nwhere {same}")  # noqa: S608
     statements.append(f"insert into {relation} ({names})\nselect {names} from {FRESH}")
-    return ";\n".join(statements) + ";\n"
+    return add_columns(job, late_columns(job)) + ";\n".join(statements) + ";\n"

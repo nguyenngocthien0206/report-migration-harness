@@ -81,17 +81,20 @@ def _number(value: Any, column: Mapping[str, Any]) -> Decimal:
     scale, precision = int(column["scale"]), int(column["precision"])
     result = exact.quantize(Decimal(1).scaleb(-scale), context=EXACT)
     # Dust of a float may go. Anything else would lose money in silence.
-    if result != exact and not (isinstance(value, float) and _is_dust(value, result)):
+    dust = column.get("rounds") or (isinstance(value, float) and _is_dust(value, result, column))
+    if result != exact and not dust:
         raise ValueProblem(f"has more than {scale} decimals")
     if result.adjusted() >= precision - scale and result != 0:
         raise ValueProblem(f"is out of range for {precision} digits with {scale} decimals")
     return result
 
 
-def _is_dust(value: float, result: Decimal) -> bool:
+def _is_dust(value: float, result: Decimal, column: Mapping[str, Any]) -> bool:
     """Tell whether rounding a float only took away what the float itself is wrong about."""
     if abs(Decimal(value) - result) <= abs(Decimal(value)) * Decimal(2) ** -50:
         return True
+    if str(column.get("declared")).lower() != "real":
+        return False
     try:
         short = struct.unpack("f", struct.pack("f", float(result)))[0]
     except OverflowError:
@@ -121,11 +124,17 @@ def _date(value: Any, column: Mapping[str, Any]) -> dt.date:
 
 
 def _timestamp(value: Any, column: Mapping[str, Any]) -> dt.datetime:
-    """Move a time with an offset to UTC. Without one it stays as it is: staging knows the zone."""
+    """Move a time with an offset to UTC. Without one it stays as it is: staging knows the zone.
+
+    Both kinds in one column would be hours apart, so the type in the contract decides.
+    """
     if isinstance(value, str):
         value = dt.datetime.fromisoformat(value.strip())
     elif not isinstance(value, dt.datetime):
         value = dt.datetime(value.year, value.month, value.day)
+    zoned = column.get("zoned") if column["kind"] == "timestamp" else None
+    if zoned is not None and zoned != (value.tzinfo is not None):
+        raise ValueProblem("has no offset" if zoned else "has an offset, against the contract")
     if value.tzinfo is not None:
         value = value.astimezone(dt.UTC)
     # A plain datetime: some libraries return a subclass of their own.

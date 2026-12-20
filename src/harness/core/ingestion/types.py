@@ -74,6 +74,11 @@ def parse_type(text: str) -> SourceType | None:
     return SourceType(kind, bits=bits, length=size if kind == "string" else None)
 
 
+def is_float(text: str) -> bool:
+    """Tell whether a physical type only holds approximate numbers."""
+    return text.lower().partition("(")[0].strip() in ("float", "real", "double", "double precision")
+
+
 def difference(old: SourceType, new: SourceType) -> bool:
     """Tell whether two types differ in something that both of them say."""
     pairs = (

@@ -28,9 +28,10 @@
       "nullable": false,
       "declared": "int",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "OrderDate",
@@ -44,7 +45,8 @@
       "control_total": false,
       "zoned": false,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "RegionCode",
@@ -56,9 +58,10 @@
       "nullable": false,
       "declared": "char(3)",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "CustomerID",
@@ -70,9 +73,10 @@
       "nullable": false,
       "declared": "int",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "AmountVND",
@@ -84,9 +88,10 @@
       "nullable": false,
       "declared": "decimal(18,2)",
       "control_total": true,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "Status",
@@ -98,9 +103,10 @@
       "nullable": false,
       "declared": "char(1)",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "ModifiedAt",
@@ -114,7 +120,8 @@
       "control_total": false,
       "zoned": false,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     },
     {
       "source": "IsDeleted",
@@ -126,9 +133,10 @@
       "nullable": false,
       "declared": "bit",
       "control_total": false,
-      "zoned": false,
+      "zoned": null,
       "lost": false,
-      "compared": true
+      "compared": true,
+      "rounds": false
     }
   ],
   "mode": "incremental",

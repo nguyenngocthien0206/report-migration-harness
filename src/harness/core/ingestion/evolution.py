@@ -182,5 +182,5 @@ def _added(
         precision=precision,
         scale=scale,
         declared=item.physical_type or None,
-        zoned=bool(found.zoned),
+        zoned=found.zoned,
     )

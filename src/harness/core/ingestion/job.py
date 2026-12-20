@@ -21,7 +21,7 @@ from harness.core.artifacts.ingestion import (
 )
 from harness.core.artifacts.platform import Typemap
 from harness.core.ingestion.models import ApiInput, Column, DatabaseInput, FileInput, Job, Target
-from harness.core.ingestion.types import ColumnKind, parse_type, physical_type
+from harness.core.ingestion.types import ColumnKind, is_float, parse_type, physical_type
 from harness.core.naming import snake
 from harness.core.project import Project, custom_property, find
 from harness.errors import ConfigError
@@ -235,7 +235,8 @@ def _column(
         scale=scale,
         nullable=not target.get("required", False),
         declared=str(declared) if declared else None,
-        zoned=bool(origin and origin.zoned),
+        zoned=origin.zoned if origin else None,
+        rounds=bool(override and logical == "number" and is_float(str(declared or ""))),
         control_total=logical == "number" if flagged is None else bool(flagged),
     )
 

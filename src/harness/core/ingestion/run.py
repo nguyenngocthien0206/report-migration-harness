@@ -127,7 +127,12 @@ def run_ingestion(
         build=build.as_posix(),
         result=result,
         changes=changes,
-        warnings=[f"{c.detail} Policy: {c.policy}." for c in changes if c.policy == "ignore"]
+        warnings=[
+            f"`{column.source}` is rounded to {column.scale} decimals, as `type_overrides` says."
+            for column in job.columns
+            if column.rounds
+        ]
+        + [f"{c.detail} Policy: {c.policy}." for c in changes if c.policy == "ignore"]
         + [*missing, *(item.message for item in result.findings)],
     )
     _reconcile(job, root, secrets, report, highest)
@@ -212,18 +217,20 @@ def _reconcile(
             report.checks = compare(job, summarize(job, rows), here)
             return
         # Rows that came during the load are not missing: they come with the next run.
+        # They are left out here and not in the query: landing cuts a time to microseconds, so the
+        # last row of a finer source would be above its own limit.
+        last = max((v for v in (highest, here.highest) if v is not None), default=None)
         conditions, params = [], {}
-        if job.mode == "incremental":
-            last = max((v for v in (highest, here.highest) if v is not None), default=None)
-            for key, value, sign in (("first", job.initial, ">="), ("last", last, "<=")):
-                if value is not None:
-                    # A row without a cursor value never loads, so it has to show up here.
-                    place = cursor_place(job, key)
-                    conditions.append(f"({{cursor}} {sign} {place} or {{cursor}} is null)")
-                    params[key] = cursor_parameter(job, value)
+        if job.mode == "incremental" and job.initial is not None:
+            # A row without a cursor value never loads, so it has to show up here.
+            conditions.append(f"({{cursor}} >= {cursor_place(job, 'first')} or {{cursor}} is null)")
+            params["first"] = cursor_parameter(job, job.initial)
         source = open_source(job, root, secrets)
         try:
             rows = table_rows(job, source, select_statement(job, *conditions), params)
+            cursor = job.cursor if job.mode == "incremental" and last is not None else None
+            if cursor:
+                rows = (row for row in rows if row[cursor] is None or row[cursor] <= last)
             report.checks = compare(job, summarize(job, rows), here)
         finally:
             source.close()

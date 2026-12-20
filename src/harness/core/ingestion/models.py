@@ -18,8 +18,9 @@ from harness.core.ingestion.types import ColumnKind
 class Column(Model):
     """One landing column.
 
-    `lost`: the table of the source has it no more, so new rows are null. `zoned`: the source keeps
-    an offset. `compared`: it tells whether a row that comes again has changed.
+    `lost`: the table of the source has it no more, so new rows are null. `zoned`: the times of
+    the source have an offset, or have none, or nobody said. `compared`: it tells whether a row that
+    comes again has changed. `rounds`: a float that the spec rounds to the scale on purpose.
     """
 
     source: str
@@ -31,9 +32,10 @@ class Column(Model):
     nullable: bool = True
     declared: str | None = None
     control_total: bool = False
-    zoned: bool = False
+    zoned: bool | None = None
     lost: bool = False
     compared: bool = True
+    rounds: bool = False
 
 
 class DatabaseInput(Model):

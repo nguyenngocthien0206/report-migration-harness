@@ -41,6 +41,8 @@ TYPES: dict[str, dict[str, Any]] = {
     "timestamp": {"data_type": "timestamp", "timezone": False},
     "time": {"data_type": "time"},
 }
+# Landing can have an old null in a column, and its times are in UTC without saying so.
+LANDED = {"nullable": True, "zoned": None}
 SOURCE_FILE, SOURCE_CHECKSUM = "_source_file", "_source_checksum"
 
 
@@ -85,7 +87,10 @@ class LandingRows:
         self._known = [*fields, *job["ignored"]] if job["source"]["type"] == "api" else []
         self._compared = compared(job)
         self._landed = Counter(
-            tuple(convert(value, column) for value, column in zip(row, self._compared, strict=True))
+            tuple(
+                convert(value, column | LANDED)
+                for value, column in zip(row, self._compared, strict=True)
+            )
             for row in landed
         )
 
@@ -152,7 +157,7 @@ def position(pipeline: Any, job: dict[str, Any]) -> Any:
             return None
         ((highest,),) = client.execute_sql(f"select max({quoted(job['cursor'])}) from {table}")  # noqa: S608
     column = next(column for column in job["columns"] if column["name"] == job["cursor"])
-    return convert(highest, column | {"nullable": True})
+    return convert(highest, column | LANDED)
 
 
 def rows_at_boundary(pipeline: Any, job: dict[str, Any]) -> list[Sequence[Any]]:

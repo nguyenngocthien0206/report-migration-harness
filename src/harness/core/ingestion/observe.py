@@ -84,9 +84,9 @@ class Landing:
         here = {item.name for item in self.columns()}
         if self._connector is None or not here:
             return
-        columns = [
-            {**c.model_dump(), "source": c.name, "nullable": True} for c in self._job.columns
-        ]
+        # An old null can be there, and times are in UTC without saying so.
+        landed: Row = {"nullable": True, "zoned": None}
+        columns = [c.model_dump() | landed | {"source": c.name} for c in self._job.columns]
         names = [*(column["name"] for column in columns), *extra]
         listed = ", ".join(f'{"" if name in here else "null as "}"{name}"' for name in names)
         for batch in self._connector.stream(
