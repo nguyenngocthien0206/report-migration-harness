@@ -5,6 +5,17 @@ sql_dialect: clickhouse
 naming: {identifier_case: preserve, max_identifier_length: 255, levels: [database, table], reserved_words: []}
 sandbox: {isolation: schema, pattern: "sbx_{id_lower}", cleanup: "drop schema sbx_{id_lower} cascade"}
 bindings:
+  ingestion:
+    sqlserver: {native: null, fallback: dlt}
+    oracle: {native: null, fallback: dlt}
+    postgres: {native: clickpipes, fallback: dlt, modes: [cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: deleted rows stay with a flag}
+    mysql: {native: clickpipes, fallback: dlt, modes: [cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: deleted rows stay with a flag}
+    files: {native: null, fallback: dlt}
+    api: {native: null, fallback: dlt}
   transform: {plain_sql: {}}
 query: {connector: sqlalchemy, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
+physical:
+  table_formats: [native]
+  partition_transforms: [identity, day, month, year]
+  sort: true                             # ORDER BY is the layout of a MergeTree table

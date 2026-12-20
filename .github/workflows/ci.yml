@@ -9,9 +9,9 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -22,5 +22,34 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run lint-imports
-      - run: uv run pytest
       - run: uv run pre-commit run detect-secrets --all-files
+
+  # Every test runs once. The second part of each pair is everything that the first one leaves out.
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - "tests/conformance/ingestion --ignore-glob=*/test_[e-z]*"
+          - "tests/conformance/ingestion --ignore-glob=*/test_[a-dm-z]*"
+          - "tests/conformance/ingestion --ignore-glob=*/test_[a-l]*"
+          - "tests/integration"
+          - "--ignore=tests/conformance/ingestion --ignore=tests/integration"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --extra dev-all
+      - run: uv run pytest ${{ matrix.part }}
+
+  # The ruleset of `main` requires a check with this name.
+  checks:
+    if: always()
+    needs: [static, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.static.result }} ${{ needs.tests.result }}" = "success success"

@@ -37,6 +37,32 @@ Chi tiết: [Extractor](extractors.md).
 
 Chi tiết: [Extractor](extractors.md).
 
+## harness discover
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness discover <connection> [--schema S] [--tables A,B] [--from-lineage ID] [--domain D] [--root DIR] [--json]` | Nháp một contract `sys.*` cho mỗi bảng của database. Contract đã có chỉ được so sánh, không bao giờ bị sửa. |
+| `harness discover <connection> --pattern P --name N` | Như trên, cho các file của một thư mục. |
+| `harness discover <connection> --endpoint E --name N [--record-path R]` | Như trên, cho một API, từ trang đầu tiên. |
+
+Chi tiết: [Ingestion](ingestion.md#discover).
+
+## harness plan
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness plan <spec> [--platform P] [--root DIR] [--json]` | Cho biết binding ingestion của mỗi nền tảng đang bật, binding dự phòng, và phần `harness.physical` không được hỗ trợ. Mã thoát 1 khi có nền tảng không làm được điều spec yêu cầu. |
+
+Chi tiết: [Ingestion](ingestion.md#binding).
+
+## harness ingest
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Nạp phần mới vào `.local/target.duckdb`, rồi so nguồn với landing (L0). `--binding` chạy binding khác trong schema riêng. Mã thoát 1 khi có khác biệt. |
+
+Chi tiết: [Ingestion](ingestion.md).
+
 ## harness sql
 
 | Lệnh | Việc |

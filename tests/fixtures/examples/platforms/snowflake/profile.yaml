@@ -5,6 +5,17 @@ sql_dialect: snowflake
 naming: {identifier_case: upper, max_identifier_length: 255, levels: [database, schema, table], reserved_words: []}
 sandbox: {isolation: schema, pattern: "sbx_{id_lower}", cleanup: "drop schema sbx_{id_lower} cascade"}
 bindings:
+  ingestion:
+    sqlserver: {native: openflow, fallback: dlt, modes: [cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: deleted rows stay with a flag}
+    postgres: {native: openflow, fallback: dlt, modes: [cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: deleted rows stay with a flag}
+    oracle: {native: openflow, fallback: dlt, modes: [cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: deleted rows stay with a flag}
+    mysql: {native: openflow, fallback: dlt, modes: [cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: deleted rows stay with a flag}
+    files: {native: null, fallback: dlt}
+    api: {native: null, fallback: dlt}
   transform: {plain_sql: {}}
 query: {connector: sqlalchemy, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
+physical:
+  table_formats: [native, iceberg]
+  cluster: true                          # 3 or 4 columns are advised, there is no fixed limit
+  note: native tables have no partitions; those of Iceberg tables are not covered here

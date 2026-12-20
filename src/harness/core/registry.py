@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import sys
+from functools import cache
 from importlib import import_module
-from importlib.metadata import entry_points
+from importlib.metadata import EntryPoints, entry_points
 from importlib.util import find_spec
 from typing import Any
 
@@ -34,6 +36,12 @@ LAYERS: tuple[str, ...] = (
 )
 
 
+@cache
+def _installed(path: tuple[str, ...]) -> EntryPoints:
+    """Read the packages of an import path once: it takes some hundredths of a second each time."""
+    return entry_points()
+
+
 def entry_point_group(layer: str) -> str:
     """Return the entry-point group that holds the bindings of a layer."""
     return "harness.extractors" if layer == EXTRACTORS else f"harness.bindings.{layer}"
@@ -52,7 +60,7 @@ def discover_bindings(layer: str | None = None) -> list[BindingInfo]:
     found: list[BindingInfo] = []
     for current in LAYERS if layer is None else (layer,):
         group = entry_point_group(current)
-        for point in entry_points(group=group):
+        for point in _installed(tuple(sys.path)).select(group=group):
             try:
                 info = point.load()
             except (ImportError, AttributeError) as error:

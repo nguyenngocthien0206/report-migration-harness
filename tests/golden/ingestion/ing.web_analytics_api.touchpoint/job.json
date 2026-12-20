@@ -1,0 +1,124 @@
+{
+  "spec": "ing.web_analytics_api.touchpoint",
+  "env": "dev",
+  "connection": "web_analytics_api",
+  "source_system": "api",
+  "source": {
+    "type": "api",
+    "base_url": "http://127.0.0.1:8765",
+    "base_url_ref": null,
+    "endpoint": "/touchpoints",
+    "method": "GET",
+    "paging": "cursor",
+    "paging_params": {
+      "param": "cursor",
+      "next_path": "next_cursor",
+      "limit_param": "limit",
+      "limit": 500
+    },
+    "auth_ref": "WEB_ANALYTICS_TOKEN",
+    "params": {},
+    "record_path": "data",
+    "since_param": "since",
+    "requests": 50,
+    "per_seconds": 1
+  },
+  "target": {
+    "platform": "duckdb",
+    "database": ".local/target.duckdb",
+    "schema_name": "dev_landing_web_analytics_api",
+    "table": "touchpoint"
+  },
+  "columns": [
+    {
+      "source": "touchpoint_id",
+      "name": "touchpoint_id",
+      "kind": "integer",
+      "type": "BIGINT",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "bigint",
+      "control_total": false,
+      "zoned": null,
+      "lost": false,
+      "compared": true,
+      "rounds": false
+    },
+    {
+      "source": "visitor_id",
+      "name": "visitor_id",
+      "kind": "integer",
+      "type": "BIGINT",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "bigint",
+      "control_total": false,
+      "zoned": null,
+      "lost": false,
+      "compared": true,
+      "rounds": false
+    },
+    {
+      "source": "campaign_id",
+      "name": "campaign_id",
+      "kind": "integer",
+      "type": "BIGINT",
+      "precision": null,
+      "scale": null,
+      "nullable": true,
+      "declared": "bigint",
+      "control_total": false,
+      "zoned": null,
+      "lost": false,
+      "compared": true,
+      "rounds": false
+    },
+    {
+      "source": "channel_code",
+      "name": "channel_code",
+      "kind": "string",
+      "type": "VARCHAR",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "varchar(20)",
+      "control_total": false,
+      "zoned": null,
+      "lost": false,
+      "compared": true,
+      "rounds": false
+    },
+    {
+      "source": "touched_at",
+      "name": "touched_at",
+      "kind": "timestamp",
+      "type": "TIMESTAMP",
+      "precision": null,
+      "scale": null,
+      "nullable": false,
+      "declared": "timestamp with time zone",
+      "control_total": false,
+      "zoned": true,
+      "lost": false,
+      "compared": true,
+      "rounds": false
+    }
+  ],
+  "mode": "incremental",
+  "strategy": "merge",
+  "keys": [
+    "touchpoint_id"
+  ],
+  "cursor": "touched_at",
+  "initial": null,
+  "deletes": "none",
+  "soft_delete": null,
+  "evolution": {
+    "add_columns": "allow",
+    "type_change": "fail",
+    "drop_columns": "fail"
+  },
+  "ignored": []
+}

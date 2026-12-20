@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from fnmatch import fnmatch
 from importlib.metadata import PackageNotFoundError, distribution, packages_distributions
 from pathlib import Path
 from typing import Any
@@ -158,6 +159,29 @@ def ci_commands(root: Path) -> str:
 )
 def test_ci_runs_the_quality_gates(repo_root: Path, command: str) -> None:
     assert re.search(command, ci_commands(repo_root))
+
+
+def test_ci_runs_every_test_file_once(repo_root: Path) -> None:
+    """The tests are split over jobs. A new file must not fall between them."""
+    path = repo_root / ".github" / "workflows" / "ci.yml"
+    jobs = YAML(typ="safe").load(path.read_text(encoding="utf-8"))["jobs"]
+    files = {p.relative_to(repo_root).as_posix() for p in (repo_root / "tests").rglob("test_*.py")}
+    seen: list[str] = []
+    for part in jobs["tests"]["strategy"]["matrix"]["part"]:
+        options = [word for word in part.split() if word.startswith("--")]
+        folders = [word for word in part.split() if not word.startswith("--")] or ["tests"]
+        ignored = [word.removeprefix("--ignore=") for word in options if "--ignore=" in word]
+        globs = [word.removeprefix("--ignore-glob=") for word in options if "-glob=" in word]
+        seen += [
+            file
+            for file in files
+            if any(file.startswith(f"{folder}/") for folder in folders)
+            and not any(file.startswith(f"{folder}/") for folder in ignored)
+            and not any(fnmatch(file, glob) for glob in globs)
+        ]
+    assert sorted(seen) == sorted(files)
+    # The ruleset of `main` requires `checks`, so it has to wait for all the others.
+    assert sorted(jobs["checks"]["needs"]) == sorted(jobs.keys() - {"checks"})
 
 
 def test_pre_commit_scans_for_secrets(repo_root: Path) -> None:

@@ -1,4 +1,4 @@
-"""Reads a database through SQLAlchemy. This version only reads; `ingestion` adds the rest.
+"""Reads a database through SQLAlchemy. It never writes: legacy sources are read-only (SPEC 20).
 
 Errors are raised `from None`: the text of the cause can hold the address with the password.
 """
@@ -6,12 +6,18 @@ Errors are raised `from None`: the text of the cause can hold the address with t
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import suppress
 from typing import Any
 
 import sqlalchemy as sa
-from sqlalchemy.exc import ArgumentError, DBAPIError, NoSuchModuleError, SQLAlchemyError
+from sqlalchemy.exc import (
+    ArgumentError,
+    DBAPIError,
+    NoSuchModuleError,
+    NoSuchTableError,
+    SQLAlchemyError,
+)
 
 from harness.errors import ConfigError, InfrastructureError
 from harness.interfaces import ColumnInfo, QueryResult
@@ -74,23 +80,45 @@ class SqlAlchemyConnector:
         self, sql: str, params: Mapping[str, Any] | None = None, *, max_rows: int
     ) -> QueryResult:
         """Run a SELECT and return at most `max_rows` rows."""
-        if not READS.match(sql) or WRITES.search(QUOTED.sub(" ", sql)):
-            raise ConfigError("This connection is read-only: only SELECT is allowed.")
-        # Without parameters the text goes to the driver as it is, so a colon has no meaning.
-        statement = sa.text(sql) if params else None
+        self._check(sql)
         try:
             with self._engine.connect() as connection:
-                result = (
-                    connection.exec_driver_sql(sql)
-                    if statement is None
-                    else connection.execute(statement, dict(params or {}))
-                )
+                result = self._run(connection, sql, params)
                 rows = result.fetchmany(max_rows + 1)
                 columns = tuple(result.keys())
                 connection.rollback()
         except SQLAlchemyError as error:
             raise InfrastructureError(self._message(error)) from None
         return QueryResult(columns, tuple(map(tuple, rows[:max_rows])), len(rows) > max_rows)
+
+    def stream(
+        self, sql: str, params: Mapping[str, Any] | None = None, *, batch_size: int = 10_000
+    ) -> Iterator[list[tuple[Any, ...]]]:
+        """Run a SELECT and yield all its rows in batches."""
+        self._check(sql)
+        try:
+            with self._engine.connect() as connection:
+                result = self._run(connection.execution_options(stream_results=True), sql, params)
+                while rows := result.fetchmany(batch_size):
+                    yield [tuple(row) for row in rows]
+                connection.rollback()
+        except SQLAlchemyError as error:
+            raise InfrastructureError(self._message(error)) from None
+
+    @staticmethod
+    def _check(sql: str) -> None:
+        plain = QUOTED.sub(" ", sql)
+        if not READS.match(sql) or WRITES.search(plain) or ";" in plain.rstrip().removesuffix(";"):
+            raise ConfigError("This connection is read-only: only one SELECT is allowed.")
+
+    @staticmethod
+    def _run(
+        connection: sa.Connection, sql: str, params: Mapping[str, Any] | None
+    ) -> sa.CursorResult[Any]:
+        # Without parameters the text goes to the driver as it is, so a colon has no meaning.
+        if params:
+            return connection.execute(sa.text(sql), dict(params))
+        return connection.exec_driver_sql(sql)
 
     def execute(self, sql: str) -> None:
         """Refuse: this connection is read-only."""
@@ -102,13 +130,22 @@ class SqlAlchemyConnector:
         return sorted({*inspector.get_table_names(schema), *inspector.get_view_names(schema)})
 
     def describe(self, schema: str, relation: str) -> Sequence[ColumnInfo]:
-        """Describe the columns of one relation, in ordinal order."""
+        """Describe the columns of one relation, in ordinal order. Empty when there is none."""
         try:
-            columns = self._inspector().get_columns(relation, schema)
+            inspector = self._inspector()
+            columns = inspector.get_columns(relation, schema)
+            keys = inspector.get_pk_constraint(relation, schema).get("constrained_columns") or ()
+        except NoSuchTableError:
+            return []
         except SQLAlchemyError as error:
             raise InfrastructureError(self._message(error)) from None
         return [
-            ColumnInfo(item["name"], str(item["type"]).lower(), bool(item["nullable"]))
+            ColumnInfo(
+                item["name"],
+                _type_name(str(item["type"])),
+                bool(item["nullable"]),
+                item["name"] in keys,
+            )
             for item in columns
         ]
 
@@ -139,3 +176,8 @@ class SqlAlchemyConnector:
         if "Can't open lib" in text or "no default driver" in text:
             hint = " Install the Microsoft ODBC driver for SQL Server first."
         return f"connection `{self._label}`: {text[:400]}{hint}"
+
+
+def _type_name(text: str) -> str:
+    """Return a type as contracts write it: no collation, and no space between the numbers."""
+    return re.sub(r"\s+collate\s.*$", "", text.lower()).replace(", ", ",")

@@ -63,6 +63,20 @@ class PlatformBindings(Model):
     semantic: dict[Identifier, Support] = {}
 
 
+class PhysicalSupport(Support):
+    """Which parts of a physical design (SPEC 31) a platform can carry out."""
+
+    table_formats: list[Literal["native", "iceberg", "delta", "hudi"]] = ["native"]
+    file_formats: list[Identifier] = []
+    compressions: list[Identifier] = []
+    partition_transforms: list[Literal["identity", "day", "month", "year", "bucket"]] = []
+    max_partition_columns: Annotated[int, Field(gt=0)] | None = None
+    cluster: bool = False
+    max_cluster_columns: Annotated[int, Field(gt=0)] | None = None
+    partition_with_cluster: bool = True
+    sort: bool = False
+
+
 class Naming(Model):
     """Identifier rules."""
 
@@ -106,6 +120,7 @@ class PlatformProfile(Model):
     bindings: PlatformBindings
     query: QuerySupport
     security: SecuritySupport
+    physical: PhysicalSupport | None = None
     binding_hints: BindingHints = {}
 
 

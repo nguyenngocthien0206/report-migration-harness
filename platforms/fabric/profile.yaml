@@ -5,6 +5,19 @@ sql_dialect: fabric
 naming: {identifier_case: lower, max_identifier_length: 128, levels: [database, schema, table], reserved_words: []}
 sandbox: {isolation: schema, pattern: "sbx_{id_lower}", cleanup: "drop schema sbx_{id_lower} cascade"}
 bindings:
+  ingestion:
+    sqlserver: {native: fabric_copy_job, fallback: dlt, modes: [full, incremental, cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: only change data capture sees deleted rows}
+    oracle: {native: fabric_copy_job, fallback: dlt, modes: [full, incremental, cdc], deletes: [soft, hard], maturity: unknown, question: Q-006, note: only change data capture sees deleted rows}
+    postgres: {native: fabric_copy_job, fallback: dlt, modes: [full, incremental], deletes: [soft], maturity: unknown, question: Q-006, note: no change data capture for this source}
+    mysql: {native: fabric_copy_job, fallback: dlt, modes: [full, incremental], deletes: [soft], maturity: unknown, question: Q-006, note: no change data capture for this source}
+    files: {native: null, fallback: dlt, note: "Copy job loads files from S3, ADLS, GCS and SFTP, not from a local folder"}
+    api: {native: null, fallback: dlt}
   transform: {plain_sql: {}}
 query: {connector: sqlalchemy, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
+physical:                                # of the Warehouse; a Lakehouse has other rules
+  table_formats: [native]
+  cluster: true                          # CLUSTER BY, only when the table is made
+  max_cluster_columns: 4
+  maturity: preview
+  question: Q-006

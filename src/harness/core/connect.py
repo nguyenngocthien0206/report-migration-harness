@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
 
 from harness.core.artifacts.config import DatabaseConnection, ProjectConfig
 from harness.core.registry import load
 from harness.errors import ConfigError
 from harness.interfaces import Connector
+
+DUCKDB = "duckdb:///"
 
 
 def check_connection(config: ProjectConfig, name: str) -> DatabaseConnection:
@@ -30,3 +34,28 @@ def open_server(config: ProjectConfig, name: str, env: Mapping[str, str]) -> Con
         name=name, url=url, dialect=connection.dialect
     )
     return connector
+
+
+def database_address(root: Path, ref: str, default: str | None, secrets: Mapping[str, str]) -> str:
+    """Return the address of a source database: the secret, or the local demo file.
+
+    `default_url` stands in `harness.yaml`, so it may only name a DuckDB file. A server without its
+    secret is an error, never a guess (SPEC 20).
+    """
+    url = secrets.get(ref) or default
+    if not url or (not secrets.get(ref) and not url.startswith(DUCKDB)):
+        raise ConfigError(f"The environment variable {ref} is not set.")
+    if url.startswith(DUCKDB):
+        return f"{DUCKDB}{root / url.removeprefix(DUCKDB)}"  # an absolute path stays as it is
+    return url
+
+
+def open_database(name: str, url: str, dialect: str, *, read_only: bool = True) -> Any:
+    """Open an address with the connector for it. Only a DuckDB file can be opened for writing."""
+    if url.startswith(DUCKDB):
+        return load("connectors", "duckdb")(
+            name=name, url=url, dialect=dialect, read_only=read_only
+        )
+    if not read_only:
+        raise ConfigError(f"Connection `{name}` is read-only.")
+    return load("connectors", "sqlalchemy")(name=name, url=url, dialect=dialect)

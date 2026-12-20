@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
@@ -137,6 +138,12 @@ class Connector(Component, Protocol):
         """Run a query and return at most `max_rows` rows."""
         ...
 
+    def stream(
+        self, sql: str, params: Mapping[str, Any] | None = None, *, batch_size: int = 10_000
+    ) -> Iterator[list[tuple[Any, ...]]]:
+        """Run a query and yield all its rows in batches."""
+        ...
+
     def execute(self, sql: str) -> None:
         """Run a statement. Refused when the connector is read-only."""
         ...
@@ -151,6 +158,27 @@ class Connector(Component, Protocol):
 
     def close(self) -> None:
         """Release the connection."""
+        ...
+
+
+class WritableConnector(Connector, Protocol):
+    """A connector that can also write, for the target platform."""
+
+    def transaction(self) -> AbstractContextManager[None]:
+        """Keep everything that the body does, or nothing when it raises."""
+        ...
+
+    def insert(self, relation: str, columns: Sequence[str], rows: Iterable[Sequence[Any]]) -> int:
+        """Insert rows into a relation and return their number."""
+        ...
+
+
+class ParquetReader(Protocol):
+    """Reads Parquet files. The reference engine does it, so that the core needs no library."""
+
+    @staticmethod
+    def read_parquet(path: Path) -> tuple[Sequence[ColumnInfo], Iterator[dict[str, Any]]]:
+        """Return the columns of a file and its records."""
         ...
 
 

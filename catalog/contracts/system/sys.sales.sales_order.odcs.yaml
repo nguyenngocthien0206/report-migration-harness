@@ -1,0 +1,83 @@
+# System contract: operational table as-is. Structure from `harness discover salesdb`; descriptions and
+# classification enriched by the agent; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.sales.sales_order
+name: SalesOrder
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Orders as stored by the order service in SalesDB (SQL Server). One row per order.
+  limitations: Amounts include 10 percent VAT. Rows are soft deleted with IsDeleted = 1.
+team:
+  name: sales-app
+  members:
+    - username: sales-app-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: SalesOrder
+    physicalName: dbo.SalesOrder
+    physicalType: table
+    properties:
+      - name: OrderID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: Surrogate key from the order service.
+      - name: OrderDate
+        logicalType: timestamp
+        physicalType: datetime
+        required: true
+        classification: internal
+        description: Order creation time, server local time (UTC+7).
+      - name: RegionCode
+        logicalType: string
+        physicalType: char(3)
+        required: true
+        classification: internal
+        description: Sales region code, values HN, HCM, DN (padded to 3 chars).
+      - name: CustomerID
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: confidential
+        description: Customer identifier.
+      - name: AmountVND
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: Order total in VND including 10 percent VAT.
+      - name: Status
+        logicalType: string
+        physicalType: char(1)
+        required: true
+        classification: internal
+        description: "F fulfilled, P pending, C cancelled."
+      - name: ModifiedAt
+        logicalType: timestamp
+        physicalType: datetime2
+        required: true
+        classification: internal
+        description: Last modification time; used as incremental cursor.
+      - name: IsDeleted
+        logicalType: boolean
+        physicalType: bit
+        required: true
+        classification: internal
+        description: Soft delete flag.
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

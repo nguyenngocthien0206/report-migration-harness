@@ -1,0 +1,35 @@
+# System contract: touchpoints as the web analytics API returns them (MKT-002).
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.marketing.touchpoint
+name: touchpoint
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One record per contact of a visitor with a channel, from GET /touchpoints.
+  limitations: The parameter since returns only what was touched strictly after it.
+team:
+  name: marketing-app
+  members:
+    - username: marketing-app-owner@example.com
+      role: owner
+servers:
+  - server: web-analytics-api
+    type: api
+    location: http://127.0.0.1:8765/touchpoints
+schema:
+  - name: touchpoint
+    physicalName: touchpoints
+    physicalType: endpoint
+    properties:
+      - {name: touchpoint_id, logicalType: integer, physicalType: bigint, required: true, primaryKey: true, unique: true, classification: internal, description: Identifier from the analytics tool.}
+      - {name: visitor_id, logicalType: integer, physicalType: bigint, required: true, classification: confidential, description: Visitor in the analytics tool.}
+      - {name: campaign_id, logicalType: integer, physicalType: bigint, classification: internal, description: Campaign of the contact; empty for direct visits.}
+      - {name: channel_code, logicalType: string, physicalType: varchar(20), required: true, classification: internal, description: "Channel, such as SEARCH or EMAIL."}
+      - {name: touched_at, logicalType: timestamp, physicalType: timestamp with time zone, required: true, classification: internal, description: Time of the contact with its UTC offset.}
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system
