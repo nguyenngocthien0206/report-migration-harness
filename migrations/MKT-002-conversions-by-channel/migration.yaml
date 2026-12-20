@@ -1,0 +1,21 @@
+# created by harness inventory plan --create; only `harness state set` changes the status
+id: MKT-002
+title: Conversions by channel
+pack: marketing
+owner: marketing-owner@example.com
+reviewers:
+- platform-owner@example.com
+priority: medium
+regulatory: false
+status: inventoried
+history:
+- from: null
+  to: inventoried
+  at: '2026-12-20T05:06:32Z'
+  by: harness
+  note: inventory plan --create
+legacy:
+  system: mktdb
+  tool: sqlserver_object
+  object: MktDB.dbo.vw_ExportTouchpointConversions
+  dataset: 0

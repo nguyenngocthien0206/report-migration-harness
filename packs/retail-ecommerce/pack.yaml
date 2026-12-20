@@ -1,0 +1,15 @@
+# Empty for now: `pack-framework` and `industry-packs` add the content.
+name: retail-ecommerce
+version: 0.1.0
+status: skeleton
+industry: retail
+description:
+  en: Retail and e-commerce knowledge pack.
+  vi: Gói tri thức bán lẻ và thương mại điện tử.
+maintainers:
+  - {name: Retail SME, email: retail-sme@example.com, role: owner}
+license: MIT
+requires: {harness: ">=0.1,<0.2"}
+depends_on: []
+provides:
+  parity_profiles: []

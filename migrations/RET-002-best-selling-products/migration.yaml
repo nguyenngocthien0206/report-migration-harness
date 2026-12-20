@@ -1,0 +1,21 @@
+# created by harness inventory plan --create; only `harness state set` changes the status
+id: RET-002
+title: Best-selling products
+pack: retail-ecommerce
+owner: retail-owner@example.com
+reviewers:
+- platform-owner@example.com
+priority: medium
+regulatory: false
+status: inventoried
+history:
+- from: null
+  to: inventoried
+  at: '2026-12-20T05:06:32Z'
+  by: harness
+  note: inventory plan --create
+legacy:
+  system: salesdb
+  tool: sqlserver_object
+  object: SalesDB.dbo.usp_ExportTopProducts
+  dataset: 0

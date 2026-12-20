@@ -1,0 +1,152 @@
+# written by harness inventory plan; complete the empty fields, a later run keeps them
+overrides: []
+migrations:
+- object: BssDB.dbo.vw_ExportRechargeDaily
+  dataset: 0
+  rank: 1
+  score: 242.0
+  executions_180d: 121
+  complexity: 1.0
+  upstream: []
+  id: TEL-003
+  system: bssdb
+  title: Recharges by hour and channel
+  pack: telco
+  owner: telco-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: medium
+  regulatory: false
+- object: SalesDB.dbo.vw_ExportMonthlyRevenue
+  dataset: 0
+  rank: 2
+  score: 84.0
+  executions_180d: 14
+  complexity: 0.5
+  upstream: []
+  id: RET-001
+  system: salesdb
+  title: Monthly net revenue by region
+  pack: retail-ecommerce
+  owner: retail-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: high
+  regulatory: false
+- object: BssDB.dbo.vw_ExportArpu
+  dataset: 0
+  rank: 3
+  score: 36.0
+  executions_180d: 12
+  complexity: 1.0
+  upstream: []
+  id: TEL-001
+  system: bssdb
+  title: Average revenue per user by month
+  pack: telco
+  owner: telco-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: high
+  regulatory: false
+- object: MktDB.dbo.vw_ExportTouchpointConversions
+  dataset: 0
+  rank: 4
+  score: 32.0
+  executions_180d: 16
+  complexity: 1.0
+  upstream: []
+  id: MKT-002
+  system: mktdb
+  title: Conversions by channel
+  pack: marketing
+  owner: marketing-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: medium
+  regulatory: false
+- object: SalesDB.dbo.usp_ExportTopProducts
+  dataset: 0
+  rank: 5
+  score: 5.68
+  executions_180d: 27
+  complexity: 9.5
+  upstream: []
+  id: RET-002
+  system: salesdb
+  title: Best-selling products
+  pack: retail-ecommerce
+  owner: retail-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: medium
+  regulatory: false
+- object: BssDB.dbo.usp_ExportChurn
+  dataset: 0
+  rank: 6
+  score: 4.67
+  executions_180d: 7
+  complexity: 4.5
+  upstream:
+  - BssDB.dbo.usp_LoadSubscriberDaily
+  id: TEL-002
+  system: bssdb
+  title: Monthly churn by subscription type
+  pack: telco
+  owner: telco-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: high
+  regulatory: false
+- object: MktDB.dbo.usp_ExportCampaignSpendRevenue
+  dataset: 0
+  rank: 7
+  score: 4.5
+  executions_180d: 9
+  complexity: 4.0
+  upstream: []
+  id: MKT-001
+  system: mktdb
+  title: Campaign spend and revenue
+  pack: marketing
+  owner: marketing-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: medium
+  regulatory: false
+- object: SalesDB.dbo.usp_ExportInventoryTurnover
+  dataset: 0
+  rank: 8
+  score: 1.14
+  executions_180d: 4
+  complexity: 7.0
+  upstream:
+  - SalesDB.dbo.fn_QuarterStart
+  id: RET-003
+  system: salesdb
+  title: Inventory turnover by store
+  pack: retail-ecommerce
+  owner: retail-owner@example.com
+  reviewers:
+  - platform-owner@example.com
+  priority: medium
+  regulatory: false
+not_migrated:
+- object: BssDB.dbo.usp_LoadSubscriberDaily
+  recommendation: absorb
+  reason: It loads tables that `BssDB.dbo.usp_ExportChurn` needs.
+- object: BssDB.dbo.vw_ExportPlanMix_TEST
+  recommendation: retire
+  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+- object: MktDB.dbo.usp_ExportEmailStats_2018
+  recommendation: retire
+  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+- object: SalesDB.dbo.fn_QuarterStart
+  recommendation: absorb
+  reason: It computes values that `SalesDB.dbo.usp_ExportInventoryTurnover` needs.
+- object: SalesDB.dbo.usp_ExportCustomerList_2019
+  recommendation: retire
+  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+- object: SalesDB.dbo.vw_ExportMonthlyRevenue_OLD
+  recommendation: retire
+  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.

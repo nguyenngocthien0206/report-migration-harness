@@ -1,0 +1,72 @@
+# Project configuration. Secrets are referenced by name (secret_ref) and resolved by the secrets binding.
+project:
+  name: report-migration-harness
+
+standards: standards/
+
+business:
+  timezone: Asia/Ho_Chi_Minh             # proposed for new mart contracts; approved ones keep their own (D-047)
+
+packs:                                   # locked in packs.lock (name, version, sha256)
+  - {name: core, version: "^0.1"}
+  - {name: retail-ecommerce, version: "^0.1"}
+  - {name: telco, version: "^0.1"}
+  - {name: marketing, version: "^0.1"}
+
+platforms:
+  reference_engine: duckdb
+  enabled: [duckdb, databricks, fabric, snowflake, bigquery, clickhouse]
+
+secrets:
+  binding: env                           # env | vault | azure_key_vault | aws_secrets_manager | gcp_secret_manager
+
+connections:                             # used by discovery, ingestion, oracle and agent queries
+  salesdb: {type: database, url_secret_ref: SALESDB_URL, default_url: "duckdb:///.local/legacy/salesdb.duckdb", read_only: true, dialect: tsql}
+  bssdb:   {type: database, url_secret_ref: BSSDB_URL, default_url: "duckdb:///.local/legacy/bssdb.duckdb", read_only: true, dialect: tsql}
+  mktdb:   {type: database, url_secret_ref: MKTDB_URL, default_url: "duckdb:///.local/legacy/mktdb.duckdb", read_only: true, dialect: tsql}
+  adspend_drop: {type: file, location: ".local/drops/adspend/"}
+  web_analytics_api: {type: api, base_url: "http://127.0.0.1:8765", auth_secret_ref: WEB_ANALYTICS_TOKEN}
+
+legacy:
+  emulation: true                        # D-009
+
+bindings:                                # first binding whose supports() passes wins, per platform
+  connectors: {default: [duckdb], by_platform: {duckdb: [duckdb], databricks: [sqlalchemy], fabric: [sqlalchemy], snowflake: [sqlalchemy], bigquery: [sqlalchemy], clickhouse: [sqlalchemy]}}
+  ingestion:
+    database: {default: [sql_copy, dlt], by_platform: {databricks: [lakeflow_connect, dlt], fabric: [fabric_copy_job, dlt], snowflake: [openflow, dlt], bigquery: [datastream, dlt], clickhouse: [clickpipes, dlt]}}
+    file: {default: [file_copy, dlt]}
+    api: {default: [http_copy, dlt]}
+  transform: {default: [plain_sql, dbt], verify_with: [plain_sql, dbt]}   # V5b compares both
+  orchestration: {default: [local], by_platform: {databricks: [databricks_jobs, airflow], fabric: [fabric_pipeline, airflow]}}
+  semantic: {default: [sql_views, metricflow], export: [ossie]}
+  monitoring: {default: [builtin, soda]}
+  alerting: {default: [email, slack, webhook]}
+  lineage: {default: [openlineage_file]}
+  access_policy: {default: [sql_grants]}
+  approvals: {default: [git], forge: github}
+  break_store: {default: [file]}
+  delivery: {default: [local_file, email]}
+  report: {default: [excel, evidence], render: [lightdash]}
+  infrastructure: {default: [local], render: [terraform]}
+  catalog: {default: [file], render: [datahub]}
+
+environments:
+  dev:  {platform: duckdb, connections: [salesdb, bssdb, mktdb, adspend_drop, web_analytics_api], schema_prefix: dev_, deploy: false, promotion_gate: null}
+  uat:  {platform: duckdb, connections: [], schema_prefix: uat_, deploy: false, promotion_gate: G3}
+  prod: {platform: duckdb, connections: [], schema_prefix: prd_, deploy: false, promotion_gate: G4}
+
+sandbox: {pattern: "sbx_{id_lower}"}
+
+alerting:
+  email: {smtp_secret_ref: SMTP_URL, from: "harness@example.com"}
+  slack: {webhook_secret_ref: SLACK_WEBHOOK_URL}
+
+agent:
+  limits: {max_rows: 1000, timeout_seconds: 60, max_iterations: 5, budget_minutes: 45}
+  runners:                               # verify flags against vendor docs (Q-009)
+    claude: {cmd: "claude -p --output-format json", prompt_via: stdin}
+    generic: {cmd: "${AGENT_CMD:-agent}", prompt_via: stdin}
+
+shadow: {cycles: 0}
+evidence: {commit_diffs: false}
+audit: {path: .harness/audit}

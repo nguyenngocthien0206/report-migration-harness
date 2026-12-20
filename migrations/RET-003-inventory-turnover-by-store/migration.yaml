@@ -1,0 +1,24 @@
+# created by harness inventory plan --create; only `harness state set` changes the status
+id: RET-003
+title: Inventory turnover by store
+pack: retail-ecommerce
+owner: retail-owner@example.com
+reviewers:
+- platform-owner@example.com
+priority: medium
+regulatory: false
+status: inventoried
+history:
+- from: null
+  to: inventoried
+  at: '2026-12-20T09:02:40Z'
+  by: harness
+  note: inventory plan --create
+legacy:
+  system: salesdb
+  tool: sqlserver_object
+  object: SalesDB.dbo.usp_ExportInventoryTurnover
+  dataset: 0
+  upstream:
+  - object: SalesDB.dbo.fn_QuarterStart
+    decision: transform

@@ -1,0 +1,21 @@
+# created by harness inventory plan --create; only `harness state set` changes the status
+id: RET-001
+title: Monthly net revenue by region
+pack: retail-ecommerce
+owner: retail-owner@example.com
+reviewers:
+- platform-owner@example.com
+priority: high
+regulatory: false
+status: inventoried
+history:
+- from: null
+  to: inventoried
+  at: '2026-12-20T05:06:32Z'
+  by: harness
+  note: inventory plan --create
+legacy:
+  system: salesdb
+  tool: sqlserver_object
+  object: SalesDB.dbo.vw_ExportMonthlyRevenue
+  dataset: 0
