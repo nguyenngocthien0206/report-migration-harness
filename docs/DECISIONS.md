@@ -402,3 +402,14 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - `harness lint` can run on every migration from its first commit.
   - The JSON Schema lists only the fields that are always required. `harness lint` checks the rest.
 - **Revisit when:** the states of SPEC 9 change.
+
+## D-051 Physical design of a landing contract is a custom property (amends SPEC 31, Appendix A)
+- **Context:** SPEC 31 allowed a `physical` block on landing contracts, but the ODCS 3.2.0 schema forbids unknown keys, so such a contract could never pass `harness lint`.
+- **Decision:**
+  - A landing contract declares the block as the custom property `harness.physical`. Transform specs keep `physical`.
+  - The property has no `retention_class`, because every contract already has `harness.retentionClass`.
+  - Landing contracts do not use the ODCS fields `partitioned` and `partitionKeyPosition`. They cannot hold a partition transform, and a second place could contradict the first.
+- **Consequences:**
+  - Landing contracts stay valid ODCS.
+  - ODCS tools of third parties show the physical design only as a custom property.
+- **Revisit when:** ODCS gets fields for partition transforms and clustering.

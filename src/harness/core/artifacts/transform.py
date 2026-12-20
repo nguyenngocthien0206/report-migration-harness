@@ -81,8 +81,8 @@ class Partition(Model):
     transform: Annotated[str, Field(pattern=r"^(identity|day|month|year|bucket\([1-9]\d*\))$")]
 
 
-class Physical(Model):
-    """Neutral physical design. It never changes results."""
+class PhysicalDesign(Model):
+    """Neutral physical design. It never changes results. Landing contracts use it too (D-051)."""
 
     table_format: Literal["native", "iceberg", "delta", "hudi"] | None = None
     file_format: Text | None = None
@@ -90,8 +90,13 @@ class Physical(Model):
     partition_by: list[Partition] = []
     cluster_by: list[Identifier] = []
     sort_by: list[Identifier] = []
-    retention_class: Slug | None = None
     optional: bool = False
+
+
+class Physical(PhysicalDesign):
+    """Physical design of a transform. A contract names its class in `harness.retentionClass`."""
+
+    retention_class: Slug | None = None
 
 
 class TransformSpec(Model):

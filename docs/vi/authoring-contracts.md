@@ -50,6 +50,7 @@ Ví dụ đầy đủ của mọi loại nằm ở [`docs/examples/contracts/`](
 - Contract legacy mô tả kết quả truy vấn, nên `physicalType` là `query`.
 - ODCS không có loại server cho Fabric. Dùng `type: custom` và thêm custom property `harness.platform` với giá trị `fabric`.
 - Các property `harness.*` nằm trong một danh sách cố định (SPEC, Phụ lục A). Mỗi property có nơi đặt và kiểu riêng; property lạ là lỗi.
+- Cách lưu vật lý của contract landing (chia partition, cluster, định dạng file) ghi trong custom property `harness.physical`. Đừng dùng các trường ODCS `partitioned` và `partitionKeyPosition` ở đó. Ví dụ: [`land.sales.sales_order`](../examples/contracts/land.sales.sales_order.odcs.yaml).
 - Không dùng cú pháp của tool: không `{{ }}`, không `ref()`, không lấy tên tool làm key.
 
 ## Kiểm tra

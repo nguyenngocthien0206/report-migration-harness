@@ -2,7 +2,7 @@
 
 - **Status:** open
 - **Depends on:** [`canonical-sql`](canonical-sql.md), [`legacy-estate`](legacy-estate.md)
-- **SPEC:** 5.5, 13, 30, 35 (secrets)
+- **SPEC:** 5.5, 13, 30, 31 (landing contracts), 35 (secrets)
 
 ## Problem
 Ingestion is usually written directly in one tool (Copy job, Lakeflow Connect, dlt). The spec must stay neutral and be proven by two executable bindings.
@@ -11,7 +11,7 @@ Ingestion is usually written directly in one tool (Copy job, Lakeflow Connect, d
 Ingestion is where most vendor lock-in starts.
 
 ## Scope
-- `harness discover`; ingestion planner (`harness plan`)
+- `harness discover`; ingestion planner (`harness plan`), which also reports the `harness.physical` items of a landing contract that a platform does not support (D-051). Rendering them belongs to `platform-rendering`
 - Bindings by source type: database `sql_copy` + `dlt`; file `file_copy` + `dlt` filesystem; api `http_copy` + `dlt` rest_api; stream stubs
 - Secrets binding `env`; secret references in connections; SEC-003 tests
 - Ingestion conformance suite
@@ -24,3 +24,4 @@ Ingestion is where most vendor lock-in starts.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-20: change request D-051 adds `harness.physical` on landing contracts to the planner.

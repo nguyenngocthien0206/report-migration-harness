@@ -53,6 +53,8 @@ def check_standard_document(artifact: Artifact) -> Iterator[Finding]:
             hint = "Kinds: sys, land, in, legacy, mart, ref. Names are lower case."
             yield finding(artifact, ("id",), "CON-011", message, hint)
         yield from _check_servers(artifact)
+        if contract_kind(artifact) == "land":
+            yield from _check_physical(artifact)
     yield from _check_properties(artifact)
 
 
@@ -73,6 +75,27 @@ def _check_servers(contract: Artifact) -> Iterator[Finding]:
             message = "A custom server does not say which platform it is."
             hint = "Add the custom property `harness.platform` to the server."
             yield finding(contract, path, "CON-001", message, hint)
+
+
+def _check_physical(contract: Artifact) -> Iterator[Finding]:
+    """Check the columns of `harness.physical`, the only place for physical design (SPEC 31)."""
+    for path, column in find(contract.data, "schema.*.properties.*"):
+        for key in ("partitioned", "partitionKeyPosition"):
+            if isinstance(column, dict) and key in column:
+                message = f"`{key}` is not used in landing contracts."
+                hint = "Use `partition_by` in the custom property `harness.physical`."
+                yield finding(contract, (*path, key), "CON-001", message, hint)
+    columns = [str(name) for _, name in find(contract.data, "schema.*.properties.*.name")]
+    for found in harness_properties(contract.data, "contract"):
+        if found.key != "harness.physical":
+            continue
+        for pattern in ("partition_by.*.column", "cluster_by.*", "sort_by.*"):
+            for path, name in find(found.value, pattern):
+                if isinstance(name, str) and name not in columns:
+                    message = f"`harness.physical` names the unknown column `{name}`."
+                    where = (*found.path, "value", *path)
+                    hint = suggestion(name, columns, "Columns")
+                    yield finding(contract, where, "CON-001", message, hint)
 
 
 def _check_properties(artifact: Artifact) -> Iterator[Finding]:

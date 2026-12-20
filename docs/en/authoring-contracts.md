@@ -50,6 +50,7 @@ Complete examples of every kind are in [`docs/examples/contracts/`](../examples/
 - A legacy contract describes a query result, so its `physicalType` is `query`.
 - ODCS has no server type for Fabric. Use `type: custom` and add the custom property `harness.platform` with value `fabric`.
 - `harness.*` properties come from a fixed list (SPEC, Appendix A). Each one has its own place and type, and an unknown one is an error.
+- The physical layout of a landing contract (partitions, clustering, file format) goes into the custom property `harness.physical`. Do not use the ODCS fields `partitioned` and `partitionKeyPosition` there. Example: [`land.sales.sales_order`](../examples/contracts/land.sales.sales_order.odcs.yaml).
 - No tool syntax: no `{{ }}`, no `ref()`, no tool names as keys.
 
 ## Check your work
