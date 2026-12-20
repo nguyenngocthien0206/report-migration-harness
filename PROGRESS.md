@@ -49,6 +49,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-20 (`legacy-sql-extraction`): `inventory.yaml` has `result_sets` (a count), because one result set is one migration. `merge-with:` names an object, because an export has no id yet. Reasons for a review are in `inventory.yaml` and in the command output; the bundle only has the flag.
 - 2026-12-20 (`legacy-sql-extraction`): a live scan reads all databases of the server with one connection. `BindingInfo.factory` names the class of a binding, and `core/registry.load` imports it when needed.
 - 2026-12-20 (`legacy-sql-extraction`): definitions are stored with LF and without empty lines at both ends, so a script and the server give the same hash.
+- 2026-12-20 (`legacy-sql-extraction`): `inventory/plan.yaml` keeps the answers about an object that is not planned any more under `parked`. `plan` refuses to run while a manifest cannot be read, because it could create a second migration for the same object.
+- 2026-12-20 (`legacy-sql-extraction`): rows that a CATCH block returns are no result set, and a branch that ends with RETURN excludes the rest. A write through a view counts as a write to its table, or the bundle is `partial` when there are several.
 - 2026-12-20 (`legacy-sql-extraction`): golden bundles are written by `HARNESS_WRITE_GOLDEN=1` when missing and never overwritten, like the golden SQL of `canonical-sql`. Hand-written tables in `tests/extraction/estate_table.py` and `estate_shapes.py` check them.
 - 2026-12-20 (`legacy-sql-extraction`): `docs/examples/bundle.yaml` said that three columns of RET-001 cannot be null. SQL Server 2019 says they can, so the example changed, with the hashes that depend on it (manifest, evidence, and the sign-offs G3 and G4 of the synthetic example project).
 - 2026-12-18 (`legacy-estate`, owner approved): the compose file has only the `legacy` profile; `catalog`, `bi` and `alerts` moved to the problems that use them. Starting SQL Server accepts the EULA of the Developer edition, as the user docs say.
@@ -92,7 +94,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
-- Q-037 (what proves that nothing ran for 180 days) and Q-038 (permissions of the live scan), both from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
+- Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
 - Q-036 (SQL Server on ARM machines), to answer in `legacy-oracle`.
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
 - Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
@@ -108,6 +110,7 @@ From `legacy-sql-extraction`:
 - `legacy-oracle`: CI has no SQL Server, so `tests/extraction/test_live_scan.py` is skipped there. It uses the `sqlcmd` of the container. The `sqlalchemy` connector itself ran once by hand against SQL Server 2019 with ODBC driver 18.5 (see the problem log).
 - `ingestion`: the `sqlalchemy` connector only reads, and the `env` secrets binding only resolves. Writing, the conformance suite and the other dialects are missing.
 - `pack-framework`: the id prefixes RET, TEL and MKT are in `core/inventory/plan.py`; they belong to the packs.
+- `ingestion`: `core/connect.py` always opens a legacy server with the `sqlalchemy` connector. `harness.yaml` chooses connectors per target platform only, so there is no setting for the legacy side yet.
 - SQL Server 2017 was not tried, only 2019.
 - The approaches that the stub extractors print are plans. Nobody checked them against the documentation of those tools.
 

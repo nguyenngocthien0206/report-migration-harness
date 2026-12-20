@@ -10,7 +10,7 @@ An extractor reads one legacy object and writes a bundle: what the object return
 4. `harness inventory plan --create` makes one `migrations/<ID>-<title>/migration.yaml` for every complete entry. It never changes a migration that exists.
 5. `harness extract <ID>` writes `legacy/bundle.yaml` and the SQL of the object, of its ETL procedures and of its helpers.
 
-Steps 1, 2 and 5 can run again at any time. What people wrote into the plan stays, and an extract without changes leaves the files as they are.
+Steps 1, 2 and 5 can run again at any time. What people wrote into the fields of the plan stays. If a later scan no longer plans an object, its answers wait under `parked` and come back with it. Comments in the plan do not stay, because the file is written anew. An extract without changes leaves the files as they are.
 
 ## Roles and recommendations
 
@@ -23,8 +23,8 @@ Steps 1, 2 and 5 can run again at any time. What people wrote into the plan stay
 | Recommendation | When |
 | --- | --- |
 | `migrate` | An export in use, or an export whose usage nobody knows. |
-| `retire` | No run in 180 days. Workbooks are not scanned yet, so look for a workbook that uses it first. |
-| `absorb` | An ETL procedure or a helper. Its logic moves into the migrations that need it, as `legacy.upstream`. |
+| `retire` | The usage says 0 runs in 180 days. Workbooks are not scanned yet, so look for a workbook that uses it first. |
+| `absorb` | An ETL procedure or a helper. Its logic moves into the migrations that need it, as `legacy.upstream`. If no export needs it although it runs, the reason says so. |
 | `merge-with:<object>` | More than 80 percent of its tables and columns equal those of another export. |
 
 If a role is wrong, a person corrects it: `harness inventory plan --treat-as-export <object> --note "<reason>"`. The plan keeps the name and the reason. An agent cannot do this.
@@ -35,8 +35,8 @@ Without `--connection`, the scan reads files. No access to the server is needed.
 
 | Path | Content |
 | --- | --- |
-| `inventory/sources/sqlserver/<database>/**/*.sql` | One script per object, with the `CREATE TABLE` of the tables. Without the tables, column types are not known. |
-| `inventory/usage/object_usage.csv` | Columns `database`, `schema`, `object`, `executions_180d`, `last_executed_on`, `last_executed_by`. Another file: `--usage <file>`. |
+| `inventory/sources/sqlserver/<database>/**/*.sql` | Scripts of the objects, with the `CREATE TABLE` of the tables. A file may hold several objects with `GO` between them. Without the tables, column types are not known. |
+| `inventory/usage/object_usage.csv` | Columns `database`, `schema`, `object`, `executions_180d`, `last_executed_on`, `last_executed_by`. Another file: `--usage <file>`. Several rows about one object, for example one per user, are added up. |
 | `inventory/usage/agent_jobs.csv` | Columns `job`, `step_name`, `database`, `command`, `schedule`, `enabled` (0 or 1). |
 
 An empty count means "not known". A missing usage file is a warning.
@@ -61,7 +61,7 @@ grant select on dbo.sysjobschedules to harness_reader;
 grant select on dbo.sysschedules to harness_reader;
 ```
 
-3. Put the address into the variable that `url_secret_ref` names, here `SALESDB_URL`. Never write it into a file:
+3. Put the address into the variable that `url_secret_ref` names, here `SALESDB_URL`. Never write it into a file. Write `@ : / # %` in a password in URL encoding, for example `%40` for `@`:
 
 ```
 mssql+pyodbc://harness_reader:<password>@<host>:1433/master?driver=ODBC+Driver+18+for+SQL+Server
@@ -72,7 +72,7 @@ Things to know:
 - **A missing permission is a warning, not an error.** The warning says what could not be read, and the scan goes on.
 - **Do not use `SQLAgentReaderRole` for the jobs.** Its members can also create jobs.
 - **`ApplicationIntent=ReadOnly` does not protect the database.** It only routes the connection. The grants above do.
-- **Run counts are a lower bound.** SQL Server forgets them at a restart, and the Query Store is off by default on 2017 and 2019. An object without a trace is "not known" and is never recommended for `retire`. For a real answer, collect usage for some months and pass it with `--usage`.
+- **Run counts are estimates.** SQL Server forgets them at a restart and when its cache is full, and the Query Store is off by default on 2017 and 2019. Runs of something that last ran more than 180 days ago do not count. An object without a trace is "not known" and is never recommended for `retire`. For a real answer, collect usage for some months and pass it with `--usage`.
 - **Column types** are inferred from the definitions. If the login may also run the object (`SELECT` on a view, `EXECUTE` on a procedure), the server describes the first result set, and the bundle says `source: described`. Do not grant `EXECUTE` only for this: the login could then run procedures that write.
 - **Encrypted objects and CLR code** have no readable definition. A warning names them.
 

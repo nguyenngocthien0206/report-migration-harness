@@ -10,7 +10,7 @@ Extractor đọc một object cũ rồi ghi ra một bundle: object trả về g
 4. `harness inventory plan --create` tạo một `migrations/<ID>-<title>/migration.yaml` cho mỗi mục đã điền đủ. Nó không bao giờ sửa migration đã có.
 5. `harness extract <ID>` ghi `legacy/bundle.yaml` và SQL của object, của các procedure ETL và của các helper mà nó cần.
 
-Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người đã điền vào kế hoạch được giữ nguyên, và extract lại khi không có gì đổi thì file cũng không đổi.
+Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người đã điền vào các trường của kế hoạch được giữ nguyên. Nếu lần quét sau không còn xếp một object vào kế hoạch, các câu trả lời về nó chờ ở mục `parked` và trở lại cùng với nó. Ghi chú (comment) trong file kế hoạch thì không giữ được, vì file được ghi lại từ đầu. Extract lại khi không có gì đổi thì file cũng không đổi.
 
 ## Vai trò và đề xuất
 
@@ -23,8 +23,8 @@ Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người �
 | Đề xuất | Khi nào |
 | --- | --- |
 | `migrate` | Export đang được dùng, hoặc export mà không ai biết có được dùng không. |
-| `retire` | Không chạy lần nào trong 180 ngày. Workbook chưa được quét, nên hãy tìm xem có workbook nào dùng nó trước đã. |
-| `absorb` | Procedure ETL hoặc helper. Logic của nó chuyển vào các migration cần nó, ở mục `legacy.upstream`. |
+| `retire` | Dữ liệu sử dụng ghi 0 lần chạy trong 180 ngày. Workbook chưa được quét, nên hãy tìm xem có workbook nào dùng nó trước đã. |
+| `absorb` | Procedure ETL hoặc helper. Logic của nó chuyển vào các migration cần nó, ở mục `legacy.upstream`. Nếu nó vẫn chạy mà không export nào cần, lý do sẽ ghi rõ. |
 | `merge-with:<object>` | Trên 80 phần trăm bảng và cột giống một export khác. |
 
 Nếu vai trò bị sai, người sửa lại bằng `harness inventory plan --treat-as-export <object> --note "<lý do>"`. Kế hoạch lưu lại ai quyết định và vì sao. Agent không làm được việc này.
@@ -35,8 +35,8 @@ Không có `--connection` thì lệnh scan đọc file. Không cần quyền và
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `inventory/sources/sqlserver/<database>/**/*.sql` | Mỗi object một file script, kèm `CREATE TABLE` của các bảng. Thiếu bảng thì không biết kiểu cột. |
-| `inventory/usage/object_usage.csv` | Các cột `database`, `schema`, `object`, `executions_180d`, `last_executed_on`, `last_executed_by`. Dùng file khác: `--usage <file>`. |
+| `inventory/sources/sqlserver/<database>/**/*.sql` | Script của các object, kèm `CREATE TABLE` của các bảng. Một file có thể chứa nhiều object, cách nhau bằng `GO`. Thiếu bảng thì không biết kiểu cột. |
+| `inventory/usage/object_usage.csv` | Các cột `database`, `schema`, `object`, `executions_180d`, `last_executed_on`, `last_executed_by`. Dùng file khác: `--usage <file>`. Nhiều dòng về cùng một object, ví dụ mỗi người dùng một dòng, được cộng lại. |
 | `inventory/usage/agent_jobs.csv` | Các cột `job`, `step_name`, `database`, `command`, `schedule`, `enabled` (0 hoặc 1). |
 
 Số lần chạy để trống nghĩa là "không biết". Thiếu file usage thì chỉ có cảnh báo.
@@ -61,7 +61,7 @@ grant select on dbo.sysjobschedules to harness_reader;
 grant select on dbo.sysschedules to harness_reader;
 ```
 
-3. Đặt địa chỉ vào biến môi trường mà `url_secret_ref` ghi tên, ở đây là `SALESDB_URL`. Đừng bao giờ ghi nó vào file:
+3. Đặt địa chỉ vào biến môi trường mà `url_secret_ref` ghi tên, ở đây là `SALESDB_URL`. Đừng bao giờ ghi nó vào file. Các ký tự `@ : / # %` trong mật khẩu phải viết theo mã hóa URL, ví dụ `%40` thay cho `@`:
 
 ```
 mssql+pyodbc://harness_reader:<password>@<host>:1433/master?driver=ODBC+Driver+18+for+SQL+Server
@@ -72,7 +72,7 @@ Những điều cần biết:
 - **Thiếu quyền là cảnh báo, không phải lỗi.** Cảnh báo nói rõ phần nào không đọc được, và lệnh scan chạy tiếp.
 - **Đừng dùng `SQLAgentReaderRole` để đọc job.** Thành viên của role này còn tạo được job.
 - **`ApplicationIntent=ReadOnly` không bảo vệ database.** Nó chỉ định tuyến kết nối. Các quyền ở trên mới bảo vệ.
-- **Số lần chạy chỉ là mức tối thiểu.** SQL Server quên chúng khi khởi động lại, và Query Store mặc định tắt trên bản 2017 và 2019. Object không có dấu vết là "không biết" và không bao giờ bị đề xuất `retire`. Muốn chắc, hãy thu thập dữ liệu sử dụng vài tháng rồi đưa vào bằng `--usage`.
+- **Số lần chạy chỉ là ước lượng.** SQL Server quên chúng khi khởi động lại và khi bộ nhớ đệm đầy, và Query Store mặc định tắt trên bản 2017 và 2019. Thứ gì chạy lần cuối cách đây hơn 180 ngày thì không được tính. Object không có dấu vết là "không biết" và không bao giờ bị đề xuất `retire`. Muốn chắc, hãy thu thập dữ liệu sử dụng vài tháng rồi đưa vào bằng `--usage`.
 - **Kiểu cột** được suy ra từ định nghĩa. Nếu login còn được chạy object (`SELECT` trên view, `EXECUTE` trên procedure) thì server tự mô tả result set đầu tiên, và bundle ghi `source: described`. Đừng cấp `EXECUTE` chỉ vì việc này: khi đó login chạy được cả procedure có ghi dữ liệu.
 - **Object bị mã hóa và code CLR** không có định nghĩa đọc được. Cảnh báo nêu tên chúng.
 
