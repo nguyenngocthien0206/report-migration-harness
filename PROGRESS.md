@@ -13,7 +13,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `standards` | open | | |
 | `pack-framework` | open | | |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
-| `legacy-sql-extraction` | in-progress | 2026-12-20 | branch `problem/legacy-sql-extraction` |
+| `legacy-sql-extraction` | solved | 2026-12-20 | branch `problem/legacy-sql-extraction` |
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
@@ -38,7 +38,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `legacy-sql-extraction`: built and reviewed; waits for the owner to mark it solved.
+- `legacy-sql-extraction` is solved and waits for its PR. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-20 (`legacy-sql-extraction`, owner approved): the repository root is a harness project: `harness.yaml`, four `packs/*/pack.yaml` with `status: skeleton` (`core` too, because `harness.yaml` pins it), `inventory/inventory.yaml`, a completed `inventory/plan.yaml` and 8 manifests in state `inventoried`. The bundles are not committed there, because a bundle on `main` is locked; the golden ones are in `tests/golden/bundles/<ID>/`.
@@ -165,7 +165,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-20, `legacy-sql-extraction`: `harness inventory scan|plan` and `harness extract`, from scripts and from a running server; golden bundles for all 8 reports; the repository root is a harness project. Next: the owner marks it solved, then `/next-problem`.
+- 2026-12-20, `legacy-sql-extraction`: `harness inventory scan|plan` and `harness extract`, from scripts and from a running server; golden bundles for all 8 reports; the repository root is a harness project. spec-guardian: blocked twice, then pass with follow-ups; all findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-050 names the state from which each manifest field is required (SPEC 5.3, 6.1, 9), so a new migration passes `harness lint`. `harness state set` refuses a state while a field is missing. `legacy-sql-extraction` now also covers `inventory/plan.yaml` and its schema. Next: `/solve legacy-sql-extraction`.
 - 2026-12-18, `legacy-estate`: synthetic estate in `demo/` (three databases, 14 T-SQL objects, 8 workbooks, file drops, API, golden answers) and `harness demo setup|reset|mutate`. spec-guardian: pass with follow-ups; all 11 findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-18, hook hardening (follow-up from `oracle-protection`): the owner changed `protect-paths.sh` to judge a link outside the project by its real target, and set `"onFailure": "block"` on both PreToolUse hooks (needs Claude Code 2.1.295 or later). Tests in `tests/hooks`. Next: `/next-problem`.
