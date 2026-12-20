@@ -886,7 +886,8 @@ All facts retrieved 2026-12-20 for `legacy-sql-extraction`, from documentation, 
 - Create a job, in `msdb`: `dbo.sp_add_job @job_name`, `dbo.sp_add_jobstep @job_name, @step_name, @subsystem = N'TSQL', @command, @database_name`, `dbo.sp_add_schedule @schedule_name, @freq_type, @freq_interval, @active_start_time`, `dbo.sp_attach_schedule @job_name, @schedule_name`, `dbo.sp_add_jobserver @job_name` (`@server_name` defaults to the local server) [sq-linuxjob] [sq-addjob] [sq-addjobserver].
 - Defaults of `sp_add_jobstep`: `@subsystem` `TSQL`; `@database_name` NULL, which means `master`; `@on_success_action` 1 (quit with success, so a job of several steps needs 3 = next step); `@on_fail_action` 2. Brackets are not allowed in `@database_name` [sq-addjobstep].
 - On Linux the Agent ships with `mssql-server` (since 2017 CU4) and is disabled by default [sq-linuxagent]; in a container `MSSQL_AGENT_ENABLED=true` enables it [ms-env]. With `Agent XPs` 0 the Agent extended procedures are not available [sq-agentxps].
-- **Not documented**: whether `sp_add_job` and the related procedures work while the Agent is stopped or `Agent XPs` is 0. Settle it with a test on the 2019 container.
+- **Not documented, tested on 2026-12-20** (2019 container, Agent disabled): `sp_add_job`, `sp_add_jobstep`, `sp_add_schedule`, `sp_attach_schedule`, `sp_add_jobserver` and `sp_delete_job` work while the Agent is stopped. `GRANT SELECT` on `sysjobs`, `sysjobsteps`, `sysjobschedules` and `sysschedules` is enough to read the jobs.
+- Tested on the same day: with the default capture mode the Query Store did not record a query that ran once or twice; with `QUERY_CAPTURE_MODE = ALL` it did. `CONNECT ANY DATABASE`, `VIEW ANY DEFINITION` and `VIEW SERVER STATE` are enough for definitions, the execution DMVs and the Query Store views.
 
 ### Without permission
 
@@ -902,7 +903,7 @@ Texts from the error list [sq-errors]. The table for 2017 was read in full; the 
 | 300 | 14 | `%ls permission was denied on object '%.*ls', database '%.*ls'.` |
 | 916 | 14 | `The server principal "%.*ls" is not able to access the database "%.*ls" under the current security context.` [sq-916] |
 
-- Which of these a DMV raises without VIEW SERVER STATE is not documented on the DMV pages. Settle it with a test login on the 2019 container.
+- Not documented, tested on 2026-12-20 on 2019: a login without rights gets 300 from the execution DMVs, 262 from the Query Store views (no VIEW DATABASE STATE) and 229 from the `msdb` tables.
 - **Catalog views do not raise an error: they return fewer rows or none, and a definition is NULL** without VIEW DEFINITION [sq-metavis]. So an empty result is not proof that nothing exists, and a NULL `definition` means either encrypted or no permission.
 - Metadata visibility does not apply to the SQL Agent tables and their `sp_help` procedures [sq-metavis]. Inference: a missing SELECT there raises 229.
 
@@ -913,7 +914,7 @@ Texts from the error list [sq-errors]. The table for 2017 was read in full; the 
 - `sys.dm_exec_describe_first_result_set_for_object(@object_id, @include_browse_information)` accepts only T-SQL procedures and triggers [sq-describeobj].
 - Static analysis: the statement is not run. Only the **first** result set is described. It fails for temporary tables, non-literal dynamic SQL, and branches whose first result sets differ in column count or type. `EXECUTE (@sql) WITH RESULT SETS (...)` works. No rows means no result set [sq-describe].
 - `is_nullable = 1` also means "could not be determined"; `name` is NULL when it cannot be determined [sq-describe].
-- Permission: permission to execute the `@tsql` argument [sq-describe].
+- Permission: permission to execute the `@tsql` argument [sq-describe]. Tested on 2026-12-20: without it the function returns a row with error 229, and 11529 after it, and VIEW DEFINITION does not help.
 
 ### Types and nullability of expressions
 

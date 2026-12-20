@@ -25,3 +25,8 @@ You cannot migrate logic you have not found.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-20: built. T-SQL reader in `core/sql/tsql`, inventory and plan in `core/inventory`, `harness inventory scan|plan`, `harness extract`, the `sqlserver_object` and `manual` extractors, 7 stubs with an approach, a read-only `sqlalchemy` connector and the `env` secrets binding.
+  - Inventory of the demo estate: 8 exports to migrate, 4 to retire, 1 ETL procedure and 1 helper to absorb.
+  - Live scan checked on SQL Server 2019 in Docker: a login with only the documented grants gives the same inventory and the same bundles as the scripts, and inferred column types equal those the server describes. A login with fewer rights gets a part and warnings.
+  - By hand: the `sqlalchemy` connector with `mssql+pyodbc` and ODBC driver 18.5 ran `inventory scan` and `extract` in a temporary container. A wrong password and a missing driver give exit code 3 without the password.
+  - Left for other problems: workbooks (`excel-logic-extraction`), the live tests in CI (`legacy-oracle`), writing connectors (`ingestion`).
