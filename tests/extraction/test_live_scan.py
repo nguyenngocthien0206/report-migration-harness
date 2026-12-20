@@ -98,7 +98,7 @@ def test_a_read_only_login_finds_the_same_objects(
     assert {name: without(item, *USAGE) for name, item in found.items()} == expected
     # Only the notice about counts: nothing was out of reach.
     assert len(live["warnings"]) == 1, live["warnings"]
-    assert "lower bound" in live["warnings"][0]
+    assert "Counts are estimates" in live["warnings"][0]
 
 
 def test_no_trace_of_a_run_is_unknown_and_never_retires_an_object(
