@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3.6 (D-051) · Date: 2026-12-20 · Status: approved for build
+Version: 0.3.7 (D-052) · Date: 2026-12-20 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -330,6 +330,17 @@ Neutral intent to move one system object to one landing table. Fields:
 
 Example `docs/examples/ingest.yaml`. Bindings MUST NOT invent behavior absent from the spec; unsupported fields are reported by the planner.
 
+`schema_evolution` has one policy for each of `add_columns`, `type_change` and `drop_columns`:
+- `allow`: a new column is loaded as nullable; a changed type goes on when landing can hold it; a lost column is null in new rows.
+- `ignore`: a new column is left out; values are converted to the old type; a lost column is null in new rows. Each gives a warning.
+- `fail`: the run stops before anything is written.
+
+A lost column that is required, or that is a key, the cursor or the soft delete flag, always stops the run. A time that gains or loses its offset always stops the run too.
+
+APIs, JSON and JSON lines leave out what is empty. An optional field that is missing there is null and not a lost column, and L0 still compares it.
+
+`harness ingest run <spec> [--binding B] [--env dev]` runs a spec on the reference engine and compares source and landing (L0). `--binding` names another binding to compare; it lands in a sandbox schema of its own.
+
 ### 5.6 Transform spec `transforms/<layer>/<domain>/<name>.transform.yaml` + `<name>.sql` (D-022)
 Neutral description of one relation built from others.
 
@@ -501,6 +512,7 @@ Every canonical function's vectors run on the reference engine. For other platfo
   - transform: which transform bindings are supported, incremental strategies
   - orchestration: which bindings are supported
   - semantic: which bindings are supported
+- `physical`: what `harness.physical` and `physical` (31) can ask for: table and file formats, compressions, partition transforms, limits on partition and cluster columns, whether both can be combined, sort order (D-052)
 - `query` (connector binding, bytes-scanned availability), `security` (row access and masking mechanisms)
 
 Every `unknown` or `preview` value links to an open question.

@@ -413,3 +413,12 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
   - Landing contracts stay valid ODCS.
   - ODCS tools of third parties show the physical design only as a custom property.
 - **Revisit when:** ODCS gets fields for partition transforms and clustering.
+
+## D-052 Profiles state physical design; meaning of schema evolution; a command to run ingestion (amends SPEC 5.5, 8)
+- **Context:** SPEC 31 lets the planner report unsupported physical items, but no profile key said what a platform supports. SPEC 5.5 named the `schema_evolution` policies without defining them, and no command ran an ingestion spec.
+- **Decision:**
+  - Platform profiles get the optional block `physical`. A platform without it supports only its native table format.
+  - `allow`, `ignore` and `fail` mean what SPEC 5.5 now says, for every binding.
+  - `harness ingest run` runs a spec on the reference engine only, and ends with the L0 comparison. Partitions, breaks and diagnosis stay in `reconciliation`.
+- **Consequences:** Two bindings can be compared on changes of the source structure. Deploying and running on cloud platforms still needs the gates.
+- **Revisit when:** A platform supports a design item only for some table formats, such as partitions of Iceberg tables on Snowflake.
