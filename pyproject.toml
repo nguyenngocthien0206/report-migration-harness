@@ -113,7 +113,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["demo"]
+pythonpath = ["demo", "tests/estate"]
 addopts = "-ra --strict-markers --strict-config"
 
 # Neutrality (NEU-003, SPEC 4.2).
