@@ -23,7 +23,7 @@ class BindingInfo:
     `target_status` is the status planned in SPEC 10. It says nothing about today's code:
     `implemented` does, and stays false while the module is empty. `factory` names the class as
     `module:Class`, so that a listing never imports the tool. `approach` says how a stub is meant
-    to work.
+    to work. `landing_columns` are the columns that an ingestion binding adds for itself.
     """
 
     name: str
@@ -35,6 +35,7 @@ class BindingInfo:
     source_types: tuple[str, ...] = ()
     factory: str | None = None
     approach: str = ""
+    landing_columns: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,18 +79,29 @@ class RenderResult:
 
 @dataclass(frozen=True, slots=True)
 class ExecContext:
-    """Where an executor may write. Never outside the sandbox."""
+    """Where an executor may write. Never outside the sandbox.
+
+    `root` is the project folder. `secrets` holds what this run needs and nothing else, by the name
+    of the secret. It stays out of every text form of this object (SEC-003).
+    """
 
     env: str
     sandbox: str
+    root: Path = Path()
+    secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
 class ExecResult:
-    """Outcome of running rendered artifacts."""
+    """Outcome of running rendered artifacts.
+
+    `rows` counts the rows written, and `items` names what was loaded, such as files.
+    """
 
     success: bool
     findings: tuple[Finding, ...] = ()
+    rows: int = 0
+    items: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +119,7 @@ class ColumnInfo:
     name: str
     physical_type: str
     nullable: bool
+    primary_key: bool = False
 
 
 @dataclass(frozen=True, slots=True)

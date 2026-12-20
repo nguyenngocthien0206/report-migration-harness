@@ -18,10 +18,12 @@ from harness.interfaces.protocols import (
     LineageBinding,
     MonitoringBinding,
     OrchestrationBinding,
+    ParquetReader,
     ReportBinding,
     SecretsBinding,
     SemanticBinding,
     TransformBinding,
+    WritableConnector,
 )
 from harness.interfaces.types import (
     Artifact,
@@ -66,6 +68,7 @@ __all__ = [
     "LineageBinding",
     "MonitoringBinding",
     "OrchestrationBinding",
+    "ParquetReader",
     "Profile",
     "QueryResult",
     "RenderResult",
@@ -76,4 +79,5 @@ __all__ = [
     "SupportReport",
     "TargetStatus",
     "TransformBinding",
+    "WritableConnector",
 ]
