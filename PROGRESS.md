@@ -17,7 +17,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
-| `ingestion` | in-progress | 2026-12-20 | built; waits for the review of the owner |
+| `ingestion` | solved | 2026-12-20 | |
 | `transforms` | open | | |
 | `verify-pipeline` | open | | |
 | `reconciliation` | open | | |
@@ -41,11 +41,11 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - `ingestion` on branch `problem/ingestion`.
 
 ## Decisions taken within the spec's freedom
-- 2026-12-20 (`ingestion`, owner approved): `harness ingest run <spec> [--binding B]` runs a binding. SPEC 5.5 names no command for it. It only writes to `.local/target.duckdb` and refuses every environment but `dev`.
+- 2026-12-20 (`ingestion`, owner approved): `harness ingest run <spec> [--binding B]` runs a binding. See D-052. It only writes to `.local/target.duckdb` and refuses every environment but `dev`.
 - 2026-12-20 (`ingestion`, owner approved): the L0 comparison of one run lives in `core/ingestion/l0.py`, because criterion 18 needs it and `reconciliation` depends on `ingestion`. Recon specs, partitions, breaks and diagnosis stay in `reconciliation`.
-- 2026-12-20 (`ingestion`, owner approved): a platform profile has a key `physical`, which says what `harness.physical` can ask for. SPEC 8 does not list it yet; a change request is proposed.
+- 2026-12-20 (`ingestion`, owner approved): a platform profile has a key `physical`, which says what `harness.physical` can ask for. See D-052.
 - 2026-12-20 (`ingestion`): a binding gets a compiled job (`core/ingestion/models.py`) and decides nothing itself. Names, types, conversion of values, schema evolution and the rows at the watermark follow one rule for all bindings. `dlt` gets copies of `values.py` and `readers.py` next to its pipeline, so the pipeline runs without the harness.
-- 2026-12-20 (`ingestion`): meaning of `allow`, `ignore` and `fail` in `schema_evolution`, which SPEC 5.5 does not define: see `docs/en/ingestion.md`. A lost column that is required, a key, the cursor or the delete flag always stops the run.
+- 2026-12-20 (`ingestion`): meaning of `allow`, `ignore` and `fail` in `schema_evolution` (D-052): see `docs/en/ingestion.md`. A lost column that is required, a key, the cursor or the delete flag always stops the run.
 - 2026-12-20 (`ingestion`): the first binding of `harness.yaml` lands in `<schema_prefix><schema>`. Another one, chosen with `--binding`, lands in `sbx_<binding>_<schema>`, so a comparison never touches the real landing.
 - 2026-12-20 (`ingestion`): an incremental run reads from the highest landed cursor value on, inclusive, and drops rows that equal landing. A column that the source lost does not count in that comparison. Rows without a cursor value never load from a database, and L0 shows them.
 - 2026-12-20 (`ingestion`): landing is the only memory. The `dlt` binding does not use dlt's own cursor and file state, so a dropped table loads again and the two can never disagree.
@@ -185,6 +185,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-20, `ingestion`: `harness discover`, `harness plan` and `harness ingest run`; `sql_copy`, `file_copy`, `http_copy` and `dlt` with equal results; L0 of one run; contracts and specs for the three demo sources. spec-guardian: blocked, then pass with follow-ups; findings fixed with a test or recorded above, but the fixes of the second review were not reviewed again. D-052 adds `physical` to the platform profiles and the meaning of `schema_evolution` to SPEC 5.5. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-051 puts the physical design of a landing contract into the custom property `harness.physical` (SPEC 31, Appendix A), because ODCS allows no other keys. `harness lint` checks its columns and refuses the ODCS partition fields there. Next: `/solve ingestion`.
 - 2026-12-20, `legacy-sql-extraction`: `harness inventory scan|plan` and `harness extract`, from scripts and from a running server; golden bundles for all 8 reports; the repository root is a harness project. spec-guardian: blocked twice, then pass with follow-ups; all findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-050 names the state from which each manifest field is required (SPEC 5.3, 6.1, 9), so a new migration passes `harness lint`. `harness state set` refuses a state while a field is missing. `legacy-sql-extraction` now also covers `inventory/plan.yaml` and its schema. Next: `/solve legacy-sql-extraction`.
