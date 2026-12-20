@@ -45,7 +45,7 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 dòng
 
 ## Điều mọi binding đều làm
 
-- **Cột** mang tên snake_case của cột nguồn và kiểu của contract landing. Giá trị không vừa kiểu sẽ dừng lần chạy. Thông báo nêu tên cột và số dòng, không bao giờ nêu giá trị. Cột số thực được lưu với 6 chữ số thập phân; nếu phải cắt bớt chữ số thì lần chạy dừng. Khi đó đặt `load.type_overrides`, ví dụ `decimal(38,12)`.
+- **Cột** mang tên snake_case của cột nguồn và kiểu của contract landing. Giá trị không vừa kiểu sẽ dừng lần chạy. Thông báo nêu tên cột và số dòng, không bao giờ nêu giá trị. Cột kiểu `float`, `real` hoặc `double` được lưu với 6 chữ số thập phân; nếu phải cắt bớt chữ số thì lần chạy dừng. Khi đó đặt `load.type_overrides`, ví dụ `decimal(38,12)`: số được làm tròn đến 12 chữ số thập phân, có cảnh báo.
 - **Thời gian** có múi giờ được lưu theo UTC. Thời gian không có múi giờ giữ nguyên; staging sẽ đổi.
 - **Nạp tăng dần** đọc từ giá trị cursor lớn nhất trong landing, tính cả giá trị đó, rồi bỏ qua dòng không đổi. Dòng không có giá trị cursor không bao giờ được nạp. L0 cho thấy chúng. Điểm bắt đầu được đọc từ chính landing, nên sau `drop table` mọi thứ được nạp lại.
 - **File** được nhận ra bằng tên và SHA-256. File không đổi thì không nạp lại. File đổi nội dung mà trùng tên sẽ thay các dòng cũ của nó. `file_key: [checksum]` lấy nội dung làm định danh. `file_key: [name, checksum]` giữ mọi phiên bản của một file, có cảnh báo; bước kiểm tra khóa báo đỏ khi phiên bản mới lặp lại khóa cũ.
@@ -63,7 +63,7 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 dòng
 | `ignore` | Bỏ qua, có cảnh báo | Đổi về kiểu cũ, có cảnh báo | Dòng mới là null, có cảnh báo |
 | `fail` | Dừng | Dừng | Dừng |
 
-Mất cột bắt buộc, cột khóa, cột cursor hoặc cột cờ xóa thì luôn dừng. Kiểu chỉ được so ở nơi nguồn có khai báo: database và Parquet. Với CSV và JSON, giá trị quyết định. Cột thời gian mới có thêm hoặc vừa mất múi giờ thì luôn dừng, vì cùng một giờ sẽ chỉ một thời điểm khác.
+Mất cột bắt buộc, cột khóa, cột cursor hoặc cột cờ xóa thì luôn dừng. Kiểu chỉ được so ở nơi nguồn có khai báo: database và Parquet. Với CSV và JSON, giá trị quyết định. Cột thời gian mới có thêm hoặc vừa mất múi giờ thì luôn dừng, vì cùng một giờ sẽ chỉ một thời điểm khác. Với file và API, mọi giá trị phải đúng `physicalType` trong contract nguồn: `timestamp with time zone` phải có múi giờ, còn `timestamp` thì không được có.
 
 API, JSON và JSON lines bỏ luôn field trống. Field thiếu ở đó là null, không phải mất cột, dù `drop_columns` ghi gì. Nếu không bản ghi mới nào có field đó, lần chạy đưa ra cảnh báo. Nếu nguồn đã bỏ hẳn field, L0 báo đỏ, vì landing vẫn còn giá trị cũ.
 

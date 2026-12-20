@@ -45,7 +45,7 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 rows
 
 ## What every binding does
 
-- **Columns** get the snake_case name of the source column and the type of the landing contract. A value that does not fit stops the run. The message names the column and the row, never the value. Floating-point columns land with 6 decimals; when that would cut digits, the run stops. Set `load.type_overrides`, for example `decimal(38,12)`.
+- **Columns** get the snake_case name of the source column and the type of the landing contract. A value that does not fit stops the run. The message names the column and the row, never the value. Columns of type `float`, `real` or `double` land with 6 decimals; when that would cut digits, the run stops. Set `load.type_overrides`, for example `decimal(38,12)`: then they are rounded to 12 decimals, with a warning.
 - **Times** with an offset are stored in UTC. Times without one stay as they are; staging converts them.
 - **Incremental runs** read from the highest cursor value in landing on, that value included, and skip the rows that did not change. Rows without a cursor value never load. L0 shows them. The start is read from landing itself, so after `drop table` everything loads again.
 - **Files** are known by name and SHA-256. A file that did not change is not loaded again. A changed file with a known name replaces its old rows. `file_key: [checksum]` makes the content the identity. `file_key: [name, checksum]` keeps every version of a file, with a warning; the key check is red when a new version repeats keys.
@@ -63,7 +63,7 @@ uv run harness ingest run ing.salesdb.sales_order      # 28 rows
 | `ignore` | Left out, with a warning | Converted to the old type, with a warning | New rows are null, with a warning |
 | `fail` | Stops | Stops | Stops |
 
-A lost column that is required, or that is the key, the cursor or the delete flag, always stops the run. Types are compared where the source declares them: databases and Parquet. In CSV and JSON the values decide. A time that gains or loses its offset always stops the run, because the same clock time would mean another moment.
+A lost column that is required, or that is the key, the cursor or the delete flag, always stops the run. Types are compared where the source declares them: databases and Parquet. In CSV and JSON the values decide. A time that gains or loses its offset always stops the run, because the same clock time would mean another moment. For files and APIs, every value must fit the `physicalType` of the source contract: `timestamp with time zone` needs an offset, and `timestamp` must have none.
 
 APIs, JSON and JSON lines leave out what is empty. A field that is missing there is null and not a lost column, whatever `drop_columns` says. When no new record has it, the run gives a warning. When the source has dropped it for good, L0 is red, because landing still has the old values.
 
