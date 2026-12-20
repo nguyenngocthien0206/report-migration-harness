@@ -163,6 +163,13 @@ def function_name(node: exp.Expr) -> tuple[Name, exp.Anonymous] | None:
 
 
 def written(node: exp.Expr) -> str:
-    """Return an expression as short T-SQL, for messages."""
-    text = node.sql(dialect=Legacy)
+    """Return an expression as short T-SQL, for messages. A text in it may hold a password."""
+    hidden = node.transform(
+        lambda item: (
+            exp.Literal.string("...")
+            if isinstance(item, exp.National) or (isinstance(item, exp.Literal) and item.is_string)
+            else item
+        )
+    )
+    text = hidden.sql(dialect=Legacy)
     return text if len(text) <= 60 else f"{text[:57]}..."

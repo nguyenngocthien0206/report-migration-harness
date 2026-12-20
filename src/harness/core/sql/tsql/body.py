@@ -47,7 +47,7 @@ BLOCKS = frozenset({"BEGIN", "END", "ELSE", "BEGIN TRY", "END TRY", "BEGIN CATCH
 QUIET = frozenset(
     {
         "BREAK", "CHECKPOINT", "CLOSE", "CONTINUE", "DEALLOCATE", "FETCH", "GOTO", "OPEN",
-        "PRINT", "THROW", "RAISERROR", "WAITFOR", "BEGIN TRANSACTION", "COMMIT", "ROLLBACK", "SAVE",
+        "THROW", "RAISERROR", "WAITFOR", "BEGIN TRANSACTION", "COMMIT", "ROLLBACK", "SAVE",
     }
 )  # fmt: skip
 TRANSACTIONS = frozenset({"BEGIN TRANSACTION", "COMMIT", "ROLLBACK", "SAVE"})
@@ -312,6 +312,8 @@ class Body:
             self._set(tokens)
         elif kind == "RETURN":
             self._return(tokens)
+        elif kind == "PRINT":
+            self.visit(tokens[1:])
         elif kind == "EXEC":
             effects.execute(self, tokens[1:])
         elif kind in ("CREATE", "ALTER", "DROP"):

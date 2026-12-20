@@ -25,6 +25,13 @@ WRITES = re.compile(
 # Texts, quoted names and comments: a word in there does nothing.
 QUOTED = re.compile(r"'(?:[^']|'')*'|\"[^\"]*\"|\[(?:[^\]]|\]\])*\]|--[^\n]*|/\*.*?\*/", re.DOTALL)
 
+# Options of an address that may hold an `@` of their own.
+WITH_AT = ("odbc_connect", "uid")
+# A value in braces may hold a semicolon.
+ODBC_SECRET = re.compile(
+    r"\b(?:pwd|password|uid|server)\s*=\s*(\{(?:[^}]|\}\})*\}|[^;]+)", re.IGNORECASE
+)
+
 
 class SqlAlchemyConnector:
     """A read-only connection. Every query runs in a transaction that is rolled back."""
@@ -40,7 +47,7 @@ class SqlAlchemyConnector:
         self._label = name
         try:
             self._url = sa.make_url(url)
-            query = {k: v for k, v in self._url.query.items() if k != "odbc_connect"}
+            query = {k: v for k, v in self._url.query.items() if k.lower() not in WITH_AT}
             if self._url.host and "@" in f"{self._url.host}{self._url.database}{query}":
                 raise ValueError  # a part of the password was taken for what follows it
             self._engine = sa.create_engine(self._url, pool_pre_ping=True)
@@ -120,7 +127,11 @@ class SqlAlchemyConnector:
         """Return what the database said, without the statement and without the address."""
         original = error.orig if isinstance(error, DBAPIError) else None
         text = " ".join(str(original or type(error).__name__).split())
-        inside = re.findall(r"(?:pwd|password)\s*=\s*([^;]+)", str(self._url.query), re.IGNORECASE)
+        inside = [
+            text
+            for value in ODBC_SECRET.findall(str(self._url.query.get("odbc_connect", "")))
+            for text in (value, value.removeprefix("{").removesuffix("}"))
+        ]
         for secret in (*inside, self._url.password, self._url.username, self._url.host):
             if secret:
                 text = text.replace(str(secret), "***")

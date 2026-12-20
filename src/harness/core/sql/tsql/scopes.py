@@ -289,8 +289,8 @@ class Reader:
             arguments = node.this.expressions
             if name.name.lower() in FULL_TEXT and arguments:
                 parts = [part.name for part in arguments[0].parts]
-                label, _ = self.relations.relation(Name.of(parts), self.used)
-                return Source(alias, None, label)
+                self.relations.relation(Name.of(parts), self.used)
+                return Source(alias, None)  # KEY and RANK are no columns of the table
             for item in arguments:
                 if name.name.lower() not in REMOTE_FUNCTIONS:
                     scope.visit(item)

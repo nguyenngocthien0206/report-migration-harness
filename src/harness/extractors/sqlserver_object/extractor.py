@@ -13,7 +13,7 @@ from harness.core.inventory.estate import PERIOD, Estate
 from harness.core.inventory.plan import read_overrides
 from harness.core.loading import DocumentError, load_document
 from harness.core.oracle import text_digest
-from harness.core.sql.tsql import ModuleFacts, ResultColumn
+from harness.core.sql.tsql import ModuleFacts, ResultColumn, SchemaCatalog
 from harness.core.writing import to_yaml, write_text
 from harness.errors import CheckFailedError
 from harness.extractors.sqlserver_object.files import read_estate
@@ -29,11 +29,15 @@ def safe(name: str) -> str:
     return re.sub(r"[^\w.$#@ -]", "_", name).strip(". ") or "_"
 
 
-def _named_by(bundle: Path) -> set[str]:
+def _named_by(bundle: Path, catalog: SchemaCatalog) -> set[str]:
     """Return the files that an earlier extract wrote for the objects in its bundle."""
     try:
         lineage = load_document(bundle).data["lineage"]
-        names = [*lineage["depends_on"], *lineage["upstream_chain"]]
+        names = [
+            name
+            for name in (*lineage["depends_on"], *lineage["upstream_chain"])
+            if catalog.find(name) is not None
+        ]
     except (DocumentError, KeyError, TypeError):
         return set()
     return {f"{safe(text)}.sql" for name in names for text in (name.split(".", 2)[-1], name)}
@@ -83,8 +87,8 @@ class SqlServerExtractor:
         bundle = self._bundle(facts, chain)
         texts = self._definitions(facts, chain)
         # What the last bundle names, and this one does not, came from an earlier run. Any other
-        # file belongs to a person.
-        for name in _named_by(out_dir / "bundle.yaml") - set(texts):
+        # file belongs to a person, also one for an object that the source does not define.
+        for name in _named_by(out_dir / "bundle.yaml", self.estate.catalog) - set(texts):
             (out_dir / name).unlink(missing_ok=True)
         for name, text in texts.items():
             write_text(out_dir / name, text)
