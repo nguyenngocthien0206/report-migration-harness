@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from itertools import pairwise
 from typing import ClassVar
 
 from sqlglot import exp
@@ -81,6 +82,38 @@ def closing(tokens: Sequence[Token], position: int) -> int:
         if depth == 0:
             return index
     return len(tokens) - 1
+
+
+def plain_text(tokens: Sequence[Token], source: str) -> str:
+    """Return the source of some tokens, rewritten where the parser does not know the form.
+
+    `a += 1` becomes `a = 1`, and `OPENDATASOURCE('provider', 'address').db.dbo.t` becomes a name
+    of four parts.
+    """
+    if not tokens:
+        return ""
+    text, start = text_of(tokens, source), tokens[0].start
+    changes: list[tuple[int, int, str]] = []
+    for index, (token, following) in enumerate(pairwise(tokens)):
+        joined = token.end + 1 == following.start and following.token_type is TokenType.EQ
+        if joined and token.text in ("+", "-", "*", "/", "%", "&", "|", "^"):
+            changes.append((token.start, token.start, " "))
+        elif is_data_source(tokens, index):
+            changes.append(
+                (token.start, tokens[closing(tokens, index + 1)].end, "[OPENDATASOURCE]")
+            )
+    for first, last, new in reversed(changes):
+        text = f"{text[: first - start]}{new}{text[last - start + 1 :]}"
+    return text
+
+
+def is_data_source(tokens: Sequence[Token], index: int) -> bool:
+    """Tell whether `OPENDATASOURCE(...)` starts here. A table name follows it."""
+    return (
+        word(tokens[index]) == "OPENDATASOURCE"
+        and index + 1 < len(tokens)
+        and tokens[index + 1].token_type is TokenType.L_PAREN
+    )
 
 
 def find_word(tokens: Sequence[Token], words: Sequence[str], start: int = 0) -> int:

@@ -52,11 +52,10 @@ def extract(project: Project, manifest: Artifact, extractor: Extractor) -> Extra
         work.mkdir(parents=True, exist_ok=True)
         old = work / "bundle.yaml"
         previous = old.read_bytes() if old.is_file() else b""
-        stale = _definitions_of(parsed(previous.decode("utf-8", "replace")))
+        before = {path.name for path in work.glob("*.sql")}
         bundle = extractor.extract(legacy["object"], work)
-        stale -= _definitions_of(bundle)
-        for file in stale:
-            (work / file).unlink(missing_ok=True)
+        # The extractor removes the definitions that it wrote before and that nothing uses now.
+        stale = before - {path.name for path in work.glob("*.sql")}
         _keep_time(old, previous)
         _check(Path(temporary), manifest.folder)
         written = {
@@ -81,17 +80,6 @@ def extract(project: Project, manifest: Artifact, extractor: Extractor) -> Extra
         needs_human_review=bool(bundle.get("needs_human_review")),
         review=list(extractor.review(legacy["object"])),
     )
-
-
-def _definitions_of(bundle: Any) -> set[str]:
-    """Return the names of the definition files that go with a bundle."""
-    lineage = bundle.get("lineage") if isinstance(bundle, dict) else None
-    names = [
-        name
-        for key in ("depends_on", "upstream_chain")
-        for name in (lineage.get(key) if isinstance(lineage, dict) else None) or ()
-    ]
-    return {f"{name.rpartition('.')[2]}.sql" for name in names if isinstance(name, str)}
 
 
 def _keep_time(bundle: Path, previous: bytes) -> None:

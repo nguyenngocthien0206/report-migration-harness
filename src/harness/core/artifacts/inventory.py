@@ -71,7 +71,7 @@ class RoleOverride(Model):
 
     object: Text
     role: Literal["export"]
-    by: Text
+    by: Annotated[str, StringConstraints(pattern=r"^[^:\s][^:]*$")]  # never `agent:<name>`
     reason: Text
 
 
@@ -85,6 +85,21 @@ class PlanEntry(Model):
     executions_180d: Count | None
     complexity: int | float
     upstream: list[Text]
+    id: MigrationId | None
+    system: Identifier | None
+    title: Text | None
+    pack: Text | None
+    owner: Text | None
+    reviewers: list[Text] | None
+    priority: Level | None
+    regulatory: bool | None
+
+
+class ParkedEntry(Model):
+    """What people wrote for a dataset that the last scan did not plan. It comes back later."""
+
+    object: Text
+    dataset: Count
     id: MigrationId | None
     system: Identifier | None
     title: Text | None
@@ -109,3 +124,4 @@ class Plan(Model):
     overrides: list[RoleOverride]
     migrations: list[PlanEntry]
     not_migrated: list[NotMigrated]
+    parked: list[ParkedEntry] = []

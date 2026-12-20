@@ -17,10 +17,10 @@ from harness.core.sql.tsql.facts import (
 from harness.core.sql.tsql.functions import UNKNOWN, Value
 from harness.core.sql.tsql.parser import tokenize
 from harness.core.sql.tsql.scopes import Outputs
-from harness.core.sql.tsql.script import Definition, Script, read_name, read_script
+from harness.core.sql.tsql.script import Definition, Script, read_name, read_scripts
 
 SYSTEM_SCHEMAS = ("sys", "information_schema")
-SYSTEM_DATABASES = ("master", "msdb", "model", "tempdb")
+SYSTEM_DATABASES = ("master", "msdb")
 
 
 class SchemaCatalog:
@@ -36,15 +36,14 @@ class SchemaCatalog:
         self.unread: list[Definition] = []  # texts that create no object
         self.repeated: list[str] = []  # objects with more than one definition; the last one counts
         for definition in definitions:
-            script = read_script(definition)
-            if script is None:
+            scripts = read_scripts(definition)
+            if not scripts:
                 self.unread.append(definition)
-                continue
-            key = script.full_name.lower()
-            if key in self._scripts:
-                self.repeated.append(script.full_name)
-            self._scripts[key] = script
-            self._definitions[key] = definition
+            for key, (script, text) in scripts.items():
+                if key in self._scripts:
+                    self.repeated.append(script.full_name)
+                self._scripts[key] = script
+                self._definitions[key] = Definition(definition.database, text)
 
     @property
     def modules(self) -> list[str]:
@@ -199,7 +198,7 @@ class _Links:
 
     def relation(self, name: Name, used: Used) -> tuple[str | None, Outputs]:
         """Return the label and columns of a table, or the columns of a view."""
-        if name.schema.lower() in SYSTEM_SCHEMAS or name.database.lower() in SYSTEM_DATABASES:
+        if name.schema.lower() in SYSTEM_SCHEMAS:
             return None, None
         full, script = self._find(name)
         if script is None:
@@ -239,8 +238,13 @@ class _Links:
         full, script = self._find(name)
         if script is not None:
             return self._use(script, used)[1]
-        if name.schema.lower() == "sys" or name.name.lower().startswith(("sp_", "xp_")):
-            used.note(f"Runs the system procedure `{name.name}`.")
+        low = name.name.lower()
+        if name.schema.lower() == "sys" or (
+            low.startswith(("sp_", "xp_"))
+            and (not name.schema or name.database.lower() in SYSTEM_DATABASES)
+        ):
+            # `sp_rename` swaps tables, so nothing after it is certain.
+            used.note(f"Runs the system procedure `{name.name}`.", partial=low == "sp_rename")
             return None
         used.depends_on.add(full)
         used.note(f"`{full}` is not among the definitions.", partial=True)

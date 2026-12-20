@@ -40,9 +40,11 @@ class SqlAlchemyConnector:
         self._label = name
         try:
             self._url = sa.make_url(url)
+            if self._url.host and "@" in f"{self._url.host}{self._url.database}":
+                raise ValueError  # a part of the password was taken for the host or database
             self._engine = sa.create_engine(self._url, pool_pre_ping=True)
-        except (ArgumentError, NoSuchModuleError):
-            raise ConfigError(f"The address of connection `{name}` is no SQLAlchemy URL.") from None
+        except (ArgumentError, NoSuchModuleError, TypeError, ValueError):
+            raise ConfigError(self._bad_address()) from None
         except ModuleNotFoundError as error:
             raise ConfigError(
                 f"Connection `{name}` needs the Python package `{error.name}`."
@@ -53,6 +55,12 @@ class SqlAlchemyConnector:
                 f"Connection `{name}`: the database driver cannot start ({error}). For SQL Server "
                 "install unixODBC and the Microsoft ODBC driver."
             ) from None
+
+    def _bad_address(self) -> str:
+        return (
+            f"The address of connection `{self._label}` is no SQLAlchemy URL. Characters such as "
+            "@ : / # % in a password must be written in URL encoding, for example %40 for @."
+        )
 
     def query(
         self, sql: str, params: Mapping[str, Any] | None = None, *, max_rows: int

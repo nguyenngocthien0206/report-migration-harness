@@ -7,7 +7,7 @@ reported for review, never guessed.
 
 from harness.core.sql.tsql.catalog import SchemaCatalog
 from harness.core.sql.tsql.facts import NO_NAME, ModuleFacts, ResultColumn
-from harness.core.sql.tsql.script import Definition
+from harness.core.sql.tsql.script import Definition, read_scripts
 from harness.core.sql.tsql.statements import Statement, split_statements
 
 __all__ = [
@@ -17,5 +17,6 @@ __all__ = [
     "ResultColumn",
     "SchemaCatalog",
     "Statement",
+    "read_scripts",
     "split_statements",
 ]

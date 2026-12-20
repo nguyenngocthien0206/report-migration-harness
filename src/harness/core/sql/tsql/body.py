@@ -4,18 +4,24 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from itertools import pairwise
 
 from sqlglot import exp
 from sqlglot.tokens import Token, TokenType
 
 from harness.core.sql.tsql.facts import NO_NAME, REMOTE_FUNCTIONS, Name, Output, Used, name_of
+from harness.core.sql.tsql.flow import (
+    exclusive,
+    is_balanced,
+    is_label,
+    is_server_variable,
+    shape,
+)
 from harness.core.sql.tsql.functions import UNKNOWN, Value
 from harness.core.sql.tsql.parser import (
     find_word,
     parse,
+    plain_text,
     split_commas,
-    text_of,
     word,
 )
 from harness.core.sql.tsql.scopes import (
@@ -103,6 +109,8 @@ class Body:
         if name.server:
             self.remote(name.server)
             used.note(f"`{name.full}` is on the linked server {name.server}.")
+            if name.server.lower() in REMOTE_FUNCTIONS:
+                used.note(f"{name.server.upper()}: its text may hold a password.")
             used.reads.add(name.full)
             return name.full, None
         label, outputs = self.outside.relation(name, used)
@@ -167,24 +175,28 @@ class Body:
         if name.server:
             self.remote(name.server)
         label = name.full if name.server else self.outside.relation(name, Used())[0]
+        if name.server:
+            self.used.note(f"`{name.full}` is on the linked server {name.server}.")
         if label is None:
-            label = name.full  # a view or a system table
+            label = self._behind(name)
         self.used.writes.add(label)
         self.feature("writes", f"{verb} {label}")
+
+    def _behind(self, name: Name) -> str:
+        """Return the table behind a view that is written to."""
+        inside = Used()
+        self.outside.relation(name, inside)
+        self.used.depends_on |= inside.depends_on
+        if len(inside.reads) == 1:
+            return next(iter(inside.reads))
+        self.unread(f"the table behind `{name.full}` is not certain.")
+        return name.full if name.database else f"{self.script.database}.{name.full}"
 
     # --- queries ----------------------------------------------------------------------------------
 
     def text(self, tokens: Sequence[Token]) -> str:
-        """Return the source of some tokens, with `+=` and the like written as `=`."""
-        if not tokens:
-            return ""
-        text, start = text_of(tokens, self.script.text), tokens[0].start
-        for token, following in pairwise(tokens):
-            joined = token.end + 1 == following.start and following.token_type is EQUALS
-            if joined and token.text in ("+", "-", "*", "/", "%", "&", "|", "^"):
-                at = token.start - start
-                text = f"{text[:at]} {text[at + 1 :]}"
-        return text
+        """Return the source of some tokens in a form that the parser reads."""
+        return plain_text(tokens, self.script.text)
 
     def tree(self, text: str) -> exp.Expr:
         """Parse a query, and count its joins."""
@@ -232,9 +244,12 @@ class Body:
         item = Result(outputs, self.statement.arms)
         if self.statement.in_loop:
             self.used.note(f"Line {self.statement.line}: a loop returns rows more than once.")
+        if self.statement.in_catch:
+            self.used.note(f"Line {self.statement.line}: CATCH returns rows about an error.")
+            return
         for other in self.results:
-            if _exclusive(other.arms, item.arms):
-                if other.outputs is not None and _shape(other.outputs) == _shape(outputs):
+            if exclusive(other.arms, item.arms):
+                if other.outputs is not None and shape(other.outputs) == shape(outputs):
                     return
                 self.used.note("The columns of the result depend on a condition.")
         self.results.append(item)
@@ -248,7 +263,7 @@ class Body:
         statements = nest(
             list(split_tokens(self.script.tokens, self.script.text, returns_query=self.inline))
         )
-        if not _is_balanced(statements):
+        if not is_balanced(statements):
             self.used.note("BEGIN and END do not match.", partial=True)
         for statement in statements:
             self.statement = statement
@@ -269,7 +284,7 @@ class Body:
         if kind in TRANSACTIONS:
             self.feature("transactions", kind)
         if any(
-            word(token) == "ERROR" and _is_server_variable(tokens, i)
+            word(token) == "ERROR" and is_server_variable(tokens, i)
             for i, token in enumerate(tokens)
         ):
             self.once("error_handling", "@@ERROR")
@@ -291,7 +306,7 @@ class Body:
             effects.execute(self, tokens[1:])
         elif kind in ("CREATE", "ALTER", "DROP"):
             self._definition(kind, tokens)
-        elif kind not in QUIET and not _is_label(tokens):
+        elif kind not in QUIET and not is_label(tokens):
             raise UnreadableError
 
     def _declare(self, tokens: Sequence[Token]) -> None:
@@ -356,6 +371,11 @@ class Body:
         start = 4 if word(tokens[2]) == "IF" else 2  # DROP TABLE IF EXISTS
         parts, position = read_name(tokens, start)
         name = Name.of(parts)
+        switch = find_word(tokens, ("SWITCH",), position)
+        if switch < len(tokens):  # the rows of one table move into another
+            into = Name.of(read_name(tokens, find_word(tokens, ("TO",), switch) + 1)[0])
+            self.relation(name, self.used)
+            self.write(into, "SWITCH TO")
         if not name.is_local:
             self.used.note(f"Line {self.statement.line}: {kind} TABLE {name.full} in the database.")
         if kind == "CREATE":
@@ -372,34 +392,3 @@ class Body:
                 self.tables[name.name.lower()] = (*known, *more)
                 return
         self.tables[name.name.lower()] = None
-
-
-def _exclusive(one: Sequence[tuple[int, int]], two: Sequence[tuple[int, int]]) -> bool:
-    """Tell whether two places are in different branches of one IF."""
-    other = dict(two)
-    return any(other.get(block, branch) != branch for block, branch in one)
-
-
-def _shape(outputs: Outputs) -> list[tuple[str, object]] | None:
-    return None if outputs is None else [(item.name.lower(), item.value.type) for item in outputs]
-
-
-def _is_balanced(statements: Sequence[Statement]) -> bool:
-    """Tell whether every BEGIN has its END."""
-    open_blocks: list[str] = []
-    for statement in statements:
-        if statement.kind in ("BEGIN", "BEGIN TRY", "BEGIN CATCH"):
-            open_blocks.append(statement.kind.replace("BEGIN", "END"))
-        elif statement.kind in ("END", "END TRY", "END CATCH") and (
-            not open_blocks or open_blocks.pop() != statement.kind
-        ):
-            return False
-    return not open_blocks
-
-
-def _is_label(tokens: Sequence[Token]) -> bool:
-    return len(tokens) == 2 and tokens[1].token_type is TokenType.COLON
-
-
-def _is_server_variable(tokens: Sequence[Token], index: int) -> bool:
-    return index > 1 and all(t.token_type is TokenType.PARAMETER for t in tokens[index - 2 : index])

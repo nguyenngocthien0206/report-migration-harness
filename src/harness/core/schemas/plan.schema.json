@@ -44,6 +44,117 @@
       "title": "NotMigrated",
       "type": "object"
     },
+    "ParkedEntry": {
+      "additionalProperties": false,
+      "description": "What people wrote for a dataset that the last scan did not plan. It comes back later.",
+      "properties": {
+        "dataset": {
+          "$ref": "#/$defs/Count"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MigrationId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object": {
+          "$ref": "#/$defs/Text"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pack": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Level"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "regulatory": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Regulatory"
+        },
+        "reviewers": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Text"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewers"
+        },
+        "system": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "object",
+        "dataset",
+        "id",
+        "system",
+        "title",
+        "pack",
+        "owner",
+        "reviewers",
+        "priority",
+        "regulatory"
+      ],
+      "title": "ParkedEntry",
+      "type": "object"
+    },
     "PlanEntry": {
       "additionalProperties": false,
       "description": "One export dataset. A person fills the fields that are null.",
@@ -214,7 +325,9 @@
       "description": "A person decided that an object is an export (`--treat-as-export`).",
       "properties": {
         "by": {
-          "$ref": "#/$defs/Text"
+          "pattern": "^[^:\\s][^:]*$",
+          "title": "By",
+          "type": "string"
         },
         "object": {
           "$ref": "#/$defs/Text"
@@ -266,6 +379,14 @@
         "$ref": "#/$defs/RoleOverride"
       },
       "title": "Overrides",
+      "type": "array"
+    },
+    "parked": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ParkedEntry"
+      },
+      "title": "Parked",
       "type": "array"
     }
   },

@@ -72,7 +72,8 @@ def read_usage(
         raise ConfigError(f"The usage file {usage} does not exist.")
     if usage is None and not (root / USAGE).is_file():
         return {}, [f"{USAGE} does not exist, so nobody knows which objects are used."]
-    found, warnings = {}, []
+    found: dict[str, Usage] = {}
+    warnings = []
     for number, row in _rows(root, usage or root / USAGE, USAGE_COLUMNS):
         name = f"{row['database']}.{row['schema']}.{row['object']}"
         if catalog.find(name) is None:
@@ -82,12 +83,23 @@ def read_usage(
             raise ConfigError(
                 f"{usage or USAGE}, line {number}: `executions_180d` is `{count}`, not a number."
             )
-        found[name.lower()] = Usage(
+        more = Usage(
             int(count) if count else None,
             row["last_executed_on"].strip()[:10] or None,
             row["last_executed_by"].strip() or None,
         )
+        found[name.lower()] = _sum(found.get(name.lower()), more)
     return found, warnings
+
+
+def _sum(one: Usage | None, two: Usage) -> Usage:
+    """Add two rows about one object, for example of two users. Unknown and 0 is unknown."""
+    if one is None:
+        return two
+    runs = (one.executions or 0) + (two.executions or 0)
+    unknown = not runs and None in (one.executions, two.executions)
+    last = max(one, two, key=lambda item: item.last_on or "")
+    return Usage(None if unknown else runs, last.last_on, last.last_by)
 
 
 def _jobs(root: Path) -> Iterator[Job]:

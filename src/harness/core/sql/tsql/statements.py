@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sqlglot.tokens import Token, TokenType
 
@@ -27,7 +27,10 @@ SPELLINGS = {"EXECUTE": "EXEC", "BEGIN TRAN": "BEGIN TRANSACTION"}
 
 @dataclass(frozen=True, slots=True)
 class Statement:
-    """One statement. `arms` names the `IF` or `TRY` branches around it, as (block, branch)."""
+    """One statement. `arms` names the branches of an `IF` that it is in, as (block, branch).
+
+    After a branch that ends with RETURN, the rest of the object counts as the other branch.
+    """
 
     kind: str
     text: str
@@ -35,6 +38,7 @@ class Statement:
     tokens: tuple[Token, ...] = field(repr=False, default=())
     in_loop: bool = False
     arms: tuple[tuple[int, int], ...] = ()
+    in_catch: bool = False
 
 
 @dataclass(slots=True)
@@ -179,32 +183,37 @@ def nest(flat: list[Statement]) -> list[Statement]:
     """Add to every statement whether a loop runs it, and in which branches it is."""
     found: list[Statement] = []
     blocks = 0
+    left: dict[int, int] = {}  # blocks with a branch that ends with RETURN, and the other branch
 
-    def walk(index: int, in_loop: bool, arms: tuple[tuple[int, int], ...]) -> int:
+    def walk(
+        index: int, in_loop: bool, arms: tuple[tuple[int, int], ...], in_catch: bool = False
+    ) -> int:
         """Read one statement with everything below it and return the index after it."""
         nonlocal blocks
         item = flat[index]
-        found.append(Statement(item.kind, item.text, item.line, item.tokens, in_loop, arms))
+        inside = {block for block, _ in arms}
+        after = tuple((block, arm) for block, arm in left.items() if block not in inside)
+        found.append(replace(item, in_loop=in_loop, arms=(*arms, *after), in_catch=in_catch))
         index += 1
+        if item.kind == "RETURN" and arms and not in_loop and not in_catch:
+            left[arms[-1][0]] = 1 - arms[-1][1]
         if item.kind == "IF":
             blocks += 1
             block = blocks
             if index < len(flat):
-                index = walk(index, in_loop, (*arms, (block, 0)))
+                index = walk(index, in_loop, (*arms, (block, 0)), in_catch)
             if index < len(flat) and flat[index].kind == "ELSE":
                 found.append(flat[index])
                 index += 1
                 if index < len(flat):
-                    index = walk(index, in_loop, (*arms, (block, 1)))
+                    index = walk(index, in_loop, (*arms, (block, 1)), in_catch)
         elif item.kind == "WHILE" and index < len(flat):
-            index = walk(index, True, arms)
+            index = walk(index, True, arms, in_catch)
         elif item.kind in ("BEGIN", "BEGIN TRY", "BEGIN CATCH"):
             end = item.kind.replace("BEGIN", "END")
-            if item.kind == "BEGIN CATCH":
-                blocks += 1
-                arms = (*arms, (blocks, 1))
+            in_catch = in_catch or item.kind == "BEGIN CATCH"
             while index < len(flat) and flat[index].kind != end:
-                index = walk(index, in_loop, arms)
+                index = walk(index, in_loop, arms, in_catch)
             if index < len(flat):
                 found.append(flat[index])
                 index += 1

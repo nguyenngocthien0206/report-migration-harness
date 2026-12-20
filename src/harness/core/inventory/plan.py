@@ -60,9 +60,17 @@ def read_overrides(root: Path) -> frozenset[str]:
 
 
 def migrations_of(project: Project) -> dict[tuple[str, Any], str]:
-    """Return the id of the migration of each object and dataset."""
+    """Return the id of the migration of each object and dataset.
+
+    A manifest that cannot be read is an error: its migration would look as if it did not exist.
+    """
     found = {}
     for manifest in project.of("manifest"):
+        if not isinstance(manifest.data.get("id"), str):
+            raise CheckFailedError(
+                f"{manifest.path} cannot be read, so nobody knows which object it migrates. "
+                "Run: harness lint"
+            )
         legacy = manifest.data.get("legacy")
         name = manifest.data.get("id")
         if isinstance(legacy, dict) and isinstance(name, str):
@@ -75,7 +83,10 @@ def make_plan(
 ) -> dict[str, Any]:
     """Return the plan of the inventory. What people wrote into the known plan stays."""
     exports = {name.lower() for name in exports_of(known)}
-    before = {(item["object"].lower(), item["dataset"]): item for item in known["migrations"]}
+    before = {
+        (item["object"].lower(), item["dataset"]): item
+        for item in (*known.get("parked", ()), *known["migrations"])
+    }
     existing = migrations_of(project)
     objects = {item["object"]: item for item in inventory["objects"]}
     entries: list[Entry] = []
@@ -86,7 +97,7 @@ def make_plan(
             others.append({key: item[key] for key in ("object", "recommendation", "reason")})
             continue
         for dataset in range(max(1, item["result_sets"])):
-            old = before.get((name.lower(), dataset), {})
+            old = before.pop((name.lower(), dataset), {})
             entry = _entry(item, dataset, old, systems)
             entry["upstream"] = _support(item, objects)
             entry["id"] = entry["id"] or existing.get((name.lower(), dataset))
@@ -94,8 +105,15 @@ def make_plan(
     entries.sort(key=lambda entry: (-entry["score"], entry["object"], entry["dataset"]))
     for rank, entry in enumerate(entries, 1):
         entry["rank"] = rank
-    _number(entries, project.ids("manifest"))
-    return {"overrides": known["overrides"], "migrations": entries, "not_migrated": others}
+    # What people wrote for an object that is gone or needs no migration now, may be needed again.
+    parked = [
+        {key: item.get(key) for key in ("object", "dataset", *KEPT)}
+        for _, item in sorted(before.items())
+        if any(item.get(key) not in (None, "", []) for key in PEOPLE)
+    ]
+    _number(entries, {*project.ids("manifest"), *(item["id"] for item in parked if item["id"])})
+    plan = {"overrides": known["overrides"], "migrations": entries, "not_migrated": others}
+    return {**plan, "parked": parked} if parked else plan
 
 
 def _support(item: Entry, objects: dict[str, Entry]) -> list[str]:

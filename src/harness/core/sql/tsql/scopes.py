@@ -20,7 +20,7 @@ from harness.core.sql.tsql.facts import (
     written,
 )
 from harness.core.sql.tsql.functions import DATE_PARTS, UNKNOWN, Value, is_null, merged
-from harness.core.sql.tsql.types import INT, read_type
+from harness.core.sql.tsql.types import INT, SqlType, read_type
 
 type Outputs = tuple[Output, ...] | None  # None: the columns are not known
 type Ctes = Mapping[str, Outputs]
@@ -217,6 +217,8 @@ class Reader:
             for child in value if isinstance(value, list) else [value]:
                 if isinstance(child, exp.Expr):
                     scope.visit(child, aliases if key == "order" else frozenset())
+        if _as_text(node) is not None:
+            return (Output(NO_NAME, Value(_as_text(node))),)
         if outputs is None:
             return None
         return _optional(tuple(outputs)) if _has_subtotals(node) else tuple(outputs)
@@ -349,6 +351,15 @@ def _project(node: exp.Expr, scope: Scope) -> Output:
         name, inner = node.this.name or NO_NAME, node.expression
     value = Value(INT) if is_null(inner) else infer(inner, scope)
     return Output(name or NO_NAME, value, inner)
+
+
+def _as_text(node: exp.Select) -> SqlType | None:
+    """Return the type of the one value that `FOR XML` or `FOR JSON` makes of all rows."""
+    clause = node.args.get("for_")
+    if clause is None or clause.args.get("kind") not in ("XML", "JSON"):
+        return None
+    typed = any(option.name.upper() == "TYPE" for option in clause.expressions)
+    return read_type("xml" if typed else "nvarchar(max)")
 
 
 def _has_subtotals(node: exp.Select) -> bool:

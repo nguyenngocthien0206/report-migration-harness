@@ -13,7 +13,7 @@ from sqlglot import exp
 from sqlglot.tokens import Token, TokenType
 
 from harness.core.sql.tsql.body import Body, Result, UnreadableError
-from harness.core.sql.tsql.facts import Name, Used, name_of
+from harness.core.sql.tsql.facts import REMOTE_FUNCTIONS, Name, Used, name_of
 from harness.core.sql.tsql.parser import closing, find_word, parse, split_commas, word
 from harness.core.sql.tsql.scopes import Ctes, Outputs, Reader, Source
 from harness.core.sql.tsql.script import read_name
@@ -44,6 +44,14 @@ def _target(tokens: Sequence[Token], position: int) -> tuple[Name, int]:
             position += 1
     if position < len(tokens) and word(tokens[position]) in ("INTO", "FROM"):
         position += 1
+    remote = word(tokens[position]) if position < len(tokens) else ""
+    if remote.lower() in REMOTE_FUNCTIONS and position + 1 < len(tokens):
+        end = closing(tokens, position + 1)
+        parts, after = read_name(tokens, end + 1)
+        if remote == "OPENDATASOURCE" and parts:  # `.db.dbo.t` follows
+            return Name.of([remote, *parts[1:]]), after
+        server = tokens[position + 2].text if remote == "OPENQUERY" else remote
+        return Name(server, "", "", remote), end + 1
     parts, position = read_name(tokens, position)
     if not parts:
         raise UnreadableError
@@ -116,8 +124,11 @@ def _values(body: Body, tokens: Sequence[Token]) -> exp.Expr:
 
 def _changed(
     body: Body, name: Name, ctes: Ctes, with_: exp.Expr | None, source: str, column: str
-) -> Name:
-    """Return the table behind the target of an UPDATE or DELETE: an alias or a CTE may name it."""
+) -> Name | None:
+    """Return the table behind the target of an UPDATE or DELETE: an alias or a CTE may name it.
+
+    None: it is a query over several tables, and nothing says which of them changes.
+    """
     if name.schema or name.name.startswith("@"):
         return name
     tree = parse(f"SELECT 1 {source}") if source else None
@@ -128,11 +139,11 @@ def _changed(
         if isinstance(item, exp.Table):
             name = name_of(item)
             break
-        return _origin(body, item.this, ctes, column) or name
+        return _origin(body, item.this, ctes, column)
     if not name.schema and name.name.lower() in ctes and with_ is not None:
         for cte in with_.args["with_"].expressions:
             if cte.alias.lower() == name.name.lower():
-                return _origin(body, cte.this, ctes, column) or name
+                return _origin(body, cte.this, ctes, column)
     return name
 
 
@@ -146,7 +157,7 @@ def _origin(body: Body, query: exp.Expr, ctes: Ctes, column: str) -> Name | None
     for item in query.expressions:
         if item.alias_or_name.lower() == column.lower():
             scope.visit(item)
-    labels = {label for label, _ in used.columns} or {s.label for s in scope.sources if s.label}
+    labels = {label for label, _ in used.columns} or used.reads
     return Name.of(sorted(labels)[0].split(".")) if len(labels) == 1 else None
 
 
@@ -164,7 +175,25 @@ def _assignments(body: Body, tokens: Sequence[Token]) -> tuple[list[str], str]:
     return values, first
 
 
+def _write(body: Body, name: Name, table: Name | None, verb: str) -> Name:
+    """Note the write to a target, and return the table."""
+    if table is None:
+        body.unread(f"the table behind `{name.full}` is not certain.")
+        return name
+    body.write(table, verb)
+    return table
+
+
+def _seen(name: Name, ctes: Ctes, target: Source) -> Source:
+    """Return what the conditions of a write see. A CTE has columns that its table has not."""
+    if name.schema or name.name.lower() not in ctes:
+        return target
+    return Source(name.name, ctes[name.name.lower()])
+
+
 def _update(body: Body, tokens: Sequence[Token]) -> None:
+    if "STATISTICS" in (tokens[0].text.upper().split()[-1], word(tokens[1])):
+        return  # no row changes
     with_, position = _open(body, tokens, "UPDATE")
     name, position = _target(tokens, position)
     ctes = _ctes(body, with_)
@@ -197,8 +226,7 @@ def _change(
     end = find_word(tokens, ("WHERE", "OPTION"), rest)
     source = body.text(tokens[rest:end])
     table = _changed(body, name, ctes, with_, source, column)
-    body.write(table, verb)
-    target = _columns(body, table)
+    target = _columns(body, _write(body, name, table, verb))
     target.alias = name.name
     _output(body, tokens[:rest], target)
     after = body.text(tokens[rest:])
@@ -208,7 +236,7 @@ def _change(
         else False
     ):
         after = source  # WHERE CURRENT OF the cursor
-    body.rows(values, after, ctes, target)
+    body.rows(values, after, ctes, _seen(name, ctes, target))
 
 
 def _merge(body: Body, tokens: Sequence[Token]) -> None:
@@ -221,8 +249,7 @@ def _merge(body: Body, tokens: Sequence[Token]) -> None:
     if when == len(tokens) or on == len(tokens):
         raise UnreadableError
     table = _changed(body, name, ctes, with_, "", "")
-    body.write(table, "MERGE")
-    target = _columns(body, table)
+    target = _columns(body, _write(body, name, table, "MERGE"))
     if using > position:
         target.alias = tokens[using - 1].text
     output = find_word(tokens, ("OUTPUT",), when)

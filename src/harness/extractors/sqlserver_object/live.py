@@ -55,6 +55,7 @@ from (
   from sys.dm_exec_function_stats
 ) x
 where x.database_id > 4 and x.database_id < 32767
+  and x.last_execution_time >= dateadd(day, -{days}, getdate())
 group by x.database_id, x.object_id"""
 CACHED_TEXTS = """
 select db_name(convert(int, a.value)) as database_name, t.text, q.runs, q.last_run
@@ -67,7 +68,8 @@ cross apply sys.dm_exec_sql_text(q.sql_handle) t
 cross apply (
   select value from sys.dm_exec_plan_attributes(q.plan_handle) where attribute = 'dbid'
 ) a
-where t.objectid is null and convert(int, a.value) > 4"""
+where t.objectid is null and convert(int, a.value) > 4
+  and q.last_run >= dateadd(day, -{days}, getdate())"""
 STORED = """
 select object_schema_name(q.object_id, db_id({name})) as schema_name,
   object_name(q.object_id, db_id({name})) as name,
@@ -226,15 +228,15 @@ def _day(value: Any) -> str:
 
 
 def _usage(server: _Server, databases: list[str], catalog: SchemaCatalog) -> dict[str, Usage]:
-    """Return the runs that the server still remembers. They are a lower bound.
+    """Return the runs that the server still remembers. They are estimates.
 
     An object without a trace stays unknown: the cache forgets, and the Query Store is often off.
     """
     started = server.rows(STARTED, "The start time of the server")
     since = _day(started[0][0]) if started else "its last start"
     server.warnings.append(
-        f"The server remembers runs since {since} at best. Counts are a lower bound, and an "
-        "object without a count is unknown, not unused."
+        f"The server remembers runs since {since} at best, and it forgets some of them. Counts "
+        "are estimates, and an object without a count is unknown, not unused."
     )
     seen: dict[str, list[tuple[int, str]]] = {}
 
@@ -245,11 +247,13 @@ def _usage(server: _Server, databases: list[str], catalog: SchemaCatalog) -> dic
     add(
         {
             f"{database}.{schema}.{name}".lower(): (int(runs), _day(last))
-            for database, schema, name, runs, last in server.rows(CACHED, "Procedure statistics")
+            for database, schema, name, runs, last in server.rows(
+                CACHED.format(days=PERIOD), "Procedure statistics"
+            )
             if database and schema and name
         }
     )
-    texts = server.rows(CACHED_TEXTS, "Query statistics")
+    texts = server.rows(CACHED_TEXTS.format(days=PERIOD), "Query statistics")
     add(_from_texts(((db, text, runs, last) for db, text, runs, last in texts if db), catalog))
     for database in databases:
         rows = server.rows(

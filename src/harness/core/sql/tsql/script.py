@@ -1,14 +1,14 @@
-"""Read a scripted definition: which object a file creates, its parameters and its body."""
+"""Read a scripted definition: which objects a file creates, its parameters and its body."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field, replace
 
 from sqlglot import exp
 from sqlglot.tokens import Token, TokenType
 
-from harness.core.sql.tsql.facts import Output, Parameter, ScriptType
+from harness.core.sql.tsql.facts import ModuleType, Output, Parameter, ScriptType
 from harness.core.sql.tsql.functions import Value
 from harness.core.sql.tsql.parser import (
     closing,
@@ -21,12 +21,11 @@ from harness.core.sql.tsql.parser import (
 )
 from harness.core.sql.tsql.types import SqlType, read_type, type_of_node
 
-KINDS: dict[str, ScriptType] = {
+KINDS: dict[str, ModuleType] = {
     "VIEW": "view",
     "PROC": "procedure",
     "PROCEDURE": "procedure",
     "FUNCTION": "function",
-    "TABLE": "table",
 }
 
 
@@ -64,54 +63,83 @@ class Script:
         return f"{self.database}.{self.schema}.{self.name}"
 
 
-def read_script(definition: Definition) -> Script | None:
-    """Return the object that a definition creates, or None when there is none to find."""
+def read_scripts(definition: Definition) -> dict[str, tuple[Script, str]]:
+    """Return the objects that a definition creates by full name in lower case, with their texts.
+
+    A file may hold several objects. Then the text of each is its batch, the part between two
+    `GO`. If one is created twice, for example as a stub and then with ALTER, the last one counts.
+    """
     cut = open_quote(definition.text)
     text = definition.text if cut is None else definition.text[:cut]
-    for batch in _batches(tokenize(text) or [], text):
-        start = _create(batch)
-        if start is None:
+    found: dict[str, tuple[Script, str]] = {}
+    for batch, part in _batches(tokenize(text) or [], text):
+        module = _module(batch)
+        scripts = (
+            _tables(definition.database, batch, text)
+            if module is None
+            else [_read_module(definition.database, batch, module, text, cut is not None)]
+        )
+        for script in scripts:
+            if script is not None:
+                found[script.full_name.lower()] = (script, part.strip() + "\n")
+    if len(found) == 1:
+        return {name: (script, definition.text) for name, (script, _) in found.items()}
+    return found
+
+
+def _read_module(
+    database: str, batch: Sequence[Token], start: int, text: str, is_cut: bool
+) -> Script | None:
+    """Read a view, procedure or function. `start` is the position of its kind."""
+    kind = KINDS[word(batch[start])]
+    parts, position = read_name(batch, start + 1)
+    if not parts:
+        return None
+    schema = parts[-2] if len(parts) > 1 and parts[-2] else "dbo"
+    script = Script(database, schema, parts[-1], kind, text, is_cut=is_cut)
+    if kind == "function":
+        return _function(script, batch, position)
+    if kind == "procedure":
+        parameters, types, position = _parameters(batch, position, text)
+        script = replace(script, parameters=parameters, types=types)
+    names, position = _column_names(batch, position) if kind == "view" else ([], position)
+    body = _after_as(batch, position)
+    columns = tuple(Output(name, Value(None)) for name in names) if names else None
+    return replace(script, tokens=tuple(batch[body:]), columns=columns)
+
+
+def _tables(database: str, batch: Sequence[Token], text: str) -> Iterator[Script]:
+    """Yield every table that a batch creates."""
+    for index, token in enumerate(batch[:-2]):
+        if word(token) != "CREATE" or word(batch[index + 1]) != "TABLE":
             continue
-        kind = KINDS[word(batch[start])]
-        parts, position = read_name(batch, start + 1)
-        if not parts:
-            return None
+        parts, position = read_name(batch, index + 2)
+        if not parts or parts[-1].startswith("#"):
+            continue
         schema = parts[-2] if len(parts) > 1 and parts[-2] else "dbo"
-        script = Script(definition.database, schema, parts[-1], kind, text, is_cut=cut is not None)
-        if kind == "table":
-            end = next(
-                (i for i, t in enumerate(batch) if t.token_type is TokenType.SEMICOLON), len(batch)
-            )
-            return replace(script, columns=table_columns(text_of(batch[:end], text)))
-        if kind == "function":
-            return _function(script, batch, position)
-        if kind == "procedure":
-            parameters, types, position = _parameters(batch, position, text)
-            script = replace(script, parameters=parameters, types=types)
-        names, position = _column_names(batch, position) if kind == "view" else ([], position)
-        body = _after_as(batch, position)
-        columns = tuple(Output(name, Value(None)) for name in names) if names else None
-        return replace(script, tokens=tuple(batch[body:]), columns=columns)
-    return None
+        end = closing(batch, position) if position < len(batch) else len(batch) - 1
+        columns = table_columns(text_of(batch[index : end + 1], text))
+        yield Script(database, schema, parts[-1], "table", text, columns=columns)
 
 
-def _batches(tokens: Sequence[Token], text: str) -> list[list[Token]]:
+def _batches(tokens: Sequence[Token], text: str) -> Iterator[tuple[list[Token], str]]:
     """Split at `GO`, a command of the client that stands alone on its line."""
-    batches: list[list[Token]] = [[]]
-    skip = None
+    batch: list[Token] = []
+    begin, skip = 0, None
     for token in tokens:
         line_start = text.rfind("\n", 0, token.start) + 1
         if word(token) == "GO" and not text[line_start : token.start].strip():
-            batches.append([])
-            skip = line_start
+            yield batch, text[begin:line_start]
+            end = text.find("\n", token.start)
+            batch, skip, begin = [], line_start, len(text) if end < 0 else end + 1
         elif skip is None or line_start != skip:  # `GO 5` repeats the batch before it
-            batches[-1].append(token)
+            batch.append(token)
             skip = None
-    return batches
+    yield batch, text[begin:]
 
 
-def _create(tokens: Sequence[Token]) -> int | None:
-    """Return the position of the object kind in `CREATE [OR ALTER] <kind>` or `ALTER <kind>`."""
+def _module(tokens: Sequence[Token]) -> int | None:
+    """Return the position of the kind in `CREATE [OR ALTER] <kind>` or `ALTER <kind>`."""
     for index, token in enumerate(tokens):
         if word(token) not in ("CREATE", "ALTER"):
             continue
@@ -119,6 +147,8 @@ def _create(tokens: Sequence[Token]) -> int | None:
         offset = 3 if following[:2] == ["OR", "ALTER"] else 1
         if len(following) >= offset and following[offset - 1] in KINDS:
             return index + offset
+        if following[:1] == ["TABLE"]:
+            return None
     return None
 
 

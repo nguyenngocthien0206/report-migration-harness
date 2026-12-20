@@ -52,7 +52,7 @@ class Classifier:
         found: dict[str, list[str]] = {}
         for name, facts in self.facts.items():
             for table in facts.writes:
-                found.setdefault(table, []).append(name)
+                found.setdefault(table.lower(), []).append(name)
         return found
 
     @cached_property
@@ -78,7 +78,9 @@ class Classifier:
         level = [name]
         while level:
             tables = {table for item in level for table in self.facts[item].reads}
-            writers = {writer for table in tables for writer in self._writers.get(table, ())}
+            writers = {
+                writer for table in tables for writer in self._writers.get(table.lower(), ())
+            }
             level = sorted(writers - {name, *found})
             found += level
         return found
@@ -156,11 +158,12 @@ class Classifier:
         what = "It loads tables" if role == "etl" else "It computes values"
         if needed_by is not None:
             return Advice("absorb", f"{what} that `{needed_by}` needs.")
-        if self.estate.usage_of(name).executions == 0 or role == "helper":
+        runs = self.estate.usage_of(name).executions
+        if runs == 0:
             return Advice("retire", f"No export that stays needs it. {NO_WORKBOOKS}")
-        return Advice(
-            "absorb", "It still runs, but no export here reads its tables. Find out who does."
-        )
+        known = "It still runs" if runs else "Its usage is not known"
+        uses = "reads its tables" if role == "etl" else "uses it"
+        return Advice("absorb", f"{known}, but no export that stays {uses}. Find out who does.")
 
     def inventory(self) -> dict[str, Any]:
         """Return the content of `inventory/inventory.yaml`."""

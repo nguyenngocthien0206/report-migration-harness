@@ -65,6 +65,12 @@ def manifest_of(entry: dict[str, Any], now: datetime) -> dict[str, Any]:
 def create(project: Project, plan: dict[str, Any], now: datetime) -> Scaffold:
     """Create every complete entry that has no migration yet. All of them, or none."""
     known, ids = migrations_of(project), project.ids("manifest")
+    # A folder without a manifest that can be read still belongs to its migration.
+    folders = {
+        match[1]
+        for path in project.root.glob("migrations/*")
+        if (match := re.match(r"([A-Z]+-\d+)(-|$)", path.name))
+    }
     result = Scaffold([], [], [])
     files: dict[str, str] = {}
     for entry in plan["migrations"]:
@@ -74,7 +80,7 @@ def create(project: Project, plan: dict[str, Any], now: datetime) -> Scaffold:
             continue
         missing = missing_in(entry)
         reason = f"fill {', '.join(missing)}" if missing else ""
-        if not missing and entry["id"] in ids:
+        if not missing and entry["id"] in (ids | folders):
             missing, reason = ["id"], f"{entry['id']} belongs to another migration, choose an id"
         if missing:
             named = {"object": entry["object"], "dataset": entry["dataset"]}
