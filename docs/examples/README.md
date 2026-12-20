@@ -14,6 +14,7 @@ These files show the intended shape of each artifact for the demo migration **RE
 | `transform.mart.monthly_net_revenue.yaml` + `.sql` | mart transform spec + canonical SQL | 5.6, 7, 32 |
 | `canonical-functions.excerpt.yaml` | canonical SQL function catalog | 7.2 |
 | `pipeline.yaml` | pipeline spec | 5.7 |
+| `plan.yaml` | migration plan: what the harness proposes and what people fill in | 6.1 |
 | `migration.yaml` | manifest: legacy object and workbooks, parity, UAT cases, presentation disposition, distribution | 5.3, 5.8, 34, 39 |
 | `recon.l2.yaml`, `recon.l4.yaml` | reconciliation specs: with bridge, against control figures | 25 |
 | `control-figure.yaml` | business control figures (oracle) | 25.3 |
@@ -36,6 +37,7 @@ These files show the intended shape of each artifact for the demo migration **RE
 | File | Artifact | SPEC |
 | --- | --- | --- |
 | `legacy/vw_ExportMonthlyRevenue.sql` | synthetic T-SQL export view | 6 |
+| `inventory.yaml` | inventory of the legacy objects | 6.1 |
 | `bundle.yaml` | sqlserver_object extractor output | 5.4 |
 | `workbook-bundle.yaml` | excel_workbook extractor output | 5.4.1 |
 | `analysis.md` | agent analysis | 9, DOC-001 |

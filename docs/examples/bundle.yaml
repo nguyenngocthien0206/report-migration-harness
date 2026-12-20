@@ -1,7 +1,7 @@
 # migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml
 # Output of `harness extract RET-001` (sqlserver_object extractor). Regenerate, never hand-edit.
 object:
-  server_hint: legacy-sql01
+  server_hint: salesdb                 # the connection in harness.yaml
   database: SalesDB
   schema: dbo
   name: vw_ExportMonthlyRevenue
@@ -15,10 +15,10 @@ result_sets:
   - index: 0
     source: inferred                 # live mode: sp_describe_first_result_set; demo: golden
     columns:
-      - {name: ReportMonth, type: "char(7)", nullable: false}
-      - {name: Region, type: "varchar(3)", nullable: false}
+      - {name: ReportMonth, type: "char(7)", nullable: true}
+      - {name: Region, type: "varchar(3)", nullable: true}
       - {name: NetRevenueRaw, type: "decimal(38,6)", nullable: true}
-      - {name: OrderCount, type: int, nullable: false}
+      - {name: OrderCount, type: int, nullable: true}
 procedural_features: {temp_tables: [], table_variables: [], cursors: [], loops: [], dynamic_sql: [], transactions: [], writes: [], multiple_result_sets: false, return_codes: [], error_handling: [], linked_servers: []}
 parse_status: complete
 role: export

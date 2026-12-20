@@ -1,0 +1,44 @@
+# inventory/inventory.yaml
+# Output of `harness inventory scan --source sqlserver`. Regenerate, never hand-edit.
+source: {kind: sqlserver, mode: files, connection: null}   # live scan: mode live and the connection name
+workbooks: not_scanned                 # so a `retire` is not checked against workbooks yet
+warnings: []
+objects:
+  - object: SalesDB.dbo.vw_ExportMonthlyRevenue
+    type: view
+    role: export
+    recommendation: migrate
+    reason: 14 runs in 180 days.
+    executions_180d: 14                # null when nothing records usage; null is not zero
+    last_executed_on: "2026-07-01"
+    last_executed_by: retail-analyst
+    jobs: []
+    result_sets: 1
+    reads: [SalesDB.dbo.SalesOrder]
+    writes: []
+    depends_on: []
+    upstream_chain: []                 # SalesOrder is written by the application, not by an ETL procedure
+    complexity: {statements: 1, joins: 0, procedural_features: 0, workbook_logic_items: 0, score: 0.5}
+    parse_status: complete
+    needs_human_review: false
+    review: []
+    definition_sha256: "89057c9a1e631511a8491094dc97ff0dd195facb1fbfb3547d028a84a8d8d40a"
+  - object: SalesDB.dbo.vw_ExportMonthlyRevenue_OLD
+    type: view
+    role: export
+    recommendation: retire             # migrate | retire | absorb | merge-with:<object>
+    reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+    executions_180d: 0
+    last_executed_on: null
+    last_executed_by: null
+    jobs: []
+    result_sets: 1
+    reads: [SalesDB.dbo.SalesOrder, SalesDB.dbo.SalesOrderLine]
+    writes: []
+    depends_on: []
+    upstream_chain: []
+    complexity: {statements: 1, joins: 1, procedural_features: 0, workbook_logic_items: 0, score: 1.0}
+    parse_status: complete
+    needs_human_review: false
+    review: []
+    definition_sha256: "0215a080589abcb70ee00ac668a60b29e7df3ef0cc1afa06d372a5d4c6c0ae29"
