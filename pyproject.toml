@@ -81,6 +81,8 @@ ignore = ["ANN401", "D107"]
 "tests/**" = ["D1", "S101", "S603", "S607"]
 # The demo builds SQL from its own constants and runs Docker and itself.
 "demo/**" = ["S603", "S607", "S608", "T20"]
+# Transform renderers write SQL from validated identifiers, always quoted.
+"src/harness/bindings/transform/**" = ["S608"]
 
 [tool.mypy]
 python_version = "3.12"

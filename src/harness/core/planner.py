@@ -143,7 +143,7 @@ def plan_ingestion(
         design = custom_property(contract.data if contract else None, "harness.physical")
         if design is not None:
             support = read_profile(project, current).physical
-            plan.physical = list(_physical(PhysicalDesign.model_validate(design), support))
+            plan.physical = list(physical_items(PhysicalDesign.model_validate(design), support))
             if support is not None and support.maturity != "ga":
                 plan.warnings.append(
                     f"The physical design is marked `{support.maturity}` there"
@@ -195,7 +195,9 @@ def _reasons(
     return reasons
 
 
-def _physical(design: PhysicalDesign, support: PhysicalSupport | None) -> Iterator[PhysicalItem]:
+def physical_items(
+    design: PhysicalDesign, support: PhysicalSupport | None
+) -> Iterator[PhysicalItem]:
     """Check every part of the design against the profile."""
     can = support or PhysicalSupport()
     flags: list[tuple[str, bool, str]] = []

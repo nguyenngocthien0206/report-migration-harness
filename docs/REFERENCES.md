@@ -1226,3 +1226,115 @@ Depth: enough to choose a binding. Artifact formats stay with Q-006.
 [ch-mt]: https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree
 [ddb-ct]: https://duckdb.org/docs/1.5/sql/statements/create_table
 [ddb-part]: https://duckdb.org/docs/1.5/data/partitioning/partitioned_writes
+
+## Transforms: dbt 1.12 and DuckDB 1.5 (retrieved 2026-12-21)
+
+All facts retrieved 2026-12-21 for the `transforms` problem. Installed: dbt-core 1.12.8, dbt-adapters 1.25.0 (ships the global macros in `dbt/include/global_project/`, per its `RECORD`), dbt-duckdb 1.12.0, duckdb 1.5.6, python-dotenv 1.2.4. Paths below are relative to `.venv/lib/python3.12/site-packages/`; the source was **read, not run**, so behaviour that matters needs a test. "Inference" marks a conclusion no source states. "Not documented" means the pages read do not say.
+
+### Model contracts
+- YAML: `models[].config.contract.enforced: true`; every column needs `name` and `data_type`; `constraints` per column (`type: not_null | unique | primary_key | foreign_key | check | custom`, with `expression`, `to`, `to_columns`) or per model (with `columns`) ([tf-contract], [tf-mc]). `contract.alias_types` (default true) maps generic names such as `string` (to `TEXT`, `dbt/adapters/base/column.py` L14-25).
+- Materializations ([tf-contract]): `table`; `view` (names and types, no constraints); `incremental` "with `on_schema_change: append_new_columns` or `on_schema_change: fail`". Not `ephemeral`, `materialized view`, Python models, snapshots, seeds, sources. In source, constraints are only rendered for `table` and `incremental` (`dbt/contracts/graph/nodes.py` L587-588).
+- **Not found in source:** a check that rejects an incremental contracted model with another `on_schema_change`. dbt-duckdb defaults it to `ignore` (`dbt/include/duckdb/macros/materializations/incremental.sql` L14). Inference: the renderer must write `on_schema_change: fail` (or `append_new_columns`) itself.
+- Preflight check (`dbt/include/global_project/macros/relations/column/columns_spec_ddl.sql` L35-74): both sides are described and compared on `lower(name) + " " + dtype` (L85-89); a different count, a missing name or a different type raises a contract error. Column order does not matter.
+  - dbt-duckdb gets both sides with `DESCRIBE (<query>)` (`dbt/adapters/duckdb/impl.py` L667-682); the YAML side is `select cast(null as <data_type>) as <name>, ...` (`.../macros/adapters/columns.sql` L67-87).
+  - **On DuckDB, decimal precision and scale are compared** (inference: `DESCRIBE` returns `DECIMAL(18,2)` and the full string is compared). This differs from the docs, which say dbt "will not compare granular details such as size, precision, or scale" ([tf-contract]). Needs a test.
+  - **VARCHAR length is not compared**: DuckDB ignores `n` in `VARCHAR(n)` ("has no effect and is only provided for compatibility", [tf-ddb-text]), so `varchar(50)` describes as `VARCHAR`.
+  - Inference: integer widths are compared (`INTEGER` vs `BIGINT`), and aggregate result types must match the contract exactly, so the final `SELECT` needs explicit casts. DuckDB's aggregates page does not document result types ([tf-ddb-agg]).
+  - A bare `numeric`/`decimal` without precision gives a warning (`columns.sql` L76-85).
+- **No silent cast on a type mismatch**: the preflight runs before the build and fails. When it passes, the table is created as `create table <rel> (<col> <data_type> <constraints>, ...)` and then `insert into <rel> (<contract columns>) (select <contract columns> from (<sql>) as model_subq)` (`.../duckdb/macros/adapters.sql` L225-236; `global_project/macros/relations/table/create.sql` L55-60). Columns are ordered per the contract.
+- The preflight also runs for the temporary table of every incremental run (`adapters.sql` L211-214 run before the `temporary` check), and temporary tables get no constraints (L226). The constraints live on the target table from the first build.
+- dbt-duckdb declares check, not_null, unique, primary_key and foreign_key all as `ENFORCED` (`impl.py` L132-138). Behaviour flag `duckdb_float_as_double` (default false): `float` is 4-byte in DuckDB (`impl.py` L140-159), so use `double` in contracts.
+
+### Incremental models in dbt-duckdb 1.12.0
+- Strategies: `append`, `delete+insert` always; `merge` and `microbatch` only when DuckDB >= `1.4.0-dev0` (`dbt/adapters/duckdb/constants.py` L3-5; `impl.py` L575-599). **No `insert_overwrite`.** The default strategy is `delete+insert` (`adapters.sql` L451-453). The strategy macro is looked up before the first build, so an invalid strategy fails the first run too (`incremental.sql` L15-18).
+- Run flow (`incremental.sql`): no relation yet: `create table` from the model (L58-59). Full refresh: build `<name>__dbt_tmp`, then rename the old table to a backup and the new one into place (L71-73, L114-123), or drop and rebuild under the final name when foreign keys are involved (L60-70). Incremental run: build a temporary table from the model (L89-91), apply `on_schema_change` (L97), run the strategy SQL (L105), `COMMIT` (L139).
+- `delete+insert` (`.../incremental_strategy/delete_insert.sql`):
+  - List key: `delete from target where exists (select 1 from source where s.k1 = t.k1 and ...)`.
+  - String key: `delete from target where (key) in (select (key) from source)`.
+  - Then `insert into target (cols) select cols from source`. No key: insert only (L5-40).
+  - Inference: rows whose key is null are never deleted, and duplicate keys in the batch are all inserted.
+- `merge` (`.../incremental_strategy/merge.sql`):
+  - Emits `MERGE INTO target AS DBT_INTERNAL_DEST USING temp AS DBT_INTERNAL_SOURCE ON (s.k = d.k) AND ...` (L104-106), one equality per key in a list (L13-20). `merge_on_using_columns` switches to `USING (...)` (L26-30).
+  - Defaults: `WHEN MATCHED THEN UPDATE BY NAME`, `WHEN NOT MATCHED THEN INSERT BY NAME` (`merge_defaults.sql` L9-30; `merge.sql` L68-76). With `on_schema_change: ignore` and extra source columns it names the shared columns instead (L78-100).
+  - **Without `unique_key` it joins `ON (FALSE)` and inserts every row** (L21-22), although the README calls `unique_key` required for merge ([tf-dd-readme]).
+  - Config keys: `merge_update_condition`, `merge_insert_condition`, `merge_on_using_columns`, `merge_update_columns`, `merge_exclude_columns`, `merge_update_set_expressions`, `merge_returning_columns`, `merge_clauses` (`merge_config_validation.sql` L4-12). `merge_clauses` actions: `update` (modes `by_name`, `by_position`, `star`, `explicit`), `delete`, `do_nothing`, `error`; also `when_not_matched` with `by: source|target`.
+- `microbatch` (`microbatch.sql`): needs `event_time`, rejects `unique_key` (L3-12), and runs `delete from target where event_time >= start and < end` then an insert of the same window (L46-54).
+- `is_incremental()` is true only when the relation exists as a `table`, the model is `incremental`, and there is no full refresh (`global_project/.../incremental/is_incremental.sql` L2-13). `{{ this }}` is the target relation. `should_full_refresh()`: the model's `full_refresh` config wins over the `--full-refresh` flag (`global_project/macros/materializations/configs.sql` L6-12).
+- `on_schema_change` values: `sync_all_columns`, `append_new_columns`, `fail`, `ignore`; an invalid value falls back to the default with only a log line (`global_project/.../incremental/on_schema_change.sql` L1-16). `ignore` skips the comparison (L119-121).
+- `view` materialization: create `<name>__dbt_tmp`, then rename the old view to a backup and the new one into place, in one transaction (`.../materializations/view.sql` L38-62).
+
+### Running dbt isolated
+- Profile fields of dbt-duckdb (`dbt/adapters/duckdb/credentials.py` L448-539): `type: duckdb`, `path` (default `:memory:`), `schema` (default `main`), `database`, `extensions`, `settings`, `attach`, `plugins`, `disable_transactions` (false), `keep_open` (true), `retries`, `external_root` ("."); `threads` is the usual dbt output field.
+  - `database` is derived from the file name: the first dot-separated part, so `warehouse.duckdb` gives `warehouse` (L665-682). Another value raises an error unless it names an attached database (L830-843).
+- Minimal profile (inference from the fields above): `harness: {target: local, outputs: {local: {type: duckdb, path: <abs>/warehouse.duckdb, schema: main, threads: 1}}}`.
+- Extensions are installed (and downloaded) only when listed in `extensions` (`dbt/adapters/duckdb/environments/__init__.py` L179-189).
+- Flags (`dbt/cli/params.py`):
+  - `--profiles-dir` / `DBT_PROFILES_DIR` (L542-548). The path must exist. Default: the working directory if it has `profiles.yml`, otherwise `~/.dbt` (`dbt/cli/resolvers.py` L14-19).
+  - `--project-dir` / `DBT_PROJECT_DIR` (L561-567). Default: the working directory or the first parent with `dbt_project.yml` (`resolvers.py` L8-11).
+  - `--target-path` / `DBT_TARGET_PATH` (L765-770); `--target`/`-t` / `DBT_TARGET` (L758-763).
+  - `--log-path` / `DBT_LOG_PATH` (L424-430). Default: `<project>/<log-path or "logs">` (`resolvers.py` L22-37).
+  - `--partial-parse/--no-partial-parse` / `DBT_PARTIAL_PARSE` (default true; the parse cache is written to the target directory, L482-487).
+  - `--send-anonymous-usage-stats/--no-send-anonymous-usage-stats` / `DBT_SEND_ANONYMOUS_USAGE_STATS` (default **true**, L635-640).
+  - `--quiet/-q` / `DBT_QUIET` ("Suppress all non-error logging to stdout", L569-574).
+  - `--log-format text|debug|json|default` / `DBT_LOG_FORMAT` (L383-389); the log file defaults to format `debug` (L391-397).
+  - `--log-level-file` accepts `none` (L407-413; whether that suppresses `dbt.log` was not checked).
+  - `DO_NOT_TRACK` set to 1/t/true/y/yes turns usage stats off (`dbt/cli/flags.py` L336-338).
+- **Files outside the project:**
+  - With tracking on, dbt writes `.user.yml` (a random UUID) into the **profiles directory**, if that directory contains `profiles.yml` (`dbt/tracking.py` L141-143, L161-179, L518-528). With tracking off, no `User` is initialised.
+  - **dbt 1.12 reads `~/.dbt/user_settings.yml`** (`flags:` mapping) as the lowest-precedence source for any flag left at its default (`dbt/cli/flags.py` L306-316; `dbt/config/user_settings.py` L16-17, L46-52). The home directory comes from `Path.home()` (`resolvers.py` L14-15), so a subprocess with `HOME` set to a sandbox, or every flag passed explicitly, keeps the user's file out.
+  - **Importing `dbt.cli.main` loads a `.env` file** found by walking up from the working directory (`dbt/cli/main.py` L23-27, again in `dbtRunner.invoke` L62). It uses `override=False`, so values already in the environment win. Run from anywhere inside this repository, dbt would load the repository's `.env` (`dotenv/main.py` L319-335, L361-380). **Off: `PYTHON_DOTENV_DISABLED=1`** (`dotenv/main.py` L22-29, L415-422).
+- `dbtRunner` (`dbt/cli/main.py` L30-106; [tf-prog]): `dbtRunner().invoke(["run", ...])` returns `dbtRunnerResult(success, exception, result)`. The docs say parallel invocations in one process are unsafe because commands use global Python variables, and recommend separate processes.
+- Exit codes ([tf-exit]; the same mapping is in [tf-prog]): 0 success; 1 completed with handled errors (for example a model or test failure); 2 unhandled error.
+
+### Sources, schemas, aliases, databases
+- `sources[]`: `name` (required), `database`, `schema`, `loader`, `config`, `quoting`, `tables[]` with `name` (required), `identifier`, `columns`, `data_tests` ([tf-src]). In source: schema defaults to the **source name**, identifier to the table `name`, database to the profile's database (`dbt/parser/sources.py` L155-163).
+- `generate_schema_name` default: no custom schema gives `target.schema`; otherwise `<target.schema>_<custom schema>` (`global_project/macros/get_custom_name/get_custom_schema.sql` L21-34; [tf-schema]). A project macro `macros/generate_schema_name.sql` replaces it; macros from installed packages are ignored ([tf-schema]).
+  - Inference: an override that returns `custom_schema_name | trim` when set lands the model in the exact schema. The docs show this form only as "incorrect" for shared development targets, which is not our case.
+  - dbt-duckdb does not override this macro (no such macro in its `macros/`).
+- `alias` sets the relation name; without one it is the model name, or `<name>_v<version>` (`get_custom_alias.sql` L20-36). `database` config is used as is, otherwise `target.database` (`get_custom_database.sql` L20-38). On DuckDB the database is the catalog: the file stem or an `attach` alias (see above).
+
+### Data tests
+- `data_tests:` is the key; `tests:` is still accepted and renamed to `data_tests` at parse time; both on the same resource is an error (`dbt/parser/schemas.py` L673-674, L718-727; [tf-tests]).
+- Built-in generic tests: `unique`, `not_null`, `accepted_values`, `relationships` ([tf-tests]). Test arguments go under `arguments:` (v1.10.5+), and test configs under `config:` ([tf-testprops]). dbt 1.12 has deprecations named `missing-arguments-property-in-generic-test-deprecation` and `arguments-property-in-generic-test-deprecation` (`dbt/deprecations.py` L219-226).
+- `unique` SQL: `select col as unique_field, count(*) ... where col is not null group by col having count(*) > 1` (`global_project/macros/generic_test_sql/unique.sql` L1-12). `column_name` is pasted in as is.
+- **No built-in multi-column uniqueness test.** The docs offer a key column built in the model, `unique` with `arguments: {column_name: "(a || '-' || b)"}`, or `dbt_utils.unique_combination_of_columns` (needs a package) ([tf-tests]).
+  - Inference: the expression form skips rows where any part is null (the concatenation is null) and can collide (`'a-b','c'` vs `'a','b-c'`). A singular test (`tests/*.sql`, which fails when it returns rows; [tf-tests]) with `group by k1, k2 having count(*) > 1` avoids both.
+
+### Snapshots (for `modeling-patterns`)
+- YAML-defined: `snapshots[]` with `name`, `relation: source(...)|ref(...)` and `config` (`schema`, `database`, `unique_key` (string or list), `strategy: timestamp|check`, `updated_at`, `check_cols` (`all` or a list), `dbt_valid_to_current`, `snapshot_meta_column_names`, `hard_deletes: ignore|invalidate|new_record`) ([tf-snap]). `dbt_valid_to_current` and `hard_deletes` exist since v1.9 ([tf-snap]).
+- Validation (`dbt/artifacts/resources/v1/snapshot.py` L44-72): `strategy` and `unique_key` are required; `check` needs `check_cols`; `timestamp` needs `updated_at` and rejects `check_cols`.
+- Meta columns `dbt_valid_from`, `dbt_valid_to`, `dbt_scd_id`, `dbt_updated_at`, `dbt_is_deleted`, each renamable through `snapshot_meta_column_names` (L10-16, L35-42). `dbt_is_deleted` is a string `'True'`/`'False'` and is added only with `hard_deletes: new_record` ([tf-snap]).
+- dbt-duckdb snapshot merge: an `update ... set dbt_valid_to` for changed and deleted rows, then an `insert` of new versions; it does not use `MERGE` (`dbt/include/duckdb/macros/snapshot_helper.sql` L1-22).
+
+### DuckDB 1.5 statements
+- `MERGE INTO` exists since **1.4.0** (announcement 2025-09-16, [tf-ddb-140]) and needs no primary key.
+  - The 1.5 page ([tf-ddb-merge]) shows: `USING <source> AS a ON (cond)` or `USING (col)`; `WHEN MATCHED [AND cond] THEN UPDATE` (bare, or `SET c = ...`) or `DELETE`; `WHEN NOT MATCHED THEN INSERT` (bare) or `INSERT BY NAME`; `WHEN NOT MATCHED BY SOURCE THEN DELETE`; `RETURNING merge_action, *`.
+  - `UPDATE BY NAME`, `UPDATE SET *`, `INSERT *`, `DO NOTHING` and `ERROR` are **not documented** on that page, but dbt-duckdb emits them (`merge.sql` L122-158, L186-206).
+  - Behaviour when several source rows match one target row: not documented.
+- `INSERT OR REPLACE` / `INSERT OR IGNORE` are shorthands for `ON CONFLICT DO UPDATE` (all columns) / `DO NOTHING`. They need a `PRIMARY KEY` or `UNIQUE` constraint, and a conflict target when the table has several. `BY NAME` / `BY POSITION` (default). Values of another type are converted automatically ([tf-ddb-insert]).
+- `CREATE OR REPLACE TABLE ... AS` is "shorthand for dropping the existing table and then creating the new one". CTAS cannot declare constraints and copies only names and types ([tf-ddb-ct]). `CREATE OR REPLACE VIEW` was not looked up.
+- Transactions: `BEGIN TRANSACTION`, `COMMIT`, `ROLLBACK` = `ABORT`; snapshot isolation; statements sent together run in one implicit transaction ([tf-ddb-tx]). **DDL is not covered on the docs page.**
+  - DuckDB's own test at tag v1.5.0 creates a table in a transaction, rolls back, and expects "Table ... does not exist" on both connections ([tf-ddb-txtest]).
+  - dbt-duckdb relies on rolling back drops and renames on native DuckDB catalogs (`adapters.sql` L668-683).
+  - Inference: DDL on native DuckDB tables is transactional; a test should confirm `DROP` and `CREATE OR REPLACE VIEW`.
+- Concurrency: one read-write process per database file (file lock); optimistic concurrency control; appends never conflict; two writers updating the same row conflict ([tf-ddb-conc]).
+
+[tf-contract]: https://docs.getdbt.com/reference/resource-configs/contract
+[tf-mc]: https://docs.getdbt.com/docs/mesh/govern/model-contracts
+[tf-dd-readme]: https://github.com/duckdb/dbt-duckdb/blob/master/README.md
+[tf-prog]: https://docs.getdbt.com/reference/programmatic-invocations
+[tf-exit]: https://docs.getdbt.com/reference/exit-codes
+[tf-src]: https://docs.getdbt.com/reference/source-properties
+[tf-schema]: https://docs.getdbt.com/docs/build/custom-schemas
+[tf-tests]: https://docs.getdbt.com/docs/build/data-tests
+[tf-testprops]: https://docs.getdbt.com/reference/resource-properties/data-tests
+[tf-snap]: https://docs.getdbt.com/docs/build/snapshots
+[tf-ddb-merge]: https://duckdb.org/docs/1.5/sql/statements/merge_into
+[tf-ddb-140]: https://duckdb.org/2025/09/16/announcing-duckdb-140.html
+[tf-ddb-insert]: https://duckdb.org/docs/1.5/sql/statements/insert
+[tf-ddb-ct]: https://duckdb.org/docs/1.5/sql/statements/create_table
+[tf-ddb-tx]: https://duckdb.org/docs/1.5/sql/statements/transactions
+[tf-ddb-txtest]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.0/test/sql/transactions/test_basic_transactions.test
+[tf-ddb-conc]: https://duckdb.org/docs/1.5/connect/concurrency
+[tf-ddb-text]: https://duckdb.org/docs/1.5/sql/data_types/text
+[tf-ddb-agg]: https://duckdb.org/docs/1.5/sql/functions/aggregates

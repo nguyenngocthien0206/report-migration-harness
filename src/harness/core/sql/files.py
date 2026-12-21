@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import ValidationError
@@ -119,6 +120,26 @@ def render_file(project: Project, path: str, platform: str) -> str:
         business_timezone=context_of(project, path).business_timezone,
         overrides=_overrides(project, platform),
         typemap=_typemap(project, platform),
+    )
+
+
+def render_with(
+    project: Project,
+    path: str,
+    platform: str,
+    relations: Mapping[str, str],
+    business_timezone: str | None,
+    parameters: Mapping[str, tuple[str, Any]],
+) -> str:
+    """Render a file that passed its check, with relations and parameters settled by the caller."""
+    return render_sql(
+        _text(project, path),
+        _profile(project, platform).sql_dialect,
+        relations=relations,
+        business_timezone=business_timezone,
+        overrides=_overrides(project, platform),
+        typemap=_typemap(project, platform),
+        parameters=parameters,
     )
 
 

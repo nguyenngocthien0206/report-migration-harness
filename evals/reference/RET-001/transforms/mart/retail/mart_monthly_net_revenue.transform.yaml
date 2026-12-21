@@ -1,0 +1,22 @@
+# RET-001 reference transform: the mart that replaces the legacy report.
+id: tr.mart.retail.monthly_net_revenue
+layer: mart
+pattern: fact_periodic_snapshot
+snapshot_period: month
+description: Net revenue excl. VAT by month and region (replaces RET-001).
+output:
+  contract: mart.retail.monthly_net_revenue
+  name: mart_monthly_net_revenue
+inputs:
+  orders: in.sales.orders
+sql: mart_monthly_net_revenue.sql
+materialization: table
+grain: [report_month, region]
+parameters: {}
+physical:
+  partition_by: []
+  cluster_by: [report_month]
+  optional: true
+owner: retail-owner@example.com
+binding_hints:
+  dbt: {tags: [retail, ret_001]}

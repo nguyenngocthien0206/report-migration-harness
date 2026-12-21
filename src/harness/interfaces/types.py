@@ -82,13 +82,17 @@ class ExecContext:
     """Where an executor may write. Never outside the sandbox.
 
     `root` is the project folder. `secrets` holds what this run needs and nothing else, by the name
-    of the secret. It stays out of every text form of this object (SEC-003).
+    of the secret. It stays out of every text form of this object (SEC-003). `select` names what to
+    run of what was rendered, all of it when empty. `full_refresh` builds incremental relations
+    again from nothing.
     """
 
     env: str
     sandbox: str
     root: Path = Path()
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
+    select: tuple[str, ...] = ()
+    full_refresh: bool = False
 
 
 @dataclass(frozen=True, slots=True)

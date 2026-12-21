@@ -27,12 +27,14 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | open |
 | [`canonical-sql`](canonical-sql.md) | Agents would write vendor SQL that only runs on one platform | `skeleton` | solved |
 | [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | solved |
-| [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | open |
+| [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | in-progress |
+| [`modeling-patterns`](modeling-patterns.md) | Dimensions, history and snapshots are rebuilt by hand in every mart | `transforms` | open |
+| [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | open |
 | [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms` | open |
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |
 | [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | open |
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | open |
-| [`industry-packs`](industry-packs.md) | Retail, telco and marketing migrations start from a blank page | `semantic-layer` | open |
+| [`industry-packs`](industry-packs.md) | Retail, telco and marketing migrations start from a blank page | `semantic-layer`, `modeling-patterns`, `reference-data` | open |
 | [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | open |
 | [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction` | open |
 | [`deliveries`](deliveries.md) | People who received the old Excel files would silently stop getting them | `report-layer` | open |

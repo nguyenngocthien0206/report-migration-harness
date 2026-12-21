@@ -13,7 +13,9 @@ bindings:
     duckdb: {native: sql_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
     files: {native: file_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
     api: {native: http_copy, fallback: dlt, modes: [full, incremental], deletes: [soft]}
-  transform: {plain_sql: {}}
+  transform:
+    plain_sql: {incremental_strategies: [merge, append, insert_overwrite]}
+    dbt: {incremental_strategies: [merge, append, insert_overwrite]}
 query: {connector: duckdb, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
 physical: {table_formats: [native]}         # no partitions, clustering or sort order in CREATE TABLE

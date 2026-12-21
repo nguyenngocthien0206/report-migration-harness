@@ -1,0 +1,30 @@
+# `reference-data`: Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews
+
+- **Status:** open
+- **Depends on:** [`transforms`](transforms.md), [`signoff`](signoff.md)
+- **SPEC:** 33, RDM-001
+
+## Problem
+Channel maps, test SIM lists, FX rates and category lists change numbers in every report that uses them, yet they are edited in workbooks with no checks, no history and no view of what a change will move.
+
+## Why it matters
+A one-line mapping change can shift a KPI more than any code change. It needs the same review and evidence as code.
+
+## Scope
+- Refdata specs `reference_data/<domain>/<name>.refdata.yaml` plus data files, with `ref.*` contracts in `catalog/contracts/reference/`
+- Rendering: `plain_sql` create and insert, `dbt` seeds; conformance across both bindings
+- RDM-001: unique key, non-overlapping effective ranges, steward approval on change
+- Impact analysis through lineage with before and after totals
+- Demo data: TEL-003 channel map, TEL-001 test SIM list, MKT-001 FX rates, RET-002 gift category list
+
+## Solved when
+- Reference data loads identically with `plain_sql` and `dbt`
+- A channel-mapping change produces an impact report and is refused without steward approval
+- RDM-001 catches overlapping effective ranges
+- SPEC 24 criterion 20 passes
+
+## Notes
+- Split from `transforms` on 2026-12-21 (owner approved).
+
+## Log
+<!-- newest first: date, what changed, what is left -->

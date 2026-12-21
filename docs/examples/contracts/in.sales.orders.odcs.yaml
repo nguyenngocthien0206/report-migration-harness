@@ -30,6 +30,7 @@ schema:
       - {name: customer_id, logicalType: integer, required: true, classification: confidential, description: Customer identifier.}
       - name: gross_amount
         logicalType: number
+        physicalType: decimal(18,2)
         required: true
         classification: internal
         description: Order total in VND including 10 percent VAT.

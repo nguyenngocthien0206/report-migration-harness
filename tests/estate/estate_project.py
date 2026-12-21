@@ -37,6 +37,7 @@ FOLDERS = (
     "packs",
     "platforms",
     "standards",
+    "transforms",
 )
 TOKEN = "demo-token-for-tests"  # noqa: S105  # pragma: allowlist secret
 WORKERS = 6
