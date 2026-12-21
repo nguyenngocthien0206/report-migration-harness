@@ -345,7 +345,13 @@ def expected_rows(project: Project, transform_id: str) -> list[Row]:
             for order in landing_rows(project)
         )
     if transform_id == APPEND:
-        names = ("order_id", "ordered_at", "region_code", "customer_id", "gross_amount")
+        names: tuple[str, ...] = (
+            "order_id",
+            "ordered_at",
+            "region_code",
+            "customer_id",
+            "gross_amount",
+        )
         return ordered({name: order[name] for name in names} for order in orders)
     if transform_id == TABLE:
         names = ("order_id", "region_code", "gross_amount")

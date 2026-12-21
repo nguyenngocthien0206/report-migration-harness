@@ -7,8 +7,9 @@ production. Each incremental build is compared with a build from scratch of the 
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from functools import partial
 
 import pytest
 from estate_project import Done, Project, Results, parallel
@@ -107,10 +108,10 @@ def runs(pristine: Project) -> Results[tuple[str, str], Story | Fresh]:
         done = build(project, binding=binding)
         return Fresh(project, done, snapshot(project, binding))
 
-    jobs = {}
+    jobs: dict[tuple[str, str], Callable[[], Story | Fresh]] = {}
     for b in USABLE:
-        jobs[b, "incremental"] = lambda b=b: incremental(b)
-        jobs[b, "fresh"] = lambda b=b: fresh(b)
+        jobs[b, "incremental"] = partial(incremental, b)
+        jobs[b, "fresh"] = partial(fresh, b)
     return parallel(jobs)
 
 
