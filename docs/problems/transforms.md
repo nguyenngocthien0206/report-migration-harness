@@ -1,6 +1,6 @@
 # `transforms`: Transform logic is tied to one tool
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`canonical-sql`](canonical-sql.md), [`ingestion`](ingestion.md)
 - **SPEC:** 5.6, 7, 10, 12, 31, 32 (patterns `select`, `fact_transaction`, `fact_periodic_snapshot`)
 

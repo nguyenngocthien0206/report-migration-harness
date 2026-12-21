@@ -18,7 +18,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
-| `transforms` | in-progress | | |
+| `transforms` | solved | 2026-12-21 | branch `problem/transforms`, PR not merged yet |
 | `modeling-patterns` | open | | split from `transforms` |
 | `reference-data` | open | | split from `transforms` |
 | `verify-pipeline` | open | | |
@@ -40,7 +40,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `transforms` on branch `problem/transforms`.
+- `transforms` is solved on branch `problem/transforms`; the PR is not merged yet. Next: `/coverage-check`, then `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-21 (`transforms`): `harness transform build [<id>...] [--binding B] [--env dev] [--full-refresh]` builds transforms and the ones they read; `harness plan` accepts a transform id. The SPEC names no command; a sentence is proposed. Build writes only to `.local/target.duckdb` and refuses every environment but `dev` and every platform but DuckDB.
@@ -208,7 +208,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-21, `transforms`: problem split (new `modeling-patterns` and `reference-data`); `harness transform build` and `harness plan <transform>`; `plain_sql` and `dbt` bindings on DuckDB with contract checks, three incremental strategies and level-by-level builds; RET-001 contracts, transforms and the reference in `evals/reference/RET-001/`; 224 transform tests. spec-guardian blocked on missing records, the cursor, `append` and pattern semantics; fixed with tests, Q-041 to Q-043 and the entries above; the fixes were not reviewed again. Next: owner marks it solved, then `/coverage-check`.
+- 2026-12-21, `transforms`: problem split (new `modeling-patterns` and `reference-data`); `harness transform build` and `harness plan <transform>`; `plain_sql` and `dbt` bindings on DuckDB with contract checks, three incremental strategies and level-by-level builds; RET-001 contracts, transforms and the reference in `evals/reference/RET-001/`; 224 transform tests. spec-guardian blocked on missing records, the cursor, `append` and pattern semantics; fixed with tests, Q-041 to Q-043 and the entries above; the fixes were not reviewed again. Marked solved by the owner. Next: `/coverage-check`, then `/next-problem`.
 - 2026-12-20, `ingestion`: `harness discover`, `harness plan` and `harness ingest run`; `sql_copy`, `file_copy`, `http_copy` and `dlt` with equal results; L0 of one run; contracts and specs for the three demo sources. spec-guardian: blocked, then pass with follow-ups; findings fixed with a test or recorded above, but the fixes of the second review were not reviewed again. D-052 adds `physical` to the platform profiles and the meaning of `schema_evolution` to SPEC 5.5. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-051 puts the physical design of a landing contract into the custom property `harness.physical` (SPEC 31, Appendix A), because ODCS allows no other keys. `harness lint` checks its columns and refuses the ODCS partition fields there. Next: `/solve ingestion`.
 - 2026-12-20, `legacy-sql-extraction`: `harness inventory scan|plan` and `harness extract`, from scripts and from a running server; golden bundles for all 8 reports; the repository root is a harness project. spec-guardian: blocked twice, then pass with follow-ups; all findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.
