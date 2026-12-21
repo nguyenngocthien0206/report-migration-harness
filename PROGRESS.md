@@ -43,6 +43,16 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - `transforms` on branch `problem/transforms`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-21 (`transforms`): `harness transform build [<id>...] [--binding B] [--env dev] [--full-refresh]` builds transforms and the ones they read; `harness plan` accepts a transform id. The SPEC names no command; a sentence is proposed. Build writes only to `.local/target.duckdb` and refuses every environment but `dev` and every platform but DuckDB.
+- 2026-12-21 (`transforms`): the first transform binding of `harness.yaml` writes to `dev_<schema>`; another binding writes to `sbx_<binding>_<schema>` and reads the same landing, as `ingestion` does. Schemas come from the server of the output contract, else the layer name.
+- 2026-12-21 (`transforms`): every transform names its output contract, so its result can be checked (columns, types, required, grain). The schema allows staging and intermediate without one.
+- 2026-12-21 (`transforms`): the cursor is an output column of type date or timestamp, and the window filters the result of the whole query (Q-041). Every incremental transform declares `unique_key` (TRF-005); its columns must be required. `merge` keys equal the grain. `append` adds only missing keys from the highest cursor or the start of the lookback (Q-042). `insert_overwrite` deletes by `unique_key` and inserts the window; dbt uses `delete+insert` (Q-040).
+- 2026-12-21 (`transforms`): `fact_transaction` keys are required output columns; a `fact_periodic_snapshot` is never appended, and its single date grain column is the period, checked on the built rows (Q-043).
+- 2026-12-21 (`transforms`): a binding gets compiled jobs (`core/transform/models.py`) and decides nothing itself. The cast of every column and the incremental window are written once in `bindings/transform/sql_text.py`, shared by both DuckDB bindings, so the conformance suite proves them equal on rendering, not on semantics.
+- 2026-12-21 (`transforms`): types are checked before each build level (DESCRIBE of the query); a column outside the typemap's `accept` list stops the build. Builds run one dependency level per binding run, because dbt takes about 8 s to start.
+- 2026-12-21 (`transforms`): `harness plan` for a cloud platform chooses the binding with `ready: false` and a `platform-rendering` warning, and exits 0, as the ingestion planner does.
+- 2026-12-21 (`transforms`): dbt runs in a subprocess with a filtered environment, an empty temporary HOME, `PYTHON_DOTENV_DISABLED`, `DO_NOT_TRACK` and no usage statistics; its target and logs stay under `build/`.
+- 2026-12-21 (`transforms`): the RET-001 contracts drop `harness.metricRef`, `harness.migratedFrom`, `harness.accessPolicy`, `implementsReference` and `columnMap`, whose targets do not exist yet. `in.sales.orders` gives `gross_amount` the physical type `decimal(18,2)`, also in `docs/examples`.
 - 2026-12-20 (`ingestion`, owner approved): `harness ingest run <spec> [--binding B]` runs a binding. See D-052. It only writes to `.local/target.duckdb` and refuses every environment but `dev`.
 - 2026-12-20 (`ingestion`, owner approved): the L0 comparison of one run lives in `core/ingestion/l0.py`, because criterion 18 needs it and `reconciliation` depends on `ingestion`. Recon specs, partitions, breaks and diagnosis stay in `reconciliation`.
 - 2026-12-20 (`ingestion`, owner approved): a platform profile has a key `physical`, which says what `harness.physical` can ask for. See D-052.
@@ -109,6 +119,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-040 (meaning of `insert_overwrite` without partitions), Q-041 (cursor on the output, against the SPEC 5.6 example), Q-042 (`append` with `lookback` and `unique_key`), from `transforms`; Q-043 (the period column of a periodic snapshot), to answer in `modeling-patterns`. Each has a default in use and a proposed SPEC sentence.
 - Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
 - Q-036 (SQL Server on ARM machines), to answer in `legacy-oracle`.
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
@@ -120,6 +131,16 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+From `transforms`:
+- `platform-rendering`: only DuckDB is rendered. Neither binding reads `physical`, so the conformance proof that it keeps the rows is trivial on DuckDB. Landing contracts have no server for Snowflake, BigQuery and ClickHouse.
+- `harness plan <transform>` plans that transform only, not the transforms it reads; a mart can plan on a platform where its staging cannot.
+- `core/transform/run.py` checks types and outputs with DuckDB SQL (`describe`, `filter`, `date_trunc`) through the connector, because the build runs only on the reference engine. Another engine needs these checks behind the connector.
+- `verify-pipeline`: the preferred binding writes to `dev_*`, not to a per-migration sandbox, and `ExecContext.sandbox` is not used by the bindings. The profile's `cleanup: drop schema sbx_{id_lower}` does not remove `sbx_<binding>_*` schemas.
+- `evals`: the RET-001 reference has identical copies at the project root until worktrees hide `evals/`; `semantic-layer`, `legacy-oracle` and `access-and-privacy` must add the dropped references to both copies through a human-approved change.
+- `standards`: TRF-003 (prefixes) and TRF-004 (grain equals the contract primary key) are not checked by the build. The test transforms already follow both.
+- `harness export --layer transform`, `sqlmesh` and `mode: streaming` are not built.
+- dbt needs about 8 s per run; the transform conformance suite takes about 90 s on 16 cores, and runs in two CI parts.
+
 From `ingestion`:
 - `platform-rendering`: native bindings are chosen by `harness plan`, but none can be rendered. Their `maturity` is `unknown` in the profiles where no page gave a status (Q-006). `harness.physical` is checked and not rendered. The Fabric profile describes the Warehouse, not the Lakehouse.
 - `reconciliation`: L0 reads both sides whole after every run. Partitions, breaks and page counts of APIs are missing. A run that fails L0 has already landed its rows.
@@ -187,6 +208,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-21, `transforms`: problem split (new `modeling-patterns` and `reference-data`); `harness transform build` and `harness plan <transform>`; `plain_sql` and `dbt` bindings on DuckDB with contract checks, three incremental strategies and level-by-level builds; RET-001 contracts, transforms and the reference in `evals/reference/RET-001/`; 224 transform tests. spec-guardian blocked on missing records, the cursor, `append` and pattern semantics; fixed with tests, Q-041 to Q-043 and the entries above; the fixes were not reviewed again. Next: owner marks it solved, then `/coverage-check`.
 - 2026-12-20, `ingestion`: `harness discover`, `harness plan` and `harness ingest run`; `sql_copy`, `file_copy`, `http_copy` and `dlt` with equal results; L0 of one run; contracts and specs for the three demo sources. spec-guardian: blocked, then pass with follow-ups; findings fixed with a test or recorded above, but the fixes of the second review were not reviewed again. D-052 adds `physical` to the platform profiles and the meaning of `schema_evolution` to SPEC 5.5. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-051 puts the physical design of a landing contract into the custom property `harness.physical` (SPEC 31, Appendix A), because ODCS allows no other keys. `harness lint` checks its columns and refuses the ODCS partition fields there. Next: `/solve ingestion`.
 - 2026-12-20, `legacy-sql-extraction`: `harness inventory scan|plan` and `harness extract`, from scripts and from a running server; golden bundles for all 8 reports; the repository root is a harness project. spec-guardian: blocked twice, then pass with follow-ups; all findings fixed with a test or recorded above. Marked solved by the owner. Next: `/next-problem`.

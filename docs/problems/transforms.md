@@ -26,3 +26,4 @@ This is where business logic from the legacy ends up.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-21: built `harness.core.transform` (compile, graph, plan, build with contract checks), the `plain_sql` and `dbt` bindings for DuckDB, `harness transform build`, `harness plan <transform>`, the RET-001 contracts and transforms and their copies in `evals/reference/RET-001/`, docs in English and Vietnamese, and the conformance suite (both bindings, incremental after `demo mutate` equal to a full rebuild, window semantics, physical, negative cases, isolation). RET-001 builds identically with both bindings and equals the demo answer. Left: rendering for cloud platforms (`platform-rendering`), the other patterns (`modeling-patterns`), reference data (`reference-data`); Q-041 to Q-043 await a SPEC decision.
