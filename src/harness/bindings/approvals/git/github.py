@@ -59,6 +59,11 @@ class GitHubForge:
             for item in items
         ]
 
+    def files(self, number: int) -> Sequence[str]:
+        """Return the paths a pull request changes (GitHub lists at most 3000)."""
+        items = self._pages(f"/repos/{self._repo}/pulls/{int(number)}/files")
+        return [str(item.get("filename") or "") for item in items]
+
     def team_members(self, team: str) -> Sequence[str]:
         """Return the logins of team `org/slug`, members of child teams included."""
         org, _, slug = team.partition("/")
@@ -66,15 +71,6 @@ class GitHubForge:
             raise ConfigError(f"A team is named `org/team`, not `{team}`.")
         path = f"/orgs/{quote(org, safe='')}/teams/{quote(slug, safe='')}/members"
         return [str((item or {}).get("login") or "") for item in self._pages(path)]
-
-    def open_pull_request(self, *, title: str, head: str, base: str, body: str) -> PullRequest:
-        """Open a pull request and return it."""
-        data, _ = self._call(
-            "POST",
-            f"/repos/{self._repo}/pulls",
-            {"title": title, "head": head, "base": base, "body": body},
-        )
-        return _pull(data)
 
     def _pages(self, path: str) -> list[dict[str, Any]]:
         """Read every page of a list, following the `link` header."""
@@ -131,6 +127,7 @@ def _pull(data: Any) -> PullRequest:
         head_sha=str((data.get("head") or {}).get("sha") or ""),
         state=str(data.get("state") or ""),
         url=str(data.get("html_url") or ""),
+        merged=data.get("merged") is True,
     )
 
 

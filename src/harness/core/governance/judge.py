@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
@@ -29,7 +30,7 @@ from harness.core.governance.rules import (
 from harness.core.governance.solo import solo_problems
 from harness.core.project import Artifact, Project, texts
 from harness.core.protection import main_state, reached
-from harness.errors import CheckFailedError
+from harness.errors import CheckFailedError, HarnessError
 
 GATE_ORDER = tuple(GATE_STATE)
 DROPPED = "retire_without_migration"
@@ -57,6 +58,7 @@ class Judge:
     governance: Governance
     now: datetime
     reader: ForgeReader | None = None
+    signers: Path | None = None  # trusted keys of `solo`; default: as HEAD holds them
     _records: dict[tuple[str, str], Signoff | None] = field(default_factory=dict)
 
     def record(self, manifest: Artifact, gate: str) -> Signoff | None:
@@ -82,7 +84,15 @@ class Judge:
         need = self.urgent_need(record) or self.need(manifest, gate, lite=lite)
         changed = changed_evidence(self.project, record)
         status = status_of(record, need, changed)
-        problems = [*agent_problems(record), *self._earlier_conditions(manifest, gate)]
+        problems = [
+            *agent_problems(record),
+            *self._earlier_conditions(manifest, gate),
+            *(
+                f"The approval of `{item.principal}` is dated in the future ({item.at})."
+                for item in record.approvals
+                if parse_time(item.at) > self.now
+            ),
+        ]
         if status not in VALID:
             problems.insert(0, _status_problem(record, need, status, changed))
         if record.governance_profile != self.governance.profile:
@@ -108,6 +118,15 @@ class Judge:
         if not urgent:
             return None
         start = parse_time(urgent[0].at)
+        if self.governance.profile == "enterprise":
+            if self.reader is None:
+                return None
+            try:
+                start = self.reader.approved_at(urgent[0]) or self.now
+            except HarnessError:
+                return None
+        if start > self.now:
+            return None
         deadline = business_deadline(start, rules.post_hoc_review_business_days)
         return Needed((str(rules.role),), ()) if self.now <= deadline else None
 
@@ -124,7 +143,7 @@ class Judge:
         self, manifest: Artifact, gate: str, path: str, record: Signoff, need: Needed
     ) -> list[str]:
         if self.governance.profile == "solo":
-            return solo_problems(self.project, self.governance, path, record)
+            return solo_problems(self.project, self.governance, path, record, self.signers)
         found = forge_problems(
             self.governance,
             record,
@@ -132,6 +151,7 @@ class Judge:
             domain=domain_of(manifest),
             reader=self.reader,
             now=self.now,
+            path=path,
             min_humans=1 if self.urgent_need(record) else None,
         )
         if manifest.data.get("regulatory") is True:
@@ -230,14 +250,18 @@ def regression_note(gate: str, changed: Sequence[str]) -> str:
 
 
 def is_regression(
-    project: Project, manifest: Artifact, entry: Mapping[str, Any], base: Project | None = None
+    project: Project,
+    manifest: Artifact,
+    entry: Mapping[str, Any],
+    base: Project | None = None,
+    changed: Collection[str] | None = None,
 ) -> bool:
     """Tell whether a history entry is a step back that `harness signoff check` may write.
 
     It is written by `harness`, goes to the state before a gate, and evidence of that gate's
-    record changed: the record on the base branch, or else the record now. So the step stays
-    valid after the gate is signed again on the same branch. Any other step back stays a
-    human's decision.
+    record changed. When the base branch holds the record, only that record decides, and only
+    files `changed` in the diff count: a record edited on the branch proves nothing. Otherwise
+    the record now decides. Any other step back stays a human's decision.
     """
     found = REGRESSION_NOTE.match(str(entry.get("note") or ""))
     if entry.get("by") != "harness" or found is None:
@@ -245,9 +269,10 @@ def is_regression(
     gate = found[1]
     if entry.get("to") != regression_target(gate):
         return False
-    approved = _record_on(base, manifest, gate) if base is not None else None
-    if approved is not None and changed_evidence(project, approved):
-        return True
+    approved = record_on(base, manifest, gate) if base is not None else None
+    if approved is not None:
+        moved = changed_evidence(project, approved)
+        return bool(moved if changed is None else set(moved) & set(changed))
     try:
         record = read_record(project, manifest, gate)
     except CheckFailedError:
@@ -255,7 +280,7 @@ def is_regression(
     return record is not None and bool(changed_evidence(project, record))
 
 
-def _record_on(base: Project, manifest: Artifact, gate: str) -> Signoff | None:
+def record_on(base: Project, manifest: Artifact, gate: str) -> Signoff | None:
     """Return a record as the base branch holds it, None when it has none or it is broken."""
     found = base.artifacts.get(record_path(manifest, gate))
     if found is None or found.error is not None:

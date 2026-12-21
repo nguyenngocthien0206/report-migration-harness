@@ -86,9 +86,16 @@ class Signature:
 
 
 def signature(root: Path, commit: str, allowed_signers: Path) -> Signature:
-    """Check the signature of a commit against an allowed signers file, not the user's setup."""
+    """Check the signature of a commit against an allowed signers file, not the user's setup.
+
+    Replacement refs cannot swap the commit, and the repository cannot name another program to
+    verify SSH signatures.
+    """
     output = _git(
         root,
+        "--no-replace-objects",
+        "-c",
+        "gpg.ssh.program=ssh-keygen",
         "-c",
         f"gpg.ssh.allowedSignersFile={allowed_signers}",
         "log",
@@ -99,6 +106,14 @@ def signature(root: Path, commit: str, allowed_signers: Path) -> Signature:
     ).decode("utf-8", "replace")
     status, signer, key = [*output.rstrip("\n").split("\0"), "", "", ""][:3]
     return Signature(status=status, signer=signer, key=key)
+
+
+def commits_since(root: Path, base: str, path: str) -> list[str]:
+    """Return the commits after `base` on the current branch that changed a file, oldest first."""
+    output = _git(
+        root, "--no-replace-objects", "log", "--reverse", "--format=%H", f"{base}..HEAD", "--", path
+    )
+    return output.decode().split()
 
 
 def show_file(root: Path, commit: str, path: str) -> bytes | None:

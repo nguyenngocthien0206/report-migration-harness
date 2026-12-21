@@ -9,6 +9,7 @@ from harness.core.governance.model import Governance
 from harness.interfaces import Finding
 
 RULE = "governance/audit"
+MIN_TEAM = 2  # SPEC 26.1: every enterprise team has at least two members
 
 
 def _finding(message: str, location: str = "governance/roles.yaml") -> Finding:
@@ -44,21 +45,20 @@ def audit(governance: Governance, reader: ForgeReader | None) -> Iterator[Findin
         yield _finding("No forge is configured, so the teams cannot be read.")
         return
     seen: set[str] = set()
+    least = max(MIN_TEAM, governance.roles.min_team_members)
     for owner in owners(governance):
         name = owner.removeprefix("@")
         if "/" not in name:
             name = name.casefold()
             seen.add(name)
+            yield _finding(f"`{owner}` is a person; roles go to teams in `enterprise` (SPEC 26.1).")
             if name not in logins:
                 yield _finding(f"`{owner}` is not in governance/principals.yaml.")
             continue
         members = sorted(reader.members(name))  # a forge that cannot be read is no finding
         seen.update(members)
-        if len(members) < governance.roles.min_team_members:
-            yield _finding(
-                f"Team `{owner}` has {len(members)} members; roles.yaml asks for at least "
-                f"{governance.roles.min_team_members}."
-            )
+        if len(members) < least:
+            yield _finding(f"Team `{owner}` has {len(members)} members; it needs at least {least}.")
         for member in members:
             if member not in logins:
                 yield _finding(

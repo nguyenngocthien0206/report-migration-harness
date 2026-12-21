@@ -2,24 +2,34 @@
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
 from harness.core.artifacts.governance import Signoff
-from harness.core.git import has_local_changes, last_commit, signature
+from harness.core.git import Signature, has_local_changes, last_commit, show_file, signature
 from harness.core.governance.model import Governance
 from harness.core.governance.rules import approving
 from harness.core.project import Project
 from harness.errors import ConfigError
 
 ALLOWED_SIGNERS = "governance/allowed_signers"
+SSH_FINGERPRINT = "SHA256:"  # `%GF` of an SSH key; GPG fingerprints are hex (REFERENCES)
 
 
 def solo_problems(
-    project: Project, governance: Governance, path: str, record: Signoff
+    project: Project,
+    governance: Governance,
+    path: str,
+    record: Signoff,
+    signers: Path | None = None,
 ) -> list[str]:
     """Return why a `solo` record does not count yet.
 
-    The record must be committed as it is, by a commit that Git verifies against
-    `governance/allowed_signers` and whose signer is the one principal of the project. A commit
-    signed with any other key, the everyday key or an agent's included, does not count.
+    The record must be committed as it is, by a commit that Git verifies with SSH against the
+    trusted keys, and whose signer is the one principal of the project. The trusted keys are
+    `signers` when given (the guard passes the base branch's file), else
+    `governance/allowed_signers` as HEAD holds it: a key added in the working tree trusts
+    nothing (Q-046). A commit signed with any other key, an agent's included, does not count.
     """
     try:
         principal = governance.solo_principal()
@@ -30,19 +40,20 @@ def solo_problems(
         for item in approving(record)
         if item.principal != principal
     ]
-    allowed = project.root / ALLOWED_SIGNERS
-    if not allowed.is_file():
-        return [*found, f"`{ALLOWED_SIGNERS}` is missing: no key can sign a sign-off."]
     try:
+        if signers is None and has_local_changes(project.root, ALLOWED_SIGNERS):
+            return [*found, f"`{ALLOWED_SIGNERS}` has changes that are not committed."]
         if has_local_changes(project.root, path):
             return [*found, f"`{path}` has changes that are not committed. Commit it signed."]
         commit = last_commit(project.root, path)
         if commit is None:
             return [*found, f"`{path}` is not committed. Commit it signed."]
-        checked = signature(project.root, commit, allowed.resolve())
+        checked = _verify(project.root, commit, signers)
     except ConfigError as error:
         return [*found, f"Git cannot check `{path}`: {error}"]
-    if checked.status != "G":
+    if checked is None:
+        return [*found, f"`{ALLOWED_SIGNERS}` is not committed: no key can sign a sign-off."]
+    if checked.status != "G" or not checked.key.startswith(SSH_FINGERPRINT):
         return [
             *found,
             f"Commit {commit[:12]} that last changed `{path}` is not signed by a key of "
@@ -54,3 +65,16 @@ def solo_problems(
             f"Commit {commit[:12]} is signed by `{checked.signer}`, not by `{principal}`.",
         ]
     return found
+
+
+def _verify(root: Path, commit: str, signers: Path | None) -> Signature | None:
+    """Check a commit against the given keys, or the keys HEAD holds. None: no keys."""
+    if signers is not None:
+        return signature(root, commit, signers)
+    content = show_file(root, "HEAD", ALLOWED_SIGNERS)
+    if content is None:
+        return None
+    with tempfile.TemporaryDirectory() as folder:
+        trusted = Path(folder) / "allowed_signers"
+        trusted.write_bytes(content)
+        return signature(root, commit, trusted)

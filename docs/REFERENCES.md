@@ -1440,6 +1440,17 @@ All facts retrieved 2026-12-21 for the `signoff` problem. Local Git is 2.53, so 
   - `mergeable` is a boolean, or null while GitHub is still computing it.
   - Status codes: 200, 304, 404, 406, 422, 500, 503.
   - Fine-grained token permission: "Pull requests" read ([so-fgperm]).
+  - Schema: `state` is a required string, enum `open` | `closed`; `merged` is a required boolean; `merged_at` is a required string or null (date-time). The schema is the same for `2022-11-28` and `2026-03-10`; the breaking changes page does not touch these fields ([so-pulls], [so-apibreak]).
+  - **Merged against closed:** the docs do not say in words how to tell a closed, unmerged PR from a merged one. `state` is `closed` for both. Inference from the schema: `merged` (`true` | `false`) is the direct field on this endpoint; `merged_at` is null when not merged. The documented check is `GET /repos/{owner}/{repo}/pulls/{pull_number}/merge`: 204 "if pull request has been merged", 404 "if pull request has not been merged" ([so-pulls]).
+  - **List pull requests** (`GET /repos/{owner}/{repo}/pulls`) has no `merged` field, only `merged_at` ([so-pulls]). Code that reads list items must use `merged_at`.
+- **List pull requests files:** `GET /repos/{owner}/{repo}/pulls/{pull_number}/files` ([so-pulls]).
+  - "Responses include a maximum of 3000 files. The paginated response returns 30 files per page by default."
+  - `per_page` defaults to 30, maximum 100; `page` defaults to 1. The endpoint page does not mention the `link` header; the general pagination rules apply ([so-paging]): next pages come from `link`, which is omitted when everything fits on one page. A `per_page` above the maximum is cut to the maximum without an error.
+  - Item fields (diff entry): required `sha` (string or null), `filename`, `status`, `additions`, `deletions`, `changes`, `blob_url`, `raw_url`, `contents_url`; optional `patch` and `previous_filename` (string).
+  - `status` enum: `added`, `removed`, `modified`, `renamed`, `copied`, `changed`, `unchanged`.
+  - The docs do not say when `previous_filename` is present. Inference: it is set for `renamed` (and possibly `copied`) entries; treat it as optional.
+  - Inference: a PR touching more than 3000 files gives an incomplete list without an error, so a check that relies on this list must refuse PRs at or over 3000 files.
+  - Fine-grained permission: "Pull requests" read ([so-fgperm]).
 - **List reviews:** `GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews` ([so-reviews]).
   - "The list of reviews returns in chronological order." Only status 200 is listed.
   - `per_page` defaults to 30, maximum 100; `page` defaults to 1.

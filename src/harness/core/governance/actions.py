@@ -22,9 +22,10 @@ from harness.core.governance.judge import (
 )
 from harness.core.governance.records import as_data, draft, read_record, record_path, stamp
 from harness.core.governance.records import write_record as write
-from harness.core.governance.rules import is_agent, status_of
+from harness.core.governance.rules import is_agent, parse_time, status_of
 from harness.core.oracle import find_migration
 from harness.core.project import Artifact, Project
+from harness.core.protection import main_state, reached
 from harness.core.writing import write_text
 from harness.errors import CheckFailedError, ConfigError, HarnessError
 
@@ -80,6 +81,12 @@ def request(
         if verdict is None or verdict.status not in OPEN_AGAIN:
             message = f"{path} exists. Record approvals with `harness signoff record`."
             raise CheckFailedError(message)
+        current = main_state(manifest.data)
+        if verdict.changed and current is not None and reached(current, GATE_STATE[gate]):
+            raise CheckFailedError(
+                f"{manifest.data['id']} passed {gate} and its evidence changed. Run "
+                "`harness signoff check --apply` to move it back before asking again."
+            )
     write(project, path, draft(manifest, gate, profile=judge.governance.profile, now=now))
     files = evidence_of(project, manifest, gate, extra)
     return Requested(
@@ -166,7 +173,8 @@ def record(judge: Judge, manifest: Artifact, gate: str, item: Decision, now: dat
     if item.comment:
         entry["comment"] = item.comment
     if governance.profile == "enterprise":
-        entry["forge_approval"] = _forge_approval(judge, manifest, item)
+        since = parse_time(current.requested_at)
+        entry["forge_approval"] = _forge_approval(judge, manifest, item, path, since)
     data["approvals"] = [*approvals, entry]
     _write_status(judge, manifest, gate, data)
     judge.forget(manifest, gate)
@@ -206,7 +214,9 @@ def _check_decision(judge: Judge, manifest: Artifact, gate: str, item: Decision)
             )
 
 
-def _forge_approval(judge: Judge, manifest: Artifact, item: Decision) -> dict[str, Any]:
+def _forge_approval(
+    judge: Judge, manifest: Artifact, item: Decision, path: str, since: datetime
+) -> dict[str, Any]:
     login = judge.governance.login_of(item.principal) or ""
     backed = {
         "provider": judge.governance.roles.forge.type,
@@ -227,7 +237,12 @@ def _forge_approval(judge: Judge, manifest: Artifact, item: Decision) -> dict[st
         )
         try:
             problems, _ = approval_problems(
-                judge.governance, approval, domain_of(manifest), judge.reader
+                judge.governance,
+                approval,
+                domain_of(manifest),
+                judge.reader,
+                path=path,
+                since=since,
             )
         except HarnessError as error:
             problems = [str(error)]
@@ -244,9 +259,9 @@ def _write_status(judge: Judge, manifest: Artifact, gate: str, data: dict[str, A
 
 
 def close_condition(
-    judge: Judge, manifest: Artifact, gate: str, condition: str, now: datetime
+    judge: Judge, manifest: Artifact, gate: str, condition: str, now: datetime, *, by: str
 ) -> None:
-    """Close a condition of a record: what it asked for is done."""
+    """Close a condition of a record: what it asked for is done. Its approver closes it."""
     path = record_path(manifest, check_gate(gate))
     current = read_record(judge.project, manifest, gate)
     if current is None:
@@ -255,6 +270,9 @@ def close_condition(
     found = [c for a in data["approvals"] for c in a["conditions"] if c["id"] == condition]
     if not found:
         raise CheckFailedError(f"{path} has no condition `{condition}`.")
+    owner = next(a["principal"] for a in data["approvals"] if found[0] in a["conditions"])
+    if owner != by:
+        raise CheckFailedError(f"Condition `{condition}` was set by `{owner}`; only they close it.")
     if found[0]["closed_at"] is not None:
         raise CheckFailedError(f"Condition `{condition}` is closed already.")
     found[0]["closed_at"] = stamp(now)

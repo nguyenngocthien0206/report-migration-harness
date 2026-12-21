@@ -12,6 +12,7 @@ from harness.core.artifacts.migration import STATES
 from harness.core.git import changed_files, merge_base, project_at, resolve
 from harness.core.governance.guarding import signoff_findings
 from harness.core.governance.judge import is_regression
+from harness.core.governance.solo import ALLOWED_SIGNERS
 from harness.core.layout import path_regex
 from harness.core.modes import is_build, setting
 from harness.core.project import Project, files_of, find
@@ -78,7 +79,7 @@ def check_changes(
     findings: list[Finding] = []
     for path in changed:
         if MANIFEST.match(path):
-            findings.extend(_check_manifest(before, after, path))
+            findings.extend(_check_manifest(before, after, path, changed))
         reason = protected.get(path) or _closed(path, closed)
         if reason:
             findings.append(_finding("guard/oracle", path, f"Approved file changed. {reason}"))
@@ -91,7 +92,7 @@ def check_changes(
             message = f"Rendered file is committed. {HARNESS_ONLY['build/**']}"
             findings.append(_finding("guard/generated", path, message, "Remove it from Git."))
     variables = os.environ if env is None else env
-    findings.extend(signoff_findings(root, commit, after, changed, variables))
+    findings.extend(signoff_findings(root, commit, before, after, changed, variables))
     return GuardReport(commit, approved, tuple(changed), tuple(findings))
 
 
@@ -130,7 +131,9 @@ def _approved_files(project: Project) -> dict[str, str]:
     return found
 
 
-def _check_manifest(before: Project, after: Project, path: str) -> Iterator[Finding]:
+def _check_manifest(
+    before: Project, after: Project, path: str, changed: Sequence[str]
+) -> Iterator[Finding]:
     """Compare the protected blocks of a manifest and its history."""
     old = before.artifacts.get(path)
     if old is None:
@@ -161,7 +164,10 @@ def _check_manifest(before: Project, after: Project, path: str) -> Iterator[Find
         message = "`history` is append-only, but an earlier entry changed."
         yield _finding("guard/history", line("history"), message)
     elif state is not None and _moved_back(
-        state, new.data, len(history or ()), lambda entry: is_regression(after, new, entry, before)
+        state,
+        new.data,
+        len(history or ()),
+        lambda entry: is_regression(after, new, entry, before, changed),
     ):
         message = f"The migration moves back from `{state}`, which opens approved files."
         yield _finding("guard/history", line("status"), message)
@@ -233,6 +239,8 @@ def _check_name(root: Path, name: str, env: Mapping[str, str]) -> str | None:
         if setting(root, "HARNESS_ALLOW_SPEC_EDIT", env) == "1":
             return None
         return "SPEC and DECISIONS change only when a human asks for it."
+    if name == ALLOWED_SIGNERS:  # the trust root of `solo` sign-offs, in every mode (Q-046)
+        return "The trusted sign-off keys change only by a human, in a commit signed with one."
     if is_build(root, env):
         return None
     reason = matching(name, {**HARNESS_ONLY, **OWNER_ONLY})

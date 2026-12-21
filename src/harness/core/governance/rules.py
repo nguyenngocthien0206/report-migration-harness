@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -110,18 +110,32 @@ def business_deadline(start: datetime, days: int) -> datetime:
     return moment
 
 
+def recorded_time(item: Approval) -> datetime:
+    """Return `at` of an approval."""
+    return parse_time(item.at)
+
+
 def break_glass_problems(
-    record: Signoff, need: Needed, *, role: str, days: int, now: datetime
+    record: Signoff,
+    need: Needed,
+    *,
+    role: str,
+    days: int,
+    now: datetime,
+    time_of: Callable[[Approval], datetime] = recorded_time,
 ) -> list[str]:
-    """SGN-003: a break-glass approval gets its review by the normal roles in time."""
+    """SGN-003: a break-glass approval gets its review by the normal roles in time.
+
+    `time_of` says when an approval was given: the forge's review time in `enterprise`.
+    """
     urgent = [item for item in approving(record) if item.role == role]
     if not urgent:
         return [f"A break-glass sign-off needs an approval by `{role}` (SGN-003)."]
-    deadline = business_deadline(parse_time(urgent[0].at), days)
+    deadline = business_deadline(time_of(urgent[0]), days)
     in_time = {
         item.role
         for item in approving(record)
-        if item is not urgent[0] and parse_time(item.at) <= deadline
+        if item is not urgent[0] and time_of(item) <= deadline
     }
     missing = need.missing(in_time)
     if missing and now > deadline:

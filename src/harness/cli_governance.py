@@ -229,7 +229,7 @@ def close(
         raise CheckFailedError("Only a human closes a condition.")
     judge = _judge(folder, now, forge=False)
     manifest = find_migration(judge.project, migration)
-    actions.close_condition(judge, manifest, gate, condition, now)
+    actions.close_condition(judge, manifest, gate, condition, now, by=who)
     log_event(
         folder,
         _config(folder),

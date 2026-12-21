@@ -144,6 +144,7 @@ class PullRequest:
     head_sha: str
     state: str
     url: str = ""
+    merged: bool = False
 
 
 @dataclass(frozen=True, slots=True)
