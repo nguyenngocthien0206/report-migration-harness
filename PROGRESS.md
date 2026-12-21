@@ -9,7 +9,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
 | `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
-| `signoff` | open | | |
+| `signoff` | in-progress | | |
 | `standards` | open | | |
 | `pack-framework` | open | | |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
@@ -18,7 +18,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
-| `transforms` | solved | 2026-12-21 | branch `problem/transforms`, PR not merged yet |
+| `transforms` | solved | 2026-12-21 | merged in PR #13 |
 | `modeling-patterns` | open | | split from `transforms` |
 | `reference-data` | open | | split from `transforms` |
 | `verify-pipeline` | open | | |
@@ -40,7 +40,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `transforms` is solved on branch `problem/transforms`; the PR is not merged yet. Next: `/coverage-check`, then `/next-problem`.
+- `signoff` on branch `problem/signoff`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-21 (`transforms`): `harness transform build [<id>...] [--binding B] [--env dev] [--full-refresh]` builds transforms and the ones they read; `harness plan` accepts a transform id. The SPEC names no command; a sentence is proposed. Build writes only to `.local/target.duckdb` and refuses every environment but `dev` and every platform but DuckDB.

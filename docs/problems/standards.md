@@ -19,6 +19,7 @@ Agents need a fast, precise "no" with a rule ID and a fix hint.
 - Every rule has passing and failing golden fixtures
 - An expired waiver fails; layer attribution is shown
 - SPEC 24 criterion 6 passes
+- GOV-002 and GOV-003 pass (SPEC 24 criterion 17, moved here from `signoff`)
 
 ## Log
 <!-- newest first: date, what changed, what is left -->

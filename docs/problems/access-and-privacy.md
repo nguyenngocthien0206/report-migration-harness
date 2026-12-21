@@ -18,6 +18,7 @@ Privacy mistakes are the costliest kind.
 ## Solved when
 - Policy conformance is green
 - SPEC 24 criterion 23 passes
+- GOV-001 passes (SPEC 24 criterion 17, moved here from `signoff`)
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
