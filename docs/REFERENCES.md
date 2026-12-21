@@ -1338,3 +1338,174 @@ All facts retrieved 2026-12-21 for the `transforms` problem. Installed: dbt-core
 [tf-ddb-conc]: https://duckdb.org/docs/1.5/connect/concurrency
 [tf-ddb-text]: https://duckdb.org/docs/1.5/sql/data_types/text
 [tf-ddb-agg]: https://duckdb.org/docs/1.5/sql/functions/aggregates
+
+## Sign-off: Git signatures, GitHub REST API, CODEOWNERS (retrieved 2026-12-21)
+
+All facts retrieved 2026-12-21 for the `signoff` problem. Local Git is 2.53, so Git behaviour is taken from the source and tests at tag **v2.53.0** (paths relative to the repository root of that tag). OpenSSH behaviour comes from the OpenBSD-current man pages (dated 2026-12-18/19) and the `ssh-keygen.c` source at tag `V_10_0_P2`. All source was **read, not run**, so behaviour that matters needs a test. "Inference" marks a conclusion that no source states. "Not documented" means the pages read do not say.
+
+### Git: `%G?` and the other signature placeholders
+- The docs list these values ([so-pretty], last changed in 2.54.0): `G` good (valid); `B` bad; `U` good with unknown validity; `X` good but expired; `Y` good, made by an expired key; `R` good, made by a revoked key; `E` cannot be checked (for example a missing key); `N` no signature.
+- **For SSH, only `G`, `U`, `B` and `N` can occur.** `parse_ssh_output` (`gpg-interface.c`) sets only `G` or `B` ([so-gpgc]):
+  - `Good "git" signature for <principal> ...` (key found in the allowed signers file): result `G`, trust `fully`, signer = principal.
+  - `Good "git" signature with <type> key <fp>` (key **not** in the allowed signers file; output of `check-novalidate`): result `G`, trust `undefined`, no signer.
+  - Any other output: `B`.
+  - `X`, `Y`, `R` and `E` come only from GPG status lines (`EXPSIG`, `EXPKEYSIG`, `REVKEYSIG`, `ERRSIG`) ([so-gpgc]).
+- `pretty.c` prints `U` for a `G` result whose trust is `undefined` or `never`, otherwise `G` ([so-prettyc]). So **an SSH signature from a key that is not in the allowed signers file shows `U`, not `E`**. Git's own tests confirm this ([so-t7528]):
+  - good: `%G?` = `G`, `%GK` = `%GF` = fingerprint, `%GS` = `principal with number 1`, `%GP` empty, `%GT` = `fully`
+  - untrusted key: `U`, `%GS` empty, `%GK` = `%GF` = fingerprint, `%GT` = `undefined`
+  - forged: `B` and every other field empty; unsigned: `N`
+- `%GS` for SSH is the **principal from the allowed signers line** that verified. `%GK` and `%GF` are the same string, the key fingerprint (`SHA256:...`) taken from the ssh-keygen output. `%GP` is never set for SSH. `%GT` prints one of `undefined`, `never`, `marginal`, `fully`, `ultimate` ([so-gpgc]).
+- Inference, not covered by Git's tests:
+  - A key outside its `valid-after`/`valid-before` window gives `U`, not `Y`: `find-principals` finds no match, so Git falls back to `check-novalidate`.
+  - A key in `gpg.ssh.revocationFile` gives `B` ([so-gpgcfg]: "treated as trust level never", signatures "invalid").
+  - **When `gpg.ssh.allowedSignersFile` is not set, Git prints the error "gpg.ssh.allowedSignersFile needs to be configured and exist for ssh signature verification". `check_signature` then returns before parsing, with the result still `N`, so a signed commit shows `N`.**
+- **Verification time is the commit's own committer timestamp** (the `tagger` timestamp for tags), passed as `-Overify-time=%Y%m%d%H%M%S` in local time to `find-principals`, `verify` and `check-novalidate` ([so-gpgc]). So `valid-after` and `valid-before` are judged against a date the signer writes into the commit. Inference: to stop trusting a key, remove its line or use `gpg.ssh.revocationFile`; an expiry date is not enough.
+- Git always signs and verifies SSH signatures with namespace `-n git` ([so-gpgc]).
+
+### Git: `verify-commit`
+- Synopsis `git verify-commit [-v | --verbose] [--raw] <commit>...` ([so-verify]).
+  - `--raw` prints "the raw gpg status output to standard error". For SSH, `gpg_status` is a copy of the ssh-keygen output, so `--raw` prints the same text as the normal output, on **stderr** ([so-gpgc]).
+  - `-v` prints the commit object to **stdout** first.
+- Exit status (not documented on the page; from `builtin/verify-commit.c` [so-verifyc]): **0** when every commit verifies, **1** when any fails, including an unknown commit.
+- `check_signature` succeeds only when the result is `G` and the trust is at least `gpg.minTrustLevel` (default `undefined`; `marginal` for merges) ([so-gpgc], [so-gpgcfg]). For SSH, a key missing from the allowed signers file makes the verifier return -1 ("Fail on unknown keys"), so `verify-commit` exits 1 whatever the minimum trust ([so-t7528]: "verify-commit exits failure on untrusted signature").
+- Inference: `git log --format=%G?` never fails, so a check has to require `%G?` = `G` **and** `%GS` = the expected principal.
+
+### Git: configuration for SSH signatures
+- **Verification does not need `gpg.format`.** Git picks the format from the signature header (`-----BEGIN SSH SIGNATURE-----` means ssh). `gpg.format` is used only for signing ([so-gpgc]), and Git's verification tests set only `gpg.ssh.allowedSignersFile` ([so-t7528]).
+- `gpg.ssh.allowedSignersFile` ([so-gpgcfg]):
+  - The file lists trusted public keys with their principals. A match gets trust `fully`.
+  - It supports key lifetimes (OpenSSH 8.8 or later) and CA keys. `find-principals` needs OpenSSH 8.2p1 or later ([so-gpgc]).
+  - It must be configured **and exist**.
+- **Relative path:** the value goes through `git_config_pathname` and `interpolate_path` ([so-configc], [so-pathc]):
+  - Only `~/`, `~user/` and `%(prefix)/` are expanded; `:(optional)` is allowed ([so-gitconfig]).
+  - Any other relative path is handed **unchanged** to `ssh-keygen -f`, which runs in Git's working directory.
+  - Git changes into the top of the work tree when it discovers the repository from a subdirectory (`setup.c`, case `GIT_DIR_DISCOVERED` [so-setupc]). It does not change directory when `GIT_DIR` is set explicitly.
+  - Inference: `git -c gpg.ssh.allowedSignersFile=governance/allowed_signers log ...` resolves the path from the work-tree root under normal discovery, but from the caller's directory when `GIT_DIR` is set. **Pass an absolute path.**
+- The file is read from the working tree **at verification time**. Git has no notion of the version of the file at the time of the commit (inference from the code path above).
+- Signing ([so-usercfg], [so-gpgc]):
+  - `gpg.format=ssh` is required for signing.
+  - `user.signingKey` can be:
+    - a path to the private key;
+    - a path to the public key, when its private half is in ssh-agent;
+    - `key::<public key>` (the private key must be in ssh-agent; Git then adds `-U`).
+    - The deprecated bare `ssh-...` form also works.
+  - `~` is expanded. Git runs `ssh-keygen -Y sign -n git -f <path>` on a temporary file. `-S` on `git commit` or `commit.gpgSign=true` turns signing on.
+  - Inference for tests: `git -c gpg.format=ssh -c user.signingKey=<abs path to private key> commit -S -m ...` signs with that file.
+- `ssh-keygen -Y sign` and the agent (`sig_sign` in `ssh-keygen.c` [so-keygenc]):
+  - It loads the public key for `-f`. If an agent socket exists and the agent **holds that key**, it signs through the agent, **even when `-f` names a private key file**.
+  - Otherwise it loads the private key file, first with an empty passphrase, then with a prompt.
+  - **No agent is needed for a key file without a passphrase.** Inference: unset `SSH_AUTH_SOCK` in tests to keep the user's agent out.
+  - The man page states that `-f` "may refer to either a private key, or a public key with the private half available via ssh-agent" ([so-keygen]).
+- Throwaway key: `ssh-keygen -t ed25519 -N "" -f <path> -C <comment>`. `-t` is the key type, `-N` the new passphrase (empty string = none), `-f` the file name, `-C` the comment ([so-keygen]). Inference: it writes `<path>` and `<path>.pub`; the man page only calls `-f` "the filename of the key file".
+
+### OpenSSH: allowed signers file (ssh-keygen(1), section ALLOWED SIGNERS [so-keygen])
+- One key per line with these space-separated fields: `principals`, `options` (optional), `keytype`, base64 key. Empty lines and lines starting with `#` are ignored. Modelled on the `authorized_keys` format.
+- `principals` is a comma-separated pattern-list of `USER@DOMAIN`-style identities.
+- Options (keywords are case-insensitive):
+  - `cert-authority`: the key is a CA.
+  - `namespaces="<pattern-list>"`: the namespaces accepted. Git uses `git`.
+  - `valid-after="<ts>"` and `valid-before="<ts>"`: the key is valid from or until that time. Timestamps are `YYYYMMDD[Z]` or `YYYYMMDDHHMM[SS][Z]`, read in the system time zone unless they end in `Z` (UTC).
+  - `touch-required` / `no-touch-required` and `verify-required` / `no-verify-required`: FIDO keys only.
+- Example from the man page:
+  ```
+  user1@example.com,user2@example.com ssh-rsa AAAAX1...
+  *@example.com cert-authority ssh-ed25519 AAAB4...
+  user2@example.com namespaces="file" ssh-ed25519 AAA41...
+  user3@example.com touch-required sk-ssh-ed25519@openssh.com AAAAG...
+  ```
+  Inference: the line `<principal> namespaces="git" ssh-ed25519 <key>` limits a sign-off key to Git signatures.
+- `-Y verify` returns zero only for "successful verification by an authorized signer". `-Y check-novalidate` checks the structure of the signature only. `-Y find-principals` prints the matching principals on stdout; its exit status is not documented.
+
+### OpenSSH: what a signature guarantees
+- **FIDO (`ed25519-sk`):** "FIDO authenticators generally require the user to explicitly authorise operations by touching or tapping them". A key generated with `-O no-touch-required` does not. `-O verify-required` asks for user verification (PIN) on each signature. In the allowed signers file, `touch-required` and `verify-required` make the verifier demand these flags ([so-keygen]).
+- **Passphrase-protected key file:** the passphrase protects the file. Once the key is loaded into ssh-agent, `ssh-keygen -Y sign` signs through the agent **without prompting**, even when `user.signingKey` names the private key file ([so-keygenc]). `ssh-add -c` asks for confirmation through ssh-askpass; the man page says "before being used for authentication" and does not mention signing ([so-add]). `ssh-agent(1)` does not document prompting ([so-agent]).
+- Inference: a signature from a file key proves possession of the key, not that a human acted. Only a FIDO key with touch (or PIN) required by the allowed signers line proves presence for each signature.
+
+### GitHub: merge methods and commit signatures
+- **Rebase and merge:** "the commits in the head branch are added to the base branch without commit signature verification"; GitHub "doesn't have access to the committer's private signing keys". It "always updates the committer information and creates new commit SHAs" ([so-ghmerge], [so-ghsig]).
+- **Squash and merge:** the commits are squashed into one, and the original SHAs are lost ([so-ghmerge]). "unsigned commits on the head branch can block a squash merge, even though GitHub would sign the final squash commit" ([so-ghprot]). GitHub signs commits made in the web interface with GPG, using the key published at `https://github.com/web-flow.gpg` ([so-ghsig]).
+- **Merge commit:** "all commits from the feature branch are added to the base branch in a merge commit" ([so-ghmerge]). Inference: the original commits, with their signatures, stay in the history; the docs say nothing about signatures for this method.
+- Consequence (inference): after a squash or a rebase merge, the commit that carries a sign-off record on the base branch is signed by GitHub (`web-flow`) or not signed at all. Edits through the PR web UI are signed by `web-flow` too. See Q-045.
+- Other facts: GitHub verifies SSH signatures against signing keys added to the user's account, which needs Git 2.34 or later. A verified status persists and is not re-verified later. Vigilant mode is off by default ([so-ghsig]).
+
+### GitHub REST API
+- **Versions** ([so-apiver]): `2026-03-10` (latest) and `2022-11-28`.
+  - **A request without `X-GitHub-Api-Version` uses `2022-11-28`.**
+  - An unsupported version returns `410 Gone`.
+  - A previous version stays supported for at least 24 months after a new one ([so-apibreak]).
+  - `2026-03-10` removes, among others, `merge_commit_sha` and the singular `assignee` from pull request responses ([so-apibreak]).
+- Headers: `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`, `Authorization: Bearer <token>` ([so-pulls]).
+- **Get a pull request:** `GET /repos/{owner}/{repo}/pulls/{pull_number}` ([so-pulls]).
+  - Fields: `number`, `state` (`open` | `closed`), `merged` (boolean), `merged_at`, `draft`, `user.login`, `head.sha`, `head.ref`, `base.ref`, `html_url`.
+  - `mergeable` is a boolean, or null while GitHub is still computing it.
+  - Status codes: 200, 304, 404, 406, 422, 500, 503.
+  - Fine-grained token permission: "Pull requests" read ([so-fgperm]).
+- **List reviews:** `GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews` ([so-reviews]).
+  - "The list of reviews returns in chronological order." Only status 200 is listed.
+  - `per_page` defaults to 30, maximum 100; `page` defaults to 1.
+  - Fields: `id`, `node_id`, `user` (`login`), `body`, `state`, `html_url`, `pull_request_url`, `submitted_at`, `commit_id`, `author_association`.
+  - **The REST schema gives `state` as a plain string, with no enum and no example.** The GraphQL enum `PullRequestReviewState` lists `APPROVED`, `CHANGES_REQUESTED`, `COMMENTED`, `DISMISSED`, `PENDING` ([so-gqlpulls]). Inference: REST uses the same values. See Q-047.
+  - Creating a review takes `event`: `APPROVE` | `REQUEST_CHANGES` | `COMMENT`. Left blank, the review is `PENDING`, which is "not submitted". Dismissing takes `event: DISMISS`.
+  - Fine-grained permission: "Pull requests" read ([so-fgperm]).
+- **Pagination** ([so-paging]):
+  - The `link` header holds entries of the form `<url>; rel="next"`, separated by commas; `rel` is `prev`, `next`, `last` or `first`.
+  - The header is omitted when everything fits on one page.
+  - `per_page` maximum is 100 for most endpoints.
+- **List team members:** `GET /orgs/{org}/teams/{team_slug}/members` ([so-teams]).
+  - "Team members will include the members of child teams." The team must be visible to the caller.
+  - `role` takes `member`, `maintainer` or `all` (default `all`). `per_page` defaults to 30, maximum 100; `page` defaults to 1. Only status 200 is listed.
+  - Item fields: `login`, `id`, `node_id`, `type`, `site_admin`, the `*_url` fields; optionally `name` and `email`.
+  - Permissions: OAuth scope `read:org`; fine-grained "Members" (organization) read ([so-fgperm]).
+  - `GET /orgs/{org}/teams/{team_slug}/memberships/{username}` returns `role` (`member` | `maintainer`; organization owners show as `maintainer`) and `state` (`active` | `pending`), or 404 when the user is not a member.
+- **Create a pull request:** `POST /repos/{owner}/{repo}/pulls` ([so-pulls]).
+  - Body: `head` and `base` are required. `title` is required unless `issue` is given. Optional: `body`, `draft`, `maintainer_can_modify`, `head_repo`, `issue`.
+  - Returns 201 with `number` and `html_url`; errors 403 and 422.
+  - Fine-grained permission: "Pull requests" write ([so-fgperm]).
+- **Self-approval:** "Pull request authors cannot approve their own pull requests." The reviewers sidebar shows "approvals from people with write or admin permissions that count toward merge requirements" ([so-approve]). The REST reviews page does not mention the rule or an error for it ([so-reviews]). Inference: a mocked forge should refuse or ignore an `APPROVED` review by `user.login` = PR author, and count only reviewers with write access.
+
+### CODEOWNERS ([so-codeowners])
+- **Location:** `.github/`, the root or `docs/`. "GitHub will search for them in that order and use the first one it finds." The file must be on the **base branch** of the pull request.
+- **Size:** "CODEOWNERS files must be under 3 MB in size". A larger file is not loaded.
+- **Owners:**
+  - `@username`, `@org/team-name`, or an email address added to a user's account.
+  - "Users and teams must have explicit write access to the repository, even if the team's members already have access." A team must also be visible.
+  - An owner that does not exist or lacks access is not assigned.
+- **Patterns:** "follows most of the same rules used in gitignore files". **Not supported:** escaping a leading `#` with `\`, negation with `!`, and character ranges with `[ ]`.
+  - "the last matching pattern takes the most precedence".
+  - Paths are case sensitive.
+  - Examples from the docs: `docs/*` matches `docs/getting-started.md` but not deeper files; `apps/` matches an `apps` directory anywhere; `/docs/` matches the root `docs` directory and all subdirectories; `**/logs` matches any `logs` directory.
+- **Lines:** `#` starts a comment, and an inline comment after the owners is allowed. A pattern with no owners leaves the path without code owners. **A line with invalid syntax is skipped**, without failing the file.
+- "Require review from Code Owners" (branch protection): approval from any one of the owners is enough.
+- Syntax errors can be read with `GET /repos/{owner}/{repo}/codeowners/errors?ref=<branch>`. The response has `errors[]` with `line`, `column`, `kind`, `message`, `path`, `source`, `suggestion` ([so-coerrors]).
+- Inference for GOV-004: if a second CODEOWNERS file exists in the root or `docs/`, it is ignored while `.github/CODEOWNERS` exists. Combined with the self-approval rule, in profile `solo` a required code-owner review can never come from the only human, who is also the author.
+
+[so-pretty]: https://git-scm.com/docs/pretty-formats
+[so-verify]: https://git-scm.com/docs/git-verify-commit
+[so-gitconfig]: https://git-scm.com/docs/git-config
+[so-gpgcfg]: https://raw.githubusercontent.com/git/git/v2.53.0/Documentation/config/gpg.adoc
+[so-usercfg]: https://raw.githubusercontent.com/git/git/v2.53.0/Documentation/config/user.adoc
+[so-gpgc]: https://raw.githubusercontent.com/git/git/v2.53.0/gpg-interface.c
+[so-prettyc]: https://raw.githubusercontent.com/git/git/v2.53.0/pretty.c
+[so-verifyc]: https://raw.githubusercontent.com/git/git/v2.53.0/builtin/verify-commit.c
+[so-t7528]: https://raw.githubusercontent.com/git/git/v2.53.0/t/t7528-signed-commit-ssh.sh
+[so-configc]: https://raw.githubusercontent.com/git/git/v2.53.0/config.c
+[so-pathc]: https://raw.githubusercontent.com/git/git/v2.53.0/path.c
+[so-setupc]: https://raw.githubusercontent.com/git/git/v2.53.0/setup.c
+[so-keygen]: https://man.openbsd.org/ssh-keygen.1
+[so-keygenc]: https://raw.githubusercontent.com/openssh/openssh-portable/V_10_0_P2/ssh-keygen.c
+[so-add]: https://man.openbsd.org/ssh-add.1
+[so-agent]: https://man.openbsd.org/ssh-agent.1
+[so-ghsig]: https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification
+[so-ghmerge]: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github
+[so-ghprot]: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+[so-apiver]: https://docs.github.com/en/rest/about-the-rest-api/api-versions
+[so-apibreak]: https://docs.github.com/en/rest/about-the-rest-api/breaking-changes
+[so-pulls]: https://docs.github.com/en/rest/pulls/pulls
+[so-reviews]: https://docs.github.com/en/rest/pulls/reviews
+[so-gqlpulls]: https://docs.github.com/en/graphql/reference/pulls
+[so-paging]: https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api
+[so-teams]: https://docs.github.com/en/rest/teams/members
+[so-fgperm]: https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens
+[so-approve]: https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews
+[so-codeowners]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+[so-coerrors]: https://docs.github.com/en/rest/repos/repos#list-codeowners-errors
