@@ -85,14 +85,18 @@ def _can_import(module: str) -> bool:
     level below the top is looked up in the folders of the level above it.
     """
     top, *rest = module.split(".")
-    spec = find_spec(top)
-    name = top
-    for part in rest:
-        folders = None if spec is None else spec.submodule_search_locations
-        if folders is None:
-            return False
-        name = f"{name}.{part}"
-        spec = find_spec(name) if name in sys.modules else PathFinder.find_spec(name, list(folders))
+    try:
+        spec = find_spec(top)
+        name = top
+        for part in rest:
+            folders = None if spec is None else spec.submodule_search_locations
+            if folders is None:
+                return False
+            name = f"{name}.{part}"
+            in_use = name in sys.modules
+            spec = find_spec(name) if in_use else PathFinder.find_spec(name, list(folders))
+    except ModuleNotFoundError:
+        return False
     return spec is not None
 
 
