@@ -1,7 +1,92 @@
 # Transforms
 
-Transform specs, modeling patterns and reference data.
+A transform turns landing tables into staging, intermediate and mart relations. You write a neutral spec and one canonical SELECT. A binding builds it, and two bindings must give the same rows.
 
-## Status
+## From landing to a mart
 
-Stub. This page is written while solving [`transforms`](../problems/transforms.md).
+1. Write the output contract: `in.*` for staging and intermediate, `mart.*` for a mart.
+2. Write `transforms/<layer>/<domain>/<name>.transform.yaml` and the SQL file it names.
+3. `harness sql check <file>` checks the SQL against the spec and the function catalog.
+4. `harness plan <transform>` shows which binding each platform would use, and what is not supported.
+5. `harness transform build <transform>` builds it, and the transforms it reads, into `.local/target.duckdb`. Every result is checked against its contract.
+
+With the demo (RET-001):
+
+```
+uv run harness demo setup --no-docker
+uv run harness ingest run ing.salesdb.sales_order
+uv run harness plan tr.mart.retail.monthly_net_revenue --platform duckdb
+uv run harness transform build tr.mart.retail.monthly_net_revenue
+uv run harness transform build tr.mart.retail.monthly_net_revenue --binding dbt
+```
+
+The first build writes `dev_staging.stg_salesdb__sales_order` and `dev_marts.mart_monthly_net_revenue`. The `dbt` build writes the same relations to `sbx_dbt_staging` and `sbx_dbt_marts`.
+
+## Relations and sandboxes
+
+| What | Where |
+| --- | --- |
+| Output | `<prefix><schema>.<output.name>`. The schema is the one of the output contract's DuckDB server, else the layer name |
+| Prefix | The first transform binding of `harness.yaml` uses the prefix of the environment (`dev_`). Any other binding uses its sandbox, `sbx_<binding>_`, so both can be built and compared |
+| Input: a landing contract | The landing table of the environment, such as `dev_landing_salesdb.sales_order`, for every binding |
+| Input: a transform, or a contract that a transform builds | That transform's output, in the schemas of the same binding |
+
+`harness transform build` only writes to `dev`, on the local DuckDB file. Other environments go through gates.
+
+## Bindings
+
+| Binding | Renders | Runs |
+| --- | --- | --- |
+| `plain_sql` | Numbered scripts in `build/transform/plain_sql/duckdb/`: `create or replace view` or `table ... as`, an incremental script, and `manifest.json` | One transaction per transform |
+| `dbt` | A dbt project in `build/transform/dbt/duckdb/`: one model per transform with an enforced contract, `not_null` tests on required columns, a grain test, sources for landing tables | `dbt build` in a process of its own (`uv sync --extra dbt`) |
+
+Both bindings get the same compiled job and decide nothing on their own. Relations, column types, parameters and the business timezone are settled before rendering.
+
+dbt runs without anything of yours. `HOME` points to an empty folder, so `~/.dbt` is never read or written. The repository's `.env` is not loaded (`PYTHON_DOTENV_DISABLED=1`). Usage statistics are off, and target and logs stay in the build folder.
+
+Rendering for Databricks, Fabric, Snowflake, BigQuery and ClickHouse is part of [`platform-rendering`](../problems/platform-rendering.md). Until then `harness plan` names the binding for those platforms and warns that it cannot be rendered yet.
+
+## Checks of every build
+
+| Before building | After building |
+| --- | --- |
+| The SQL passes `harness sql check` | Column names and order equal the contract |
+| The SELECT gives exactly the contract's columns | Types equal the contract's types (see below) |
+| Each column comes out as a type the typemap accepts for its logical type, such as `DECIMAL` or `DOUBLE` for `number`. A VARCHAR where the contract says integer stops the build: cast it in the SQL | Required columns hold no null |
+| | The grain has no duplicates |
+
+A column's type is the typemap's `render` type of its logical type. For a number, precision and scale come from the property's `physicalType` (for example `decimal(18,2)`), else the typemap default (`DECIMAL(38,6)` on DuckDB). Both bindings cast every column to that type, so their results compare.
+
+A failed check stops the build with exit 1. Transforms after it are not built.
+
+## Incremental transforms
+
+`materialization: incremental` needs an `incremental` block. The cursor is an output column of type date or timestamp. An incremental run reads the rows from the highest cursor in the relation, minus `lookback`. The first run and `--full-refresh` build everything.
+
+| Strategy | What a run does | `plain_sql` | `dbt` |
+| --- | --- | --- | --- |
+| `merge` | Rows of the window replace the rows with the same key; new keys are added. `unique_key` must equal the grain | `MERGE INTO` | `merge` |
+| `append` | Rows after the highest cursor are added. `lookback` is refused, because it would add rows twice | `INSERT` | `append` |
+| `insert_overwrite` | `unique_key` names coarser partition columns, such as a month. Every row whose partition values are among the rows of the window is deleted, then the window is inserted | `DELETE` and `INSERT` | `delete+insert` (Q-040) |
+
+`unique_key` columns must be required in the contract: a null key never matches, so a changed row would be added a second time. An incremental run gives the same rows as a full one as long as source rows only change inside the window.
+
+## Physical design
+
+The `physical` block (SPEC 31) only shapes storage. `harness plan` checks it against the platform profile. A part that the platform cannot do is ignored with a warning when the block says `optional: true`; otherwise plan and build stop. On DuckDB only `table_format: native` applies. The conformance suite proves that a build with the block and one without it give the same rows.
+
+## Patterns
+
+| Built now | Comes with [`modeling-patterns`](../problems/modeling-patterns.md) |
+| --- | --- |
+| `select`, `fact_transaction`, `fact_periodic_snapshot` | `dimension_scd0/1/2`, `snapshot`, `fact_accumulating_snapshot`, `bridge`, `calendar`, conformed dimensions, unknown members |
+
+Both bindings refuse the other patterns and name that problem. Reference data (mappings, FX rates, exclusion lists) comes with [`reference-data`](../problems/reference-data.md).
+
+## Parameters
+
+`:business_timezone` is the `harness.businessTimezone` of the output contract (D-047). Other parameters are written as literals from their `default`. A parameter without a default stops the build.
+
+## The RET-001 reference
+
+`transforms/staging/sales/` and `transforms/mart/retail/` hold the RET-001 transforms, with their contracts in `catalog/contracts/`. Copies for graders live in `evals/reference/RET-001/`. Built with either binding, the mart equals the RET-001 answer of the demo estate.

@@ -52,8 +52,9 @@ Details: [Ingestion](ingestion.md#discover).
 | Command | Does |
 | --- | --- |
 | `harness plan <spec> [--platform P] [--root DIR] [--json]` | Show the ingestion binding of every enabled platform, its fallback, and unsupported parts of `harness.physical`. Exit 1 when a platform cannot do what the spec asks. |
+| `harness plan <transform> [--platform P] [--root DIR] [--json]` | Show the transform binding of every enabled platform, whether it can be rendered there yet, and unsupported parts of `physical`. Exit 1 when no binding can build it, or a part of `physical` that is not optional is not supported. |
 
-Details: [Ingestion](ingestion.md#bindings).
+Details: [Ingestion](ingestion.md#bindings), [Transforms](transforms.md#bindings).
 
 ## harness ingest
 
@@ -62,6 +63,14 @@ Details: [Ingestion](ingestion.md#bindings).
 | `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Load what is new into `.local/target.duckdb`, then compare source and landing (L0). `--binding` runs another binding in a schema of its own. Exit 1 on a difference. |
 
 Details: [Ingestion](ingestion.md).
+
+## harness transform
+
+| Command | Does |
+| --- | --- |
+| `harness transform build [<transform>...] [--binding B] [--env dev] [--full-refresh] [--root DIR] [--json]` | Build transforms and the ones they read, in order, into `.local/target.duckdb`, then check each result against its contract. No transform: all of them. `--binding` builds with another binding in its sandbox schemas. Exit 1 when a check fails, 2 when the spec cannot be built. |
+
+Details: [Transforms](transforms.md).
 
 ## harness sql
 

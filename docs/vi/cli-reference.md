@@ -52,8 +52,9 @@ Chi tiết: [Ingestion](ingestion.md#discover).
 | Lệnh | Việc |
 | --- | --- |
 | `harness plan <spec> [--platform P] [--root DIR] [--json]` | Cho biết binding ingestion của mỗi nền tảng đang bật, binding dự phòng, và phần `harness.physical` không được hỗ trợ. Mã thoát 1 khi có nền tảng không làm được điều spec yêu cầu. |
+| `harness plan <transform> [--platform P] [--root DIR] [--json]` | Cho biết binding transform của mỗi nền tảng đang bật, đã render được ở đó chưa, và phần `physical` không được hỗ trợ. Mã thoát 1 khi không binding nào build được, hoặc một phần `physical` không optional không được hỗ trợ. |
 
-Chi tiết: [Ingestion](ingestion.md#binding).
+Chi tiết: [Ingestion](ingestion.md#binding), [Transforms](transforms.md#binding).
 
 ## harness ingest
 
@@ -62,6 +63,14 @@ Chi tiết: [Ingestion](ingestion.md#binding).
 | `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Nạp phần mới vào `.local/target.duckdb`, rồi so nguồn với landing (L0). `--binding` chạy binding khác trong schema riêng. Mã thoát 1 khi có khác biệt. |
 
 Chi tiết: [Ingestion](ingestion.md).
+
+## harness transform
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness transform build [<transform>...] [--binding B] [--env dev] [--full-refresh] [--root DIR] [--json]` | Build các transform và những transform chúng đọc, theo thứ tự, vào `.local/target.duckdb`, rồi kiểm từng kết quả theo contract. Không nêu transform: build tất cả. `--binding` build bằng binding khác trong schema sandbox của nó. Mã thoát 1 khi một kiểm tra fail, 2 khi spec không build được. |
+
+Chi tiết: [Transforms](transforms.md).
 
 ## harness sql
 
