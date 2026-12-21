@@ -12,7 +12,6 @@ from typing import Any
 
 import pytest
 from estate_project import Done, Project, create
-from estate_support import ROOT
 from transform_fixtures import (
     MART,
     MERGE,
@@ -36,7 +35,6 @@ BINDINGS = full_bindings()
 def planned(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Project]:
     folder = tmp_path_factory.mktemp("transform-plan")
     project = create(folder / "project", estate=False)
-    shutil.copytree(ROOT / "transforms", folder / "project" / "transforms")
     write_files(project, extra_files())
     yield project
     shutil.rmtree(folder, ignore_errors=True)

@@ -16,7 +16,6 @@ from typing import Any
 
 import pytest
 from estate_project import Done, Project, create
-from estate_support import ROOT
 from ruamel.yaml import YAML
 
 from harness.core.registry import discover_bindings, is_installed
@@ -65,7 +64,6 @@ sys.meta_path.insert(0, _NoDbt())
 def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[Project, Done]]:
     folder = tmp_path_factory.mktemp("transform-dbt")
     project = create(folder / "project")
-    shutil.copytree(ROOT / "transforms", folder / "project" / "transforms")
     project.json("ingest", "run", "ing.salesdb.sales_order").ok()
     yield project, project.json("transform", "build", MART, "--binding", "dbt")
     shutil.rmtree(folder, ignore_errors=True)
@@ -141,7 +139,6 @@ def test_models_declare_enforced_contracts_with_the_core_types(built: tuple[Proj
 
 def test_without_dbt_the_binding_is_not_installed(tmp_path: Path) -> None:
     project = create(tmp_path / "project", estate=False)
-    shutil.copytree(ROOT / "transforms", tmp_path / "project" / "transforms")
     hide = tmp_path / "hide"
     hide.mkdir()
     (hide / "sitecustomize.py").write_text(NO_DBT, encoding="utf-8")
