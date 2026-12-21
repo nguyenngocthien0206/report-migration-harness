@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
-from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 from harness.core.artifacts.migration import STATES
 from harness.core.git import changed_files, merge_base, project_at, resolve
+from harness.core.governance.guarding import signoff_findings
+from harness.core.governance.judge import is_regression
 from harness.core.layout import path_regex
 from harness.core.modes import is_build, setting
 from harness.core.project import Project, files_of, find
@@ -59,8 +60,13 @@ class GuardReport:
 # Changes of a branch (CI)
 
 
-def check_changes(root: Path, base: str, labels: Sequence[str] = ()) -> GuardReport:
-    """Check every change since the base. What is protected is decided by the base alone."""
+def check_changes(
+    root: Path, base: str, labels: Sequence[str] = (), env: Mapping[str, str] | None = None
+) -> GuardReport:
+    """Check every change since the base. What is protected is decided by the base alone.
+
+    The label approves oracle changes. It never approves a sign-off finding.
+    """
     root = Path(os.path.realpath(root))
     commit = merge_base(root, base)
     before, after = project_at(root, commit), Project.load(root)
@@ -84,6 +90,8 @@ def check_changes(root: Path, base: str, labels: Sequence[str] = ()) -> GuardRep
         if path.startswith("build/") and os.path.lexists(root / path):
             message = f"Rendered file is committed. {HARNESS_ONLY['build/**']}"
             findings.append(_finding("guard/generated", path, message, "Remove it from Git."))
+    variables = os.environ if env is None else env
+    findings.extend(signoff_findings(root, commit, after, changed, variables))
     return GuardReport(commit, approved, tuple(changed), tuple(findings))
 
 
@@ -152,22 +160,33 @@ def _check_manifest(before: Project, after: Project, path: str) -> Iterator[Find
     ):
         message = "`history` is append-only, but an earlier entry changed."
         yield _finding("guard/history", line("history"), message)
-    elif state is not None and _moved_back(state, new.data, len(history or ())):
+    elif state is not None and _moved_back(
+        state, new.data, len(history or ()), lambda entry: is_regression(after, new, entry)
+    ):
         message = f"The migration moves back from `{state}`, which opens approved files."
         yield _finding("guard/history", line("status"), message)
 
 
-def _moved_back(state: str, data: dict[str, Any], known: int) -> bool:
-    """Tell whether any step since the base goes to an earlier state."""
+def _moved_back(
+    state: str, data: dict[str, Any], known: int, allowed: Callable[[dict[str, Any]], bool]
+) -> bool:
+    """Tell whether any step since the base goes to an earlier state, other than an allowed one.
+
+    A step back that `harness signoff check --apply` wrote for changed evidence is allowed.
+    """
     history = data.get("history")
     steps = [
-        step
+        entry
         for entry in (history[known:] if isinstance(history, list) else [])
-        if isinstance(entry, dict) and (step := entry.get("to")) in STATES
+        if isinstance(entry, dict) and entry.get("to") in STATES
     ]
+    previous = state
+    for entry in steps:
+        if not reached(entry["to"], previous) and not allowed(entry):
+            return True
+        previous = entry["to"]
     # `status` counts too: it decides what is protected, even when the history disagrees.
-    states = [state, *steps, main_state(data) or STATES[0]]
-    return any(not reached(after, before) for before, after in pairwise(states))
+    return not reached(main_state(data) or STATES[0], previous)
 
 
 def _values(data: dict[str, Any], block: str) -> list[str]:

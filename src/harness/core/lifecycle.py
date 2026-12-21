@@ -10,7 +10,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, get_args
 
+from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.migration import STATES, State, missing_fields
+from harness.core.config import load_config
+from harness.core.governance.audit import log_event
+from harness.core.governance.gate import NO_RECORD, signoff_gate
 from harness.core.lint import check_artifact
 from harness.core.oracle import (
     RECORDED_IN,
@@ -28,6 +32,7 @@ from harness.errors import CheckFailedError, ConfigError
 type GateCheck = Callable[[Project, Artifact, str], str | None]
 
 BLOCKED, DROPPED = "blocked", "retire_without_migration"
+HARNESS = "harness"
 FINAL = ("retired", DROPPED)
 GATES = {
     "analyzed": "G1",
@@ -52,11 +57,6 @@ PENDING = {
 }
 
 
-def closed_gate(project: Project, manifest: Artifact, gate: str) -> str | None:
-    """Refuse every gate: nothing can check a sign-off record yet."""
-    return f"Gate {gate} needs a sign-off, which cannot be checked until `signoff` is solved."
-
-
 def is_agent(who: str) -> bool:
     """Tell whether a principal is an agent."""
     return who.startswith("agent:")
@@ -79,9 +79,10 @@ def gate_of(manifest: Artifact, to: str) -> str | None:
 
 
 def blockers(
-    project: Project, manifest: Artifact, to: str, gates: GateCheck = closed_gate
+    project: Project, manifest: Artifact, to: str, gates: GateCheck | None = None
 ) -> list[str]:
     """Return every reason why the migration cannot enter the state that comes next."""
+    gates = gates or signoff_gate(to, os.environ, datetime.now(UTC))
     if manifest.data.get("status") == BLOCKED and to != DROPPED:
         return []
     found = list(_unmet(project, manifest, to))
@@ -154,16 +155,80 @@ def set_state(
     if not by:
         raise ConfigError("Nobody is named. Add --by with the person who changes the state.")
     status = _checked_status(manifest)
-    _check_move(project, manifest, to, by, note, gates or closed_gate)
+    _check_move(project, manifest, to, by, note, gates or signoff_gate(to, os.environ, now))
     entry: dict[str, Any] = {"from": status, "to": to}
     entry["at"] = now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     entry["by"] = by
     if to in RECORDED_IN and not _was_in(manifest, to):
         entry["oracle_hash"] = oracle_hash(project, manifest, to)
+    signoff = _signoff_of(manifest, status, to)
+    if signoff:
+        entry["signoff"] = signoff
     if note:
         entry["note"] = note
     _write(project.root / manifest.path, manifest, entry)
+    log_event(
+        project.root,
+        _config(project.root),
+        "state_changed",
+        by=by,
+        now=now,
+        migration=manifest.data.get("id"),
+        gate=GATES.get(to) if signoff else None,
+        signoff=signoff,
+        note=note or None,
+        **{"from": status, "to": to},
+    )
     return status
+
+
+def regress(root: Path, migration: str, to: str, *, note: str, now: datetime) -> str:
+    """Move a migration back because a sign-off lost its evidence (SPEC 27.2), by `harness`.
+
+    `harness signoff check --apply` calls it after judging the records. Return the old state.
+    """
+    project = Project.load(Path(os.path.realpath(root)))
+    manifest = find_migration(project, migration)
+    status, current = _checked_status(manifest), main_state(manifest.data)
+    if current is None or to not in STATES or reached(to, current):
+        raise CheckFailedError(f"`{to}` is not behind `{status}`.")
+    entry = {
+        "from": status,
+        "to": to,
+        "at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "by": HARNESS,
+        "note": note,
+    }
+    _write(project.root / manifest.path, manifest, entry)
+    log_event(
+        project.root,
+        _config(project.root),
+        "state_regressed",
+        by=HARNESS,
+        now=now,
+        migration=manifest.data.get("id"),
+        note=note,
+        **{"from": status, "to": to},
+    )
+    return status
+
+
+def _signoff_of(manifest: Artifact, status: str, to: str) -> str | None:
+    """Return the record that opened a gate, as the history names it."""
+    gate = GATES.get(to)
+    if gate is None or to in NO_RECORD or to == BLOCKED:
+        return None
+    current = main_state(manifest.data)
+    if to in STATES and current in STATES and reached(current, to):
+        return None  # back, or on after a block: no gate is passed
+    return f"signoffs/{gate}.yaml"
+
+
+def _config(root: Path) -> ProjectConfig | None:
+    try:
+        return load_config(root, os.environ)
+    except ConfigError:
+        return None
 
 
 def _was_in(manifest: Artifact, to: str) -> bool:
