@@ -133,6 +133,10 @@ def _check(job: TransformJob) -> None:
         raise ConfigError(f"{job.id}: `{window.strategy}` needs `incremental.unique_key`.")
     if missing := [key for key in window.unique_key if key not in names]:
         raise ConfigError(f"{job.id}: `unique_key` names `{missing[0]}`, no output column.")
+    nullable = {column.name for column in job.columns if column.nullable}
+    if empty := [key for key in window.unique_key if key in nullable]:
+        # A null key never matches, so a changed row would be added a second time.
+        raise ConfigError(f"{job.id}: `unique_key` column `{empty[0]}` must be required.")
     if window.strategy == "merge" and set(window.unique_key) != set(job.grain):
         raise ConfigError(f"{job.id}: `merge` needs `unique_key` equal to the grain.")
 

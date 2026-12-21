@@ -163,6 +163,8 @@ IMPLEMENTED = [
     ("ingestion", "http_copy"),
     ("ingestion", "sql_copy"),
     ("secrets", "env"),
+    ("transform", "dbt"),
+    ("transform", "plain_sql"),
 ]
 
 
