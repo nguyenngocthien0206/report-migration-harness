@@ -10,6 +10,7 @@ from typing import Annotated, Any
 import typer
 
 from harness.cli_common import JsonOption, RootOption, handles_errors, print_json
+from harness.cli_transform import plan_command
 from harness.core.config import load_config
 from harness.core.discovery import Request, discover
 from harness.core.ingestion.run import RunReport, run_ingestion
@@ -19,6 +20,9 @@ from harness.errors import CheckFailedError
 
 ingest_app = typer.Typer(no_args_is_help=True, help="Load source objects into landing.")
 SpecArgument = Annotated[str, typer.Argument(help="Ingestion spec, such as ing.salesdb.orders.")]
+PlanArgument = Annotated[
+    str, typer.Argument(help="Ingestion spec or transform, such as ing.salesdb.orders.")
+]
 
 
 def project_folder(root: Path | None) -> Path:
@@ -74,14 +78,17 @@ def discover_source(
 
 @handles_errors
 def plan(
-    spec: SpecArgument,
+    spec: PlanArgument,
     platform: Annotated[
         str | None, typer.Option(help="One platform. Default: every enabled one.")
     ] = None,
     root: RootOption = None,
     json_output: JsonOption = False,
 ) -> None:
-    """Show which ingestion binding each platform would use, and what is not supported."""
+    """Show which binding each platform would use for a spec or transform, and what it lacks."""
+    if spec.startswith("tr."):
+        plan_command(spec, platform, root, json_output)
+        return
     folder = project_folder(root)
     project = Project.load(folder)
     job, plans = plan_ingestion(project, load_config(folder, os.environ), spec, platform)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 import sqlglot
 from sqlglot import exp
@@ -26,10 +27,12 @@ def render_sql(
     business_timezone: str | None = None,
     overrides: Mapping[str, str] | None = None,
     typemap: Typemap | None = None,
+    parameters: Mapping[str, tuple[str, Any]] | None = None,
 ) -> str:
     """Return the SQL of one dialect. `platform` is the sqlglot dialect name.
 
-    With a typemap, casts to logical types use its physical types (SPEC 8).
+    With a typemap, casts to logical types use its physical types (SPEC 8). `parameters` gives the
+    logical type and the value of other parameters, which are written as literals.
     """
     try:
         Dialect.get_or_raise(platform)
@@ -42,6 +45,7 @@ def render_sql(
     tree = zone_free(tree)
     tree = _rewrite_aliases(tree, relations or {})
     tree = _bind_timezone(tree, business_timezone)
+    tree = _bind_parameters(tree, parameters or {})
     target = _Target(platform, overrides or {}, typemap)
     tree = _translate(target.typed(tree), target)
     return tree.sql(dialect=platform, pretty=True)
@@ -71,6 +75,28 @@ def _bind_timezone(tree: exp.Expr, zone: str | None) -> exp.Expr:
             )
         placeholder.replace(exp.Literal.string(zone))
     return tree
+
+
+def _bind_parameters(tree: exp.Expr, parameters: Mapping[str, tuple[str, Any]]) -> exp.Expr:
+    """Write the value of each parameter as a literal of its logical type."""
+    for placeholder in list(tree.find_all(exp.Placeholder)):
+        if placeholder.name in parameters:
+            kind, value = parameters[placeholder.name]
+            placeholder.replace(_literal(kind, value))
+    return tree
+
+
+def _literal(kind: str, value: Any) -> exp.Expr:
+    if value is None:
+        return exp.Null()
+    if isinstance(value, bool):
+        return exp.Boolean(this=value)
+    if isinstance(value, int | float):
+        return exp.Literal.number(value)
+    if kind in ("date", "timestamp", "time"):
+        # A logical type: the typemap writes the physical one later.
+        return exp.cast(exp.Literal.string(str(value)), kind)
+    return exp.Literal.string(str(value))
 
 
 @dataclass(frozen=True, slots=True)
