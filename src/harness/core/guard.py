@@ -161,7 +161,7 @@ def _check_manifest(before: Project, after: Project, path: str) -> Iterator[Find
         message = "`history` is append-only, but an earlier entry changed."
         yield _finding("guard/history", line("history"), message)
     elif state is not None and _moved_back(
-        state, new.data, len(history or ()), lambda entry: is_regression(after, new, entry)
+        state, new.data, len(history or ()), lambda entry: is_regression(after, new, entry, before)
     ):
         message = f"The migration moves back from `{state}`, which opens approved files."
         yield _finding("guard/history", line("status"), message)

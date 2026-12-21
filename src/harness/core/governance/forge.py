@@ -64,6 +64,7 @@ def forge_problems(
     domain: str | None,
     reader: ForgeReader | None,
     now: datetime,
+    min_humans: int | None = None,
 ) -> list[str]:
     """Return why an `enterprise` record does not count: reviews, teams and separation."""
     if reader is None:
@@ -84,7 +85,7 @@ def forge_problems(
         separation_problems(
             record,
             authors=authors,
-            min_humans=rules.min_distinct_humans_per_gate,
+            min_humans=min_humans or rules.min_distinct_humans_per_gate,
             author_cannot_approve=rules.author_cannot_approve,
         )
     )

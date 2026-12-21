@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from pydantic import ValidationError
+
 from harness.core.artifacts.governance import Signoff
 from harness.core.artifacts.migration import STATES
 from harness.core.governance.evidence import GATE_STATE, digest
@@ -17,8 +19,11 @@ from harness.core.governance.records import read_record, record_path
 from harness.core.governance.rules import (
     Needed,
     agent_problems,
+    approving,
+    business_deadline,
     needed,
     open_conditions,
+    parse_time,
     status_of,
 )
 from harness.core.governance.solo import solo_problems
@@ -74,7 +79,7 @@ class Judge:
             return Verdict(gate, path, "invalid", False, (str(error),))
         if record is None:
             return None
-        need = self.need(manifest, gate, lite=lite)
+        need = self.urgent_need(record) or self.need(manifest, gate, lite=lite)
         changed = changed_evidence(self.project, record)
         status = status_of(record, need, changed)
         problems = [*agent_problems(record), *self._earlier_conditions(manifest, gate)]
@@ -93,6 +98,18 @@ class Judge:
         regulatory = manifest.data.get("regulatory") is True
         rule = self.governance.gate_rule(gate)
         return needed(rule, regulatory=regulatory, only=LITE_ROLES if lite else ())
+
+    def urgent_need(self, record: Signoff) -> Needed | None:
+        """Return what a break-glass record needs while its review is still in time (SGN-003)."""
+        rules = self.governance.matrix.separation_of_duties.break_glass
+        if not record.break_glass or rules is None:
+            return None
+        urgent = [item for item in approving(record) if item.role == rules.role]
+        if not urgent:
+            return None
+        start = parse_time(urgent[0].at)
+        deadline = business_deadline(start, rules.post_hoc_review_business_days)
+        return Needed((str(rules.role),), ()) if self.now <= deadline else None
 
     def _earlier_conditions(self, manifest: Artifact, gate: str) -> Iterator[str]:
         for earlier in GATE_ORDER[: GATE_ORDER.index(gate)]:
@@ -115,6 +132,7 @@ class Judge:
             domain=domain_of(manifest),
             reader=self.reader,
             now=self.now,
+            min_humans=1 if self.urgent_need(record) else None,
         )
         if manifest.data.get("regulatory") is True:
             found.extend(regulatory_problems(self.governance, gate, record, self._other(manifest)))
@@ -211,11 +229,15 @@ def regression_note(gate: str, changed: Sequence[str]) -> str:
     return f"{gate} evidence changed: {', '.join(changed)}"
 
 
-def is_regression(project: Project, manifest: Artifact, entry: Mapping[str, Any]) -> bool:
+def is_regression(
+    project: Project, manifest: Artifact, entry: Mapping[str, Any], base: Project | None = None
+) -> bool:
     """Tell whether a history entry is a step back that `harness signoff check` may write.
 
-    It is written by `harness`, goes to the state before a gate, and that gate's record holds
-    evidence that changed. Anything else that moves back stays a human's decision.
+    It is written by `harness`, goes to the state before a gate, and evidence of that gate's
+    record changed: the record on the base branch, or else the record now. So the step stays
+    valid after the gate is signed again on the same branch. Any other step back stays a
+    human's decision.
     """
     found = REGRESSION_NOTE.match(str(entry.get("note") or ""))
     if entry.get("by") != "harness" or found is None:
@@ -223,8 +245,22 @@ def is_regression(project: Project, manifest: Artifact, entry: Mapping[str, Any]
     gate = found[1]
     if entry.get("to") != regression_target(gate):
         return False
+    approved = _record_on(base, manifest, gate) if base is not None else None
+    if approved is not None and changed_evidence(project, approved):
+        return True
     try:
         record = read_record(project, manifest, gate)
     except CheckFailedError:
         return False
     return record is not None and bool(changed_evidence(project, record))
+
+
+def _record_on(base: Project, manifest: Artifact, gate: str) -> Signoff | None:
+    """Return a record as the base branch holds it, None when it has none or it is broken."""
+    found = base.artifacts.get(record_path(manifest, gate))
+    if found is None or found.error is not None:
+        return None
+    try:
+        return Signoff.model_validate(found.data)
+    except ValidationError:
+        return None

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 
 from harness.core.oracle import file_digest
 from harness.core.project import Artifact, Project
-from harness.core.protection import used_files
+from harness.core.protection import used_files, used_recons
+
+FIGURES = "reconciliations/control_figures/"
 
 GATE_STATE = {
     "G1": "analyzed",
@@ -32,6 +34,9 @@ def default_evidence(project: Project, manifest: Artifact, gate: str) -> list[st
     found: set[str] = set()
     if gate == "G1":
         found.add(f"{manifest.folder}/analysis.md")
+    if gate == "G2":
+        for recon in used_recons(project, manifest):
+            found.update(path for path in _strings(recon.data) if path.startswith(FIGURES))
     if gate in REVIEWED:
         found.update(
             path for since, path in used_files(project, manifest) if since in REVIEWED[gate]
@@ -40,6 +45,18 @@ def default_evidence(project: Project, manifest: Artifact, gate: str) -> list[st
         folder = f"{manifest.folder}/evidence/"
         found.update(path for path in project.files if path.startswith(folder))
     return sorted(path for path in found if (project.root / path).is_file())
+
+
+def _strings(data: object) -> Iterator[str]:
+    """Yield every text value of a document."""
+    if isinstance(data, str):
+        yield data
+    elif isinstance(data, dict):
+        for value in data.values():
+            yield from _strings(value)
+    elif isinstance(data, list):
+        for value in data:
+            yield from _strings(value)
 
 
 def hashes(project: Project, paths: Iterable[str]) -> list[dict[str, str]]:

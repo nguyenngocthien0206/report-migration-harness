@@ -181,7 +181,7 @@ def _check_decision(judge: Judge, manifest: Artifact, gate: str, item: Decision)
     if item.decision not in DECISIONS:
         raise ConfigError(f"Decision is one of {', '.join(DECISIONS)}, not `{item.decision}`.")
     if item.decision == "approve_with_conditions" and not item.conditions:
-        raise ConfigError("`approve_with_conditions` needs at least one --condition.")
+        raise CheckFailedError("`approve_with_conditions` needs at least one --condition.")
     rules = judge.governance.matrix.separation_of_duties
     urgent = str(rules.break_glass.role) if rules.break_glass else None
     if item.role not in (*judge.need(manifest, gate).roles, urgent):
@@ -197,6 +197,13 @@ def _check_decision(judge: Judge, manifest: Artifact, gate: str, item: Decision)
         raise CheckFailedError(f"governance/principals.yaml does not know `{item.principal}`.")
     elif item.pr is None:
         raise ConfigError("Profile `enterprise` needs --pr with the pull request you reviewed.")
+    elif judge.reader is not None:
+        login = judge.governance.login_of(item.principal) or ""
+        owners = judge.governance.owners(item.role, domain_of(manifest))
+        if not any(judge.reader.holds(owner, login) for owner in owners):
+            raise CheckFailedError(
+                f"`{login}` is not in {', '.join(owners) or 'any owner'} of role `{item.role}`."
+            )
 
 
 def _forge_approval(judge: Judge, manifest: Artifact, item: Decision) -> dict[str, Any]:

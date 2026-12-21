@@ -58,7 +58,8 @@ def _target(connection: object, env: Mapping[str, str]) -> str | None:
     if isinstance(connection, ApiConnection):
         return pick(connection.base_url_secret_ref, connection.base_url)
     if isinstance(connection, StreamConnection):
-        return pick(connection.host_secret_ref, None)
+        host = pick(connection.host_secret_ref, None)
+        return host if host is None or "://" in host else f"stream://{host}"
     return None
 
 

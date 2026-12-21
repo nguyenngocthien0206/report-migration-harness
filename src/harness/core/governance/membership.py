@@ -6,7 +6,6 @@ from collections.abc import Iterator
 
 from harness.core.governance.forge import ForgeReader
 from harness.core.governance.model import Governance
-from harness.errors import HarnessError
 from harness.interfaces import Finding
 
 RULE = "governance/audit"
@@ -53,11 +52,7 @@ def audit(governance: Governance, reader: ForgeReader | None) -> Iterator[Findin
             if name not in logins:
                 yield _finding(f"`{owner}` is not in governance/principals.yaml.")
             continue
-        try:
-            members = sorted(reader.members(name))
-        except HarnessError as error:
-            yield _finding(f"Team `{owner}` cannot be read: {error}")
-            continue
+        members = sorted(reader.members(name))  # a forge that cannot be read is no finding
         seen.update(members)
         if len(members) < governance.roles.min_team_members:
             yield _finding(
