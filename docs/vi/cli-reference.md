@@ -80,3 +80,25 @@ Chi tiết: [Transforms](transforms.md).
 | `harness sql render <file> --platform P [--root DIR] [--json]` | In SQL của nền tảng P. File không qua kiểm tra thì không được render; nền tảng thiếu `typemap.yaml` hoặc `functions.yaml` cho mã thoát 2. |
 
 Chi tiết: [Canonical SQL](canonical-sql.md).
+
+## harness signoff
+
+Mọi lệnh nhận `--root DIR` và `--json`. `--by P` cho biết ai làm (mặc định: `user.email` của Git); agent bị từ chối ở những lệnh có ghi chú.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness signoff request <ID> <gate> [--evidence PATH]...` | Ghi bản ghi nháp `signoffs/<gate>.yaml` và `build/signoff/<ID>/<gate>/review.md` liệt kê mọi file evidence kèm sha256. Mã thoát 1 khi đã có bản ghi đang chờ hoặc đã duyệt. Agent được yêu cầu. |
+| `harness signoff request --wave W --gate G` | Như trên cho mọi migration của wave W, với một bundle `build/signoff/W/G/review.md`. |
+| `harness signoff record <ID> <gate> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--evidence PATH]... [--pr N]` | Thêm quyết định của bạn kèm hash evidence hiện tại, rồi tính lại `status`. `enterprise` cần `--pr`. Agent bị từ chối (mã thoát 1). |
+| `harness signoff close <ID> <gate> <condition>` | Đóng một điều kiện, ví dụ `G1-C1`. Agent bị từ chối. |
+| `harness signoff status [<ID>]` | Cho xem từng bản ghi, trạng thái, có được tính không và vì sao. Mã thoát 0. |
+| `harness signoff check [<ID>] [--apply]` | Liệt kê migration đã qua một cổng mà evidence đã đổi; mã thoát 1. `--apply` lùi trạng thái, by `harness`, và ghi audit log. Agent không được chạy `--apply`. |
+
+Chi tiết: [Vòng đời](lifecycle.md#ký-duyệt).
+
+## harness governance
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness governance codeowners [--check]` | Ghi `.github/CODEOWNERS` từ `governance/roles.yaml` và Phụ lục C của SPEC. `--check` chỉ so sánh: mã thoát 1 khi file lệch (GOV-004). |
+| `harness governance audit` | Kiểm vai trò, team và principal có khớp nhau không. `enterprise` đọc team trên GitHub. Mã thoát 1 khi có phát hiện. |

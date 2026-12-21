@@ -80,3 +80,25 @@ Details: [Transforms](transforms.md).
 | `harness sql render <file> --platform P [--root DIR] [--json]` | Print the SQL of platform P. A file that fails the check is not rendered; a platform without `typemap.yaml` or `functions.yaml` gives exit 2. |
 
 Details: [Canonical SQL](canonical-sql.md).
+
+## harness signoff
+
+All commands take `--root DIR` and `--json`. `--by P` names who acts (default: Git `user.email`); an agent is refused where marked.
+
+| Command | Does |
+| --- | --- |
+| `harness signoff request <ID> <gate> [--evidence PATH]...` | Write a draft record `signoffs/<gate>.yaml` and `build/signoff/<ID>/<gate>/review.md` with every evidence file and its sha256. Exit 1 when a pending or approved record exists. Agents may request. |
+| `harness signoff request --wave W --gate G` | The same for every migration of wave W, with one bundle `build/signoff/W/G/review.md`. |
+| `harness signoff record <ID> <gate> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--evidence PATH]... [--pr N]` | Add your decision with the current evidence hashes and recompute `status`. `enterprise` needs `--pr`. Refused for agents (exit 1). |
+| `harness signoff close <ID> <gate> <condition>` | Close a condition, such as `G1-C1`. Refused for agents. |
+| `harness signoff status [<ID>]` | Show each record, its status, whether it counts, and why not. Exit 0. |
+| `harness signoff check [<ID>] [--apply]` | List migrations past a gate whose evidence changed; exit 1. `--apply` moves them back, by `harness`, and writes the audit log. `--apply` is refused for agents. |
+
+Details: [Lifecycle](lifecycle.md#sign-offs).
+
+## harness governance
+
+| Command | Does |
+| --- | --- |
+| `harness governance codeowners [--check]` | Write `.github/CODEOWNERS` from `governance/roles.yaml` and SPEC Appendix C. `--check` only compares: exit 1 when the file differs (GOV-004). |
+| `harness governance audit` | Check that roles, teams and principals agree. `enterprise` reads the teams on GitHub. Exit 1 on findings. |
