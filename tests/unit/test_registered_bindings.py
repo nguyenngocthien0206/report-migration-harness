@@ -154,6 +154,7 @@ def test_only_ingestion_bindings_declare_source_types() -> None:
 
 # Grows when a problem implements a binding.
 IMPLEMENTED = [
+    ("approvals", "git"),
     ("connectors", "duckdb"),
     ("connectors", "sqlalchemy"),
     ("extractors", "manual"),

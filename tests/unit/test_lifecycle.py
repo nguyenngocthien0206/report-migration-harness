@@ -284,12 +284,34 @@ GATED = {
 }
 
 
-@pytest.mark.parametrize("to", GATED)
-def test_gate_is_refused_until_signoff_exists(project: Path, to: str) -> None:
+# `ingestion_ready` is part of G2 but has no record of its own (Q-048).
+RECORDED = {to: value for to, value in GATED.items() if to != "ingestion_ready"}
+
+
+@pytest.mark.parametrize("to", RECORDED)
+def test_gate_is_refused_until_signoff_exists(
+    project: Path, to: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The example has sign-off files. They count only when something verifies them."""
-    start, gate = GATED[to]
+    for name in ("GITHUB_API_URL", "GITHUB_REPOSITORY", "GITHUB_TOKEN"):
+        monkeypatch.delenv(name, raising=False)  # never ask a real forge
+    start, gate = RECORDED[to]
     put_at_state(project, start)
     assert gate in refused(project, to)
+
+
+def test_ingestion_ready_is_blocked_by_its_criteria_not_by_a_record(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Q-048: a human enters it; the G2 record, needed for `specified`, covers it."""
+    for name in ("GITHUB_API_URL", "GITHUB_REPOSITORY", "GITHUB_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    put_at_state(project, "analyzed")
+    (project / "migrations/RET-001-monthly-net-revenue/signoffs/G2.yaml").unlink()
+    message = refused(project, "ingestion_ready")
+    assert "reconciliation" in message
+    assert "G2" not in message
+    assert "sign-off" not in message.lower()
 
 
 @pytest.mark.parametrize("to", ["analyzed", "specified", "retire_without_migration"])

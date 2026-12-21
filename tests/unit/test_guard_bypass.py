@@ -127,7 +127,11 @@ def test_copy_that_is_merged_does_not_open_the_original(repo: GitRepo) -> None:
     for file in (TARGET, target):
         repo.append(file)
         assert check_path(repo.root, file, {}) is not None
-    assert failed(guard(repo)) == {("guard/oracle", TARGET), ("guard/oracle", target)}
+    assert failed(guard(repo)) == {
+        ("guard/oracle", TARGET),
+        ("guard/oracle", target),
+        ("SGN-001", f"{FOLDER}/signoffs/G2.yaml"),  # the target contract is evidence of G2
+    }
 
 
 OVERRIDE = "reconciliations/retail/override.recon.yaml"

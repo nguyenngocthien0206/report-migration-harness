@@ -31,6 +31,7 @@ type RepoAt = Callable[[str], GitRepo]
 
 LABEL = "oracle-change-approved"
 HUMAN = "retail-owner@example.com"
+SIGNOFF_G2 = "migrations/RET-001-monthly-net-revenue/signoffs/G2.yaml"
 
 
 @pytest.fixture(scope="module")
@@ -78,21 +79,36 @@ def test_guard_blocks_oracle_changes_without_the_label(run_tool: Run, repo: GitR
     assert set(data) == {"status", "base", "label", "changed", "findings"}
     assert (data["status"], data["label"], data["changed"]) == ("fail", False, 2)
     assert data["base"] in {"main", repo.git("rev-parse", "main").strip()}
-    (finding,) = data["findings"]
-    assert set(finding) == {"rule", "severity", "message", "hint", "location"}
-    assert finding["severity"] == "error"
+    for finding in data["findings"]:
+        assert set(finding) == {"rule", "severity", "message", "hint", "location"}
+        assert finding["severity"] == "error"
+    (finding,) = [f for f in data["findings"] if f["rule"].startswith("guard/")]
+    assert finding["rule"] == "guard/oracle"
     assert finding["location"].partition(":")[0] == TARGET
+    # The target contract is evidence of G2, which RET-001 passed: the record no longer counts.
+    (signoff,) = [f for f in data["findings"] if not f["rule"].startswith("guard/")]
+    assert (signoff["rule"], signoff["location"]) == ("SGN-001", SIGNOFF_G2)
 
 
 def test_guard_passes_with_the_label(run_tool: Run, repo: GitRepo) -> None:
-    repo.append(TARGET)
+    """The legacy contract is protected, but no sign-off of the example names it as evidence."""
+    repo.append(LEGACY)
     command = ("harness", "guard", "--base", "main", "--json")
     labels = ("--label", "documentation", "--label", LABEL)
     data = payload(run_tool(*command, *labels, cwd=repo.root))
     assert (data["status"], data["label"], data["changed"]) == ("pass", True, 1)
-    assert [f["severity"] for f in data["findings"]] == ["warning"]
+    assert [(f["rule"], f["severity"]) for f in data["findings"]] == [("guard/oracle", "warning")]
     other = payload(run_tool(*command, "--label", "documentation", cwd=repo.root), 1)
     assert other["label"] is False
+
+
+def test_label_never_downgrades_a_signoff_finding(run_tool: Run, repo: GitRepo) -> None:
+    repo.append(TARGET)
+    command = ("harness", "guard", "--base", "main", "--json", "--label", LABEL)
+    data = payload(run_tool(*command, cwd=repo.root), 1)
+    assert (data["status"], data["label"]) == ("fail", True)
+    found = {(f["rule"], f["severity"]) for f in data["findings"]}
+    assert found == {("guard/oracle", "warning"), ("SGN-001", "error")}
 
 
 def test_guard_passes_without_oracle_changes(run_tool: Run, repo: GitRepo, tmp_path: Path) -> None:
