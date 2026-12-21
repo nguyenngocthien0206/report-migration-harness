@@ -7,7 +7,7 @@ A transform turns landing tables into staging, intermediate and mart relations. 
 1. Write the output contract: `in.*` for staging and intermediate, `mart.*` for a mart.
 2. Write `transforms/<layer>/<domain>/<name>.transform.yaml` and the SQL file it names.
 3. `harness sql check <file>` checks the SQL against the spec and the function catalog.
-4. `harness plan <transform>` shows which binding each platform would use, and what is not supported.
+4. `harness plan <transform>` shows which binding each platform would use, and what is not supported. It plans that one transform: plan the transforms it reads on their own.
 5. `harness transform build <transform>` builds it, and the transforms it reads, into `.local/target.duckdb`. Every result is checked against its contract.
 
 With the demo (RET-001):
@@ -61,25 +61,30 @@ Transforms are built level by level: a level holds the transforms that read only
 
 ## Incremental transforms
 
-`materialization: incremental` needs an `incremental` block. The cursor is an output column of type date or timestamp. An incremental run reads the rows from the highest cursor in the relation, minus `lookback`. The first run and `--full-refresh` build everything.
+`materialization: incremental` needs an `incremental` block with `unique_key` and a cursor (TRF-005). The cursor is an output column of type date or timestamp (Q-041): each incremental run computes the whole query and keeps the rows from the highest cursor in the relation, minus `lookback`, so no row is built from part of its input. The first run and `--full-refresh` build everything.
 
 | Strategy | What a run does | `plain_sql` | `dbt` |
 | --- | --- | --- | --- |
 | `merge` | Rows of the window replace the rows with the same key; new keys are added. `unique_key` must equal the grain | `MERGE INTO` | `merge` |
-| `append` | Rows after the highest cursor are added. `lookback` is refused, because it would add rows twice | `INSERT` | `append` |
+| `append` | Rows after the highest cursor, or from the start of the lookback when there is one, are added when their key is not there yet. A row that is there never changes (Q-042) | `INSERT` | `append`, with the key filter in the model |
 | `insert_overwrite` | `unique_key` names coarser partition columns, such as a month. Every row whose partition values are among the rows of the window is deleted, then the window is inserted | `DELETE` and `INSERT` | `delete+insert` (Q-040) |
 
 `unique_key` columns must be required in the contract: a null key never matches, so a changed row would be added a second time. An incremental run gives the same rows as a full one as long as source rows only change inside the window.
 
 ## Physical design
 
-The `physical` block (SPEC 31) only shapes storage. `harness plan` checks it against the platform profile. A part that the platform cannot do is ignored with a warning when the block says `optional: true`; otherwise plan and build stop. On DuckDB only `table_format: native` applies. The conformance suite proves that a build with the block and one without it give the same rows.
+The `physical` block (SPEC 31) only shapes storage. `harness plan` checks it against the platform profile. A part that the platform cannot do is ignored with a warning when the block says `optional: true`; otherwise plan and build stop. On DuckDB only `table_format: native` applies, and neither binding reads the block yet: the conformance suite proves that a build with the block and one without it give the same rows, and the proof for rendered partitions and clusters comes with `platform-rendering`.
 
 ## Patterns
 
 | Built now | Comes with [`modeling-patterns`](../problems/modeling-patterns.md) |
 | --- | --- |
 | `select`, `fact_transaction`, `fact_periodic_snapshot` | `dimension_scd0/1/2`, `snapshot`, `fact_accumulating_snapshot`, `bridge`, `calendar`, conformed dimensions, unknown members |
+
+What the built facts must hold (SPEC 32):
+
+- `fact_transaction`: `keys` name required output columns. A missing dimension member gets the unknown member key, so a key is never null.
+- `fact_periodic_snapshot`: never appended. When the grain holds exactly one date column, that column is the period: each value is the first day of its `snapshot_period` (weeks start on Monday), checked on every build, and an incremental snapshot keeps it in `unique_key`. A period held as text, like RET-001's `report_month`, is not checked (Q-043).
 
 Both bindings refuse the other patterns and name that problem. Reference data (mappings, FX rates, exclusion lists) comes with [`reference-data`](../problems/reference-data.md).
 

@@ -7,7 +7,7 @@ Transform biến các bảng landing thành relation staging, intermediate và m
 1. Viết contract output: `in.*` cho staging và intermediate, `mart.*` cho mart.
 2. Viết `transforms/<layer>/<domain>/<name>.transform.yaml` và file SQL mà nó trỏ tới.
 3. `harness sql check <file>` kiểm SQL theo spec và danh mục hàm.
-4. `harness plan <transform>` cho biết mỗi nền tảng sẽ dùng binding nào, và phần nào không hỗ trợ.
+4. `harness plan <transform>` cho biết mỗi nền tảng sẽ dùng binding nào, và phần nào không hỗ trợ. Lệnh chỉ plan đúng transform đó: các transform nó đọc thì plan riêng.
 5. `harness transform build <transform>` build transform đó, cùng các transform nó đọc, vào `.local/target.duckdb`. Mọi kết quả đều được kiểm theo contract.
 
 Với demo (RET-001):
@@ -61,25 +61,30 @@ Transform được build theo từng tầng: một tầng gồm các transform c
 
 ## Transform incremental
 
-`materialization: incremental` cần khối `incremental`. Cursor là một cột output kiểu date hoặc timestamp. Lần chạy incremental đọc các dòng từ cursor lớn nhất trong relation trừ đi `lookback`. Lần chạy đầu và `--full-refresh` build lại toàn bộ.
+`materialization: incremental` cần khối `incremental` có `unique_key` và cursor (TRF-005). Cursor là một cột output kiểu date hoặc timestamp (Q-041): mỗi lần chạy incremental tính cả câu truy vấn rồi giữ các dòng từ cursor lớn nhất trong relation trừ đi `lookback`, nên không dòng nào được tính từ một phần input. Lần chạy đầu và `--full-refresh` build lại toàn bộ.
 
 | Chiến lược | Một lần chạy làm gì | `plain_sql` | `dbt` |
 | --- | --- | --- | --- |
 | `merge` | Dòng trong cửa sổ thay dòng cùng khóa; khóa mới được thêm. `unique_key` phải bằng grain | `MERGE INTO` | `merge` |
-| `append` | Thêm các dòng sau cursor lớn nhất. Không cho `lookback`, vì nó sẽ thêm dòng hai lần | `INSERT` | `append` |
+| `append` | Thêm các dòng sau cursor lớn nhất, hoặc từ đầu lookback nếu có, khi khóa của chúng chưa có. Dòng đã có không bao giờ bị đổi (Q-042) | `INSERT` | `append`, kèm bộ lọc khóa trong model |
 | `insert_overwrite` | `unique_key` là các cột partition thô hơn grain, ví dụ tháng. Mọi dòng có giá trị partition nằm trong cửa sổ bị xóa, rồi cửa sổ được chèn vào | `DELETE` và `INSERT` | `delete+insert` (Q-040) |
 
 Cột `unique_key` phải là cột bắt buộc trong contract: khóa null không bao giờ khớp, nên dòng bị đổi sẽ được thêm lần thứ hai. Chạy incremental cho cùng kết quả như build lại toàn bộ, miễn là dòng nguồn chỉ thay đổi bên trong cửa sổ.
 
 ## Thiết kế vật lý
 
-Khối `physical` (SPEC 31) chỉ định hình cách lưu trữ. `harness plan` kiểm nó theo profile nền tảng. Phần nào nền tảng không làm được thì bị bỏ qua kèm cảnh báo nếu khối có `optional: true`; nếu không, plan và build dừng lại. Trên DuckDB chỉ áp dụng `table_format: native`. Bộ conformance chứng minh build có khối này và build không có nó ra cùng kết quả.
+Khối `physical` (SPEC 31) chỉ định hình cách lưu trữ. `harness plan` kiểm nó theo profile nền tảng. Phần nào nền tảng không làm được thì bị bỏ qua kèm cảnh báo nếu khối có `optional: true`; nếu không, plan và build dừng lại. Trên DuckDB chỉ áp dụng `table_format: native`, và chưa binding nào đọc khối này: bộ conformance chứng minh build có khối này và build không có nó ra cùng kết quả, còn phần chứng minh cho partition và cluster được render sẽ có trong `platform-rendering`.
 
 ## Mẫu (pattern)
 
 | Đã build | Làm trong [`modeling-patterns`](../problems/modeling-patterns.md) |
 | --- | --- |
 | `select`, `fact_transaction`, `fact_periodic_snapshot` | `dimension_scd0/1/2`, `snapshot`, `fact_accumulating_snapshot`, `bridge`, `calendar`, conformed dimension, unknown member |
+
+Các fact đã build phải thỏa (SPEC 32):
+
+- `fact_transaction`: `keys` là các cột output bắt buộc. Thành viên dimension bị thiếu nhận khóa unknown member, nên khóa không bao giờ null.
+- `fact_periodic_snapshot`: không bao giờ append. Khi grain có đúng một cột date, cột đó là kỳ: mỗi giá trị là ngày đầu của `snapshot_period` (tuần bắt đầu thứ Hai), được kiểm mỗi lần build, và snapshot incremental giữ cột đó trong `unique_key`. Kỳ lưu dạng chữ, như `report_month` của RET-001, không được kiểm (Q-043).
 
 Cả hai binding từ chối các mẫu còn lại và nêu tên bài đó. Dữ liệu tham chiếu (mapping, tỷ giá, danh sách loại trừ) làm trong [`reference-data`](../problems/reference-data.md).
 
