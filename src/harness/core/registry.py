@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from functools import cache
 from importlib import import_module
+from importlib.machinery import PathFinder
 from importlib.metadata import EntryPoints, entry_points
 from importlib.util import find_spec
 from typing import Any
@@ -78,11 +79,21 @@ def discover_bindings(layer: str | None = None) -> list[BindingInfo]:
 
 
 def _can_import(module: str) -> bool:
-    """Tell whether a module exists. For a dotted name, the parent may be missing too."""
-    try:
-        return find_spec(module) is not None
-    except ModuleNotFoundError:
-        return False
+    """Tell whether a module exists, without running it or any of its parents.
+
+    `find_spec("a.b")` imports `a`, which for a tool such as dbt is the expensive part, so each
+    level below the top is looked up in the folders of the level above it.
+    """
+    top, *rest = module.split(".")
+    spec = find_spec(top)
+    name = top
+    for part in rest:
+        folders = None if spec is None else spec.submodule_search_locations
+        if folders is None:
+            return False
+        name = f"{name}.{part}"
+        spec = find_spec(name) if name in sys.modules else PathFinder.find_spec(name, list(folders))
+    return spec is not None
 
 
 def is_installed(info: BindingInfo) -> bool:
