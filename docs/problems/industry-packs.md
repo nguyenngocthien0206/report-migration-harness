@@ -1,7 +1,7 @@
 # `industry-packs`: Retail, telco and marketing migrations start from a blank page
 
 - **Status:** open
-- **Depends on:** [`semantic-layer`](semantic-layer.md)
+- **Depends on:** [`semantic-layer`](semantic-layer.md), [`modeling-patterns`](modeling-patterns.md), [`reference-data`](reference-data.md)
 - **SPEC:** 15.4
 
 ## Problem

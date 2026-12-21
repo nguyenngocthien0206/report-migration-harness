@@ -17,8 +17,10 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `excel-logic-extraction` | open | | |
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
-| `ingestion` | solved | 2026-12-20 | |
-| `transforms` | open | | |
+| `ingestion` | solved | 2026-12-20 | merged in PR #12 |
+| `transforms` | in-progress | | |
+| `modeling-patterns` | open | | split from `transforms` |
+| `reference-data` | open | | split from `transforms` |
 | `verify-pipeline` | open | | |
 | `reconciliation` | open | | |
 | `parity` | open | | |
@@ -38,7 +40,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `ingestion` on branch `problem/ingestion`.
+- `transforms` on branch `problem/transforms`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-20 (`ingestion`, owner approved): `harness ingest run <spec> [--binding B]` runs a binding. See D-052. It only writes to `.local/target.duckdb` and refuses every environment but `dev`.
