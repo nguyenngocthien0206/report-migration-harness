@@ -16,8 +16,8 @@ from harness.core.ingestion.job import read_typemap
 from harness.core.planner import read_profile
 from harness.core.project import Project
 from harness.core.registry import load, require
-from harness.core.transform.graph import build_order
-from harness.core.transform.job import compile_job, default_binding
+from harness.core.transform.graph import build_order, levels
+from harness.core.transform.job import compile_job, default_binding, schema_prefix
 from harness.core.transform.models import TransformJob
 from harness.core.transform.plan import as_artifact, bindings_of, plan_transform, reasons_against
 from harness.errors import CheckFailedError, ConfigError
@@ -114,27 +114,35 @@ def build_transforms(
     if problems := tool.validate(out):
         raise CheckFailedError(f"{build}: {problems[0].message}")
     report = BuildReport(env=env, binding=chosen)
-    for job in jobs:
-        check_types(project, job, root)
+    by_id = {job.id: job for job in jobs}
+    for level in levels(project, [job.id for job in jobs]):
+        batch = [by_id[name] for name in level]
+        for job in batch:
+            check_types(project, job, root)
         context = ExecContext(
-            env=env, sandbox=job.schema_name, root=root, select=(job.id,), full_refresh=full_refresh
+            env=env,
+            sandbox=schema_prefix(config, env, chosen, platform),
+            root=root,
+            select=tuple(level),
+            full_refresh=full_refresh,
         )
         result = tool.execute(out, context)
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"
-            raise CheckFailedError(f"{job.id}: `{chosen}` failed: {detail}")
-        done = TransformReport(
-            id=job.id,
-            binding=chosen,
-            relation=job.relation,
-            materialization=job.materialization,
-            build=build.as_posix(),
-            warnings=[*warnings[job.id], *(item.message for item in result.findings)],
-        )
-        done.rows, done.checks = check_output(job, root)
-        report.transforms.append(done)
-        if not done.passed:
-            break
+            raise CheckFailedError(f"{', '.join(level)}: `{chosen}` failed: {detail}")
+        for job in batch:
+            done = TransformReport(
+                id=job.id,
+                binding=chosen,
+                relation=job.relation,
+                materialization=job.materialization,
+                build=build.as_posix(),
+                warnings=[*warnings[job.id], *(item.message for item in result.findings)],
+            )
+            done.rows, done.checks = check_output(job, root)
+            report.transforms.append(done)
+            if not done.passed:
+                return report
     return report
 
 

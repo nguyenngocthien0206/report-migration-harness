@@ -44,3 +44,18 @@ def build_order(project: Project, ids: Iterable[str] | None = None) -> list[str]
     for name in sorted(wanted):
         visit(name, ())
     return order
+
+
+def levels(project: Project, order: list[str]) -> list[list[str]]:
+    """Group transforms in build order into levels: each reads only levels before its own.
+
+    A binding can build one level in one run, which matters for tools that take seconds to start.
+    """
+    depth: dict[str, int] = {}
+    for name in order:
+        parents = [depth[parent] for parent in upstream(project, name) if parent in depth]
+        depth[name] = 1 + max(parents, default=-1)
+    grouped: list[list[str]] = [[] for _ in range(1 + max(depth.values(), default=-1))]
+    for name in order:
+        grouped[depth[name]].append(name)
+    return grouped

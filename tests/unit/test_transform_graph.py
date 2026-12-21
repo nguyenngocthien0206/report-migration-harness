@@ -144,3 +144,17 @@ def test_a_longer_cycle_is_refused(root: Path) -> None:
 def test_an_unknown_transform_is_refused() -> None:
     with pytest.raises(ConfigError, match=r"tr\.mart\.sales\.nothing_here"):
         build_order()(Project.load(ROOT), ["tr.mart.sales.nothing_here"])
+
+
+def test_levels_group_transforms_that_read_only_earlier_levels(root: Path) -> None:
+    """A binding builds one level per run; nothing may read a transform of its own level."""
+    graph = importlib.import_module("harness.core.transform.graph")
+    project = Project.load(root)
+    names = ["tr.intermediate.sales.chain_c", "tr.intermediate.sales.chain_d", MART]
+    order = graph.build_order(project, names)
+    assert graph.levels(project, order) == [
+        ["tr.staging.sales.chain_a", STAGING],
+        ["tr.intermediate.sales.chain_b", "tr.intermediate.sales.chain_d", MART],
+        ["tr.intermediate.sales.chain_c"],
+    ]
+    assert graph.levels(project, []) == []
