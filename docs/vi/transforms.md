@@ -57,7 +57,7 @@ Render cho Databricks, Fabric, Snowflake, BigQuery và ClickHouse thuộc [`plat
 
 Kiểu của một cột là kiểu `render` trong typemap của kiểu logic. Với số, precision và scale lấy từ `physicalType` của property (ví dụ `decimal(18,2)`), nếu không có thì lấy mặc định của typemap (`DECIMAL(38,6)` trên DuckDB). Cả hai binding cast mọi cột về kiểu đó, nên kết quả so được với nhau.
 
-Một kiểm tra fail sẽ dừng build với exit 1. Các transform sau nó không được build.
+Transform được build theo từng tầng: một tầng gồm các transform chỉ đọc các tầng trước nó, và binding build mỗi tầng trong một lần chạy. Một kiểm tra fail sẽ dừng build với exit 1. Các tầng sau không được build.
 
 ## Transform incremental
 

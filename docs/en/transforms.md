@@ -57,7 +57,7 @@ Rendering for Databricks, Fabric, Snowflake, BigQuery and ClickHouse is part of 
 
 A column's type is the typemap's `render` type of its logical type. For a number, precision and scale come from the property's `physicalType` (for example `decimal(18,2)`), else the typemap default (`DECIMAL(38,6)` on DuckDB). Both bindings cast every column to that type, so their results compare.
 
-A failed check stops the build with exit 1. Transforms after it are not built.
+Transforms are built level by level: a level holds the transforms that read only earlier levels, and each binding builds one level in one run. A failed check stops the build with exit 1. Later levels are not built.
 
 ## Incremental transforms
 
