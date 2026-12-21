@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from harness.core.layout import kind_of
@@ -62,6 +63,50 @@ def changed_files(root: Path, commit: str) -> list[str]:
         *_names(_git(root, "ls-files", "--others", "--exclude-standard", "-z")),
     }
     return sorted(found)
+
+
+def last_commit(root: Path, path: str) -> str | None:
+    """Return the last commit that changed a file, None when it was never committed."""
+    found = _git(root, "log", "-1", "--format=%H", "--", path).decode().strip()
+    return found or None
+
+
+def has_local_changes(root: Path, path: str) -> bool:
+    """Tell whether a file differs from HEAD in the index or the working tree, or is untracked."""
+    return bool(_git(root, "status", "--porcelain", "--untracked-files=all", "--", path).strip())
+
+
+@dataclass(frozen=True)
+class Signature:
+    """What Git says about the signature of a commit."""
+
+    status: str  # one letter of `%G?`
+    signer: str  # `%GS`: for SSH, the principal of the allowed signers file
+    key: str  # `%GF`: fingerprint of the key
+
+
+def signature(root: Path, commit: str, allowed_signers: Path) -> Signature:
+    """Check the signature of a commit against an allowed signers file, not the user's setup."""
+    output = _git(
+        root,
+        "-c",
+        f"gpg.ssh.allowedSignersFile={allowed_signers}",
+        "log",
+        "-1",
+        "--no-show-signature",
+        "--format=%G?%x00%GS%x00%GF",
+        commit,
+    ).decode("utf-8", "replace")
+    status, signer, key = [*output.rstrip("\n").split("\0"), "", "", ""][:3]
+    return Signature(status=status, signer=signer, key=key)
+
+
+def show_file(root: Path, commit: str, path: str) -> bytes | None:
+    """Return a file as a commit holds it, None when the commit has no such file."""
+    try:
+        return _git(root, "show", f"{commit}:{path}")
+    except ConfigError:
+        return None
 
 
 def project_at(root: Path, commit: str) -> Project:

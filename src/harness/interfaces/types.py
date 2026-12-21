@@ -133,3 +133,24 @@ class QueryResult:
     columns: tuple[str, ...]
     rows: tuple[tuple[Any, ...], ...]
     truncated: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class PullRequest:
+    """A pull request as a forge reports it. `author` is the forge login."""
+
+    number: int
+    author: str
+    head_sha: str
+    state: str
+    url: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Review:
+    """One review of a pull request. `state` uses the forge's words, such as `APPROVED`."""
+
+    reviewer: str
+    state: str
+    submitted_at: str
+    commit_id: str = ""

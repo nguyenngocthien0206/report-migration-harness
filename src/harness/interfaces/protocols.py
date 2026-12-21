@@ -15,8 +15,10 @@ from harness.interfaces.types import (
     ExecResult,
     Finding,
     Profile,
+    PullRequest,
     QueryResult,
     RenderResult,
+    Review,
     SupportReport,
 )
 
@@ -98,8 +100,24 @@ class AccessPolicyBinding(Binding, Protocol):
     """Turns access policies into grants, row filters and masks."""
 
 
-class ApprovalsBinding(Binding, Protocol):
-    """Verifies sign-off approvals."""
+class ApprovalsBinding(Component, Protocol):
+    """Reads and opens the reviews that back sign-off approvals on a forge (SPEC 26.2)."""
+
+    def pull_request(self, number: int) -> PullRequest:
+        """Return a pull request, or raise when the forge does not know it."""
+        ...
+
+    def reviews(self, number: int) -> Sequence[Review]:
+        """Return every review of a pull request, oldest first."""
+        ...
+
+    def team_members(self, team: str) -> Sequence[str]:
+        """Return the logins of a team named `org/team`."""
+        ...
+
+    def open_pull_request(self, *, title: str, head: str, base: str, body: str) -> PullRequest:
+        """Open a pull request from branch `head` into `base`."""
+        ...
 
 
 class BreakStoreBinding(Binding, Protocol):
