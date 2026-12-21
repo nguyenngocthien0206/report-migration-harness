@@ -53,7 +53,7 @@ def test_dotted_module_with_a_missing_parent_means_not_installed() -> None:
     assert is_installed(make_info(f"{MISSING}.sub")) is False
 
 
-@pytest.mark.parametrize(("layer", "name"), [("transform", "plain_sql"), ("ingestion", "kafka")])
+@pytest.mark.parametrize(("layer", "name"), [("transform", "sqlmesh"), ("ingestion", "kafka")])
 def test_require_refuses_a_binding_without_code(layer: str, name: str) -> None:
     with pytest.raises(BindingNotImplementedError, match="not implemented yet") as caught:
         require(layer, name)
