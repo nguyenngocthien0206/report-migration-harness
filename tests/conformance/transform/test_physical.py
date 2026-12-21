@@ -1,7 +1,9 @@
 """Physical design never changes results (SPEC 31): builds with and without `physical` are equal.
 
 DuckDB supports only `table_format: native`, so the optional partitioning and clustering of the test
-transforms are ignored with a warning, and a non-optional one stops plan and build.
+transforms are ignored with a warning, and a non-optional one stops plan and build. Neither DuckDB
+binding reads the block yet, so equal rows are expected here; the proof that rendering the block
+keeps the rows comes with `platform-rendering`.
 """
 
 from __future__ import annotations

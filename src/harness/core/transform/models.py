@@ -84,6 +84,8 @@ class TransformJob(Model):
     materialization: Literal["view", "table", "incremental"]
     columns: tuple[OutputColumn, ...]
     grain: tuple[str, ...]
+    keys: tuple[str, ...] = ()
+    snapshot_period: Literal["day", "week", "month", "quarter", "year"] | None = None
     inputs: tuple[Input, ...] = ()
     sql: str
     query: str

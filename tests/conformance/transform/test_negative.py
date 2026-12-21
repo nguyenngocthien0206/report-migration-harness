@@ -93,8 +93,21 @@ def drop_default(data: Any) -> None:
     data["parameters"]["min_amount"].pop("default")
 
 
-def add_lookback(data: Any) -> None:
-    data["incremental"]["cursor"]["lookback"] = {"value": 1, "unit": "day"}
+def keys_not_required(data: Any) -> None:
+    data["keys"] = ["order_id", "ordered_on"]
+
+
+def key_without_the_period(data: Any) -> None:
+    data["incremental"]["unique_key"] = ["region"]
+
+
+def snapshot_appended(data: Any) -> None:
+    data["incremental"]["strategy"] = "append"
+    data["incremental"]["unique_key"] = ["order_date", "region"]
+
+
+def monthly_period(data: Any) -> None:
+    data["snapshot_period"] = "month"
 
 
 def no_unique_key(data: Any) -> None:
@@ -157,8 +170,27 @@ SCENARIOS: dict[str, Scenario] = {
     "parameter_without_default": Scenario(
         edit(TABLE, drop_default), (TABLE,), 2, ("min_amount",), built=TABLE
     ),
-    "append_with_lookback": Scenario(
-        edit(APPEND, add_lookback), (APPEND,), 2, ("lookback",), built=APPEND
+    "append_without_unique_key": Scenario(
+        edit(APPEND, no_unique_key), (APPEND,), 2, ("unique_key",), built=APPEND
+    ),
+    "function_outside_the_canonical_catalog": Scenario(
+        replace_sql(TABLE, "region_code,", "isnull(region_code, 'x') as region_code,"),
+        (TABLE,),
+        1,
+        ("isnull",),
+        built=TABLE,
+    ),
+    "fact_keys_name_no_required_output_column": Scenario(
+        edit(APPEND, keys_not_required), (APPEND,), 2, ("ordered_on",), built=APPEND
+    ),
+    "snapshot_is_not_replaced_by_period": Scenario(
+        edit(OVERWRITE, key_without_the_period), (OVERWRITE,), 2, ("order_date",), built=OVERWRITE
+    ),
+    "snapshot_cannot_be_appended": Scenario(
+        edit(OVERWRITE, snapshot_appended), (OVERWRITE,), 2, ("append",), built=OVERWRITE
+    ),
+    "snapshot_period_values_are_not_period_starts": Scenario(
+        edit(OVERWRITE, monthly_period), (OVERWRITE,), 1, ("first day",)
     ),
     "merge_without_unique_key": Scenario(
         edit(MERGE, no_unique_key), (MERGE,), 2, ("unique_key",), built=MERGE

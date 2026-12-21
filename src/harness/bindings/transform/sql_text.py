@@ -1,8 +1,15 @@
-"""SQL text that both DuckDB transform bindings write, so they cast and filter alike."""
+"""What both DuckDB transform bindings share: what they can build, the cast and the window.
+
+The cast of every column and the window of an incremental run are defined here once, so the two
+bindings cannot drift apart on them; the conformance suite compares what each one builds.
+"""
 
 from __future__ import annotations
 
-from harness.core.transform.models import TransformJob, Window
+from harness.core.transform.models import BUILT_PATTERNS, LATER, TransformJob, Window
+from harness.interfaces import Profile
+
+PLATFORMS = ("duckdb",)
 
 
 def quote(name: str) -> str:
@@ -40,11 +47,31 @@ def window_start(window: Window, target: str) -> str:
 def in_window(window: Window, target: str) -> str:
     """Return the condition that keeps the rows an incremental run writes.
 
-    An empty relation takes every row. `append` takes rows after the highest cursor; the other
-    strategies take rows from the start of the window on.
+    An empty relation takes every row. `append` takes rows after the highest cursor, or from the
+    start of the lookback on, and only those whose key the relation does not hold yet (Q-042).
+    The other strategies take rows from the start of the window on.
     """
     cursor = quote(window.cursor)
     highest = f"(select max({cursor}) from {target})"
-    if window.strategy == "append":
-        return f"{highest} is null or {cursor} > {highest}"
-    return f"{highest} is null or {cursor} >= {window_start(window, target)}"
+    if window.strategy != "append":
+        return f"{highest} is null or {cursor} >= {window_start(window, target)}"
+    after = (
+        f"{cursor} >= {window_start(window, target)}"
+        if window.lookback
+        else f"{cursor} > {highest}"
+    )
+    same = " and ".join(
+        f"harness_old.{quote(key)} = harness_rows.{quote(key)}" for key in window.unique_key
+    )
+    new = f"not exists (select 1 from {target} as harness_old where {same})"
+    return f"{highest} is null or ({after} and {new})"
+
+
+def common_gaps(job: TransformJob, profile: Profile) -> dict[str, str]:
+    """Return what neither DuckDB binding can build yet."""
+    gaps = {}
+    if profile.get("name") not in PLATFORMS:
+        gaps["platform"] = f"rendering for {profile.get('name')} is not written yet"
+    if job.pattern not in BUILT_PATTERNS:
+        gaps["pattern"] = f"`{job.pattern}` is built with `{LATER}`"
+    return gaps

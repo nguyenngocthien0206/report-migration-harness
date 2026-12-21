@@ -98,6 +98,8 @@ def compile_job(
         materialization=spec.materialization,
         columns=tuple(_columns(project, spec, contract, platform)),
         grain=tuple(spec.grain),
+        keys=tuple(spec.keys or ()),
+        snapshot_period=spec.snapshot_period,
         inputs=inputs,
         sql=sql,
         query=query,
@@ -117,19 +119,18 @@ def _check(job: TransformJob) -> None:
     names = [column.name for column in job.columns]
     if missing := [key for key in job.grain if key not in names]:
         raise ConfigError(f"{job.id}: the grain names `{missing[0]}`, which is no output column.")
+    _check_pattern(job)
     window = job.incremental
     if window is None:
         return
     if window.cursor not in names:
-        raise ConfigError(f"{job.id}: the cursor `{window.cursor}` is no output column.")
+        # Q-041: the window filters the result of the query, so the cursor is an output column.
+        raise ConfigError(f"{job.id}: the cursor `{window.cursor}` is no output column (Q-041).")
     kind = next(column.kind for column in job.columns if column.name == window.cursor)
     if kind not in ("date", "timestamp"):
         raise ConfigError(f"{job.id}: the cursor `{window.cursor}` must be a date or a timestamp.")
-    if window.strategy == "append" and window.lookback is not None:
-        raise ConfigError(
-            f"{job.id}: `append` with `lookback` would add rows twice. Use `merge` instead."
-        )
-    if window.strategy != "append" and not window.unique_key:
+    if not window.unique_key:
+        # TRF-005; `append` uses the key to skip rows of the lookback it already holds (Q-042).
         raise ConfigError(f"{job.id}: `{window.strategy}` needs `incremental.unique_key`.")
     if missing := [key for key in window.unique_key if key not in names]:
         raise ConfigError(f"{job.id}: `unique_key` names `{missing[0]}`, no output column.")
@@ -139,6 +140,41 @@ def _check(job: TransformJob) -> None:
         raise ConfigError(f"{job.id}: `unique_key` column `{empty[0]}` must be required.")
     if window.strategy == "merge" and set(window.unique_key) != set(job.grain):
         raise ConfigError(f"{job.id}: `merge` needs `unique_key` equal to the grain.")
+    if job.pattern == "fact_periodic_snapshot":
+        if window.strategy == "append":
+            raise ConfigError(
+                f"{job.id}: a periodic snapshot is rebuilt or merged by period, which `append` "
+                "cannot do."
+            )
+        period = period_column(job)
+        if period is not None and period not in window.unique_key:
+            raise ConfigError(
+                f"{job.id}: a periodic snapshot is rebuilt or merged by period, so "
+                f"`incremental.unique_key` must hold `{period}`."
+            )
+
+
+def _check_pattern(job: TransformJob) -> None:
+    """Refuse a fact whose declared fields do not fit its pattern (SPEC 32)."""
+    if job.pattern == "fact_transaction":
+        required = {column.name for column in job.columns if not column.nullable}
+        for key in job.keys:
+            if key not in required:
+                # TRF-007: a missing member gets the unknown member key, so a key is never null.
+                raise ConfigError(f"{job.id}: `keys` names `{key}`, no required output column.")
+
+
+def period_column(job: TransformJob) -> str | None:
+    """Return the grain column that holds the period of a periodic snapshot, when it is known.
+
+    `snapshot_period` names a unit, not a column (Q-043). When the grain holds exactly one date
+    column, that column is the period: every value of it must be the first day of its period
+    (checked on the built rows), and an incremental snapshot replaces rows by it. A period held
+    as text, such as `2026-01`, is not checked.
+    """
+    kinds = {column.name: column.kind for column in job.columns}
+    dates = [name for name in job.grain if kinds.get(name) == "date"]
+    return dates[0] if len(dates) == 1 else None
 
 
 def _window(spec: TransformSpec) -> Window | None:
@@ -170,7 +206,8 @@ def _sql(
     path = f"{folder}/{spec.sql}" if folder else spec.sql
     if findings := check_file(project, path):
         raise CheckFailedError(
-            f"{path} fails NEU-002 ({len(findings)} findings); run `harness sql check {path}`."
+            f"{path} fails NEU-002: {findings[0].message} ({len(findings)} findings); run "
+            f"`harness sql check {path}`."
         )
     zone = custom_property(contract, TIMEZONE)
     parameters: dict[str, tuple[str, Any]] = {}

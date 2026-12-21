@@ -61,7 +61,7 @@ def mark(project: Project, binding: str) -> None:
         # merge, cursor modified_at, lookback 1 hour: an old order, and the newest ones.
         (merge, "order_status = 'marked'", f"order_id = {UNTOUCHED_ORDER}"),
         (merge, "order_status = 'marked'", f"modified_at = (select max(modified_at) from {merge})"),  # noqa: S608
-        # append, cursor ordered_at, no lookback: an old order, and the newest one.
+        # append, cursor ordered_at, lookback 1 day: an old order, and the newest one.
         (append, "customer_id = -1", f"order_id = {UNTOUCHED_ORDER}"),
         (append, "customer_id = -1", f"ordered_at = (select max(ordered_at) from {append})"),  # noqa: S608
         # insert_overwrite by order_date, lookback 1 day: the day before the window, and in it.
@@ -72,6 +72,12 @@ def mark(project: Project, binding: str) -> None:
             statement = " ".join(("update", table, "set", assignment, "where", where))
             changed = connection.execute(statement).fetchall()
             assert changed[0][0], f"this marks nothing: {statement}"
+        # append: a key of the lookback that went missing must come back (Q-042).
+        newest = f"(select max(ordered_at) from {append})"  # noqa: S608
+        lookback = f"ordered_at < {newest} and ordered_at >= {newest} - interval '1 day'"
+        one = f"(select max(order_id) from {append} where {lookback})"  # noqa: S608
+        gone = connection.execute(f"delete from {append} where order_id = {one}").fetchall()  # noqa: S608
+        assert gone[0][0] == 1, "no order of the append lookback to take away"
 
 
 @pytest.fixture(scope="module")
@@ -139,6 +145,17 @@ def test_append_only_adds_rows_after_the_highest_cursor(
     assert len(marked) >= 2, "append replaced the row at the highest cursor"
     ids = [row["order_id"] for row in found.rows]
     assert len(ids) == len(set(ids)), "append inserted a row twice"
+
+
+@pytest.mark.parametrize("binding", PARAMS)
+def test_append_takes_back_a_missing_key_of_its_lookback(
+    stories: Results[str, Story], binding: str
+) -> None:
+    story = stories[binding]
+    story.incremental.ok()
+    found = {row["order_id"] for row in story.after[APPEND].rows}
+    wanted = {row["order_id"] for row in story.refreshed_rows[APPEND].rows}
+    assert found == wanted, f"append lost {sorted(wanted - found)[:5]}"
 
 
 @pytest.mark.parametrize("binding", PARAMS)

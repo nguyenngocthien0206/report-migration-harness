@@ -15,8 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from harness.bindings.transform.plain_sql.binding import common_gaps
-from harness.bindings.transform.sql_text import in_window, quote, typed_select
+from harness.bindings.transform.sql_text import common_gaps, in_window, quote, typed_select
 from harness.core.connect import open_database
 from harness.core.transform.models import TransformJob
 from harness.core.writing import to_yaml, write_text
@@ -85,7 +84,8 @@ class DbtBinding:
             {"id": job.id, "model": job.name, "database": job.database, "schema": job.schema_name}
             for job in jobs
         ]
-        files[MANIFEST] = json.dumps({"models": entries}, indent=2, sort_keys=True) + "\n"
+        manifest = {"generated_by": COMMAND, "models": entries}
+        files[MANIFEST] = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
         for name, text in sorted(files.items()):
             write_text(out / name, text)
         return RenderResult(files=tuple(Path(name) for name in sorted(files)))

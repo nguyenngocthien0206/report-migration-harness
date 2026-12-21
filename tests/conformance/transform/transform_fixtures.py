@@ -119,7 +119,7 @@ def extra_files() -> dict[str, str]:
             "layer": "staging",
             "pattern": "select",
             "description": "Latest state of every order, merged on order_id.",
-            "output": {"contract": "in.sales.orders_current", "name": "orders_current"},
+            "output": {"contract": "in.sales.orders_current", "name": "stg_orders_current"},
             "inputs": {"sales_order": "land.sales.sales_order"},
             "sql": "orders_current.sql",
             "materialization": "incremental",
@@ -146,7 +146,7 @@ def extra_files() -> dict[str, str]:
     )
     files["catalog/contracts/input/in.sales.orders_current.odcs.yaml"] = _contract(
         "in.sales.orders_current",
-        "orders_current",
+        "stg_orders_current",
         "in",
         MERGE,
         [
@@ -159,6 +159,7 @@ def extra_files() -> dict[str, str]:
     )
 
     # Incremental append of order events: only columns that never change after an order is made.
+    # Rows of the lookback whose key is already there are not added again (Q-042).
     files["transforms/intermediate/sales/order_events.transform.yaml"] = dump(
         {
             "id": APPEND,
@@ -166,11 +167,15 @@ def extra_files() -> dict[str, str]:
             "pattern": "fact_transaction",
             "keys": ["order_id"],
             "description": "One row per order event, appended by order time.",
-            "output": {"contract": "in.sales.order_events", "name": "order_events"},
+            "output": {"contract": "in.sales.order_events", "name": "int_order_events"},
             "inputs": {"orders": STAGING},
             "sql": "order_events.sql",
             "materialization": "incremental",
-            "incremental": {"strategy": "append", "cursor": {"column": "ordered_at"}},
+            "incremental": {
+                "strategy": "append",
+                "unique_key": ["order_id"],
+                "cursor": {"column": "ordered_at", "lookback": {"value": 1, "unit": "day"}},
+            },
             "grain": ["order_id"],
             "owner": OWNER,
         }
@@ -180,7 +185,7 @@ def extra_files() -> dict[str, str]:
     )
     files["catalog/contracts/input/in.sales.order_events.odcs.yaml"] = _contract(
         "in.sales.order_events",
-        "order_events",
+        "int_order_events",
         "in",
         APPEND,
         [
@@ -200,7 +205,7 @@ def extra_files() -> dict[str, str]:
             "layer": "intermediate",
             "pattern": "select",
             "description": "Orders of at least a minimum amount.",
-            "output": {"contract": "in.sales.large_orders", "name": "large_orders"},
+            "output": {"contract": "in.sales.large_orders", "name": "int_large_orders"},
             "inputs": {"orders": "in.sales.orders"},
             "sql": "large_orders.sql",
             "materialization": "table",
@@ -215,7 +220,7 @@ def extra_files() -> dict[str, str]:
     )
     files["catalog/contracts/input/in.sales.large_orders.odcs.yaml"] = _contract(
         "in.sales.large_orders",
-        "large_orders",
+        "int_large_orders",
         "in",
         TABLE,
         [
@@ -234,7 +239,7 @@ def extra_files() -> dict[str, str]:
             "pattern": "fact_periodic_snapshot",
             "snapshot_period": "day",
             "description": "Orders and gross amount by day and region.",
-            "output": {"contract": "mart.sales.daily_orders", "name": "daily_orders"},
+            "output": {"contract": "mart.sales.daily_orders", "name": "mart_daily_orders"},
             "inputs": {"orders": "in.sales.orders"},
             "sql": "daily_orders.sql",
             "materialization": "incremental",
@@ -264,7 +269,7 @@ def extra_files() -> dict[str, str]:
     )
     files["catalog/contracts/target/mart.sales.daily_orders.odcs.yaml"] = _contract(
         "mart.sales.daily_orders",
-        "daily_orders",
+        "mart_daily_orders",
         "mart",
         OVERWRITE,
         [

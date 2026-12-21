@@ -17,7 +17,12 @@ from harness.core.planner import read_profile
 from harness.core.project import Project
 from harness.core.registry import load, require
 from harness.core.transform.graph import build_order, levels
-from harness.core.transform.job import compile_job, default_binding, schema_prefix
+from harness.core.transform.job import (
+    compile_job,
+    default_binding,
+    period_column,
+    schema_prefix,
+)
 from harness.core.transform.models import TransformJob
 from harness.core.transform.plan import as_artifact, bindings_of, plan_transform, reasons_against
 from harness.errors import CheckFailedError, ConfigError
@@ -93,6 +98,8 @@ def build_transforms(
     profile = read_profile(project, platform)
     jobs, warnings = [], {}
     for name in order:
+        # Compiled first, so that SQL outside the canonical catalog is a failed check (exit 1).
+        job = compile_job(project, config, name, env, binding=chosen)
         reasons = reasons_against(project, config, name, chosen, profile)
         if reasons:
             raise ConfigError(f"{name}: `{chosen}` cannot build it: {'; '.join(reasons)}")
@@ -100,7 +107,7 @@ def build_transforms(
         if not plan.passed:
             item = next(p for p in plan.physical if not (p.supported or p.optional))
             raise ConfigError(f"{name}: `physical.{item.item}` is not possible: {item.detail}.")
-        jobs.append(compile_job(project, config, name, env, binding=chosen))
+        jobs.append(job)
         warnings[name] = plan.warnings
     root = project.root
     for job in jobs:
@@ -204,16 +211,19 @@ def check_output(job: TransformJob, root: Path) -> tuple[int, list[Check]]:
         relation = _quoted(job.schema_name, job.name)
         count = int(database.query(f"select count(*) from {relation}", max_rows=1).rows[0][0])  # noqa: S608
         if job.required:
-            nulls = ", ".join(f'count(*) filter (where "{c}" is null)' for c in job.required)
+            nulls = ", ".join(f"count(*) filter (where {_q(c)} is null)" for c in job.required)
             row = database.query(f"select {nulls} from {relation}", max_rows=1).rows[0]  # noqa: S608
             empty = [name for name, n in zip(job.required, row, strict=True) if n]
             checks.append(
                 Check("required", not empty, f"nulls in {', '.join(empty)}" if empty else "")
             )
-        keys = ", ".join(f'"{name}"' for name in job.grain)
+        keys = ", ".join(_q(name) for name in job.grain)
         same = f"select 1 from {relation} group by {keys} having count(*) > 1"  # noqa: S608
         twice = int(database.query(f"select count(*) from ({same})", max_rows=1).rows[0][0])  # noqa: S608
-        checks.append(Check("grain", not twice, f"{twice} keys appear twice" if twice else ""))
+        detail = f"{twice} values of the grain ({', '.join(job.grain)}) appear twice"
+        checks.append(Check("grain", not twice, detail if twice else ""))
+        if job.pattern == "fact_periodic_snapshot" and job.snapshot_period:
+            checks.append(_period_check(database, job, relation))
     finally:
         database.close()
     return count, checks
@@ -227,5 +237,26 @@ def _listed(columns: list[tuple[str, str]]) -> str:
     return ", ".join(f"{name} {kind}" for name, kind in columns)
 
 
+def _q(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
 def _quoted(schema: str, name: str) -> str:
-    return '"' + schema.replace('"', '""') + '"."' + name.replace('"', '""') + '"'
+    return f"{_q(schema)}.{_q(name)}"
+
+
+def _period_check(database: Any, job: TransformJob, relation: str) -> Check:
+    """One row per entity per period: each period value is the first day of its period.
+
+    Weeks start on Monday (ISO) until `modeling-patterns` brings the calendar's `week_start`.
+    """
+    name = period_column(job)
+    if name is None:
+        return Check("period", True, "no date column in the grain, so periods are not checked")
+    column = _q(name)
+    start = f"date_trunc('{job.snapshot_period}', {column})"
+    off = f"select count(*) from {relation} where cast({start} as date) <> {column}"  # noqa: S608
+    wrong = int(database.query(off, max_rows=1).rows[0][0])
+    period = job.snapshot_period
+    detail = f"{wrong} rows have a {column} that is not the first day of its {period}"
+    return Check("period", not wrong, detail if wrong else "")
