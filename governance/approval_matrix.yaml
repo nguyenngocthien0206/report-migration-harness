@@ -1,0 +1,19 @@
+# governance/approval_matrix.yaml - default matrix of SPEC 27.1. In profile solo one person holds every role,
+# so separation of duties between humans cannot hold; SGN-004 keeps solo to synthetic data.
+gates:
+  G1: {all_of: [data_owner, sme]}
+  G2: {all_of: [data_owner, platform_owner], add_if_regulatory: [compliance]}
+  G3: {any_of: [migration_lead]}
+  G4: {all_of: [data_owner, uat_tester]}
+  G5: {all_of: [data_owner, platform_owner, ops_oncall]}
+  G6: {all_of: [data_owner, platform_owner], add_if_regulatory: [compliance]}
+artifacts:
+  accepted_difference: {all_of: [data_owner], add_if_regulatory: [compliance]}
+  waiver: {all_of: [governance_board]}
+  control_figure: {all_of: [data_owner]}
+  reference_data: {all_of: [data_steward], add_if_control_figure_impact: [data_owner]}
+  policy: {all_of: [governance_board, compliance]}
+separation_of_duties:
+  author_cannot_approve: false             # solo: the author is the only human
+  agents_never_approve: true
+  min_distinct_humans_per_gate: 1
