@@ -12,6 +12,7 @@ from typing import Annotated, Any
 import typer
 
 from harness.cli_common import JsonOption, RootOption, handles_errors, print_json
+from harness.core.git import prefix_in_repository
 from harness.core.project import Project, find_root
 from harness.core.standards import StandardsReport, check_standards, effective_rules
 from harness.core.standards.sarif import to_sarif
@@ -71,7 +72,7 @@ def check(
     selected = [path for path in chosen if Path(os.path.realpath(path)) != folder]
     report = check_standards(folder, selected, today=_today(today), env=os.environ)
     kind = Format.JSON if json_output else output_format
-    text = _render(report, kind)
+    text = _render(report, kind, prefix_in_repository(folder) if kind == Format.SARIF else "")
     if output is not None:
         write_text(output, text)
     else:
@@ -80,9 +81,10 @@ def check(
         raise typer.Exit(CheckFailedError.exit_code)
 
 
-def _render(report: StandardsReport, kind: Format) -> str:
+def _render(report: StandardsReport, kind: Format, prefix: str = "") -> str:
     if kind == Format.SARIF:
-        return json.dumps(to_sarif(report), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+        log = to_sarif(report, prefix)
+        return json.dumps(log, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if kind == Format.JSON:
         return json.dumps(_json(report), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     lines: list[str] = []

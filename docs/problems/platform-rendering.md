@@ -14,6 +14,7 @@ Neutral is only credible if the renders are right.
 - Native ingestion renders: `lakeflow_connect`, `fabric_copy_job`; stubs for the others
 - Infrastructure resource specs: `local` (full) and `terraform` (render); retention-class renderers and legal holds
 - CI render and compile matrix for all platforms; native artifact formats cited with dates in `docs/REFERENCES.md`
+- Standards plugins for PHY-001 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - `harness render --platform databricks|fabric` validates for ingestion, transform, orchestration and policy

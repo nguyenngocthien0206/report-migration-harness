@@ -1,0 +1,43 @@
+name: standards
+
+# Organization rules (SPEC 14, SPEC 19): the standards check, waiver expiry and SARIF for code
+# scanning. Action and permissions: docs/REFERENCES.md (GitHub code scanning).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  standards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # upload-sarif
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --extra dev-all
+      # The example project is checked on a fixed day, so that its dated waiver and policy
+      # review dates stay an example instead of failing CI one day.
+      - name: Standards of the example project
+        id: example
+        run: >
+          uv run harness standards check tests/fixtures/examples --today 2026-12-22
+          --format sarif --output standards.sarif
+      # Waivers of this repository are judged on the real day: an expired waiver fails.
+      - name: Waivers of this repository expire
+        run: uv run harness standards check standards
+      # Code scanning reads results, not `suppressions`; waived findings are notes.
+      - name: Upload SARIF
+        if: always() && hashFiles('standards.sarif') != '' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: standards.sarif
+          category: harness-standards

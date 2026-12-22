@@ -16,6 +16,7 @@ The report is what users judge the migration by.
 - Report conformance suite; V14 report parity (L3b) against replaced workbooks
 - Report specs for all 8 demo migrations
 - Opt-in `bi` profile in `demo/docker-compose.yml` (Lightdash with its Postgres), pinned in `demo/images.lock` (moved from `legacy-estate`)
+- Standards plugins for RPT-002 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - SPEC 24 criterion 27 passes

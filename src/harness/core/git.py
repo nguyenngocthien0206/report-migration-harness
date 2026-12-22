@@ -56,6 +56,18 @@ def ignored_paths(root: Path, folder: str) -> tuple[str, ...]:
     return tuple(_names(output))
 
 
+def prefix_in_repository(root: Path) -> str:
+    """Return the folder of the project inside its Git work tree, like `tests/fixtures/x/`.
+
+    Empty for the top of the work tree, outside one, or without Git.
+    """
+    try:
+        output = _git(root, "rev-parse", "--show-prefix")
+    except (ConfigError, InfrastructureError):
+        return ""
+    return output.decode("utf-8", "surrogateescape").strip()
+
+
 def resolve(root: Path, ref: str) -> str:
     """Return the commit of a branch, tag or id."""
     query = ("rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}")

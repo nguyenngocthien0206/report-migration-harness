@@ -92,6 +92,17 @@ Both commands take `--root DIR` and `--json`.
 
 Details: [Writing a pack](writing-a-pack.md).
 
+## harness standards
+
+Both commands take `--root DIR` and `--json`.
+
+| Command | Does |
+| --- | --- |
+| `harness standards check [PATHS] [--format text\|json\|sarif] [--output FILE] [--today YYYY-MM-DD]` | Run `harness lint` and every rule plugin, give each finding the layer of its rule (`core`, `pack:<name>` or `org`), and apply the waivers of `standards/waivers.yaml`. Exit 1 when an error is left that no waiver hides; an expired waiver is such an error. `--today` fixes the day for waivers and policy review dates. SQL-001 needs sqlfluff (`--extra sqlfluff`); without it the check exits 3. |
+| `harness standards list` | Show every rule with its severity, the layer that defines it, and what checks it: `standards`, another command such as `harness guard`, or the problem that will add it. |
+
+Details: [Standards](standards.md).
+
 ## harness signoff
 
 All commands take `--root DIR` and `--json`. `--by P` names who acts (default: Git `user.email`); an agent is refused where marked.

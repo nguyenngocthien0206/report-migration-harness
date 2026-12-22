@@ -92,6 +92,17 @@ Cả hai lệnh nhận `--root DIR` và `--json`.
 
 Chi tiết: [Viết một pack](writing-a-pack.md).
 
+## harness standards
+
+Cả hai lệnh nhận `--root DIR` và `--json`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness standards check [PATHS] [--format text\|json\|sarif] [--output FILE] [--today YYYY-MM-DD]` | Chạy `harness lint` và mọi plugin rule, gắn cho mỗi finding layer của rule (`core`, `pack:<name>` hoặc `org`), rồi áp các waiver trong `standards/waivers.yaml`. Cho mã thoát 1 khi còn lỗi mà không waiver nào che; waiver hết hạn cũng là một lỗi như vậy. `--today` cố định ngày để xét waiver và ngày review policy. SQL-001 cần sqlfluff (`--extra sqlfluff`); không có thì lệnh cho mã thoát 3. |
+| `harness standards list` | Cho xem mọi rule, kèm severity, layer định nghĩa nó và cái gì kiểm nó: `standards`, một lệnh khác như `harness guard`, hoặc problem sẽ thêm nó. |
+
+Chi tiết: [Tiêu chuẩn](standards.md).
+
 ## harness signoff
 
 Mọi lệnh nhận `--root DIR` và `--json`. `--by P` cho biết ai làm (mặc định: `user.email` của Git); agent bị từ chối ở những lệnh có ghi chú.

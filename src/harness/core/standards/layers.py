@@ -1,4 +1,7 @@
-"""Which definition of a rule wins: org > industry pack > core (SPEC 14)."""
+"""Which definition of a rule wins: org > industry pack > core (SPEC 14).
+
+The manifest override that SPEC 14 puts first has no format yet; waivers stand in (Q-055).
+"""
 
 from __future__ import annotations
 
