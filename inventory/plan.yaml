@@ -4,9 +4,9 @@ migrations:
 - object: BssDB.dbo.vw_ExportRechargeDaily
   dataset: 0
   rank: 1
-  score: 242.0
+  score: 96.8
   executions_180d: 121
-  complexity: 1.0
+  complexity: 2.5
   upstream: []
   id: TEL-003
   system: bssdb
@@ -20,9 +20,9 @@ migrations:
 - object: SalesDB.dbo.vw_ExportMonthlyRevenue
   dataset: 0
   rank: 2
-  score: 84.0
+  score: 42.0
   executions_180d: 14
-  complexity: 0.5
+  complexity: 1.0
   upstream: []
   id: RET-001
   system: salesdb
@@ -36,9 +36,9 @@ migrations:
 - object: BssDB.dbo.vw_ExportArpu
   dataset: 0
   rank: 3
-  score: 36.0
+  score: 14.4
   executions_180d: 12
-  complexity: 1.0
+  complexity: 2.5
   upstream: []
   id: TEL-001
   system: bssdb
@@ -52,9 +52,9 @@ migrations:
 - object: MktDB.dbo.vw_ExportTouchpointConversions
   dataset: 0
   rank: 4
-  score: 32.0
+  score: 10.67
   executions_180d: 16
-  complexity: 1.0
+  complexity: 3.0
   upstream: []
   id: MKT-002
   system: mktdb
@@ -68,9 +68,9 @@ migrations:
 - object: SalesDB.dbo.usp_ExportTopProducts
   dataset: 0
   rank: 5
-  score: 5.68
+  score: 5.4
   executions_180d: 27
-  complexity: 9.5
+  complexity: 10.0
   upstream: []
   id: RET-002
   system: salesdb
@@ -101,9 +101,9 @@ migrations:
 - object: MktDB.dbo.usp_ExportCampaignSpendRevenue
   dataset: 0
   rank: 7
-  score: 4.5
+  score: 3.6
   executions_180d: 9
-  complexity: 4.0
+  complexity: 5.0
   upstream: []
   id: MKT-001
   system: mktdb
@@ -117,9 +117,9 @@ migrations:
 - object: SalesDB.dbo.usp_ExportInventoryTurnover
   dataset: 0
   rank: 8
-  score: 1.14
+  score: 0.94
   executions_180d: 4
-  complexity: 7.0
+  complexity: 8.5
   upstream:
   - SalesDB.dbo.fn_QuarterStart
   id: RET-003
@@ -137,16 +137,16 @@ not_migrated:
   reason: It loads tables that `BssDB.dbo.usp_ExportChurn` needs.
 - object: BssDB.dbo.vw_ExportPlanMix_TEST
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
 - object: MktDB.dbo.usp_ExportEmailStats_2018
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
 - object: SalesDB.dbo.fn_QuarterStart
   recommendation: absorb
   reason: It computes values that `SalesDB.dbo.usp_ExportInventoryTurnover` needs.
 - object: SalesDB.dbo.usp_ExportCustomerList_2019
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
 - object: SalesDB.dbo.vw_ExportMonthlyRevenue_OLD
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
