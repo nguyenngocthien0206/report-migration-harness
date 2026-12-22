@@ -34,18 +34,26 @@ def _names(output: bytes) -> list[str]:
     return [name.decode("utf-8", "surrogateescape") for name in output.split(b"\0") if name]
 
 
-def visible_files(root: Path, folder: str) -> set[str] | None:
-    """Return the files below a folder that Git tracks or would track, so not ignored ones.
+def ignored_paths(root: Path, folder: str) -> tuple[str, ...]:
+    """Return the untracked paths below a folder that Git ignores; a folder ends with `/`.
 
-    Outside a Git work tree, or without Git, return None.
+    Outside a Git work tree, or without Git, nothing counts as ignored.
     """
     try:
         output = _git(
-            root, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", folder
+            root,
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--directory",
+            "-z",
+            "--",
+            folder,
         )
     except (ConfigError, InfrastructureError):
-        return None
-    return set(_names(output))
+        return ()
+    return tuple(_names(output))
 
 
 def resolve(root: Path, ref: str) -> str:

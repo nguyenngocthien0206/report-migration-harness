@@ -217,8 +217,35 @@ def test_migration_id_without_its_packs_prefix_is_reported_at_id(project: Path) 
     assert all(text in finding.message for text in ("RET-001", "telco", "TEL-"))
 
 
-def test_migration_of_a_pack_without_a_prefix_has_no_prefix_finding(project: Path) -> None:
+def test_migration_of_a_pack_without_a_prefix_is_reported_at_pack(project: Path) -> None:
     text = (project / "packs/core/pack.yaml").read_text("utf-8")
     assert "id_prefix" not in text
     replace_once(project, MANIFEST, "pack: retail-ecommerce\n", "pack: core\n")
+    # D-053: a pack with migrations declares `id_prefix`; nothing to compare the id with.
     assert prefix_findings(project) == []
+    found = [
+        f
+        for f in lint_findings(project, MANIFEST)
+        if f.rule == "V2/reference" and "no `id_prefix`" in f.message
+    ]
+    line = 1 + (project / MANIFEST).read_text("utf-8").splitlines().index("pack: core")
+    assert [f.location for f in found] == [f"{MANIFEST}:{line}"]
+    assert "core" in found[0].message
+
+
+def test_prefix_that_a_project_rule_family_uses_is_refused(project: Path) -> None:
+    write(
+        project,
+        "standards/rules/acme.yaml",
+        "version: 1.0.0\nrules:\n  - id: ACM-001\n    title: Example\n    severity: warning\n"
+        "    applies_to: [metric]\n    layer: org\n    message: Example.\n"
+        "    fix_hint: Example.\n    rationale: Example.\n",
+    )
+    replace_once(project, "packs/telco/pack.yaml", "id_prefix: TEL\n", "id_prefix: ACM\n")
+    found = [
+        f
+        for f in lint_findings(project, "packs/telco/pack.yaml")
+        if f.rule == "PCK-001" and "rule" in f.message
+    ]
+    assert len(found) == 1
+    assert "ACM-001" in found[0].message

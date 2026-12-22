@@ -19,7 +19,7 @@ packs/<name>/
 
 `provides` in `pack.yaml` lists what the folder ships, and lint compares it with the files both ways (PCK-001): every listed metric, check, parity profile and reference contract has its file, every file is listed, and `glossary_terms` is the number of terms. `source_systems`, `skills` and `evals` are not compared yet.
 
-A pack with migrations (`provides.evals`) declares `id_prefix`, 2 to 5 capital letters that no other pack uses: `RET` for `retail-ecommerce`. `harness inventory plan` numbers the migrations of the pack with it, as `RET-001` (D-053).
+A pack with migrations (`provides.evals`) declares `id_prefix`, 2 to 5 capital letters that no other pack uses and that is no family of rule ids (`CON`, `PCK` or a family of the project's own rules): `RET` for `retail-ecommerce`. `harness inventory plan` numbers the migrations of the pack with it, as `RET-001` (D-053). Lint checks that every id in `provides.evals` and every migration of the pack starts with the prefix.
 
 ## Glossary
 
@@ -29,7 +29,7 @@ A pack with migrations (`provides.evals`) declares `id_prefix`, 2 to 5 capital l
 
 A metric is a tool-neutral definition (SPEC 15.2): a measure in canonical SQL over a reference entity, filters, rounding, grain and edge cases. Bindings render it; nobody writes reference SQL by hand.
 
-Each metric needs at least three fixture files that exist and are listed in `fixtures`, and a non-empty `edge_cases` (PCK-002). SPEC 15.3 asks for a normal case, a boundary and an edge case, but a fixture has no field that says which one it is (Q-050), so name the files after what they cover.
+Each metric needs at least three distinct fixture files in its own folder `metrics/fixtures/<id>/`, listed once each in `fixtures`, and a non-empty `edge_cases` (PCK-002). A duplicate entry, or a fixture of another metric, does not count. SPEC 15.3 asks for a normal case, a boundary and an edge case, but a fixture has no field that says which one it is (Q-050), so name the files after what they cover.
 
 A change to the formula of a metric needs a new major version (PCK-003). The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (their defaults feed the SQL) and `unit`. `harness guard` compares them with the base branch; the label `oracle-change-approved` does not lift this rule.
 
@@ -80,7 +80,7 @@ A pack version is SemVer 2.0.0. `harness.yaml` pins packs, and `depends_on` pins
 
 A bare version such as `1.2.3` is refused, because npm reads it as exact and Cargo as `^1.2.3` (Q-052). A pre-release matches only a pin that names a pre-release of the same version.
 
-`harness packs lock` resolves the pins, follows `depends_on`, checks `requires.harness`, and writes `packs.lock` with the name, version and sha256 of every pack. The hash covers the files of the pack folder, sorted by path, with line endings normalized; hidden files are left out. `harness packs lock --check` fails when the lock is missing or out of date, and CI runs it.
+`harness packs lock` resolves the pins, follows `depends_on`, checks `requires.harness`, and writes `packs.lock` with the name, version and sha256 of every pack. The hash covers the files of the pack folder, sorted by path, with line endings normalized; hidden files and files Git ignores, such as `__pycache__/`, are left out. `harness packs lock --check` fails when the lock is missing or out of date, and CI runs it.
 
 ## Writing a new pack
 

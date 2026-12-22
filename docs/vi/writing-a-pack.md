@@ -19,7 +19,7 @@ packs/<name>/
 
 `provides` trong `pack.yaml` liệt kê những gì thư mục có, và lint so nó với file theo cả hai chiều (PCK-001): mỗi metric, check, parity profile và reference contract được liệt kê phải có file, mỗi file phải được liệt kê, và `glossary_terms` phải bằng số term. `source_systems`, `skills` và `evals` chưa được so.
 
-Pack có migration (`provides.evals`) phải khai `id_prefix`, gồm 2 tới 5 chữ hoa và không trùng với pack nào khác: `RET` cho `retail-ecommerce`. `harness inventory plan` dùng nó để đánh số migration của pack, như `RET-001` (D-053).
+Pack có migration (`provides.evals`) phải khai `id_prefix`, gồm 2 tới 5 chữ hoa, không trùng với pack nào khác và không trùng họ mã luật nào (`CON`, `PCK` hay họ mã luật riêng của project): `RET` cho `retail-ecommerce`. `harness inventory plan` dùng nó để đánh số migration của pack, như `RET-001` (D-053). Lint kiểm mọi id trong `provides.evals` và mọi migration của pack đều bắt đầu bằng prefix đó.
 
 ## Glossary
 
@@ -29,7 +29,7 @@ Pack có migration (`provides.evals`) phải khai `id_prefix`, gồm 2 tới 5 c
 
 Metric là định nghĩa trung lập với công cụ (SPEC 15.2): một measure viết bằng canonical SQL trên một entity chuẩn, cùng filter, cách làm tròn, grain và các edge case. Binding render metric ra công cụ; không ai viết reference SQL bằng tay.
 
-Mỗi metric cần ít nhất ba file fixture có thật và được liệt kê trong `fixtures`, cộng `edge_cases` không rỗng (PCK-002). SPEC 15.3 đòi một case bình thường, một case biên và một edge case, nhưng fixture chưa có trường nào cho biết nó thuộc loại nào (Q-050), nên hãy đặt tên file theo điều nó kiểm.
+Mỗi metric cần ít nhất ba file fixture khác nhau nằm trong thư mục riêng của nó `metrics/fixtures/<id>/`, mỗi file liệt kê đúng một lần trong `fixtures`, cộng `edge_cases` không rỗng (PCK-002). Mục liệt kê trùng, hay fixture của metric khác, không được tính. SPEC 15.3 đòi một case bình thường, một case biên và một edge case, nhưng fixture chưa có trường nào cho biết nó thuộc loại nào (Q-050), nên hãy đặt tên file theo điều nó kiểm.
 
 Đổi công thức của metric thì phải tăng major version (PCK-003). Công thức gồm `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (giá trị mặc định của chúng đi vào SQL) và `unit`. `harness guard` so các trường này với base branch; label `oracle-change-approved` không gỡ được luật này.
 
@@ -80,7 +80,7 @@ Version của pack theo SemVer 2.0.0. `harness.yaml` pin các pack, và `depends
 
 Version trơn như `1.2.3` bị từ chối, vì npm hiểu nó là đúng bản đó còn Cargo hiểu là `^1.2.3` (Q-052). Bản pre-release chỉ khớp pin có ghi pre-release của cùng version.
 
-`harness packs lock` giải các pin, đi theo `depends_on`, kiểm `requires.harness`, rồi ghi `packs.lock` với tên, version và sha256 của từng pack. Hash tính trên các file trong thư mục pack, sắp theo đường dẫn, đã chuẩn hóa ký tự xuống dòng; file ẩn bị bỏ qua. `harness packs lock --check` báo lỗi khi lock thiếu hoặc đã cũ, và CI chạy lệnh này.
+`harness packs lock` giải các pin, đi theo `depends_on`, kiểm `requires.harness`, rồi ghi `packs.lock` với tên, version và sha256 của từng pack. Hash tính trên các file trong thư mục pack, sắp theo đường dẫn, đã chuẩn hóa ký tự xuống dòng; file ẩn và file Git ignore, như `__pycache__/`, bị bỏ qua. `harness packs lock --check` báo lỗi khi lock thiếu hoặc đã cũ, và CI chạy lệnh này.
 
 ## Viết một pack mới
 

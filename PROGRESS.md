@@ -159,6 +159,7 @@ From `pack-framework`:
 - PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.
 - PCK-003 counts `parameters` as formula, so adding an optional parameter whose default keeps the result also needs a major version.
 - `semantic-layer`: the keys of `harness.columnMap` are not checked against the columns of the reference entity (D-054); this needs the reference-contract format.
+- `packs.lock`: in a pack that is a Git repository of its own, files that only its own `.gitignore` ignores still count, because the project's Git does not look inside it. When Git cannot run, every non-hidden file counts, without a warning.
 
 From `signoff`:
 - The owner must add a static rule for `governance/allowed_signers` to the project's shell hooks, before their build-mode exit (Q-046). Agents cannot edit hooks; until then `harness guard --hook` and the CI guard block it.

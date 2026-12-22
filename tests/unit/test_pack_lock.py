@@ -217,3 +217,30 @@ def test_outside_git_every_non_hidden_file_counts(plain: Path, ignored: str) -> 
     write(plain, f"{SAMPLE}/{ignored}", "anything\n")
     assert digest(plain) != before
     assert digest(plain) == expected_digest(plain, "sample")
+
+
+def make_pack_repo(root: Path) -> None:
+    nested = GitRepo(root / SAMPLE)
+    nested.git("init", "-q", "-b", "main", "--template=")
+    nested.commit()
+
+
+@pytest.mark.parametrize("embedded", [False, True], ids=["untracked-clone", "embedded-repo"])
+def test_pack_that_is_a_repository_of_its_own_is_hashed_by_its_files(
+    root: Path, monkeypatch: pytest.MonkeyPatch, embedded: bool
+) -> None:
+    """A vendored clone in `packs/<name>` is not an empty folder to the lock."""
+    isolate(monkeypatch)
+    if embedded:
+        make_pack_repo(root)
+        init_git(root)  # the outer repo records the pack as an embedded repository
+    else:
+        away = root.parent / "sample-away"
+        shutil.move(root / SAMPLE, away)  # the outer repo is made without the pack
+        init_git(root)
+        shutil.move(away, root / SAMPLE)
+        make_pack_repo(root)
+    before = digest(root)
+    assert before == expected_digest(root, "sample")
+    write(root, f"{SAMPLE}/seeds/widgets.csv", "event_date,amount\n2026-01-05,1\n")
+    assert digest(root) != before

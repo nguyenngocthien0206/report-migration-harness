@@ -1669,7 +1669,7 @@ All facts retrieved 2026-12-22 to plan the domain coverage of industry packs. So
 [idm-tmf]: https://tmforum.org/resources/suite/gb922-information-framework-sid-r17-0-1
 [idm-arts]: https://www.omg.org/retail/operational-data-model.htm
 
-## Industry classifications: ISIC Rev. 4 and NAICS (retrieved 2026-12-22)
+## Industry classifications: ISIC Rev. 4 and Rev. 5, and NAICS (retrieved 2026-12-22)
 
 All facts retrieved 2026-12-22 to name the pack groups of SPEC 15.4.1 (D-053). ISIC titles are copied character for character from the UNSD structure files (CSV text, read and grepped). Quotes are verbatim fragments. This records what the texts say; it is not legal advice. "Not verified" means the pages read do not say, or the page could not be fetched.
 

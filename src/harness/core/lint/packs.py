@@ -87,7 +87,8 @@ def _id_prefix(project: Project, pack: Artifact, provides: dict[str, Any]) -> It
         )
     if not isinstance(prefix, str):
         return
-    if prefix in RULE_FAMILIES:
+    families = RULE_FAMILIES | _project_families(project)
+    if prefix in families:
         yield finding(
             pack,
             ("id_prefix",),
@@ -251,11 +252,29 @@ def check_metric_fixtures(project: Project, metric: Artifact) -> Iterator[Findin
             )
 
 
+def _project_families(project: Project) -> set[str]:
+    """Return the families of the rule ids the project's rule files define."""
+    return {
+        value.partition("-")[0]
+        for rules in project.of("rules")
+        for _, value in find(rules.data, "rules.*.id")
+        if isinstance(value, str)
+    }
+
+
 def check_manifest_prefix(project: Project, manifest: Artifact) -> Iterator[Finding]:
     """The id of a migration uses the `id_prefix` of its pack (D-053)."""
     name, pack_name = manifest.data.get("id"), manifest.data.get("pack")
     pack = next((item for item in project.of("pack") if item.data.get("name") == pack_name), None)
     prefix = pack.data.get("id_prefix") if pack else None
+    if pack is not None and prefix is None:
+        yield finding(
+            manifest,
+            ("pack",),
+            REFERENCE,
+            f"Pack `{pack_name}` has no `id_prefix`, so its migrations have no ids (D-053).",
+            "Add `id_prefix` to the pack.",
+        )
     if isinstance(name, str) and isinstance(prefix, str) and not name.startswith(f"{prefix}-"):
         yield finding(
             manifest,
