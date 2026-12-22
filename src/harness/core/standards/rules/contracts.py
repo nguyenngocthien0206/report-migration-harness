@@ -37,18 +37,27 @@ def purpose(context: Context, item: Rule) -> Iterator[Hit]:
 
 @rule("CON-003")
 def one_owner(context: Context, item: Rule) -> Iterator[Hit]:
-    """Exactly one team member has the owner role."""
+    """Exactly one team member has the owner role (roles compare without case).
+
+    `team.members` is the ODCS form; the deprecated array form `team: [...]` lists the members
+    directly and counts the same way.
+    """
     role = str(item.params.get("role", "owner"))
     for contract, _ in contracts(context, item):
         team = contract.data.get("team")
-        members = team.get("members") if isinstance(team, dict) else None
+        if isinstance(team, list):
+            members: object = team
+            path: tuple[str, ...] = ("team",)
+        else:
+            members = team.get("members") if isinstance(team, dict) else None
+            path = ("team", "members") if isinstance(members, list) else ()
         owners = [
             member
             for member in (members if isinstance(members, list) else [])
-            if isinstance(member, dict) and member.get("role") == role
+            if isinstance(member, dict)
+            and str(member.get("role", "")).strip().casefold() == role.casefold()
         ]
         if len(owners) != 1:
-            path = ("team", "members") if isinstance(members, list) else ()
             yield hit(contract, path, contract=contract_id(contract), count=len(owners), role=role)
 
 
@@ -148,14 +157,17 @@ def _quality(owner: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _key_checked(obj: dict[str, Any], key: list[str]) -> bool:
-    """`duplicateValues` on the key, or a SQL rule counting duplicate keys (SPEC 5.1 example)."""
+    """`duplicateValues` on the key, or a SQL rule counting duplicate keys (SPEC 5.1 example).
+
+    Every form must allow no duplicate at all: a threshold above zero does not prove a key.
+    """
     if any(_counts_duplicates(entry, key) for entry in _quality(obj)):
         return True
     for entry in _quality(obj):
         arguments = entry.get("arguments")
         columns = arguments.get("properties") if isinstance(arguments, dict) else None
         if (
-            entry.get("metric") == "duplicateValues"
+            _duplicates_must_be_zero(entry)
             and isinstance(columns, list)
             and sorted(map(str, columns)) == sorted(key)
         ):
@@ -163,18 +175,36 @@ def _key_checked(obj: dict[str, Any], key: list[str]) -> bool:
     if len(key) == 1:
         for prop in obj.get("properties") or []:
             if isinstance(prop, dict) and prop.get("name") == key[0]:
-                return any(entry.get("metric") == "duplicateValues" for entry in _quality(prop))
+                return any(_duplicates_must_be_zero(entry) for entry in _quality(prop))
     return False
 
 
+def _duplicates_must_be_zero(entry: dict[str, Any]) -> bool:
+    return entry.get("metric") == "duplicateValues" and _zero(entry)
+
+
+def _zero(entry: dict[str, Any]) -> bool:
+    """`mustBe: 0`, `mustBeLessOrEqualTo: 0` or `mustBeLessThan: 1` (ODCS operators)."""
+
+    def number(name: str) -> object:
+        value = entry.get(name)
+        return None if isinstance(value, bool) else value
+
+    return (
+        number("mustBe") == 0
+        or number("mustBeLessOrEqualTo") == 0
+        or (number("mustBeLessThan") == 1)
+    )
+
+
 def _counts_duplicates(entry: dict[str, Any], key: list[str]) -> bool:
-    """A `sql` rule that groups by every key column, keeps groups above one row, and must be 0."""
+    """A `sql` rule that groups by exactly the key columns, keeps groups above one row, and is 0."""
     query = " ".join(str(entry.get("query", "")).lower().split())
-    if entry.get("type") != "sql" or entry.get("mustBe") != 0:
+    if entry.get("type") != "sql" or not _zero(entry):
         return False
     grouped = GROUP_BY.search(query)
     columns = {part.strip() for part in grouped.group(1).split(",")} if grouped else set()
-    return set(key) <= columns and HAVING.search(query) is not None
+    return columns == set(key) and HAVING.search(query) is not None
 
 
 @rule("CON-008")

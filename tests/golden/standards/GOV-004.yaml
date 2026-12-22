@@ -14,6 +14,11 @@ fail:
       - {file: .github/CODEOWNERS, delete: true}
     expect:
       - {file: .github/CODEOWNERS}
+  - name: governance files that cannot be loaded
+    patch:
+      - {file: governance/approval_matrix.yaml, delete: true}
+    expect:
+      - {file: .github/CODEOWNERS}
 pass:
   - name: example project
     patch: []

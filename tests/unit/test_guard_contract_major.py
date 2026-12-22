@@ -1,7 +1,9 @@
 """CON-012 in `harness guard` (SPEC 14): a breaking contract change needs a major version bump.
 
-Breaking: a property removed, its `logicalType` changed, the primary key changed, or `required`
-turned from false to true. Like PCK-003, the label `oracle-change-approved` does not lower it.
+Breaking: a property removed, its `logicalType` changed, the primary key changed, `required`
+changed either way, or `unique` dropped. A version that is not MAJOR.MINOR.PATCH cannot prove a
+major bump, so a breaking change with one fails too. Like PCK-003, the label
+`oracle-change-approved` does not lower it.
 CON-012 applies to land, in, mart and ref contracts (core catalog); system and legacy contracts
 describe sources and oracles, which other rules protect.
 """
@@ -84,6 +86,13 @@ BREAKING: dict[str, tuple[str, str, str] | None] = {
     "required false to true (ref)": (
         REFERENCE, VALID_TO, "{name: valid_to, logicalType: date, required: true,"
     ),
+    "required true to false (in)": (
+        INPUT, IS_DELETED_IN, IS_DELETED_IN.replace("required: true", "required: false")
+    ),
+    "unique dropped (in)": (
+        INPUT, ORDER_ID_IN,
+        "{name: order_id, logicalType: integer, required: true, primaryKey: true,"
+    ),
 }  # fmt: skip
 
 
@@ -126,6 +135,21 @@ def test_bump_below_the_next_major_is_not_enough(repo: GitRepo, version: str) ->
     file = make_breaking_change(repo, "property removed (in)")
     bump(repo, file, version)
     assert files(guard(repo)) == [file]
+
+
+@pytest.mark.parametrize("version", ['"2.0"', "v2.0.0", "draft", '"2"'])
+def test_version_that_is_not_semantic_cannot_prove_a_bump(repo: GitRepo, version: str) -> None:
+    file = make_breaking_change(repo, "property removed (in)")
+    bump(repo, file, version)
+    report = guard(repo, LABEL)
+    assert files(report) == [file]
+    assert "not semantic" in con012(report)[0].message
+    assert not report.passed
+
+
+def test_version_that_is_not_semantic_without_breaking_change_passes(repo: GitRepo) -> None:
+    bump(repo, INPUT, "v1.0.1")
+    assert con012(guard(repo)) == []
 
 
 @pytest.mark.parametrize("name", BREAKING)

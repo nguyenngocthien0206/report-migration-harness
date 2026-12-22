@@ -79,14 +79,16 @@ def analysis_sections(context: Context, item: Rule) -> Iterator[Hit]:
         if state is None or not reached(state, "analyzed"):
             continue  # the analysis is written while analyzing (SPEC 9)
         file = f"{manifest.folder}/analysis.md"
+        migration = str(manifest.data.get("id") or manifest.path)  # the waiver target
         if not context.project.has_file(file):
             hint = f"Write {file} with the sections {', '.join(sections)}."
-            yield Hit(manifest.path, {"file": file, "section": sections[0]}, hint=hint)
+            values = {"file": file, "section": sections[0]}
+            yield Hit(manifest.path, values, target=migration, hint=hint)
             continue
         have = {title.lower() for level, title in headings(_read(context, file)) if level == 2}
         for section in sections:
             if section.lower() not in have:
-                yield Hit(file, {"file": file, "section": section})
+                yield Hit(file, {"file": file, "section": section}, target=migration)
 
 
 @rule("DOC-002")

@@ -15,6 +15,7 @@ from harness.core.project import Project
 from harness.core.standards.layers import CORE, EffectiveRule, effective_rules
 from harness.core.standards.registry import Context, Hit, plugins
 from harness.core.standards.waivers import expired_findings, read_waivers, unused_finding
+from harness.errors import ConfigError
 from harness.interfaces import Finding
 
 
@@ -57,10 +58,12 @@ def check_standards(
 ) -> StandardsReport:
     """Run `lint` and every rule plugin, attribute layers and apply waivers."""
     root = Path(os.path.realpath(root))
-    linted = lint(root, paths)
+    selected = _selector([_relative(root, path) for path in paths])
+    # The whole project is linted and findings are kept by path, so a folder without artifacts,
+    # such as `docs`, can still be checked by the rules that read it (DOC-002).
+    linted = lint(root)
     project = Project.load(root)
     rules = effective_rules(project)
-    selected = _selector([_relative(root, path) for path in paths])
     found = plugins()
     grouped: dict[str, list[Finding]] = {}
     for finding in linted.findings:
@@ -74,9 +77,9 @@ def check_standards(
     ids = _ids(project)
     results: list[StandardsFinding] = []
     for finding in linted.findings:
-        if finding.rule not in found:
+        if finding.rule not in found and selected(_path(finding)):
             layer = rules[finding.rule].layer if finding.rule in rules else CORE
-            results.append(StandardsFinding(finding, layer, target=ids.get(_path(finding), "")))
+            results.append(StandardsFinding(finding, layer, target=_target(ids, finding)))
     for rule_id, plugin in found.items():
         effective = rules.get(rule_id)
         if effective is None:
@@ -84,7 +87,7 @@ def check_standards(
         for hit in plugin(context, effective.rule):
             finding = _finding(effective.rule, hit)
             if selected(_path(finding)):
-                target = hit.target or ids.get(_path(finding), "")
+                target = hit.target or _target(ids, finding)
                 results.append(StandardsFinding(finding, effective.layer, target=target))
     results = _waive(project, rules, results, today, check_unused=not paths)
     return StandardsReport(root, today, rules, tuple(sorted(results, key=_order)))
@@ -157,6 +160,12 @@ def _ids(project: Project) -> dict[str, str]:
     return found
 
 
+def _target(ids: Mapping[str, str], finding: Finding) -> str:
+    """The artifact id of the finding's file, else the file itself (`analysis.md`, `CODEOWNERS`)."""
+    path = _path(finding)
+    return ids.get(path, path)
+
+
 def _path(finding: Finding) -> str:
     path, _, line = finding.location.rpartition(":")
     return path if line.isdigit() else finding.location
@@ -171,7 +180,12 @@ def _order(item: StandardsFinding) -> tuple[str, int, str, str]:
 
 
 def _relative(root: Path, path: Path) -> str:
-    return Path(os.path.realpath(path)).relative_to(root).as_posix()
+    if not path.exists():
+        raise ConfigError(f"{path} does not exist.")
+    real = Path(os.path.realpath(path))
+    if not real.is_relative_to(root):
+        raise ConfigError(f"{path} is outside the project {root}.")
+    return real.relative_to(root).as_posix()
 
 
 def _selector(chosen: list[str]) -> Callable[[str], bool]:

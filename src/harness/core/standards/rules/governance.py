@@ -74,8 +74,11 @@ def codeowners(context: Context, item: Rule) -> Iterator[Hit]:
         return
     try:
         governance = load_governance(context.project)
-    except (ConfigError, ValueError):
-        return  # `lint` and `signoff check` report broken governance files
+    except (ConfigError, ValueError) as error:
+        detail = f"CODEOWNERS cannot be compared, because the governance files are broken: {error}"
+        hint = "Fix the governance files (`harness lint governance`), then regenerate CODEOWNERS."
+        yield Hit(CODEOWNERS, {"detail": detail}, hint=hint)
+        return
     path = context.root / CODEOWNERS
     current = path.read_text("utf-8") if path.is_file() else None
     if differs(current, governance):

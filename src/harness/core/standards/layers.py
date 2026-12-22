@@ -58,6 +58,7 @@ def effective_rules(project: Project) -> dict[str, EffectiveRule]:
     }
     seen: dict[tuple[str, str], str] = {}
     known = {*core_rules(), *plugins()}
+    pinned = _pinned(project)
     for artifact in project.of("rules"):
         try:
             rules = RuleFile.model_validate(artifact.data).rules
@@ -69,6 +70,12 @@ def effective_rules(project: Project) -> dict[str, EffectiveRule]:
                     f"{artifact.path}: rule {item.id} has no plugin. Install the package that "
                     f"provides it (entry point group `harness.standards`) or remove the rule."
                 )
+            pack = item.layer.removeprefix("pack:")
+            if item.layer.startswith("pack:") and pinned is not None and pack not in pinned:
+                raise ConfigError(
+                    f"{artifact.path}: {item.id} is in layer {item.layer}, but harness.yaml "
+                    f"does not pin the pack `{pack}`. Pin it or use layer org."
+                )
             if (item.id, item.layer) in seen:
                 raise ConfigError(
                     f"{artifact.path}: {item.id} is defined twice in layer {item.layer} "
@@ -79,6 +86,19 @@ def effective_rules(project: Project) -> dict[str, EffectiveRule]:
             if current is None or rank(item.layer) > rank(current.layer):
                 chosen[item.id] = EffectiveRule(item, item.layer, artifact.path)
     return dict(sorted(chosen.items()))
+
+
+def _pinned(project: Project) -> set[str] | None:
+    """The pack names that `harness.yaml` pins; None when the project has no config."""
+    configs = project.of("config")
+    if not configs:
+        return None
+    pins = configs[0].data.get("packs")
+    return {
+        str(pin["name"])
+        for pin in (pins if isinstance(pins, list) else [])
+        if isinstance(pin, dict) and "name" in pin
+    }
 
 
 def by_layer(rules: Mapping[str, EffectiveRule]) -> dict[str, list[str]]:

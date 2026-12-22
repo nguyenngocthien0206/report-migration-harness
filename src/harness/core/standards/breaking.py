@@ -29,7 +29,20 @@ def breaking_findings(before: Project, after: Project, changed: Sequence[str]) -
             continue
         changes = breaking_changes(old.data, new.data)
         was, now = _major(old.data), _major(new.data)
-        if not changes or was is None or now is None or now > was:
+        if not changes or (was is not None and now is not None and now > was):
+            continue
+        if was is None or now is None:
+            yield Finding(
+                rule=RULE,
+                severity="error",
+                message=(
+                    f"Contract `{new.data.get('id')}` has breaking changes ({'; '.join(changes)}), "
+                    f"and its version {new.data.get('version')} (base {old.data.get('version')}) "
+                    "is not semantic, so no major bump can be proven."
+                ),
+                hint="Write both versions as MAJOR.MINOR.PATCH and raise the major.",
+                location=path,
+            )
             continue
         yield Finding(
             rule=RULE,
@@ -45,7 +58,7 @@ def breaking_findings(before: Project, after: Project, changed: Sequence[str]) -
 
 
 def breaking_changes(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
-    """Return what breaks consumers: removed objects or columns, new types, keys or requirements."""
+    """Return what breaks consumers: removals, new types, keys, `required` or lost `unique`."""
     found: list[str] = []
     after = _objects(new)
     for name, columns in _objects(old).items():
@@ -63,8 +76,14 @@ def breaking_changes(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
                 )
             if bool(was.get("primaryKey")) != bool(now.get("primaryKey")):
                 found.append(f"`{name}.{column}` primary key changed")
-            if not was.get("required") and now.get("required"):
-                found.append(f"`{name}.{column}` became required")
+            if bool(was.get("required")) != bool(now.get("required")):
+                # Required -> optional lets consumers get nulls; optional -> required fails writers.
+                found.append(
+                    f"`{name}.{column}` required {bool(was.get('required'))} -> "
+                    f"{bool(now.get('required'))}"
+                )
+            if was.get("unique") and not now.get("unique"):
+                found.append(f"`{name}.{column}` is no longer unique")
         for column in sorted(set(after[name]) - set(columns)):
             if after[name][column].get("primaryKey"):
                 found.append(f"`{name}.{column}` added to the primary key")

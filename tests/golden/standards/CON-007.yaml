@@ -28,7 +28,32 @@ fail:
           - {id: mart_rev_grain, type: sql, query: "select count(*) from (select report_month from ${table} group by report_month having count(*) > 1)", mustBe: 0, severity: error}
     expect:
       - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+  - name: sql check that groups by more than the key
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+          - {id: mart_rev_grain, type: sql, query: "select count(*) from (select report_month, region, net_revenue from ${table} group by report_month, region, net_revenue having count(*) > 1)", mustBe: 0, severity: error}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+  - name: duplicateValues that tolerates duplicates
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+          - {id: mart_rev_pk, type: library, metric: duplicateValues, arguments: {properties: [report_month, region]}, mustBeLessThan: 1000, severity: error}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
 pass:
+  - name: duplicateValues below one
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+          - {id: mart_rev_pk, type: library, metric: duplicateValues, arguments: {properties: [report_month, region]}, mustBeLessThan: 1, severity: error}
   - name: example project
     patch: []
   - name: composite key with the sql grain check of the SPEC 5.1 example

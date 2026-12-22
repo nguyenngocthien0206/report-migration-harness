@@ -285,3 +285,17 @@ def test_list_shows_every_catalog_rule_and_where_it_is_checked(examples: Path) -
     assert rows["NAM-004"]["layer"] == "core"
     assert rows["GOV-003"]["severity"] == "warning"
     assert "NAM-002" not in rows
+
+
+def test_a_folder_without_artifacts_is_checked_by_the_rules_that_read_it(root: Path) -> None:
+    (root / "docs" / "en").mkdir(parents=True)
+    (root / "docs" / "vi").mkdir(parents=True)
+    (root / "docs" / "en" / "guide.md").write_text("# Guide\n", encoding="utf-8")
+    payload = check_json(root / "docs", code=1)
+    assert {f["rule"] for f in payload["findings"]} == {"DOC-002"}
+    (root / "docs" / "vi" / "guide.md").write_text("# Hướng dẫn\n", encoding="utf-8")
+    assert check_json(root / "docs", code=0)["findings"] == []
+
+
+def test_a_path_that_does_not_exist_is_a_usage_error(root: Path) -> None:
+    invoke("standards", "check", str(root / "nowhere"), "--today", TODAY, code=2)
