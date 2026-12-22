@@ -1520,3 +1520,55 @@ All facts retrieved 2026-12-21 for the `signoff` problem. Local Git is 2.53, so 
 [so-approve]: https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews
 [so-codeowners]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 [so-coerrors]: https://docs.github.com/en/rest/repos/repos#list-codeowners-errors
+
+## Pack version pins: SemVer, npm and Cargo ranges (retrieved 2026-12-22)
+
+All facts retrieved 2026-12-22 for the `pack-framework` problem. SemVer is the 2.0.0 spec page. npm is the node-semver README and `classes/range.js` at tag **v7.8.6** (published 2026-11-02, the newest 7.x release; v6.3.2 and v5.7.3 were published the same day as backports). The Cargo page is hosted docs without a version tag; the Rust `semver` crate docs are for **1.0.28**. Source code was read, not run. "Derived" marks an expansion that the docs do not list literally but that follows from the stated rule and, for npm, from `replaceCaret`/`replaceTilde` in `range.js`. "Not documented" means the pages read do not say.
+
+### Semantic Versioning 2.0.0 [pv-semver]
+- Grammar (BNF): `<valid semver> ::= <version core> | <version core> "-" <pre-release> | <version core> "+" <build> | <version core> "-" <pre-release> "+" <build>`; `<version core> ::= <major> "." <minor> "." <patch>`.
+- Core: X.Y.Z, non-negative integers, no leading zeros (item 2). Pre-release: hyphen plus dot-separated identifiers of `[0-9A-Za-z-]`, not empty, numeric identifiers without leading zeros (item 9). Build metadata: plus sign plus dot-separated identifiers of `[0-9A-Za-z-]` (item 10).
+- Precedence (item 11): compare major, minor, patch numerically; a pre-release has lower precedence than its normal version (`1.0.0-alpha < 1.0.0`). Pre-release identifiers are compared left to right: digits-only numerically, others in ASCII order, numeric lower than non-numeric, and a longer set wins when all earlier identifiers are equal. Official chain: `1.0.0-alpha < 1.0.0-alpha.1 < 1.0.0-alpha.beta < 1.0.0-beta < 1.0.0-beta.2 < 1.0.0-beta.11 < 1.0.0-rc.1 < 1.0.0`.
+- **Build metadata MUST be ignored when determining precedence** (item 10).
+- 0.y.z: "Major version zero (0.y.z) is for initial development. Anything MAY change at any time." (item 4). "Version 1.0.0 defines the public API." (item 5). The FAQ suggests starting at 0.1.0 and incrementing the minor for each release. SemVer itself defines no range syntax (`^`, `~`, comma); those come from the tools below.
+
+### Caret, tilde and comparison ranges
+| Requirement | npm node-semver v7.8.6 [pv-npm] | Cargo [pv-cargo] |
+| --- | --- | --- |
+| `^1.2.3` | `>=1.2.3 <2.0.0-0` | `>=1.2.3, <2.0.0` |
+| `^1.2` | `>=1.2.0 <2.0.0-0` (derived; listed as `^1.2.x`) | `>=1.2.0, <2.0.0` |
+| `^1` | `>=1.0.0 <2.0.0-0` (derived; listed as `^1.x`) | `>=1.0.0, <2.0.0` |
+| `^0.2.3` | `>=0.2.3 <0.3.0-0` | `>=0.2.3, <0.3.0` |
+| `^0.2` | `>=0.2.0 <0.3.0-0` (derived from `replaceCaret`: patch is x and major is 0) | `>=0.2.0, <0.3.0` |
+| `^0.0.3` | `>=0.0.3 <0.0.4-0` | `>=0.0.3, <0.0.4` |
+| `^0.0` | `>=0.0.0 <0.1.0-0` | `>=0.0.0, <0.1.0` |
+| `^0` | `>=0.0.0 <1.0.0-0` (listed as `^0.x`) | `>=0.0.0, <1.0.0` |
+| `~1.2.3` | `>=1.2.3 <1.3.0-0` | `>=1.2.3, <1.3.0` |
+| `~1.2` | `>=1.2.0 <1.3.0-0` | `>=1.2.0, <1.3.0` |
+| `~1` | `>=1.0.0 <2.0.0-0` | `>=1.0.0, <2.0.0` |
+| `~0.2` | `>=0.2.0 <0.3.0-0` | `>=0.2.0, <0.3.0` (derived: "major and minor version, only patch-level changes") |
+| bare `1.2.3` | **exact**: "If no operator is specified, then equality is assumed" | **caret**: `1.2.3` := `>=1.2.3, <2.0.0`; `log = "^1.2.3"` is "exactly equivalent" to `log = "1.2.3"` |
+| exact | `=1.2.3` (or bare) | `=1.2.3` |
+| AND of comparators | whitespace: `>=0.1.0 <0.2.0`; `\|\|` is OR | **comma**: `>= 1.2, < 1.5`; "All requirements must be satisfied" |
+
+- Both define caret the same way: changes that do not modify the left-most non-zero component (npm README; Cargo "left-most non-zero major/minor/patch component is the same"). Cargo notes this differs from SemVer, which treats every pre-1.0.0 version as incompatible.
+- The comma belongs to Cargo. The Rust `semver` crate defines `VersionReq` as `*` or "one or more comma-separated comparators", their intersection, for example `>=1.0.0, <1.8` [pv-rs-semver]. The npm README never uses a comma as a separator; whether node-semver accepts `>=0.1,<0.2` is not documented.
+- npm writes upper bounds as `<X.Y.Z-0` (the lowest pre-release of the bound). Cargo writes `<X.Y.Z`. Under the default pre-release rule below the effect on matching is the same: neither range admits a pre-release of the upper bound.
+- Missing components: npm treats a missing minor or patch as `x` (`1.2` := `1.2.x`). As a plain comparator npm `1.2` therefore means `>=1.2.0 <1.3.0-0`, not caret. In Cargo `1.2` is a caret requirement (`>=1.2.0, <2.0.0`).
+
+### Pre-release matching
+- npm: a version with a pre-release tag satisfies a comparator set only if at least one comparator in that set has a pre-release tag on the **same `[major, minor, patch]`**. `>1.2.3-alpha.3` matches `1.2.3-alpha.7`, not `3.4.5-alpha.9`; `3.4.5` matches. The option `includePrerelease` (default false) turns the rule off; `testSet` in `range.js` implements it [pv-npm], [pv-npm-range].
+- Cargo: "Version requirements exclude pre-release versions, such as `1.0.0-alpha`, unless specifically asked for". `foo = "1.0"` does **not** match `1.0.0-alpha`. `1.0.0-alpha` may update to `1.0.0-beta` (same release version only, not `1.0.1-alpha`) and to released `1.0.0` or `1.2.0` [pv-cargo]. The `semver` crate states the same-tuple rule: a `VersionReq` matches a pre-release only if one comparator has the same major, minor and patch and a non-empty pre-release; `*` matches no pre-release [pv-rs-semver].
+- So **`^1.0` does not match `1.1.0-beta.1` in either tool**, and `^1.0` does not match `1.0.0-alpha` either. `^1.2.3-beta.2` matches `1.2.3-beta.4` and `1.2.5`, but not `1.2.4-beta.1` (npm example; the same follows from the Cargo rule).
+
+### Interpretation shared by both (for the harness resolver)
+- Caret and tilde, full or partial (`^1.2.3`, `^1.2`, `^1`, `^0.2.3`, `^0.2`, `^0.0.3`, `^0.0`, `^0`, `~1.2.3`, `~1.2`, `~1`, `~0.2`): the expansions in the table agree in both tools; take them as written, with an exclusive upper bound.
+- Pre-releases: excluded unless a comparator in the requirement names a pre-release with the same major, minor and patch. Build metadata is ignored when comparing (SemVer item 10).
+- Exact: `=1.2.3` means exact in both tools. **Bare `1.2.3` has opposite meanings** (npm exact, Cargo caret); no shared interpretation exists, so the harness has to choose one or reject the bare form.
+- AND: the comma form `>=0.1,<0.2` is Cargo's syntax (whitespace around the comma allowed, as in `>= 1.2, < 1.5`). npm uses whitespace for AND and has no comma form.
+
+[pv-semver]: https://semver.org/spec/v2.0.0.html
+[pv-npm]: https://github.com/npm/node-semver/blob/v7.8.6/README.md
+[pv-npm-range]: https://github.com/npm/node-semver/blob/v7.8.6/classes/range.js
+[pv-cargo]: https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html
+[pv-rs-semver]: https://docs.rs/semver/1.0.28/semver/struct.VersionReq.html
