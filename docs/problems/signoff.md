@@ -1,6 +1,6 @@
 # `signoff`: Approvals are not recorded, not bound to evidence, and an agent could approve
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`oracle-protection`](oracle-protection.md)
 - **SPEC:** 26, 27, D-041
 

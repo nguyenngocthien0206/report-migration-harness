@@ -18,7 +18,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`skeleton`](skeleton.md) | There is no codebase, and nothing stops core code from depending on a tool | none | solved |
 | [`artifact-validation`](artifact-validation.md) | Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through | `skeleton` | solved |
 | [`oracle-protection`](oracle-protection.md) | Nothing stops an agent from editing the truth it is graded against | `artifact-validation` | solved |
-| [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | open |
+| [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | solved |
 | [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | open |
 | [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | open |
 | [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | solved |
@@ -27,7 +27,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | open |
 | [`canonical-sql`](canonical-sql.md) | Agents would write vendor SQL that only runs on one platform | `skeleton` | solved |
 | [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | solved |
-| [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | in-progress |
+| [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | solved |
 | [`modeling-patterns`](modeling-patterns.md) | Dimensions, history and snapshots are rebuilt by hand in every mart | `transforms` | open |
 | [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | open |
 | [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms` | open |
