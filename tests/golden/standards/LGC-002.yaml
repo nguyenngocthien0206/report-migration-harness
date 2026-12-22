@@ -1,0 +1,47 @@
+# LGC-002: every object of `lineage.upstream_chain` of the bundle (an ETL procedure that writes a
+# table the object reads) is listed in `legacy.upstream` of the manifest with a migration decision
+# (`transform`, `ingest_output` or `drop`; SPEC 5.3, 14). The example project's RET-001 has an empty
+# chain. The procedure names below are synthetic.
+rule: LGC-002
+fail:
+  - name: upstream ETL procedure not listed
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: lineage.upstream_chain, value: [SalesDB.dbo.usp_LoadSalesOrderDaily]}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: another object listed instead
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: lineage.upstream_chain, value: [SalesDB.dbo.usp_LoadSalesOrderDaily]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.upstream, value: [{object: SalesDB.dbo.fn_QuarterStart, decision: transform}]}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: one of two upstream procedures not listed
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: lineage.upstream_chain, value: [SalesDB.dbo.usp_LoadSalesOrderDaily, SalesDB.dbo.usp_LoadRegionMap]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.upstream, value: [{object: SalesDB.dbo.usp_LoadSalesOrderDaily, decision: transform}]}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+pass:
+  - name: example project (no upstream ETL procedure)
+    patch: []
+  - name: upstream ETL procedure becomes a transform
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: lineage.upstream_chain, value: [SalesDB.dbo.usp_LoadSalesOrderDaily]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.upstream, value: [{object: SalesDB.dbo.usp_LoadSalesOrderDaily, decision: transform}]}
+  - name: every decision counts
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: lineage.upstream_chain, value: [SalesDB.dbo.usp_LoadSalesOrderDaily, SalesDB.dbo.usp_LoadRegionMap, SalesDB.dbo.usp_LoadOld]}
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: legacy.upstream
+        value:
+          - {object: SalesDB.dbo.usp_LoadSalesOrderDaily, decision: transform}
+          - {object: SalesDB.dbo.usp_LoadRegionMap, decision: ingest_output}
+          - {object: SalesDB.dbo.usp_LoadOld, decision: drop}
+  - name: a helper listed in addition is fine
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: lineage.upstream_chain, value: [SalesDB.dbo.usp_LoadSalesOrderDaily]}
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: legacy.upstream
+        value:
+          - {object: SalesDB.dbo.usp_LoadSalesOrderDaily, decision: transform}
+          - {object: SalesDB.dbo.fn_QuarterStart, decision: transform}

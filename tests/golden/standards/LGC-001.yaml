@@ -1,0 +1,116 @@
+# LGC-001: an object with procedural features (a non-empty list in `procedural_features` of its
+# bundle) runs in `live` mode, or in `emulated` mode with `legacy.oracle.emulation`: a file that
+# exists and holds exactly one SELECT (SPEC 6.6, 14). The example project's RET-001 is a view
+# without procedural features in `emulated` mode, so it passes; the cases give it temp tables.
+# Findings are expected anywhere in the migration folder (manifest or emulation file).
+rule: LGC-001
+fail:
+  - name: temp tables without an emulation
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: dynamic SQL without an emulation
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.dynamic_sql, value: ["sp_executesql (line 9)"]}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation named but missing
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation that fills a temp table
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          SELECT o.RegionCode, SUM(o.AmountVND) AS AmountVND
+          INTO #Sales
+          FROM dbo.SalesOrder AS o
+          GROUP BY o.RegionCode;
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation that creates a table
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          CREATE TABLE #Sales (RegionCode char(3), AmountVND decimal(18,2));
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation that drops a table
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          DROP TABLE dbo.SalesOrder;
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation that executes a procedure
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          EXEC dbo.usp_ExportTopProducts @FromDate = '2026-04-01', @ToDate = '2026-06-30', @TopN = 20;
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation that inserts rows
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          INSERT INTO dbo.SalesOrder (OrderID) SELECT 1;
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation with two statements
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          SELECT 1 AS One;
+          SELECT o.RegionCode FROM dbo.SalesOrder AS o;
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+  - name: emulation that is empty
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          -- to be written
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/}
+pass:
+  - name: example project (a view without procedural features)
+    patch: []
+  - name: procedural features in live mode
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.mode, value: live}
+  - name: procedural features with an emulation of one SELECT
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)", "#Returns (line 36)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.emulation, value: legacy/emulation.sql}
+      - file: migrations/RET-001-monthly-net-revenue/legacy/emulation.sql
+        write: |
+          -- Emulation of the temp tables as one SELECT; reviewed by the owner.
+          WITH Sales AS (
+              SELECT CONVERT(char(7), o.OrderDate, 120) AS ReportMonth, RTRIM(o.RegionCode) AS Region,
+                     SUM(o.AmountVND / 1.1) AS NetRevenueRaw, COUNT(*) AS OrderCount
+              FROM dbo.SalesOrder AS o WITH (NOLOCK)
+              WHERE o.Status <> 'C' AND o.IsDeleted = 0
+              GROUP BY CONVERT(char(7), o.OrderDate, 120), RTRIM(o.RegionCode)
+          )
+          SELECT ReportMonth, Region, NetRevenueRaw, OrderCount
+          FROM Sales;
+  - name: no procedural features need no emulation in emulated mode
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.multiple_result_sets, value: false}

@@ -50,6 +50,7 @@ EXPECTED_PLUGINS = frozenset(
     + ["PAR-001", "PAR-002", "PAR-003", "SEC-002", "DOC-001", "DOC-002", "REC-002"]
     + ["GOV-002", "GOV-003", "GOV-004", "DLV-002", "RPT-001", "PCK-001", "PCK-002"]
     + ["PRS-001", "LGC-003"]  # excel-logic-extraction
+    + ["LGC-001", "LGC-002"]  # legacy-oracle
 )
 EXPECTED_ELSEWHERE = {
     "PCK-003": "harness guard",
@@ -73,8 +74,6 @@ EXPECTED_OWNED_BY = {
     "TRF-007": "modeling-patterns",
     "RDM-001": "reference-data",
     "DLV-001": "deliveries",
-    "LGC-001": "legacy-oracle",
-    "LGC-002": "legacy-oracle",
     "RPT-002": "report-layer",
     "PAR-004": "parity",
 }
