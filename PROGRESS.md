@@ -21,7 +21,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |
 | `modeling-patterns` | open | | split from `transforms` |
 | `reference-data` | open | | split from `transforms` |
-| `verify-pipeline` | open | | |
+| `verify-pipeline` | in-progress | | |
 | `reconciliation` | open | | |
 | `parity` | open | | |
 | `semantic-layer` | open | | |
@@ -48,7 +48,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- None. `standards` is solved (PR pending merge); pick the next problem with `/next-problem`.
+- `verify-pipeline` (branch `problem/verify-pipeline`, plan approved 2026-12-22): `harness verify` V1 to V7 and V5b in a sandbox per migration, evidence `summary.json`, pack checks as ODCS `custom` quality rules, RET-001 manifest blocks at the root.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-22 (`standards`): the core catalog lives in the package (`src/harness/core/standards/catalog/`), layer `core`; a project rule file overrides a rule by id in layer `org` or `pack:<name>` (org > pack > core). A project rule with no plugin and no core entry is a configuration error. Rules checked elsewhere (guard, `signoff check`, `lint-imports`, pytest) or owned by a later problem are listed with `checked_by`; NAM-002 is reserved (Q-054). An approved manifest override is not supported; use a waiver (Q-055).
