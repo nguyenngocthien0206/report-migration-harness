@@ -15,10 +15,19 @@ from pathlib import Path
 
 import pytest
 
+from git_repo import isolate
 from harness.core.loading import parse_yaml
 from harness.core.packs.lock import pack_digest
 from harness.core.project import Project
-from packs_support import GLOSSARY, add_sample, harness, set_pins, write
+from packs_support import (
+    GLOSSARY,
+    IGNORES,
+    add_sample,
+    harness,
+    init_git,
+    set_pins,
+    write,
+)
 
 type RunTool = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -185,6 +194,43 @@ def test_check_fails_on_a_forged_hash(root: Path) -> None:
     text = lock_file(root).read_text("utf-8")
     lock_file(root).write_text(text.replace(sha, "0" * 64), "utf-8")
     assert harness(root, "packs", "lock", "--check", code=1).data["stale"] == ["core"]
+
+
+# --- files Git ignores do not make a lock stale ----------------------------------------------
+
+
+@pytest.fixture
+def repo(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """`root` as a Git work tree that ignores `__pycache__/` and `*.tmp`, locked and committed."""
+    isolate(monkeypatch)
+    harness(root, "packs", "lock")
+    init_git(root)
+    return root
+
+
+@pytest.mark.parametrize("ignored", ["packs/sample/__pycache__/x.pyc", "packs/sample/notes.tmp"])
+def test_check_passes_after_adding_a_file_git_ignores(repo: Path, ignored: str) -> None:
+    before = pack_digest(Project.load(repo), "sample")
+    write(repo, ignored, "anything\n")
+    assert pack_digest(Project.load(repo), "sample") == before
+    payload = harness(repo, "packs", "lock", "--check").data
+    assert payload["stale"] == []
+
+
+def test_check_names_the_pack_of_an_untracked_file_that_is_not_ignored(repo: Path) -> None:
+    write(repo, "packs/sample/seeds/widgets.csv", "event_date,amount\n2026-01-05,1\n")
+    assert harness(repo, "packs", "lock", "--check", code=1).data["stale"] == ["sample"]
+
+
+def test_check_outside_git_counts_a_file_a_gitignore_names(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    isolate(monkeypatch)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(root.parent))
+    (root / ".gitignore").write_text(IGNORES, encoding="utf-8")
+    harness(root, "packs", "lock")
+    write(root, "packs/sample/notes.tmp", "anything\n")
+    assert harness(root, "packs", "lock", "--check", code=1).data["stale"] == ["sample"]
 
 
 # --- resolution errors exit 2 -----------------------------------------------------------------

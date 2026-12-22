@@ -55,6 +55,41 @@ FORMULA = {
 }
 
 
+# `parameters` feed the SQL and `unit` says how the number reads: formula fields too.
+PARAMETER = "  include_pending: {type: boolean, default: true}\n"
+PARAMETERS_AND_UNIT = {
+    "parameter default changed": (PARAMETER, PARAMETER.replace("true", "false")),
+    "parameter added": (PARAMETER, PARAMETER + '  region_code: {type: string, default: "HN"}\n'),
+    "unit": ("unit: currency", "unit: thousand_vnd"),
+}
+
+
+@pytest.mark.parametrize("field", PARAMETERS_AND_UNIT)
+def test_parameter_or_unit_change_without_major_bump_fails(repo: GitRepo, field: str) -> None:
+    repo.edit(METRIC, *PARAMETERS_AND_UNIT[field])
+    report = guard(repo)
+    found = pck003(report)
+    assert [f.location.partition(":")[0] for f in found] == [METRIC]
+    assert all(f.severity == "error" for f in found)
+    name = "unit" if field == "unit" else "parameters"
+    assert f"`{name}`" in found[0].message
+    assert not report.passed
+
+
+@pytest.mark.parametrize("field", PARAMETERS_AND_UNIT)
+def test_parameter_or_unit_change_with_a_minor_bump_still_fails(repo: GitRepo, field: str) -> None:
+    repo.edit(METRIC, *PARAMETERS_AND_UNIT[field])
+    repo.edit(METRIC, "version: 1.0.0", "version: 1.1.0")
+    assert [f.location.partition(":")[0] for f in pck003(guard(repo))] == [METRIC]
+
+
+@pytest.mark.parametrize("field", PARAMETERS_AND_UNIT)
+def test_parameter_or_unit_change_with_major_bump_passes(repo: GitRepo, field: str) -> None:
+    repo.edit(METRIC, *PARAMETERS_AND_UNIT[field])
+    repo.edit(METRIC, "version: 1.0.0", "version: 2.0.0")
+    assert pck003(guard(repo)) == []
+
+
 @pytest.mark.parametrize("field", FORMULA)
 def test_formula_change_without_major_bump_fails(repo: GitRepo, field: str) -> None:
     repo.edit(METRIC, *FORMULA[field])

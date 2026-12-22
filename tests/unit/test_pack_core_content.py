@@ -1,7 +1,8 @@
 """`packs/core` (SPEC 15.4). Solved when: PCK rules pass on `packs/core`.
 
-Besides the rules, every example of every check runs on DuckDB, the reference engine, and returns
-the number of violations it declares: the canonical SQL is rendered as a binding would render it.
+Besides the rules, every example of every check of every pack (`packs/*/checks/*.yaml` of the
+repository and of the example project) runs on DuckDB, the reference engine, and returns the number
+of violations it declares: the canonical SQL is rendered as a binding would render it.
 """
 
 from __future__ import annotations
@@ -98,7 +99,13 @@ def test_packs_list_shows_core_stable_and_locked(run_tool: RunTool, repo_root: P
     assert core["provides"]["parity_profiles"] == len(PROFILES)
 
 
-# --- the checks run on DuckDB -----------------------------------------------------------------
+# --- the checks of every pack run on DuckDB -------------------------------------------------------
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLES = "tests/fixtures/examples"
+# Projects whose pack checks run: the repository and the example project. Each check renders with
+# the DuckDB platform and the business timezone of its own project.
+PROJECTS = ("", EXAMPLES)
 
 
 def physical(typemap: dict[str, Any], logical: str) -> str:
@@ -107,15 +114,20 @@ def physical(typemap: dict[str, Any], logical: str) -> str:
     return str(rule["render"]).format(**(rule.get("default") or {}))
 
 
-def run_example(repo_root: Path, check: dict[str, Any], example: dict[str, Any]) -> int:
+def project_of(check_path: Path) -> Path:
+    """The project folder of a check file: the folder that holds `packs/`."""
+    return check_path.parents[3]
+
+
+def run_example(project: Path, check: dict[str, Any], example: dict[str, Any]) -> int:
     """Return the number of rows the check returns for one example."""
     import duckdb
 
     from harness.core.artifacts.platform import Typemap
 
-    typemap_data = load(repo_root / "platforms/duckdb/typemap.yaml")
-    overrides = load(repo_root / "platforms/duckdb/functions.yaml")["functions"]
-    zone = load(repo_root / "harness.yaml")["business"]["timezone"]
+    typemap_data = load(project / "platforms/duckdb/typemap.yaml")
+    overrides = load(project / "platforms/duckdb/functions.yaml")["functions"]
+    zone = load(project / "harness.yaml")["business"]["timezone"]
     declared: dict[str, dict[str, str]] = check["inputs"]
     assert set(example["inputs"]) <= set(declared), "example uses an undeclared alias"
     connection = duckdb.connect()
@@ -151,35 +163,54 @@ def run_example(repo_root: Path, check: dict[str, Any], example: dict[str, Any])
     return len(rows)
 
 
-def examples_of(repo_root: Path) -> list[tuple[str, int]]:
-    """(check, example index) for every example of every expected check file that exists."""
+def check_files(root: Path) -> list[str]:
+    """Every `packs/*/checks/*.yaml` of the repository and of the example project, sorted."""
+    found: list[str] = []
+    for project in PROJECTS:
+        folder = root / project if project else root
+        found.extend(
+            path.relative_to(root).as_posix()
+            for path in folder.glob("packs/*/checks/*.yaml")
+            if not path.name.startswith(".")
+        )
+    return sorted(found)
+
+
+def examples_of(root: Path) -> list[tuple[str, int]]:
+    """(check file, example index) for every example of every check; index 0 when it has none."""
     found: list[tuple[str, int]] = []
-    for name in CHECKS:
-        path = repo_root / CORE / "checks" / f"{name}.yaml"
-        count = len(load(path)["examples"]) if path.is_file() else 0
-        found.extend((name, index) for index in range(max(count, 1)))
+    for path in check_files(root):
+        examples = load(root / path).get("examples") or []
+        found.extend((path, index) for index in range(max(len(examples), 1)))
     return found
 
 
-ROOT = Path(__file__).resolve().parents[2]
+def test_runner_finds_the_checks_of_core_and_of_the_example_project() -> None:
+    files = check_files(ROOT)
+    assert {f"{CORE}/checks/{name}.yaml" for name in CHECKS} <= set(files)
+    example = f"{EXAMPLES}/packs/retail-ecommerce/checks/order_lines_sum_equals_order_total.yaml"
+    assert example in files
+    indexes = [index for path, index in examples_of(ROOT) if path == example]
+    assert indexes == [0, 1, 2]
+    counts = [item["violations"] for item in load(ROOT / example)["examples"]]
+    assert counts == [0, 2, 1]
 
 
-@pytest.mark.parametrize(("name", "index"), examples_of(ROOT))
+@pytest.mark.parametrize(("path", "index"), examples_of(ROOT))
 def test_check_example_returns_its_declared_violations(
-    repo_root: Path, name: str, index: int
+    repo_root: Path, path: str, index: int
 ) -> None:
-    path = repo_root / CORE / "checks" / f"{name}.yaml"
-    assert path.is_file(), f"{path} is missing"
-    check = load(path)
-    example = check["examples"][index]
-    assert run_example(repo_root, check, example) == example["violations"], example["description"]
+    check = load(repo_root / path)
+    examples = check.get("examples") or []
+    assert len(examples) > index, f"{path} has no example {index}"
+    example = examples[index]
+    count = run_example(project_of(repo_root / path), check, example)
+    assert count == example["violations"], example["description"]
 
 
-@pytest.mark.parametrize("name", CHECKS)
-def test_check_has_a_passing_and_a_failing_example(repo_root: Path, name: str) -> None:
-    path = repo_root / CORE / "checks" / f"{name}.yaml"
-    assert path.is_file(), f"{path} is missing"
-    counts = [example["violations"] for example in load(path)["examples"]]
+@pytest.mark.parametrize("path", check_files(ROOT))
+def test_check_has_a_passing_and_a_failing_example(repo_root: Path, path: str) -> None:
+    counts = [example["violations"] for example in load(repo_root / path).get("examples") or []]
     assert 0 in counts
     assert any(count > 0 for count in counts)
 
@@ -193,3 +224,21 @@ def test_a_wrong_check_is_caught_by_its_examples(repo_root: Path) -> None:
         for example in check["examples"]
     ]
     assert not all(results), "dropping the null case must break an example"
+
+
+def test_a_wrong_example_check_is_caught_by_its_examples(repo_root: Path) -> None:
+    """The same for a check of the example project: an inner join drops the orders without lines."""
+    path = (
+        repo_root
+        / EXAMPLES
+        / "packs/retail-ecommerce/checks/order_lines_sum_equals_order_total.yaml"
+    )
+    check = load(path)
+    sql = str(check["sql"]).replace("left join", "join")
+    assert sql != check["sql"]
+    wrong = dict(check, sql=sql)
+    results = [
+        run_example(project_of(path), wrong, example) == example["violations"]
+        for example in check["examples"]
+    ]
+    assert not all(results), "dropping the orders without lines must break an example"

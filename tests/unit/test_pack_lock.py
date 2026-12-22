@@ -1,7 +1,8 @@
 """The content hash of a pack (`packs.lock`, SPEC 15.1): every path and its LF-normalized content.
 
 The hash must be the same on every checkout of the same content (line endings, mtimes, creation
-order), and change with any content, rename, addition or deletion.
+order), and change with any content, rename, addition or deletion. Inside a Git work tree, files
+Git ignores (and does not track) are left out; outside Git every non-hidden file counts.
 """
 
 from __future__ import annotations
@@ -13,10 +14,21 @@ from pathlib import Path
 
 import pytest
 
+from git_repo import GitRepo, isolate
 from harness.core.oracle import content_digest
 from harness.core.packs.lock import pack_digest
 from harness.core.project import Project
-from packs_support import FIXTURES, GLOSSARY, METRIC, PACK, SAMPLE, add_sample, write
+from packs_support import (
+    FIXTURES,
+    GLOSSARY,
+    IGNORES,
+    METRIC,
+    PACK,
+    SAMPLE,
+    add_sample,
+    init_git,
+    write,
+)
 
 
 @pytest.fixture
@@ -133,3 +145,75 @@ def test_pack_yaml_is_part_of_the_digest(root: Path) -> None:
     before = digest(root)
     (root / PACK).write_text((root / PACK).read_text("utf-8").replace("beta", "stable"), "utf-8")
     assert digest(root) != before
+
+
+# --- files Git ignores do not count (inside a Git work tree) ----------------------------------
+
+IGNORED = ["__pycache__/x.pyc", "notes.tmp", "metrics/__pycache__/y.pyc", "glossary/draft.tmp"]
+
+
+@pytest.fixture
+def repo(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The project as a Git work tree whose `.gitignore` has `__pycache__/` and `*.tmp`."""
+    isolate(monkeypatch)
+    init_git(root)
+    return root
+
+
+@pytest.fixture
+def plain(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The project outside any Git work tree, with the same `.gitignore` that nothing reads."""
+    isolate(monkeypatch)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(root.parent))
+    (root / ".gitignore").write_text(IGNORES, encoding="utf-8")
+    return root
+
+
+def test_committed_pack_in_git_hashes_as_documented(repo: Path) -> None:
+    assert digest(repo) == expected_digest(repo, "sample")
+
+
+@pytest.mark.parametrize("ignored", IGNORED)
+def test_file_git_ignores_does_not_change_the_digest(repo: Path, ignored: str) -> None:
+    before = digest(repo)
+    write(repo, f"{SAMPLE}/{ignored}", "anything\n")
+    assert digest(repo) == before
+
+
+def test_untracked_file_that_is_not_ignored_changes_the_digest(repo: Path) -> None:
+    before = digest(repo)
+    write(repo, f"{SAMPLE}/seeds/widgets.csv", "event_date,amount\n2026-01-05,1\n")
+    assert digest(repo) != before
+    assert digest(repo) == expected_digest(repo, "sample")
+
+
+def test_tracked_file_that_matches_an_ignore_pattern_still_counts(repo: Path) -> None:
+    """`.gitignore` only hides untracked files: a file added on purpose is part of the pack."""
+    before = digest(repo)
+    write(repo, f"{SAMPLE}/kept.tmp", "added with --force\n")
+    GitRepo(repo).git("add", "--force", f"{SAMPLE}/kept.tmp")
+    assert digest(repo) != before
+    assert digest(repo) == expected_digest(repo, "sample")
+
+
+def test_project_in_a_subfolder_of_the_repository(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Git paths are relative to the project, not to the top of the repository."""
+    isolate(monkeypatch)
+    init_git(root.parent)
+    before = digest(root)
+    assert before == expected_digest(root, "sample")
+    write(root, f"{SAMPLE}/__pycache__/x.pyc", "anything\n")
+    write(root, f"{SAMPLE}/notes.tmp", "anything\n")
+    assert digest(root) == before
+    write(root, f"{SAMPLE}/seeds/widgets.csv", "event_date,amount\n2026-01-05,1\n")
+    assert digest(root) != before
+
+
+@pytest.mark.parametrize("ignored", IGNORED)
+def test_outside_git_every_non_hidden_file_counts(plain: Path, ignored: str) -> None:
+    before = digest(plain)
+    write(plain, f"{SAMPLE}/{ignored}", "anything\n")
+    assert digest(plain) != before
+    assert digest(plain) == expected_digest(plain, "sample")

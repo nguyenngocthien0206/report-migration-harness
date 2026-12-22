@@ -222,6 +222,24 @@ def expect(root: Path, file: str, rule: str, *texts: str) -> list[Finding]:
     return found
 
 
+# --- Git -----------------------------------------------------------------------------------------
+
+IGNORES = "__pycache__/\n*.tmp\n"
+
+
+def init_git(root: Path, ignores: str = IGNORES) -> None:
+    """Make a folder a Git work tree with a `.gitignore`, and commit everything.
+
+    Call `git_repo.isolate` first, so that the code under test does not read the user's Git config.
+    """
+    from git_repo import GitRepo
+
+    (root / ".gitignore").write_text(ignores, encoding="utf-8")
+    repo = GitRepo(root)
+    repo.git("init", "-q", "-b", "main", "--template=")
+    repo.commit()
+
+
 # --- the command line -----------------------------------------------------------------------------
 
 # Variables that would make the caller an agent or change the mode. Every run goes without them.
