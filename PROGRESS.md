@@ -11,7 +11,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
 | `signoff` | solved | 2026-12-22 | merged in PR #14 |
 | `standards` | open | | |
-| `pack-framework` | open | | |
+| `pack-framework` | in-progress | | |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
 | `excel-logic-extraction` | open | | |
@@ -40,7 +40,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- None. Next: `/next-problem`.
+- `pack-framework` on branch `problem/pack-framework`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-22 (`signoff`): a solo sign-off counts only when the last commit of the record is signed by a key in `governance/allowed_signers`, checked with `git -c gpg.ssh.allowedSignersFile=`, whatever the local git configuration. The file is judged as committed on the base; changes to it need commits signed by a base-trusted key and the label `oracle-change-approved`, and agents can never edit it.

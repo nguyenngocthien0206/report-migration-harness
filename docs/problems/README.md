@@ -20,7 +20,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`oracle-protection`](oracle-protection.md) | Nothing stops an agent from editing the truth it is graded against | `artifact-validation` | solved |
 | [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | solved |
 | [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | open |
-| [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | open |
+| [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | in-progress |
 | [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | solved |
 | [`legacy-sql-extraction`](legacy-sql-extraction.md) | Business logic hidden in SQL Server views, procedures and ETL chains is invisible | `legacy-estate`, `artifact-validation` | solved |
 | [`excel-logic-extraction`](excel-logic-extraction.md) | Business logic hidden in Excel workbooks is invisible | `legacy-estate`, `artifact-validation` | open |
@@ -30,7 +30,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | solved |
 | [`modeling-patterns`](modeling-patterns.md) | Dimensions, history and snapshots are rebuilt by hand in every mart | `transforms` | open |
 | [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | open |
-| [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms` | open |
+| [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms`, `standards`, `pack-framework` | open |
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |
 | [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | open |
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | open |
