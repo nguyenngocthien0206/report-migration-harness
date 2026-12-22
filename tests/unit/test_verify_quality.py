@@ -305,3 +305,36 @@ def test_q058_nulls_are_not_invalid(query: Query) -> None:
     result = check(query, rule, "region")
     assert number(result) == 0
     assert result.passed, result.detail
+
+
+# --- review fixes (spec-guardian, 2026-12-22) ------------------------------------------------
+
+
+def test_q058_object_level_duplicates_skip_a_null_in_any_key_part(query: Query) -> None:
+    """Rows 1 and 2 share (tag, status) = (null, F); a null key part is no duplicate."""
+    rule = library("duplicateValues", arguments={"properties": ["tag", "status"]}, mustBe=0)
+    assert number(check(query, rule)) == 0
+    assert check(query, rule).passed
+
+
+def test_q058_a_null_in_the_second_key_part_is_skipped_too(query: Query) -> None:
+    """(status, tag): the null is in the second part; the old rule only looked at the first."""
+    rule = library("duplicateValues", arguments={"properties": ["status", "tag"]}, mustBe=0)
+    assert number(check(query, rule)) == 0
+
+
+def test_q056_braces_inside_a_string_literal_are_sql_not_placeholders(query: Query) -> None:
+    rule = {
+        "id": "probe_regex",
+        "type": "sql",
+        "query": "select count(*) from ${table} where not regexp_full_match(region, '^[A-Z]{2}$')",
+        "mustBe": 1,
+    }
+    # HCM has three letters; the null region is not counted by `not regexp_full_match`.
+    assert number(check(query, rule)) == 1
+
+
+def test_q056_an_unknown_name_in_braces_outside_literals_is_still_an_error(query: Query) -> None:
+    rule = {"id": "probe_typo", "type": "sql", "query": "select count(*) from {tabel}", "mustBe": 0}
+    with pytest.raises(ConfigError, match="tabel"):
+        check(query, rule)

@@ -20,6 +20,7 @@ from verify_support import (
     FAILING_SQL_RULE,
     FOLDER,
     LATER,
+    MART,
     MART_SQL,
     MART_SQL_NAME,
     OWNERS,
@@ -112,6 +113,45 @@ def vendor_function(project: Project) -> Done:
     return v1_to_v7(project)
 
 
+def missing_column_build_only(project: Project) -> Done:
+    """Without V6 selected, the unbuilt mart must still fail the run (spec-guardian blocker 1)."""
+    replace_in(
+        project, MART_SQL, f"{NET_REVENUE},\n    count(*) as order_count\n", f"{NET_REVENUE}\n"
+    )
+    return verify(project, "--steps", "V1-V5b")
+
+
+def unknown_column(project: Project) -> Done:
+    """A misspelled input column: the engine refuses the SELECT (spec-guardian blocker 2)."""
+    replace_in(project, MART_SQL, "    region_code as region,", "    region_codex as region,")
+    return v1_to_v7(project)
+
+
+def failing_cast(project: Project) -> Done:
+    """The SELECT describes fine, but a cast fails on the data when it runs."""
+    replace_in(
+        project,
+        MART_SQL,
+        "    region_code as region,",
+        "    cast(cast(region_code as integer) as string) as region,",
+    )
+    return v1_to_v7(project)
+
+
+def text_rule(project: Project) -> Done:
+    """ODCS `type: text` describes a rule for humans; verify does not measure it."""
+    add_rule(project, TEXT_RULE)
+    return v1_to_v7(project)
+
+
+def hidden_build(project: Project) -> Done:
+    """V5 not selected: its failure must reach V6, the first selected step that needs it."""
+    replace_in(
+        project, MART_SQL, f"{NET_REVENUE},\n    count(*) as order_count\n", f"{NET_REVENUE}\n"
+    )
+    return verify(project, "--steps", "V6,V7")
+
+
 def secret_address(project: Project) -> Done:
     """The address of salesdb comes from the environment and holds a word that is a secret.
 
@@ -133,6 +173,16 @@ SCENARIOS: dict[str, Scenario] = {
     "standards": standards_fail,
     "vendor function": vendor_function,
     "secret": secret_address,
+    "missing column, build only": missing_column_build_only,
+    "unknown column": unknown_column,
+    "failing cast": failing_cast,
+    "text rule": text_rule,
+    "hidden build": hidden_build,
+}
+TEXT_RULE = {
+    "id": "mart_rev_text",
+    "type": "text",
+    "description": "Finance reviews the monthly totals before they are published.",
 }
 
 
@@ -311,3 +361,61 @@ def test_default_steps_run_v1_to_v7_and_name_the_owner_of_each_later_step(
     for step, owner in OWNERS.items():
         assert steps(data)[step]["status"] == "skipped"
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
+
+
+# --- review fixes (spec-guardian, 2026-12-22) ----------------------------------------------------
+
+
+def test_an_unbuilt_mart_fails_v5_even_without_v6(outcomes: Results[str, Outcome]) -> None:
+    found = outcomes["missing column, build only"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 1, found.done.text
+    assert steps(data)["V5"]["status"] == "fail"
+    named = [f for f in findings(data, "V5", "V5/build") if MART in f["message"]]
+    assert named, findings(data, "V5")
+    assert "V6" in named[0]["hint"]
+    assert named[0]["location"].endswith(MART_SQL_NAME)
+    assert statuses(data)["V5b"] != "pass" or findings(data, "V5b"), "V5b compared nothing silently"
+
+
+def test_a_missing_column_fails_v5_and_v6(outcomes: Results[str, Outcome]) -> None:
+    data = document(outcomes, "missing column")
+    assert steps(data)["V5"]["status"] == "fail"
+    assert steps(data)["V6"]["status"] == "fail"
+
+
+@pytest.mark.parametrize(("name", "text"), [("unknown column", "region_codex"),
+                                            ("failing cast", "")])  # fmt: skip
+def test_sql_the_engine_refuses_is_a_v5_finding_not_exit_3(
+    outcomes: Results[str, Outcome], name: str, text: str
+) -> None:
+    found = outcomes[name]
+    assert found.done.code == 1, found.done.text
+    data = evidence(found.project, found.done)
+    assert data["status"] == "fail"
+    assert steps(data)["V5"]["status"] == "fail"
+    errors = findings(data, "V5", "V5/build")
+    assert errors, findings(data, "V5")
+    assert all(f["hint"] for f in errors)
+    assert text in " ".join(f["message"] for f in errors)
+    assert steps(data)["V6"]["status"] != "skipped", "V6 must run on what was built"
+
+
+def test_a_text_rule_is_noted_and_not_measured(outcomes: Results[str, Outcome]) -> None:
+    found = outcomes["text rule"]
+    assert found.done.code == 0, found.done.text
+    data = evidence(found.project, found.done)
+    assert steps(data)["V7"]["status"] == "pass"
+    assert "mart_rev_text" in steps(data)["V7"]["note"]
+
+
+def test_a_hidden_build_failure_fails_the_first_selected_step(
+    outcomes: Results[str, Outcome],
+) -> None:
+    found = outcomes["hidden build"]
+    assert found.done.code == 1, found.done.text
+    data = evidence(found.project, found.done)
+    assert steps(data)["V5"]["status"] == "skipped"
+    assert steps(data)["V6"]["status"] == "fail"
+    assert findings(data, "V6", "V5/build"), findings(data, "V6")
+    assert findings(data, "V6", "V6/schema"), "V6 still lists the columns"

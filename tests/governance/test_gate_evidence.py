@@ -106,3 +106,16 @@ def test_a_new_file_in_a_signed_folder_changes_that_gate_only(project: Path) -> 
     assert {gate: after[gate] for gate in ("G3", "G5", "G6")} == {
         gate: before[gate] for gate in ("G3", "G5", "G6")
     }
+
+
+def test_g3_reads_the_summary_of_the_project_it_judges_not_the_working_tree(project: Path) -> None:
+    """At an older commit, `judge` loads that commit's files; the list must come from them (Q-047).
+
+    The project is loaded first and the file on disk changed afterwards: the loaded copy, which
+    stands for the commit being judged, decides what G3 reviews.
+    """
+    write_evidence(project)
+    loaded = Project.load(project)
+    write_evidence(project, {"V9": ["evidence/scratch.md"]})
+    found = default_evidence(loaded, find_migration(loaded, "RET-001"), "G3")
+    assert found == EXPECTED["G3"]
