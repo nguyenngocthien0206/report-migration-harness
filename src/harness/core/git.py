@@ -67,8 +67,28 @@ def changed_files(root: Path, commit: str) -> list[str]:
 
 def last_commit(root: Path, path: str) -> str | None:
     """Return the last commit that changed a file, None when it was never committed."""
-    found = _git(root, "log", "-1", "--format=%H", "--", path).decode().strip()
-    return found or None
+    found = _git(root, "--no-replace-objects", "log", "-1", "--format=%H", "--", path)
+    return found.decode().strip() or None
+
+
+def changed_outside(root: Path, commit: str, path: str) -> list[str]:
+    """Return commits of HEAD's history that changed a file and do not come before `commit`.
+
+    Merges are left out: a merge commit made by the forge carries no new change. A merge can
+    still bring back an older version of a file, so `last_commit` alone is not enough.
+    """
+    output = _git(
+        root,
+        "--no-replace-objects",
+        "rev-list",
+        "--full-history",
+        "--no-merges",
+        "HEAD",
+        f"^{commit}",
+        "--",
+        path,
+    )
+    return output.decode().split()
 
 
 def has_local_changes(root: Path, path: str) -> bool:
@@ -145,7 +165,7 @@ def show_file(root: Path, commit: str, path: str) -> bytes | None:
 def project_at(root: Path, commit: str) -> Project:
     """Return the project as it was in a commit."""
     blobs: dict[str, str] = {}
-    for entry in _names(_git(root, "ls-tree", "-r", "-z", commit)):
+    for entry in _names(_git(root, "--no-replace-objects", "ls-tree", "-r", "-z", commit)):
         meta, _, path = entry.partition("\t")
         _, kind, blob = meta.split()
         if kind == "blob":
@@ -156,7 +176,13 @@ def project_at(root: Path, commit: str) -> Project:
 
 
 def _read_blobs(root: Path, blobs: list[str]) -> dict[str, bytes]:
-    output = _git(root, "cat-file", "--batch", stdin="".join(f"{b}\n" for b in blobs).encode())
+    output = _git(
+        root,
+        "--no-replace-objects",
+        "cat-file",
+        "--batch",
+        stdin="".join(f"{b}\n" for b in blobs).encode(),
+    )
     contents: dict[str, bytes] = {}
     position = 0
     while position < len(output):

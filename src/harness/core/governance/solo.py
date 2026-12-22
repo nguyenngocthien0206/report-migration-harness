@@ -6,7 +6,14 @@ import tempfile
 from pathlib import Path
 
 from harness.core.artifacts.governance import Signoff
-from harness.core.git import Signature, has_local_changes, last_commit, show_file, signature
+from harness.core.git import (
+    Signature,
+    changed_outside,
+    has_local_changes,
+    last_commit,
+    show_file,
+    signature,
+)
 from harness.core.governance.model import Governance
 from harness.core.governance.rules import approving
 from harness.core.project import Project
@@ -54,6 +61,7 @@ def solo_problems(
         if commit is None:
             return [*found, f"`{path}` is not committed. Commit it signed."]
         checked = _verify(project.root, commit, signers)
+        later = changed_outside(project.root, commit, path)
     except ConfigError as error:
         return [*found, f"Git cannot check `{path}`: {error}"]
     if checked is None:
@@ -68,6 +76,12 @@ def solo_problems(
         return [
             *found,
             f"Commit {commit[:12]} is signed by `{checked.signer}`, not by `{principal}`.",
+        ]
+    if later:
+        return [
+            *found,
+            f"Commits {', '.join(c[:12] for c in later)} also changed `{path}` and do not come "
+            f"before the signed commit {commit[:12]}: a merge brought back an older record.",
         ]
     return found
 
