@@ -41,6 +41,7 @@ COPIES = {
     "control-figure.yaml": "reconciliations/control_figures/finance_close/2026-02.yaml",
     "delivery.yaml": "deliveries/ret_001_monthly_excel.delivery.yaml",
     "evidence-summary.json": f"{MIGRATION}/evidence/summary.json",
+    "glossary.yaml": "packs/retail-ecommerce/glossary/terms.yaml",
     "harness.yaml": "harness.yaml",
     "ingest.yaml": "ingestion/salesdb/sales_order.ingest.yaml",
     "inventory.yaml": "inventory/inventory.yaml",
@@ -52,6 +53,10 @@ COPIES = {
     "migration.yaml": f"{MIGRATION}/migration.yaml",
     "monitor.yaml": "monitors/retail_kpi_drift.monitor.yaml",
     "pack.yaml": "packs/retail-ecommerce/pack.yaml",
+    "pack-check.order_lines_sum_equals_order_total.yaml": (
+        "packs/retail-ecommerce/checks/order_lines_sum_equals_order_total.yaml"
+    ),
+    "parity-profile.retail_sales.yaml": "packs/retail-ecommerce/parity-profiles/retail_sales.yaml",
     "pipeline.yaml": "pipelines/retail_daily.pipeline.yaml",
     "plan.yaml": "inventory/plan.yaml",
     "platform-profile.databricks.yaml": "platforms/databricks/profile.yaml",

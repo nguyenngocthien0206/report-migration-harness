@@ -35,6 +35,9 @@ PATTERNS: tuple[tuple[str, str], ...] = (
     ("packs/*/pack.yaml", "pack"),
     ("packs/*/metrics/*.yaml", "metric"),
     ("packs/*/metrics/fixtures/*/*.yaml", "metric_fixture"),
+    ("packs/*/glossary/terms.yaml", "glossary"),
+    ("packs/*/checks/*.yaml", "pack_check"),
+    ("packs/*/parity-profiles/*.yaml", "parity_profile"),
     ("platforms/_canonical/functions.yaml", "functions"),
     ("platforms/*/functions.yaml", "function_overrides"),
     ("platforms/*/profile.yaml", "platform_profile"),
@@ -81,10 +84,7 @@ PATTERNS: tuple[tuple[str, str], ...] = (
 UNCHECKED = (
     "standards/standards.yaml",  # standards
     "ops/**",  # operations
-    "packs/*/glossary/**",  # pack-framework, down to `seeds`
-    "packs/*/reference-contracts/**",
-    "packs/*/checks/**",
-    "packs/*/parity-profiles/**",
+    "packs/*/reference-contracts/**",  # industry-packs, down to `seeds`
     "packs/*/source-systems/**",
     "packs/*/skills/**",
     "packs/*/evals/**",

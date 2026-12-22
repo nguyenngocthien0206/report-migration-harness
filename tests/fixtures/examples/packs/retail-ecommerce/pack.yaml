@@ -16,13 +16,13 @@ requires:
   ossie: "0.1.1"
 depends_on:
   - {name: core, version: "^1.0"}
-provides:
-  glossary_terms: 30
-  metrics: [gross_merchandise_value, net_revenue, orders_count, average_order_value, units_sold, return_rate,
-            refund_amount, sell_through_rate, inventory_turnover, stock_cover_days, conversion_rate, basket_size]
-  reference_contracts: [orders, order_lines, products, stores, customers, returns, inventory_snapshots, web_sessions]
-  checks: [order_lines_sum_equals_order_total, returned_qty_not_above_sold_qty]
+provides:                             # what the folder ships, checked both ways (PCK-001)
+  # The example project ships a slice of the pack; SPEC 15.4 lists the full content.
+  glossary_terms: 3                   # number of terms in glossary/terms.yaml
+  metrics: [net_revenue, orders_count]
+  reference_contracts: [orders]
+  checks: [order_lines_sum_equals_order_total]
   parity_profiles: [retail_sales]
-  source_systems: [pos, ecommerce_platform, erp_inventory]
-  skills: [retail-metric-mapping]
-  evals: [RET-001, RET-002, RET-003]
+  source_systems: []
+  skills: []
+  evals: []

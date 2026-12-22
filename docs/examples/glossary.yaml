@@ -1,0 +1,27 @@
+# packs/retail-ecommerce/glossary/terms.yaml - bilingual glossary of the pack (format owned by the harness).
+# Agents search it before naming columns; `related` names other terms of the same file.
+terms:
+  - id: cancelled_order
+    term_en: Cancelled order
+    term_vi: Đơn hàng đã hủy
+    definition_en: An order the customer or the shop called off before fulfilment. It counts in no revenue or order KPI.
+    definition_vi: Đơn hàng bị khách hoặc cửa hàng hủy trước khi giao. Đơn này không được tính vào KPI doanh thu hay số đơn.
+    synonyms_en: [voided order]
+    synonyms_vi: [đơn hủy]
+    related: [net_revenue]
+  - id: net_revenue
+    term_en: Net revenue
+    term_vi: Doanh thu thuần
+    definition_en: Order totals excluding VAT, for orders that are neither cancelled nor deleted. Returns are not netted.
+    definition_vi: Tổng giá trị đơn hàng không gồm VAT, chỉ tính đơn chưa hủy và chưa bị xóa. Chưa trừ hàng trả lại.
+    synonyms_en: [revenue excluding tax]
+    synonyms_vi: [doanh thu chưa thuế]
+    related: [cancelled_order, vat]
+  - id: vat
+    term_en: Value added tax
+    term_vi: Thuế giá trị gia tăng
+    definition_en: Tax included in the order total; the rate is stored per order, for example 0.10 for 10 percent.
+    definition_vi: Thuế nằm trong tổng giá trị đơn hàng; thuế suất được lưu theo từng đơn, ví dụ 0.10 là 10 phần trăm.
+    synonyms_en: [VAT, sales tax]
+    synonyms_vi: [VAT, thuế GTGT]
+    related: [net_revenue]

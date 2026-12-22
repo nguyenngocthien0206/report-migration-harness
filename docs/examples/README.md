@@ -29,6 +29,9 @@ These files show the intended shape of each artifact for the demo migration **RE
 | `metric.net_revenue.yaml` | canonical metric definition (pack) | 15.2 |
 | `metric-fixture.net_revenue.pending_and_cancelled.yaml` | metric fixture | 15.3 |
 | `pack.yaml` | pack manifest | 15.1 |
+| `glossary.yaml` | bilingual pack glossary (format owned by the harness) | 15.1 |
+| `pack-check.order_lines_sum_equals_order_total.yaml` | pack check: canonical SQL returning violations, with examples (format owned by the harness) | 15.1 |
+| `parity-profile.retail_sales.yaml` | parity profile: defaults of a parity spec (format owned by the harness) | 15.1, 5.8 |
 | `standards-rules.yaml`, `waivers.yaml` | standards; one YAML document per rule file | 14 |
 | `platform-profile.databricks.yaml`, `typemap.databricks.yaml` | platform binding data | 8 |
 

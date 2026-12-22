@@ -1,0 +1,11 @@
+# packs/retail-ecommerce/parity-profiles/retail_sales.yaml - defaults for parity specs of retail sales reports
+# (format owned by the harness). A manifest names it in `parity.profile`; values set in the manifest win.
+name: retail_sales
+description_en: Sales reports keyed by period and region, with money amounts in VND and order counts. Keys must match exactly and totals are checked.
+description_vi: Báo cáo bán hàng theo kỳ và khu vực, có số tiền bằng VND và số đơn. Khóa phải khớp tuyệt đối và số tổng được kiểm tra.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures:
+  abs_tolerance: 0
+  rel_tolerance: 0
+max_key_mismatch: 0
+fail_on_total: true
