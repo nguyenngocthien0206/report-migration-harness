@@ -46,6 +46,16 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `operations` | open | | |
 | `evals` | open | | |
 | `docs-and-ci` | open | | |
+| `postgres-mysql-sources` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `oracle-db-source` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `sap-hana-source` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `oracle-otbi-source` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `teradata-source` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `etl-tool-sources` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `bi-tool-sources` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `doris-starrocks-targets` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `open-lakehouse-targets` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
+| `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
 - None. `verify-pipeline` is solved (PR pending merge); pick the next problem with `/next-problem`.
@@ -164,6 +174,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
 ## New problems discovered
+- 2026-12-22 (owner's request during `legacy-oracle`): new sources `postgres-mysql-sources`, `oracle-db-source`, `sap-hana-source`, `oracle-otbi-source`, `teradata-source`, `etl-tool-sources`, `bi-tool-sources`; new targets `doris-starrocks-targets`, `open-lakehouse-targets`, `redshift-target`. The source problems need one `/change-request` first ("legacy sources beyond SQL Server": the `legacy.tool` enum of SPEC 5.3, `tsql` in SPEC 6.6, the registry of SPEC 10); the target problems need the platform list of SPEC 10 opened. `legacy-oracle` makes the oracle layer dialect-neutral (owner) so the new sources plug in.
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups

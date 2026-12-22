@@ -55,3 +55,13 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`operations`](operations.md) | Running many migrations is a program, not a script | `deliveries`, `monitoring-and-alerting`, `uat-and-environments` | open |
 | [`evals`](evals.md) | We cannot tell whether a new model or prompt makes agents better or worse | `agent-runtime` | open |
 | [`docs-and-ci`](docs-and-ci.md) | The harness is hard to learn and easy to break | `operations`, `evals` | open |
+| [`postgres-mysql-sources`](postgres-mysql-sources.md) | Logic hidden in PostgreSQL and MySQL views and routines is invisible | `legacy-oracle`, `legacy-sql-extraction` | open |
+| [`oracle-db-source`](oracle-db-source.md) | Logic hidden in Oracle Database views and PL/SQL packages is invisible | `legacy-oracle`, `legacy-sql-extraction` | open |
+| [`sap-hana-source`](sap-hana-source.md) | Logic hidden in SAP HANA calculation views and SQLScript is invisible | `legacy-oracle`, `legacy-sql-extraction` | open |
+| [`oracle-otbi-source`](oracle-otbi-source.md) | Logic hidden in Oracle Fusion OTBI analyses and BI Publisher reports is invisible | `legacy-oracle`, `excel-logic-extraction` | open |
+| [`teradata-source`](teradata-source.md) | Logic hidden in Teradata views, macros and BTEQ scripts is invisible | `legacy-oracle`, `legacy-sql-extraction` | open |
+| [`etl-tool-sources`](etl-tool-sources.md) | Logic hidden in SSIS packages and Informatica mappings is invisible | `legacy-sql-extraction`, `transforms` | open |
+| [`bi-tool-sources`](bi-tool-sources.md) | Logic hidden in Power BI and Tableau reports is invisible | `excel-logic-extraction`, `semantic-layer` | open |
+| [`doris-starrocks-targets`](doris-starrocks-targets.md) | Migrations cannot target Apache Doris or StarRocks | `platform-rendering` | open |
+| [`open-lakehouse-targets`](open-lakehouse-targets.md) | Migrations cannot target an open lakehouse on Iceberg, Delta or Hudi | `platform-rendering` | open |
+| [`redshift-target`](redshift-target.md) | Migrations cannot target Amazon Redshift | `platform-rendering` | open |
