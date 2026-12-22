@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from harness.core.artifacts.governance import Signoff
 from harness.core.artifacts.migration import STATES
-from harness.core.git import show_file
+from harness.core.git import project_at, show_file
 from harness.core.governance.evidence import GATE_STATE, default_evidence, digest
 from harness.core.governance.forge import ForgeReader, forge_problems, regulatory_problems
 from harness.core.governance.model import Governance
@@ -61,6 +61,7 @@ class Judge:
     reader: ForgeReader | None = None
     signers: Path | None = None  # trusted keys of `solo`; default: as HEAD holds them
     _records: dict[tuple[str, str], Signoff | None] = field(default_factory=dict)
+    _commits: dict[str, Project | None] = field(default_factory=dict)
 
     def record(self, manifest: Artifact, gate: str) -> Signoff | None:
         """Return a record, read once."""
@@ -68,6 +69,23 @@ class Judge:
         if key not in self._records:
             self._records[key] = read_record(self.project, manifest, gate)
         return self._records[key]
+
+    def evidence_at(self, commit: str, manifest: Artifact, gate: str) -> list[str] | None:
+        """Return the default evidence of a gate as a commit holds it, None if it cannot be read.
+
+        A review saw this list, so a later deletion cannot shorten it (Q-047).
+        """
+        if commit not in self._commits:
+            try:
+                self._commits[commit] = project_at(self.project.root, commit)
+            except HarnessError:
+                self._commits[commit] = None
+        then = self._commits[commit]
+        found = then.artifacts.get(manifest.path) if then is not None else None
+        if then is None or found is None or found.error is not None:
+            return None
+        files = set(then.files)
+        return default_evidence(then, found, gate, exists=files.__contains__)
 
     def forget(self, manifest: Artifact, gate: str) -> None:
         """Read a record again next time, after it was written."""
@@ -156,6 +174,7 @@ class Judge:
             path=path,
             min_humans=1 if self.urgent_need(record) else None,
             snapshot=lambda commit, name: show_file(self.project.root, commit, name),
+            reviewed=lambda commit: self.evidence_at(commit, manifest, gate),
         )
         if manifest.data.get("regulatory") is True:
             found.extend(regulatory_problems(self.governance, gate, record, self._other(manifest)))

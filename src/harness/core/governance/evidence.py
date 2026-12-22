@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 from harness.core.oracle import file_digest
 from harness.core.project import Artifact, Project
@@ -25,11 +25,17 @@ REVIEWED = {
 }
 
 
-def default_evidence(project: Project, manifest: Artifact, gate: str) -> list[str]:
+def default_evidence(
+    project: Project,
+    manifest: Artifact,
+    gate: str,
+    exists: Callable[[str], bool] | None = None,
+) -> list[str]:
     """Return the files a gate reviews by default, sorted, only those that exist.
 
     G1 and G2 review the files the state machine protects from their state on, plus the analysis
-    for G1. Later gates review what verify, UAT and operations write to `evidence/`.
+    for G1. Later gates review what verify, UAT and operations write to `evidence/`. `exists`
+    tells whether a file exists, by default in the working tree.
     """
     found: set[str] = set()
     if gate == "G1":
@@ -44,7 +50,8 @@ def default_evidence(project: Project, manifest: Artifact, gate: str) -> list[st
     else:
         folder = f"{manifest.folder}/evidence/"
         found.update(path for path in project.files if path.startswith(folder))
-    return sorted(path for path in found if (project.root / path).is_file())
+    present = exists or (lambda path: (project.root / path).is_file())
+    return sorted(path for path in found if present(path))
 
 
 def _strings(data: object) -> Iterator[str]:

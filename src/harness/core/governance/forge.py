@@ -28,6 +28,8 @@ COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 # A file as a commit holds it, None when the commit or the file is not there.
 Snapshot = Callable[[str, str], bytes | None]
+# The default evidence of the gate as a commit holds it, None when it cannot be read.
+Reviewed = Callable[[str], Sequence[str] | None]
 
 
 def latest_decision(reviews: Sequence[Review], login: str) -> str | None:
@@ -101,6 +103,7 @@ def forge_problems(
     path: str,
     min_humans: int | None = None,
     snapshot: Snapshot | None = None,
+    reviewed: Reviewed | None = None,
 ) -> list[str]:
     """Return why an `enterprise` record does not count: reviews, teams and separation.
 
@@ -123,6 +126,7 @@ def forge_problems(
                 path=path,
                 since=parse_time(record.requested_at),
                 snapshot=snapshot,
+                reviewed=reviewed,
             )
         except HarnessError as error:
             found.append(f"The forge cannot be read for `{item.principal}`: {error}")
@@ -174,11 +178,13 @@ def approval_problems(
     path: str | None = None,
     since: datetime | None = None,
     snapshot: Snapshot | None = None,
+    reviewed: Reviewed | None = None,
 ) -> tuple[list[str], str | None]:
     """Check one approval against its review. Return the problems and the pull request author.
 
     `path` is the record the pull request must change, `since` when the sign-off was requested.
-    `snapshot` reads files at the commit the review saw, to check what was approved.
+    `snapshot` reads files at the commit the review saw, to check what was approved, and
+    `reviewed` gives the gate's default evidence at that commit, which the approval must cover.
     """
     backed = item.forge_approval
     who = f"`{item.principal}` ({item.role})"
@@ -208,6 +214,7 @@ def approval_problems(
     review = reader.approving_review(item) if state == "APPROVED" else None
     if snapshot is not None and path is not None and review is not None:
         found.extend(_seen_problems(who, backed.pr, review, item, path, since, snapshot))
+        found.extend(_unseen_problems(who, review, item, reviewed))
     approved = reader.approved_at(item)
     if since is not None and approved is not None and approved < since:
         found.append(
@@ -271,6 +278,25 @@ def _seen_problems(
                 "the file the record approves."
             )
     return found
+
+
+def _unseen_problems(
+    who: str, review: Review, item: Approval, reviewed: Reviewed | None
+) -> list[str]:
+    """The approval covers the gate's evidence as the review saw it, deleted files included."""
+    if reviewed is None or not COMMIT.fullmatch(review.commit_id):
+        return []  # a missing commit is reported by `_seen_problems`
+    commit = review.commit_id
+    wanted = reviewed(commit)
+    if wanted is None:
+        return [f"{who}: the migration cannot be read at commit {commit[:12]}, which was reviewed."]
+    missing = sorted(set(wanted) - {evidence.path for evidence in item.evidence})
+    if not missing:
+        return []
+    return [
+        f"{who}: at commit {commit[:12]}, which the review saw, the gate's evidence also held "
+        f"{', '.join(missing)}, which the approval leaves out."
+    ]
 
 
 def regulatory_problems(
