@@ -1,6 +1,6 @@
 # `standards`: Organization rules live in people's heads
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`artifact-validation`](artifact-validation.md)
 - **SPEC:** 14
 

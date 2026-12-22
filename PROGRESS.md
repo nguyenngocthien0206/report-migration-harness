@@ -10,7 +10,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
 | `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
 | `signoff` | solved | 2026-12-22 | merged in PR #14 |
-| `standards` | in-progress | 2026-12-22 | built, waiting for the owner |
+| `standards` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `pack-framework` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
@@ -48,7 +48,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `standards` (branch `problem/standards`): built and reviewed, waiting for the owner to mark it solved.
+- None. `standards` is solved (PR pending merge); pick the next problem with `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-22 (`standards`): the core catalog lives in the package (`src/harness/core/standards/catalog/`), layer `core`; a project rule file overrides a rule by id in layer `org` or `pack:<name>` (org > pack > core). A project rule with no plugin and no core entry is a configuration error. Rules checked elsewhere (guard, `signoff check`, `lint-imports`, pytest) or owned by a later problem are listed with `checked_by`; NAM-002 is reserved (Q-054). An approved manifest override is not supported; use a waiver (Q-055).
