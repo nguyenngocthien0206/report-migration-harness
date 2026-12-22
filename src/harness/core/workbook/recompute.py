@@ -13,7 +13,7 @@ import datetime as dt
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from decimal import Decimal, DivisionByZero, InvalidOperation
+from decimal import Decimal
 from typing import Any
 
 VALUES = -2
@@ -220,7 +220,8 @@ def evaluate(formula: str, sums: Mapping[str, Decimal]) -> Decimal | None:
             tokens.append(("o", other))
     try:
         value, rest = _sum(tokens)
-    except (DivisionByZero, InvalidOperation, ZeroDivisionError, IndexError, ValueError):
+    # Decimal errors (overflow, division by zero) are ArithmeticError; deep nesting recurses.
+    except (ArithmeticError, IndexError, ValueError, RecursionError):
         return None
     return value if not rest else None
 
