@@ -10,7 +10,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
 | `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
 | `signoff` | solved | 2026-12-22 | merged in PR #14 |
-| `standards` | open | | |
+| `standards` | in-progress | | |
 | `pack-framework` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
@@ -48,7 +48,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- None: `pack-framework` is solved; its PR waits to be merged. Next: `/next-problem`.
+- `standards` (branch `problem/standards`, plan approved 2026-12-22): standards engine, waivers, layers, text/json/SARIF output, and the static rules of SPEC 14; rules that need an engine of a later problem are assigned to it.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-22 (`pack-framework`): glossary (`glossary/terms.yaml`), checks (`checks/<id>.yaml`) and parity profiles (`parity-profiles/<name>.yaml`) use formats owned by the harness, because SPEC 15.1 names only the folders; they are described in `docs/en/writing-a-pack.md` and shown in `docs/examples`. A check is canonical SQL over declared input aliases that returns the violating rows, with at least one passing and one failing example; the tests run every example on DuckDB. A profile holds the defaults of a parity spec; applying it is `parity`'s work.

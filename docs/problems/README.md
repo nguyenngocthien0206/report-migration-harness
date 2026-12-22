@@ -19,7 +19,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`artifact-validation`](artifact-validation.md) | Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through | `skeleton` | solved |
 | [`oracle-protection`](oracle-protection.md) | Nothing stops an agent from editing the truth it is graded against | `artifact-validation` | solved |
 | [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | solved |
-| [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | open |
+| [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | in-progress |
 | [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | solved |
 | [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | solved |
 | [`legacy-sql-extraction`](legacy-sql-extraction.md) | Business logic hidden in SQL Server views, procedures and ETL chains is invisible | `legacy-estate`, `artifact-validation` | solved |
