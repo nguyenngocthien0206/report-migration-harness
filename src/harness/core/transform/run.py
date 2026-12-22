@@ -164,6 +164,20 @@ def check_types(project: Project, job: TransformJob, root: Path) -> None:
     A column must come out of the SQL as a type the typemap accepts for its logical type, so the
     cast that the binding writes never turns one kind of value into another.
     """
+    if problems := type_problems(project, job, root):
+        raise CheckFailedError(f"{job.id}: {problems[0].message}")
+
+
+@dataclass(frozen=True, slots=True)
+class TypeProblem:
+    """A column of the SELECT that does not match the contract."""
+
+    column: str
+    message: str
+
+
+def type_problems(project: Project, job: TransformJob, root: Path) -> list[TypeProblem]:
+    """Describe the SELECT and compare its columns and types with the contract."""
     accept = {
         kind: [name.upper() for name in rule.accept]
         for kind, rule in read_typemap(project, job.platform).types.items()
@@ -178,18 +192,30 @@ def check_types(project: Project, job: TransformJob, root: Path) -> None:
         database.close()
     names = [str(row[0]) for row in found]
     wanted = [column.name for column in job.columns]
-    if missing := [name for name in wanted if name not in names]:
-        raise CheckFailedError(f"{job.id}: the SQL gives no column `{missing[0]}` of the contract.")
-    if extra := [name for name in names if name not in wanted]:
-        raise CheckFailedError(f"{job.id}: the SQL gives `{extra[0]}`, which the contract lacks.")
+    problems = [
+        TypeProblem(name, f"the SQL gives no column `{name}` of the contract.")
+        for name in wanted
+        if name not in names
+    ]
+    problems += [
+        TypeProblem(name, f"the SQL gives `{name}`, which the contract lacks.")
+        for name in names
+        if name not in wanted
+    ]
     types = {str(name): str(kind) for name, kind in found}
     for column in job.columns:
+        if column.name not in types:
+            continue
         base = types[column.name].upper().partition("(")[0].strip()
         if base not in accept[column.kind]:
-            raise CheckFailedError(
-                f"{job.id}: `{column.name}` comes out of the SQL as {types[column.name]}, which is "
-                f"no {column.kind} of the contract. Cast it in the SQL."
+            problems.append(
+                TypeProblem(
+                    column.name,
+                    f"`{column.name}` comes out of the SQL as {types[column.name]}, which is "
+                    f"no {column.kind} of the contract. Cast it in the SQL.",
+                )
             )
+    return problems
 
 
 def check_output(job: TransformJob, root: Path) -> tuple[int, list[Check]]:

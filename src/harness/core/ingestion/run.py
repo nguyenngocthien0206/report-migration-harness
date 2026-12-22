@@ -79,12 +79,16 @@ def run_ingestion(
     *,
     binding: str | None = None,
     env: str = "dev",
+    prefix: str | None = None,
 ) -> RunReport:
-    """Run a spec with the preferred binding, or with another one in a sandbox schema."""
+    """Run a spec with the preferred binding, or with another one in a sandbox schema.
+
+    `prefix` replaces the schema prefix of landing, for the sandbox of a migration.
+    """
     if env != "dev":
         raise ConfigError(f"This command only writes to `dev`, not to `{env}`. Others need a gate.")
     spec = read_spec(project, name)
-    job = compile_job(project, config, name, env)
+    job = compile_job(project, config, name, env, prefix=prefix)
     if job.target.platform != "duckdb":
         raise ConfigError("This command only writes to DuckDB, the reference engine.")
     first = choose(project, config, job).binding
@@ -92,7 +96,7 @@ def run_ingestion(
     if chosen is None:
         raise ConfigError(f"{name}: no binding supports this spec. Run: harness plan {name}")
     if chosen != first:
-        job = compile_job(project, config, name, env, binding=chosen)
+        job = compile_job(project, config, name, env, binding=chosen, prefix=prefix)
     _check_binding(config, job, chosen)
     root = project.root
     if not (root / job.target.database).resolve().is_relative_to((root / LOCAL).resolve()):
