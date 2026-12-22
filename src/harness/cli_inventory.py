@@ -12,6 +12,8 @@ from typing import Annotated, Any
 import typer
 
 from harness.cli_common import JsonOption, RootOption, caller, handles_errors, print_json
+from harness.cli_workbook import reader as workbook_reader
+from harness.cli_workbook import scan_folder
 from harness.core.artifacts.config import DatabaseConnection, ProjectConfig
 from harness.core.config import load_config
 from harness.core.connect import check_connection, open_server
@@ -75,6 +77,10 @@ def scan(
     usage: Annotated[
         Path | None, typer.Option(help="Usage export (CSV) that replaces the default one.")
     ] = None,
+    workbooks: Annotated[
+        Path | None,
+        typer.Option(help="Folder of the workbooks to link, such as inventory/sources/workbooks."),
+    ] = None,
     root: RootOption = None,
     json_output: JsonOption = False,
 ) -> None:
@@ -83,7 +89,13 @@ def scan(
         raise ConfigError(f"Unknown source `{source}`. Known: {', '.join(SOURCES)}.")
     folder = _folder(root)
     estate = _extractor(SOURCES[source], folder, connection, usage).scan()
-    inventory = Classifier(estate, read_overrides(folder)).inventory()
+    classifier = Classifier(estate, read_overrides(folder))
+    read_warnings: list[str] = []
+    if workbooks is not None:
+        objects = {name: facts for name, facts in classifier.facts.items() if facts.result_sets}
+        classifier.workbooks, read_warnings = scan_folder(folder, workbooks, objects)
+    inventory = classifier.inventory()
+    inventory["warnings"] = [*inventory["warnings"], *read_warnings]
     write_text(folder / INVENTORY, to_yaml(inventory, HEADER))
     objects = inventory["objects"]
     summary = {
@@ -94,6 +106,13 @@ def scan(
         "needs_human_review": [item["object"] for item in objects if item["needs_human_review"]],
         "warnings": inventory["warnings"],
     }
+    if isinstance(inventory["workbooks"], list):
+        linked = [item["file"] for item in inventory["workbooks"] if item["links"]]
+        summary["workbooks"] = {
+            "scanned": len(inventory["workbooks"]),
+            "linked": len(linked),
+            "unlinked": [i["file"] for i in inventory["workbooks"] if not i["links"]],
+        }
     if json_output:
         print_json(summary)
         return
@@ -180,7 +199,7 @@ def extract(
         check_connection(_config(folder), connection)
     system = str(legacy.get("system") or "")
     extractor = _extractor(str(legacy["tool"]), folder, connection, name=system)
-    result = extract_bundle(project, manifest, extractor)
+    result = extract_bundle(project, manifest, extractor, workbook_reader(folder))
     if json_output:
         print_json(asdict(result))
         return

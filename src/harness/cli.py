@@ -33,6 +33,7 @@ from harness.cli_sql import sql_app
 from harness.cli_standards import standards_app
 from harness.cli_transform import transform_app
 from harness.cli_verify import verify
+from harness.cli_workbook import workbook_app
 from harness.core.doctor import overall_status, run_checks
 from harness.core.guard import check_changes, check_path
 from harness.core.lifecycle import blockers, gate_of, next_state, set_state
@@ -301,6 +302,7 @@ app.add_typer(governance_app, name="governance")
 app.add_typer(packs_app, name="packs")
 app.add_typer(standards_app, name="standards")
 app.command("verify")(verify)
+app.add_typer(workbook_app, name="workbook")
 
 
 if __name__ == "__main__":

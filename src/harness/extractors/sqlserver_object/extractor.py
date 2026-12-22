@@ -10,10 +10,12 @@ from typing import Any
 
 from harness.core.inventory.classify import Classifier, complexity_of
 from harness.core.inventory.estate import PERIOD, Estate
-from harness.core.inventory.plan import read_overrides
+from harness.core.inventory.plan import read_inventory, read_overrides
+from harness.core.inventory.workbooks import linked_to
 from harness.core.loading import DocumentError, load_document
 from harness.core.oracle import text_digest
 from harness.core.sql.tsql import ModuleFacts, ResultColumn, SchemaCatalog
+from harness.core.workbook.names import bundle_path
 from harness.core.writing import to_yaml, write_text
 from harness.errors import CheckFailedError
 from harness.extractors.sqlserver_object.files import read_estate
@@ -65,7 +67,12 @@ class SqlServerExtractor:
 
     @cached_property
     def _classifier(self) -> Classifier:
-        return Classifier(self.estate, read_overrides(self.context.root))
+        try:
+            scanned = read_inventory(self.context.root).get("workbooks")
+        except CheckFailedError:
+            scanned = None
+        workbooks = scanned if isinstance(scanned, list) else None
+        return Classifier(self.estate, read_overrides(self.context.root), workbooks)
 
     def scan(self) -> Estate:
         """Read every definition, the usage and the jobs."""
@@ -172,12 +179,26 @@ class SqlServerExtractor:
                 "depends_on": list(facts.depends_on),
                 "upstream_chain": chain,
             },
-            "workbooks": [],
+            "workbooks": self._workbooks(name),
             "distribution_hints": self._hints(name),
-            "complexity": complexity_of(facts),
+            "complexity": complexity_of(facts, self._classifier.workbook_items(name)),
             "extractor": {"name": self.name, "version": self.version},
             "extracted_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
+
+    def _workbooks(self, name: str) -> list[dict[str, Any]]:
+        """Return the workbooks that the inventory links to the object."""
+        found = []
+        for item in linked_to(self._classifier.workbooks or [], name):
+            link = next(i for i in item["links"] if str(i["object"]).lower() == name.lower())
+            found.append(
+                {
+                    "bundle": bundle_path(str(item["file"])),
+                    "link": link["method"],
+                    "confidence": link["confidence"],
+                }
+            )
+        return found
 
     def _hints(self, name: str) -> list[dict[str, str]]:
         """Return who ran the object and which jobs do."""

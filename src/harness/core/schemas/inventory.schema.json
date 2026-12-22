@@ -268,6 +268,62 @@
       "title": "InventorySource",
       "type": "object"
     },
+    "InventoryWorkbook": {
+      "additionalProperties": false,
+      "description": "One scanned workbook. `logic_items` count its business logic items.",
+      "properties": {
+        "file": {
+          "$ref": "#/$defs/Text"
+        },
+        "format": {
+          "enum": [
+            "xlsx",
+            "xlsm",
+            "xls"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/WorkbookLink"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "logic_items": {
+          "$ref": "#/$defs/Count"
+        },
+        "modified_on": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sha256": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "vba_detected": {
+          "title": "Vba Detected",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "file",
+        "sha256",
+        "format",
+        "modified_on",
+        "vba_detected",
+        "logic_items",
+        "links"
+      ],
+      "title": "InventoryWorkbook",
+      "type": "object"
+    },
     "Recommendation": {
       "pattern": "^(migrate|retire|absorb|merge-with:\\S.*)$",
       "type": "string"
@@ -288,6 +344,37 @@
       "minLength": 1,
       "pattern": "\\S",
       "type": "string"
+    },
+    "WorkbookLink": {
+      "additionalProperties": false,
+      "description": "An export object that a workbook reads, and how the scan knows it (SPEC 6.1).",
+      "properties": {
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "method": {
+          "enum": [
+            "query_text",
+            "sheet_name",
+            "column_set_match"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "object": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "object",
+        "method",
+        "confidence"
+      ],
+      "title": "WorkbookLink",
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -312,9 +399,19 @@
       "type": "array"
     },
     "workbooks": {
-      "const": "not_scanned",
-      "title": "Workbooks",
-      "type": "string"
+      "anyOf": [
+        {
+          "const": "not_scanned",
+          "type": "string"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/InventoryWorkbook"
+          },
+          "type": "array"
+        }
+      ],
+      "title": "Workbooks"
     }
   },
   "required": [
