@@ -3167,6 +3167,7 @@ dev-all = [
     { name = "duckdb" },
     { name = "mcp" },
     { name = "metricflow" },
+    { name = "olefile" },
     { name = "openpyxl" },
     { name = "pyodbc" },
     { name = "snowflake-sqlalchemy" },
@@ -3181,6 +3182,7 @@ duckdb = [
     { name = "duckdb" },
 ]
 excel = [
+    { name = "olefile" },
     { name = "openpyxl" },
 ]
 fabric = [
@@ -3238,6 +3240,7 @@ requires-dist = [
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
     { name = "metricflow", marker = "extra == 'metricflow'", specifier = ">=0.214" },
+    { name = "olefile", marker = "extra == 'excel'", specifier = ">=0.47" },
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1.5" },
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "pyodbc", marker = "extra == 'fabric'", specifier = ">=5.2" },
