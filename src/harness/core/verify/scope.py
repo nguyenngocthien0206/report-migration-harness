@@ -114,7 +114,7 @@ def verify_ran(project: Project, manifest: Artifact) -> str | None:
         return f"`{path}` is no verify evidence. {run}"
     if (data.get("hashes") or {}).get("inputs") != inputs_hash(project, manifest):
         return f"`{path}` was written for other files than the migration has now. {run}"
-    # Q-060: "verify ran" reads as a run in which V1 to V7 and V5b ran and passed.
+    # Q-060 (owner, 2026-12-22): "verify ran" means a run in which V1 to V7 and V5b passed.
     statuses = {
         str(step.get("id")): step.get("status")
         for step in data.get("steps") or []

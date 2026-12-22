@@ -1,6 +1,6 @@
 # `verify-pipeline`: There is no single command that proves a migration is correct
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`transforms`](transforms.md), [`standards`](standards.md), [`pack-framework`](pack-framework.md)
 - **SPEC:** 11, 5.10
 

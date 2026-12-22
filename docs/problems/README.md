@@ -30,7 +30,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | solved |
 | [`modeling-patterns`](modeling-patterns.md) | Dimensions, history and snapshots are rebuilt by hand in every mart | `transforms` | open |
 | [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | open |
-| [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms`, `standards`, `pack-framework` | in-progress |
+| [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms`, `standards`, `pack-framework` | solved |
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |
 | [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | open |
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | open |
