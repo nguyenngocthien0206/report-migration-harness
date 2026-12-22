@@ -3,8 +3,10 @@
 The last `APPROVED` review of the approver on the record's pull request names a commit. At that
 commit the record is the same request (`requested_at`) and every evidence file hashes to what
 the approval says. Otherwise an old approval, for example on a merged pull request, would
-approve evidence that changed after the review. Checked by the verdict (`signoff status`,
-`state set`) and by `harness guard --base main` with the forge mocked on 127.0.0.1.
+approve evidence that changed after the review. Every approval also lists every file of the
+gate's evidence as it is now, so a changed file cannot be dropped from the record. Checked by
+the verdict (`signoff status`, `state set`) and by `harness guard --base main` with the forge
+mocked on 127.0.0.1.
 """
 
 from __future__ import annotations
@@ -43,6 +45,8 @@ OWNER = "retail-lead-a"
 SME = "retail-sme-c"
 G1 = f"{SIGNOFFS}/G1.yaml"
 SEEN = "which the review saw"
+UNCOVERED = "did not approve evidence the gate needs"
+EXTRA = ("--evidence", "waves/wave-1.yaml")
 
 
 @pytest.fixture(scope="module")
@@ -73,16 +77,16 @@ def run(root: Path, mock: MockGitHub, *args: str, code: int = 0) -> Any:
     return harness(root, *args, code=code, env=mock.env())
 
 
-def request(root: Path, mock: MockGitHub) -> str:
+def request(root: Path, mock: MockGitHub, *more: str) -> str:
     """Request G1 and commit the draft that the reviewers see; return that commit."""
-    run(root, mock, "signoff", "request", "RET-001", "G1", "--by", PEOPLE[AUTHOR])
+    run(root, mock, "signoff", "request", "RET-001", "G1", "--by", PEOPLE[AUTHOR], *more)
     commit(root, None, "signoff request: RET-001 G1")
     mock.head = head(root)
     return mock.head
 
 
-def decide(root: Path, mock: MockGitHub, role: str, login: str) -> None:
-    args = ("--role", role, "--decision", "approve", "--by", PEOPLE[login], "--pr", str(PR))
+def decide(root: Path, mock: MockGitHub, role: str, login: str, *more: str) -> None:
+    args = ("--role", role, "--decision", "approve", "--by", PEOPLE[login], "--pr", str(PR), *more)
     run(root, mock, "signoff", "record", "RET-001", "G1", *args)
 
 
@@ -127,6 +131,17 @@ def rehash(root: Path, path: str) -> None:
             for evidence in item["evidence"]:
                 if evidence["path"] == path:
                     evidence["sha256"] = new
+
+    rewrite_record(root, "G1", change)
+
+
+def drop(root: Path, path: str) -> None:
+    """Remove `path` from every approval's evidence list; keep the other files and hashes."""
+
+    def change(data: Any) -> None:
+        data["status"] = "approved"
+        for item in data["approvals"]:
+            item["evidence"] = [e for e in item["evidence"] if e["path"] != path]
 
     rewrite_record(root, "G1", change)
 
@@ -192,6 +207,76 @@ def test_the_guard_refuses_the_rehashed_record_with_the_old_approvals(
     message = " ".join(found[("SGN-001", G1)])
     assert ANALYSIS in message
     assert SEEN in message
+
+
+# --- the same scenario, but the changed file is dropped from the approvals instead of rehashed ----
+
+
+def test_old_approvals_without_the_changed_evidence_do_not_count(
+    root: Path, mock: MockGitHub
+) -> None:
+    """Every approval must cover the gate's evidence as it is now; none may leave a file out."""
+    g1(root, mock)
+    enter(root, mock)
+    commit(root, None, "RET-001 analyzed")
+    merge(mock)
+    kept = {e["path"] for e in record(root, "G1")["approvals"][0]["evidence"]} - {ANALYSIS}
+
+    append(root, ANALYSIS, "\nA claim that nobody reviewed.\n")
+    run(root, mock, "signoff", "check", "--apply", "--by", PEOPLE[AUTHOR])
+    drop(root, ANALYSIS)
+    for item in record(root, "G1")["approvals"]:
+        assert {e["path"] for e in item["evidence"]} == kept
+        assert item["forge_approval"]["pr"] == PR
+
+    found = problems(root, mock)
+    lines = [line for line in found.splitlines() if UNCOVERED in line]
+    assert len(lines) == 2, found
+    for login, role in ((OWNER, "data_owner"), (SME, "sme")):
+        (line,) = [line for line in lines if PEOPLE[login] in line]
+        assert f"({role})" in line
+        assert line.endswith(f": {ANALYSIS}.")
+    message = enter(root, mock, code=1)
+    assert ANALYSIS in message
+    assert manifest(root)["status"] == "extracted"
+
+
+def test_the_guard_refuses_old_approvals_without_the_changed_evidence(
+    root: Path, mock: MockGitHub
+) -> None:
+    """The same scenario through `harness guard --base main` with the mocked forge."""
+    git(root, "checkout", "-q", "-b", "work")
+    g1(root, mock)
+    enter(root, mock)
+    commit(root, None, "RET-001 analyzed")
+    assert guard_errors(root, mock.env()) == {}
+    git(root, "branch", "-f", "main", "HEAD")
+    merge(mock)
+
+    append(root, ANALYSIS, "\nA claim that nobody reviewed.\n")
+    run(root, mock, "signoff", "check", "--apply", "--by", PEOPLE[AUTHOR])
+    drop(root, ANALYSIS)
+    enter(root, mock, code=1)
+    append_history(root, "analyzed")  # what `state set` refused, written by hand
+    commit(root, None, "analysis, record without it, analyzed")
+    found = guard_errors(root, mock.env())
+    assert ("SGN-001", G1) in found, found
+    message = " ".join(found[("SGN-001", G1)])
+    assert ANALYSIS in message
+    assert UNCOVERED in message
+
+
+def test_extra_evidence_approved_on_the_forge_counts(root: Path, mock: MockGitHub) -> None:
+    """The control: evidence beyond the gate's own (`request` and `record --evidence`) is fine."""
+    request(root, mock, *EXTRA)
+    mock.review(PR, OWNER, "APPROVED")
+    mock.review(PR, SME, "APPROVED")
+    decide(root, mock, "data_owner", OWNER, *EXTRA)
+    decide(root, mock, "sme", SME)
+    for item in record(root, "G1")["approvals"]:
+        assert "waves/wave-1.yaml" in {e["path"] for e in item["evidence"]}
+    assert g1_status(root, mock)["valid"] is True
+    enter(root, mock)
 
 
 # --- evidence changed after the review ------------------------------------------------------------

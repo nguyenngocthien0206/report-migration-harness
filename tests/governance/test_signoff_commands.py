@@ -23,6 +23,7 @@ from signoff_support import (
     record,
     record_file,
     replace_text,
+    statuses,
 )
 
 from git_repo import FOLDER, isolate, put_at_state
@@ -39,6 +40,9 @@ G2_FILES = {
     "reconciliations/retail/finance_close.recon.yaml",
 }
 FIGURES = "reconciliations/control_figures/finance_close/2026-02.yaml"
+WAVE = "waves/wave-1.yaml"
+BUNDLE = "build/signoff/RET-001/G1/review.md"
+ADD_LATER = "Files beyond the gate's default evidence count only once an approver adds them"
 
 
 @pytest.fixture(scope="module")
@@ -128,6 +132,23 @@ def test_g2_reviews_the_control_figures_its_recons_name(root: Path) -> None:
 def test_extra_evidence_is_listed(root: Path) -> None:
     (item,) = request(root, "G1", "--evidence", "waves/wave-1.yaml")["records"]
     assert "waves/wave-1.yaml" in {evidence["path"] for evidence in item["evidence"]}
+
+
+def test_bundle_tells_how_extra_evidence_comes_to_count(root: Path) -> None:
+    """The record has no field for draft evidence: an approver adds the extra file."""
+    request(root, "G1", "--evidence", WAVE)
+    bundle = (root / BUNDLE).read_text(encoding="utf-8")
+    (line,) = [line for line in bundle.splitlines() if ADD_LATER in line]
+    assert f"`harness signoff record ... --evidence {WAVE}`" in line
+    assert "Later approvals then cover them too." in line
+    assert record(root, "G1")["approvals"] == []
+
+
+def test_bundle_without_extra_evidence_has_no_such_paragraph(root: Path) -> None:
+    request(root, "G1")
+    bundle = (root / BUNDLE).read_text(encoding="utf-8")
+    assert ADD_LATER not in bundle
+    assert "--evidence" not in bundle
 
 
 @pytest.mark.parametrize("path", ["no/such/file.md", "../outside.md", "/etc/hostname"])
@@ -317,6 +338,24 @@ def test_extra_evidence_of_one_approver_is_reviewed_by_the_next(root: Path) -> N
     decide(root, "sme")
     for item in record(root, "G1")["approvals"]:
         assert "waves/wave-1.yaml" in {e["path"] for e in item["evidence"]}
+
+
+def test_extra_evidence_added_by_the_first_approver_binds_the_record(root: Path) -> None:
+    """Asked for at request time, added by the first approver: both cover it, a change counts."""
+    request(root, "G1", "--evidence", WAVE)
+    decide(root, "data_owner", "approve", "--evidence", WAVE)
+    decide(root, "sme")
+    for item in record(root, "G1")["approvals"]:
+        (wave,) = [e for e in item["evidence"] if e["path"] == WAVE]
+        assert wave["sha256"] == digest(root, WAVE)
+    assert record(root, "G1")["status"] == "approved"
+    assert statuses(root)["G1"]["changed"] == []
+
+    append(root, WAVE, "\n# One more synthetic line.\n")
+    row = statuses(root)["G1"]
+    assert (row["status"], row["valid"]) == ("invalidated", False)
+    assert row["changed"] == [WAVE]
+    assert any(WAVE in problem for problem in row["problems"])
 
 
 # --- status ---------------------------------------------------------------------------------------

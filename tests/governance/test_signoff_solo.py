@@ -41,6 +41,7 @@ G1_EVIDENCE = [
     f"{FOLDER}/legacy/vw_ExportMonthlyRevenue.sql",
     f"{FOLDER}/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml",
 ]
+EXTRA = ("--evidence", "waves/wave-1.yaml")
 STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 
 
@@ -171,6 +172,40 @@ def test_gate_is_refused_for_an_agent_in_a_hand_written_record(repo: Path, keys:
     row = statuses(repo)["G1"]
     assert row["valid"] is False
     assert any("SGN-001" in problem for problem in row["problems"])
+
+
+@pytest.mark.parametrize("left_out", G1_EVIDENCE)
+def test_gate_is_refused_when_an_approval_leaves_out_evidence(
+    repo: Path, keys: Keys, left_out: str
+) -> None:
+    """A signed record counts only if every approval lists all of the gate's evidence."""
+    approve_g1(repo)
+    rewrite_record(
+        repo,
+        "G1",
+        lambda data: data["approvals"][0].update(
+            evidence=[e for e in data["approvals"][0]["evidence"] if e["path"] != left_out]
+        ),
+    )
+    commit(repo, keys.signoff)
+    message = move(repo, "analyzed", 1)
+    assert left_out in message
+    (problem,) = [p for p in statuses(repo)["G1"]["problems"] if "evidence the gate needs" in p]
+    assert problem == (
+        f"`{SOLO_EMAIL}` (data_owner) did not approve evidence the gate needs: {left_out}."
+    )
+
+
+def test_extra_evidence_keeps_the_record_valid(repo: Path, keys: Keys) -> None:
+    """The control: evidence beyond the gate's own (`request` and `record --evidence`) is fine."""
+    harness(repo, "signoff", "request", "RET-001", "G1", "--by", SOLO_EMAIL, *EXTRA)
+    decide(repo, "G1", "data_owner", "approve", *EXTRA)
+    decide(repo, "G1", "sme")
+    for item in record(repo, "G1")["approvals"]:
+        assert [e["path"] for e in item["evidence"]] == sorted([*G1_EVIDENCE, EXTRA[1]])
+    commit(repo, keys.signoff)
+    assert statuses(repo)["G1"]["valid"] is True
+    move(repo, "analyzed")
 
 
 def test_gate_is_refused_without_the_allowed_signers_file(repo: Path, keys: Keys) -> None:
