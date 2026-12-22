@@ -24,7 +24,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | solved |
 | [`legacy-sql-extraction`](legacy-sql-extraction.md) | Business logic hidden in SQL Server views, procedures and ETL chains is invisible | `legacy-estate`, `artifact-validation` | solved |
 | [`excel-logic-extraction`](excel-logic-extraction.md) | Business logic hidden in Excel workbooks is invisible | `legacy-estate`, `artifact-validation` | solved |
-| [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | open |
+| [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | in-progress |
 | [`canonical-sql`](canonical-sql.md) | Agents would write vendor SQL that only runs on one platform | `skeleton` | solved |
 | [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | solved |
 | [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | solved |

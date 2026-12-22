@@ -15,7 +15,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
 | `excel-logic-extraction` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
-| `legacy-oracle` | open | | |
+| `legacy-oracle` | in-progress | | branch `problem/legacy-oracle` |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |

@@ -1,6 +1,6 @@
 # `legacy-oracle`: There is no reproducible answer to "what does the legacy return?"
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`legacy-sql-extraction`](legacy-sql-extraction.md), [`excel-logic-extraction`](excel-logic-extraction.md)
 - **SPEC:** 6.6, 5.3
 
@@ -22,3 +22,4 @@ Without it, "matches the old report" is an opinion.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-22: plan approved. Owner decisions: emulated oracle equals `.oracle.csv` for all 16 cases, postfilters tested where Excel only filters rows (RET-002, RET-003, TEL-001) and `legacy_expr` on RET-001; a CI job `legacy-live` runs SQL Server from the pinned image; `emulation.sql` is one T-SQL SELECT in `tests/golden/emulation/<ID>/`, reviewed by the owner; RET-003 stays `snapshot` but gets an emulation to prove live equals emulated; the oracle layer is dialect-neutral with T-SQL corrections only. Status in-progress.
