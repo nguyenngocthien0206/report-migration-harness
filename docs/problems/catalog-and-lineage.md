@@ -18,6 +18,7 @@ Discovery and impact analysis depend on it.
 ## Solved when
 - Lineage for RET-001 is complete from source table to report
 - DataHub round trip passes when the `catalog` profile is up
+- OpenLineage events are emitted for ingestion, transform and recon runs (SPEC 24 criterion 17, moved here from `signoff`)
 
 ## Log
 <!-- newest first: date, what changed, what is left -->

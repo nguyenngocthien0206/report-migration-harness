@@ -1,0 +1,3 @@
+# governance/allowed_signers - OpenSSH allowed signers: the keys whose signatures make a solo sign-off count.
+# Change it only in a commit signed with a key listed here (Q-046).
+nguyenngocthien0206@users.noreply.github.com namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBx1RYnSDZ5lwu4mF/qRGTIpy2cqynYbDss2ozhM9s0b harness sign-off

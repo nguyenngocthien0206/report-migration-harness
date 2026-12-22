@@ -46,6 +46,7 @@ from git_repo import (
     isolate,
     put_at_state,
 )
+from harness.core.artifacts.migration import STATES
 from harness.core.guard import GuardReport, check_changes
 from harness.errors import ConfigError, HarnessError
 
@@ -85,6 +86,11 @@ ALWAYS = (
 )
 PROTECTED = (*FROM_STATE, *ALWAYS)
 FREE = (ANALYSIS, MART, MART_SQL, PIPELINE, DELIVERY, REPORT, "waves/wave-1.yaml", "harness.yaml")
+# Evidence that the example's records approved, and the record each one belongs to. Once the
+# migration has passed that gate, a change of the file invalidates the record: SGN-001 (signoff).
+G1_RECORD = f"{FOLDER}/signoffs/G1.yaml"
+G2_RECORD = f"{FOLDER}/signoffs/G2.yaml"
+SIGNED = {ANALYSIS: (G1_RECORD, "analyzed"), TARGET: (G2_RECORD, "specified")}
 
 
 @pytest.fixture(scope="module")
@@ -109,11 +115,30 @@ def guard(repo: GitRepo, *labels: str) -> GuardReport:
 
 
 def errors(report: GuardReport) -> set[str]:
-    """Return the files with an error, and check that the report is consistent."""
+    """Return the files with an error of the oracle protection, and check the report.
+
+    Sign-off findings (SGN-*) are left out: `signed` returns them, and tests/governance tests them.
+    """
     assert all(f.rule and f.message and f.location for f in report.findings)
-    found = {f.location.partition(":")[0] for f in report.findings if f.severity == "error"}
-    assert report.passed == (not found)
-    return found
+    failed = [f for f in report.findings if f.severity == "error"]
+    assert report.passed == (not failed)
+    return {f.location.partition(":")[0] for f in failed if not f.rule.startswith("SGN-")}
+
+
+def signed(report: GuardReport) -> set[str]:
+    """Return the records that SGN-001 reports: evidence of a passed gate changed."""
+    return {f.location for f in report.findings if f.rule == "SGN-001" and f.severity == "error"}
+
+
+def invalidated(state: str, *files: str) -> set[str]:
+    """Return the records of the example that changed files invalidate in a given state."""
+    return {
+        record
+        for file in files
+        if file in SIGNED
+        for record, since in [SIGNED[file]]
+        if STATES.index(state) >= STATES.index(since)
+    }
 
 
 # --- what is protected ----------------------------------------------------------------------------
@@ -132,6 +157,7 @@ def test_changed_oracle_is_blocked(repo: GitRepo, file: str) -> None:
     repo.append(file)
     report = guard(repo)
     assert errors(report) == {file}
+    assert signed(report) == invalidated("approved", file)
     assert report.changed == (file,)
 
 
@@ -142,11 +168,15 @@ def test_protection_starts_at_the_state_of_the_spec(
     draft, protected = FROM_STATE[file]
     repo = repo_at(draft)
     repo.append(file)
-    assert errors(guard(repo)) == set(), draft
+    report = guard(repo)
+    assert errors(report) == set(), draft
+    assert signed(report) == invalidated(draft, file)
     repo.root.rename(tmp_path / "draft")
     repo = repo_at(protected)
     repo.append(file)
-    assert errors(guard(repo)) == {file}, protected
+    report = guard(repo)
+    assert errors(report) == {file}, protected
+    assert signed(report) == invalidated(protected, file)
 
 
 def test_some_files_are_protected_in_every_state(repo_at: RepoAt) -> None:
@@ -185,15 +215,29 @@ def test_every_way_to_change_a_file_counts(repo: GitRepo, how: str) -> None:
         repo.git("add", "-A")
     elif how == "committed":
         repo.commit()
-    assert errors(guard(repo)) == {TARGET}
+    report = guard(repo)
+    assert errors(report) == {TARGET}
+    assert signed(report) == {G2_RECORD}
 
 
 def test_other_work_passes(repo: GitRepo) -> None:
+    """No oracle protects these files. The analysis is evidence of G1, which RET-001 passed."""
     for file in FREE:
         repo.append(file)
     report = guard(repo)
     assert errors(report) == set()
+    assert signed(report) == {G1_RECORD}
     assert set(report.changed) == set(FREE)
+
+
+def test_other_work_that_no_signoff_approved_passes(repo: GitRepo) -> None:
+    free = [file for file in FREE if file not in SIGNED]
+    for file in free:
+        repo.append(file)
+    report = guard(repo)
+    assert report.passed
+    assert report.findings == ()
+    assert set(report.changed) == set(free)
 
 
 def test_unused_files_stay_drafts(repo: GitRepo) -> None:
@@ -233,7 +277,9 @@ def test_a_second_migration_does_not_unlock_shared_files(repo: GitRepo, number: 
     repo.commit_to_base()
     repo.append(INPUT)
     repo.append(TARGET)
-    assert errors(guard(repo)) == {INPUT, TARGET}
+    report = guard(repo)
+    assert errors(report) == {INPUT, TARGET}
+    assert signed(report) == {G2_RECORD}
 
 
 def test_blocked_migration_stays_protected(repo: GitRepo) -> None:
@@ -241,7 +287,9 @@ def test_blocked_migration_stays_protected(repo: GitRepo) -> None:
     repo.commit_to_base()
     repo.append(TARGET)
     repo.append(LEGACY)
-    assert errors(guard(repo)) == {TARGET, LEGACY}
+    report = guard(repo)
+    assert errors(report) == {TARGET, LEGACY}
+    assert signed(report) == {G2_RECORD}
 
 
 def test_blocked_draft_stays_a_draft(repo_at: RepoAt) -> None:
@@ -416,10 +464,24 @@ def test_label_allows_the_change_but_still_shows_it(repo: GitRepo) -> None:
     repo.edit(MANIFEST, *TARGET_BLOCKS["tolerance"])
     without, with_label = guard(repo), guard(repo, "documentation", LABEL)
     assert errors(without) == {TARGET, MANIFEST}
-    assert with_label.passed
-    assert {f.severity for f in with_label.findings} == {"warning"}
+    oracle = [f for f in with_label.findings if not f.rule.startswith("SGN-")]
+    assert oracle
+    assert {f.severity for f in oracle} == {"warning"}
+    assert errors(with_label) == set()
     assert [f.location for f in with_label.findings] == [f.location for f in without.findings]
     assert with_label.changed == without.changed
+    # The label approves oracle changes, never a sign-off whose evidence changed.
+    assert signed(with_label) == signed(without) == {G2_RECORD}
+    assert not with_label.passed
+
+
+def test_label_passes_an_oracle_change_that_no_signoff_approved(repo: GitRepo) -> None:
+    repo.append(LEGACY)
+    repo.edit(MANIFEST, *TARGET_BLOCKS["tolerance"])
+    assert errors(guard(repo)) == {LEGACY, MANIFEST}
+    with_label = guard(repo, LABEL)
+    assert with_label.passed
+    assert {f.severity for f in with_label.findings} == {"warning"}
 
 
 @pytest.mark.parametrize(
@@ -427,7 +489,9 @@ def test_label_allows_the_change_but_still_shows_it(repo: GitRepo) -> None:
 )
 def test_other_labels_do_not_help(repo: GitRepo, label: str) -> None:
     repo.append(TARGET)
-    assert errors(guard(repo, label)) == {TARGET}
+    report = guard(repo, label)
+    assert errors(report) == {TARGET}
+    assert signed(report) == {G2_RECORD}
 
 
 def test_build_mode_does_not_change_the_guard(
@@ -558,7 +622,9 @@ def test_changes_of_others_on_the_base_do_not_count(repo: GitRepo) -> None:
 def test_work_on_the_base_branch_itself_is_checked(repo: GitRepo) -> None:
     repo.git("checkout", "-q", "main")
     repo.append(TARGET)
-    assert errors(guard(repo)) == {TARGET}
+    report = guard(repo)
+    assert errors(report) == {TARGET}
+    assert signed(report) == {G2_RECORD}
 
 
 @pytest.mark.parametrize("base", ["no-such-branch", "", "--help", "main:harness.yaml"])

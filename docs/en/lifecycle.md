@@ -57,9 +57,83 @@ uv run harness state set RET-001 blocked --note "Waiting for the owner."
 - An agent never passes a gate, never moves a migration back, and never returns to a state behind a gate after `blocked`.
 - The harness knows an agent by `--by agent:...`, or by the environment variables `CLAUDE_CODE_CHILD_SESSION` (set by Claude Code) and `HARNESS_AGENT` (set it for other agents).
 
-A state written by hand is only partly detected: CI sees a step back, and lint sees a missing `oracle_hash`. A step forward without a sign-off is detected once `signoff` is solved.
+A state written by hand is only partly detected: CI sees a step back, and lint sees a missing `oracle_hash`. `harness signoff status` shows a gate passed without a valid record.
 
-Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today only `inventoried` to `extracted`, `blocked` and moving back work.
+Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today `extracted`, `analyzed` (with a valid G1 record), `blocked`, `retire_without_migration` and moving back work.
+
+## Sign-offs
+
+A gate opens only with a valid record `migrations/<folder>/signoffs/<gate>.yaml`. Humans approve; an agent may request a sign-off but never records, closes or applies one.
+
+```bash
+uv run harness signoff request RET-001 G1          # draft record + build/signoff/RET-001/G1/review.md
+uv run harness signoff record RET-001 G1 --role data_owner --decision approve
+uv run harness signoff record RET-001 G1 --role sme --decision approve_with_conditions --condition "Confirm returns rule|2027-01-15"
+uv run harness signoff status RET-001
+uv run harness state set RET-001 analyzed
+```
+
+A record is valid when all of these hold:
+
+- Every role of `governance/approval_matrix.yaml` approved (plus `add_if_regulatory` roles when the manifest says `regulatory: true`), and nobody rejected.
+- No principal starts with `agent:` (SGN-001).
+- Every evidence file still has the sha256 recorded with the approval, and every approval covers the files the gate reviews by default, so none can be left out.
+- Conditions of earlier gates are closed. The approver who set a condition closes it: `harness signoff close RET-001 G1 G1-C1`. Closing changes the record, so the record must count again: in solo, commit it signed with the sign-off key. On a branch, the guard accepts a change to the record of a gate the base passed only when it closes conditions. In enterprise, `close` checks only the name (`--by` or Git `user.email`), not a review on the forge.
+- The profile check passes (below).
+
+`ingestion_ready` needs no record of its own: only a human enters it, and the G2 record covers its files (Q-048). `retire_without_migration` needs G6 signed by `data_owner` only.
+
+### Profile solo
+
+One person holds every role (`governance/roles.yaml`). A record counts only when the last commit that changed it is signed with the **sign-off key**, whose public key is in `governance/allowed_signers`. A commit signed with your everyday key, or by an agent, does not count, and neither does a record that a merge brought back over a later change. Solo is for synthetic data only: the guard fails (SGN-004) when a connection points outside `.local/` or a loopback host, when an environment uses another platform than `duckdb`, or when the secrets binding is not `env` (Q-044).
+
+Create the key once, with a passphrase, and never add it to ssh-agent (or use a FIDO key that asks for a touch):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/harness_signoff -C "harness sign-off"
+echo "<you>@users.noreply.github.com namespaces=\"git\" $(cut -d' ' -f1,2 ~/.ssh/harness_signoff.pub)" > governance/allowed_signers
+```
+
+Commit the record with that key:
+
+```bash
+git add migrations/RET-001-monthly-net-revenue/signoffs/G1.yaml
+git -c gpg.format=ssh -c user.signingKey="$HOME/.ssh/harness_signoff" commit -S -m "signoff(RET-001): G1"
+```
+
+Merge pull requests that carry records with **Create a merge commit**. Squash and rebase merges drop the signature, and the record stops counting on `main` (Q-045).
+
+`governance/allowed_signers` counts as committed: a key added in the working tree trusts nothing, and agents may never edit the file. To change it, sign every commit that touches it with a key the base branch already trusts, and add the label `oracle-change-approved`, because `governance/**` is approved on the base (Q-046).
+
+### Profile enterprise
+
+Roles map to forge teams per domain. After `harness signoff request`, push the branch and open a pull request that carries the draft record: the harness never pushes (Q-049). Each approval names that pull request: `harness signoff record ... --pr N`. The harness reads it on GitHub and checks that:
+
+- the pull request changes the record, is open or merged, and was reviewed after the sign-off was requested;
+- the commit the review saw holds the same request and every approved evidence file as it is now, and the approval covers every file the gate reviewed at that commit, even one deleted since (Q-047). Approve after the last change to the evidence; a later push does not carry an earlier approval. Keep that commit in the history: merge with a merge commit, and check out the full history in CI;
+- the latest deciding review of that login is `APPROVED` (Q-047), and the reviewer did not open the pull request;
+- `governance/principals.yaml` maps the login to the approval's e-mail;
+- the reviewer is in a team of the role, for the migration's domain;
+- at least `min_distinct_humans_per_gate` different people approved, none of them an author (SGN-002);
+- a break-glass approval is reviewed by the normal roles within the business days of the matrix, counted from the review times on GitHub (SGN-003);
+- a regulatory migration has different approvers at G3 and G4.
+
+Set `GITHUB_REPOSITORY` (`owner/name`) and the secret `GITHUB_TOKEN` (read access to pull requests and organization members). `GITHUB_API_URL` points to another API, such as GitHub Enterprise Server.
+
+### When evidence changes
+
+A file approved at a gate that the migration has passed must not change. If it does, the record becomes `invalidated` and the migration goes back to the state before that gate:
+
+```bash
+uv run harness signoff check            # exit 1 lists what must move back
+uv run harness signoff check --apply    # a human writes the step back, by harness, with the files
+```
+
+The guard fails (SGN-001) until the step back is in the pull request, and `signoff request` refuses a new record until then. Each step writes a line to the audit log (`.harness/audit/audit.jsonl`). Then tell the owner and request the gate again.
+
+In CI the guard reads what the base branch approved. A record of a gate passed on the base must stay, and so must the evidence it approved. A gate passed on the branch needs a record that is valid now, signed with a key the base trusts.
+
+`.github/CODEOWNERS` is generated from `governance/roles.yaml`: run `harness governance codeowners` after changing roles. The guard fails while it differs (GOV-004). `harness governance audit` checks that roles, teams and principals agree.
 
 ## Oracles
 

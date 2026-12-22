@@ -25,6 +25,7 @@ from harness.cli_common import (
     print_json,
 )
 from harness.cli_demo import demo_app
+from harness.cli_governance import governance_app, signoff_app
 from harness.cli_ingestion import discover_source, ingest_app, plan
 from harness.cli_inventory import extract, inventory_app
 from harness.cli_sql import sql_app
@@ -292,6 +293,8 @@ app.command("discover")(discover_source)
 app.command()(plan)
 app.add_typer(ingest_app, name="ingest")
 app.add_typer(transform_app, name="transform")
+app.add_typer(signoff_app, name="signoff")
+app.add_typer(governance_app, name="governance")
 
 
 if __name__ == "__main__":

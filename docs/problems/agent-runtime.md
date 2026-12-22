@@ -21,6 +21,7 @@ This is the point of the whole project.
 - The scripted hook test blocks editing an approved oracle outside build mode
 - Manual run with `/run-migration RET-001`: Claude Code takes RET-001 from `specified` (with the mart transform removed) to `verified`; the summary is recorded in `PROGRESS.md`
 - SPEC 24 criterion 9 passes
+- The MCP server refuses data above the `ai_usage` classification ceiling (SPEC 24 criterion 17, moved here from `signoff`)
 
 ## Notes
 - Verification checkpoint Q-009 (headless CLI flags per agent vendor) is answered here.

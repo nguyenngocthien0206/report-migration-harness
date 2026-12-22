@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 from harness.core.layout import kind_of
@@ -64,10 +65,107 @@ def changed_files(root: Path, commit: str) -> list[str]:
     return sorted(found)
 
 
+def last_commit(root: Path, path: str) -> str | None:
+    """Return the last commit that changed a file, None when it was never committed."""
+    found = _git(root, "--no-replace-objects", "log", "-1", "--format=%H", "--", path)
+    return found.decode().strip() or None
+
+
+def changed_outside(root: Path, commit: str, path: str) -> list[str]:
+    """Return commits of HEAD's history that changed a file and do not come before `commit`.
+
+    Merges are left out: a merge commit made by the forge carries no new change. A merge can
+    still bring back an older version of a file, so `last_commit` alone is not enough.
+    """
+    output = _git(
+        root,
+        "--no-replace-objects",
+        "rev-list",
+        "--full-history",
+        "--no-merges",
+        "HEAD",
+        f"^{commit}",
+        "--",
+        path,
+    )
+    return output.decode().split()
+
+
+def has_local_changes(root: Path, path: str) -> bool:
+    """Tell whether a file differs from HEAD in the index or the working tree, or is untracked."""
+    return bool(_git(root, "status", "--porcelain", "--untracked-files=all", "--", path).strip())
+
+
+@dataclass(frozen=True)
+class Signature:
+    """What Git says about the signature of a commit."""
+
+    status: str  # one letter of `%G?`
+    signer: str  # `%GS`: for SSH, the principal of the allowed signers file
+    key: str  # `%GF`: fingerprint of the key
+    ssh: bool = False  # the commit object carries an SSH signature, whatever Git reports
+
+
+SSH_SIGNATURE = b"-----BEGIN SSH SIGNATURE-----"
+# Every verifier Git can call is pinned, so the repository cannot name a program that fakes one.
+VERIFIERS = (
+    "gpg.ssh.program=ssh-keygen",
+    "gpg.program=gpg",
+    "gpg.openpgp.program=gpg",
+    "gpg.x509.program=gpgsm",
+)
+
+
+def signature(root: Path, commit: str, allowed_signers: Path) -> Signature:
+    """Check the signature of a commit against an allowed signers file, not the user's setup.
+
+    Replacement refs cannot swap the commit, and the repository cannot name another program to
+    verify signatures. `ssh` is read from the commit object itself.
+    """
+    pinned = [option for item in VERIFIERS for option in ("-c", item)]
+    output = _git(
+        root,
+        "--no-replace-objects",
+        *pinned,
+        "-c",
+        f"gpg.ssh.allowedSignersFile={allowed_signers}",
+        "log",
+        "-1",
+        "--no-show-signature",
+        "--format=%G?%x00%GS%x00%GF",
+        commit,
+    ).decode("utf-8", "replace")
+    status, signer, key = [*output.rstrip("\n").split("\0"), "", "", ""][:3]
+    raw = _git(root, "--no-replace-objects", "cat-file", "commit", commit)
+    header = raw.split(b"\n\n", 1)[0]
+    ssh = any(
+        line.split(b" ", 1)[-1] == SSH_SIGNATURE
+        for line in header.split(b"\n")
+        if line.startswith((b"gpgsig ", b"gpgsig-sha256 "))
+    )
+    return Signature(status=status, signer=signer, key=key, ssh=ssh)
+
+
+def commits_since(root: Path, base: str, path: str) -> list[str]:
+    """Return the commits after `base` on the current branch that changed a file, oldest first."""
+    output = _git(
+        root, "--no-replace-objects", "log", "--reverse", "--format=%H", f"{base}..HEAD", "--", path
+    )
+    return output.decode().split()
+
+
+def show_file(root: Path, commit: str, path: str) -> bytes | None:
+    """Return a file as a commit holds it, None when the commit has no such file."""
+    try:
+        return _git(root, "--no-replace-objects", "show", f"{commit}:{path}")
+    except ConfigError:
+        return None
+
+
 def project_at(root: Path, commit: str) -> Project:
     """Return the project as it was in a commit."""
     blobs: dict[str, str] = {}
-    for entry in _names(_git(root, "ls-tree", "-r", "-z", commit)):
+    for entry in _names(_git(root, "--no-replace-objects", "ls-tree", "-r", "-z", commit)):
         meta, _, path = entry.partition("\t")
         _, kind, blob = meta.split()
         if kind == "blob":
@@ -78,7 +176,13 @@ def project_at(root: Path, commit: str) -> Project:
 
 
 def _read_blobs(root: Path, blobs: list[str]) -> dict[str, bytes]:
-    output = _git(root, "cat-file", "--batch", stdin="".join(f"{b}\n" for b in blobs).encode())
+    output = _git(
+        root,
+        "--no-replace-objects",
+        "cat-file",
+        "--batch",
+        stdin="".join(f"{b}\n" for b in blobs).encode(),
+    )
     contents: dict[str, bytes] = {}
     position = 0
     while position < len(output):

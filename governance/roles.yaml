@@ -1,0 +1,7 @@
+# governance/roles.yaml - profile solo: one person holds every role (D-041).
+# Approvals count only when signed with the sign-off key in governance/allowed_signers.
+profile: solo
+forge: {type: github, account: nguyenngocthien0206}
+roles:
+  "*":
+    "*": ["@nguyenngocthien0206"]

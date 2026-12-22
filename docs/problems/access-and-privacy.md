@@ -18,6 +18,10 @@ Privacy mistakes are the costliest kind.
 ## Solved when
 - Policy conformance is green
 - SPEC 24 criterion 23 passes
+- GOV-001 passes (SPEC 24 criterion 17, moved here from `signoff`)
+
+## Notes
+- From `signoff`: `governance/policies/retention.yaml` has `standard_7y` and `audit_long`, but nothing assigns evidence, sign-off records or the audit log to a class yet, and SPEC 36 also asks for logs (agent and run logs, `ai_usage.logging`) with a shorter retention. Assign the classes and add the log class here.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->

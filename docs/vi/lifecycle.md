@@ -57,9 +57,84 @@ uv run harness state set RET-001 blocked --note "Đang chờ chủ báo cáo."
 - Agent không bao giờ được qua cổng duyệt, không được lùi trạng thái, và sau `blocked` không được tự quay lại trạng thái nằm sau cổng duyệt.
 - Harness nhận ra agent qua `--by agent:...`, hoặc qua biến môi trường `CLAUDE_CODE_CHILD_SESSION` (Claude Code tự đặt) và `HARNESS_AGENT` (tự đặt cho agent khác).
 
-Trạng thái ghi bằng tay chỉ bị phát hiện một phần: CI thấy việc lùi trạng thái, lint thấy thiếu `oracle_hash`. Việc đi tới mà không có ký duyệt sẽ bị phát hiện khi `signoff` được giải.
+Trạng thái ghi bằng tay chỉ bị phát hiện một phần: CI thấy việc lùi trạng thái, lint thấy thiếu `oracle_hash`. `harness signoff status` cho thấy cổng nào đã qua mà không có bản ghi hợp lệ.
 
-Một số điều kiện hiện chưa kiểm tra được. Cho tới khi problem phụ trách phần đó được giải, harness từ chối chuyển sang các trạng thái này thay vì tin lời người dùng. Hiện chỉ chạy được từ `inventoried` sang `extracted`, `blocked`, và lùi trạng thái.
+Một số điều kiện hiện chưa kiểm tra được. Cho tới khi problem phụ trách phần đó được giải, harness từ chối chuyển sang các trạng thái này thay vì tin lời người dùng. Hiện chạy được `extracted`, `analyzed` (khi có bản ghi G1 hợp lệ), `blocked`, `retire_without_migration`, và lùi trạng thái.
+
+## Ký duyệt
+
+Một cổng chỉ mở khi có bản ghi hợp lệ `migrations/<thư mục>/signoffs/<gate>.yaml`. Người duyệt là con người. Agent được yêu cầu ký duyệt, nhưng không bao giờ được ghi, đóng điều kiện hay áp dụng việc lùi trạng thái.
+
+```bash
+uv run harness signoff request RET-001 G1          # bản ghi nháp + build/signoff/RET-001/G1/review.md
+uv run harness signoff record RET-001 G1 --role data_owner --decision approve
+uv run harness signoff record RET-001 G1 --role sme --decision approve_with_conditions --condition "Xác nhận quy tắc hàng trả|2027-01-15"
+uv run harness signoff status RET-001
+uv run harness state set RET-001 analyzed
+```
+
+Bản ghi hợp lệ khi đủ các điều sau:
+
+- Mọi vai trò trong `governance/approval_matrix.yaml` đã duyệt (thêm các vai trò `add_if_regulatory` khi manifest ghi `regulatory: true`), và không ai từ chối.
+- Không principal nào bắt đầu bằng `agent:` (SGN-001).
+- Mọi file evidence vẫn có đúng sha256 đã ghi lúc duyệt, và mỗi lần duyệt đều phủ các file mà cổng xem theo mặc định, nên không bỏ bớt file nào được.
+- Điều kiện của các cổng trước đã đóng. Ai đặt điều kiện thì người đó đóng: `harness signoff close RET-001 G1 G1-C1`. Đóng điều kiện là sửa bản ghi, nên bản ghi phải được tính lại: với solo, commit nó có ký bằng khóa sign-off. Trên một branch, guard chỉ chấp nhận việc sửa bản ghi của cổng mà base đã qua khi việc sửa đó chỉ đóng điều kiện. Với enterprise, `close` chỉ kiểm tên (`--by` hoặc `user.email` của Git), không kiểm review trên forge.
+- Phần kiểm theo profile đạt (bên dưới).
+
+`ingestion_ready` không có bản ghi riêng: chỉ con người được chuyển vào, và bản ghi G2 bao luôn các file của nó (Q-048). `retire_without_migration` cần G6 do riêng `data_owner` ký.
+
+### Profile solo
+
+Một người giữ mọi vai trò (`governance/roles.yaml`). Bản ghi chỉ được tính khi commit cuối cùng sửa nó được ký bằng **khóa sign-off**, có public key nằm trong `governance/allowed_signers`. Commit ký bằng khóa thường ngày của bạn, hoặc do agent ký, không được tính; bản ghi cũ được một lần merge đem về đè lên thay đổi mới hơn cũng không được tính. Solo chỉ dành cho dữ liệu giả lập: guard fail (SGN-004) khi một connection trỏ ra ngoài `.local/` hoặc ngoài loopback, khi một environment dùng nền tảng khác `duckdb`, hoặc khi secrets binding không phải `env` (Q-044).
+
+Tạo khóa một lần, có passphrase, và không bao giờ nạp vào ssh-agent (hoặc dùng khóa FIDO cần chạm):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/harness_signoff -C "harness sign-off"
+echo "<you>@users.noreply.github.com namespaces=\"git\" $(cut -d' ' -f1,2 ~/.ssh/harness_signoff.pub)" > governance/allowed_signers
+```
+
+Commit bản ghi bằng khóa đó:
+
+```bash
+git add migrations/RET-001-monthly-net-revenue/signoffs/G1.yaml
+git -c gpg.format=ssh -c user.signingKey="$HOME/.ssh/harness_signoff" commit -S -m "signoff(RET-001): G1"
+```
+
+Pull request có bản ghi ký duyệt phải merge bằng **Create a merge commit**. Squash và rebase làm mất chữ ký, và bản ghi không còn được tính trên `main` (Q-045).
+
+`governance/allowed_signers` chỉ được tính theo bản đã commit: khóa thêm trong working tree không được tin, và agent không bao giờ được sửa file này. Muốn đổi, mọi commit đụng tới file phải ký bằng khóa mà nhánh gốc đã tin, và PR cần label `oracle-change-approved`, vì `governance/**` được coi là đã duyệt trên nhánh gốc (Q-046).
+
+### Profile enterprise
+
+Vai trò được gán cho các team trên forge theo từng domain. Sau `harness signoff request`, bạn push branch và mở pull request chứa bản ghi nháp: harness không bao giờ push (Q-049). Mỗi lần duyệt nêu pull request đó: `harness signoff record ... --pr N`. Harness đọc nó trên GitHub và kiểm:
+
+- pull request có sửa bản ghi, đang mở hoặc đã merge, và review đến sau lúc yêu cầu ký duyệt;
+- commit mà review đã xem chứa đúng lần yêu cầu đó và mọi file evidence đã duyệt, y như bây giờ, và lần duyệt phủ mọi file mà cổng xem tại commit đó, kể cả file đã bị xóa sau này (Q-047). Hãy duyệt sau lần sửa evidence cuối cùng; một lần push sau đó không mang theo lời duyệt trước. Giữ commit đó trong lịch sử: merge bằng merge commit, và checkout đủ lịch sử trên CI;
+
+- review quyết định cuối cùng của login đó là `APPROVED` (Q-047), và người duyệt không phải người mở pull request;
+- `governance/principals.yaml` gán login đó cho đúng email của lần duyệt;
+- người duyệt thuộc một team của vai trò, trong domain của migration;
+- có ít nhất `min_distinct_humans_per_gate` người khác nhau duyệt, không ai là tác giả (SGN-002);
+- lần duyệt break-glass được các vai trò thường xem lại trong số ngày làm việc của matrix, tính theo giờ review trên GitHub (SGN-003);
+- migration regulatory có người duyệt G3 khác người duyệt G4.
+
+Đặt `GITHUB_REPOSITORY` (`owner/name`) và secret `GITHUB_TOKEN` (quyền đọc pull request và thành viên organization). `GITHUB_API_URL` trỏ sang API khác, ví dụ GitHub Enterprise Server.
+
+### Khi evidence thay đổi
+
+File đã được duyệt ở một cổng mà migration đã đi qua thì không được đổi. Nếu đổi, bản ghi thành `invalidated` và migration lùi về trạng thái ngay trước cổng đó:
+
+```bash
+uv run harness signoff check            # mã thoát 1, liệt kê những gì phải lùi
+uv run harness signoff check --apply    # một người ghi bước lùi, by harness, kèm danh sách file
+```
+
+Guard fail (SGN-001) cho tới khi bước lùi có trong pull request, và `signoff request` không cho tạo bản ghi mới cho tới lúc đó. Mỗi bước ghi một dòng vào audit log (`.harness/audit/audit.jsonl`). Sau đó báo cho chủ báo cáo và yêu cầu ký duyệt lại.
+
+Trên CI, guard đọc những gì nhánh gốc đã duyệt. Bản ghi của cổng đã qua trên nhánh gốc phải còn nguyên, evidence nó duyệt cũng vậy. Cổng được qua trên branch cần bản ghi hợp lệ ngay lúc đó, ký bằng khóa mà nhánh gốc tin.
+
+`.github/CODEOWNERS` được sinh từ `governance/roles.yaml`: chạy `harness governance codeowners` sau khi đổi vai trò. Guard fail khi file này lệch (GOV-004). `harness governance audit` kiểm vai trò, team và principal có khớp nhau không.
 
 ## Oracle
 

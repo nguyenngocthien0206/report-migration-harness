@@ -1,0 +1,5 @@
+# governance/principals.yaml - the one human of this solo project. The e-mail is GitHub's noreply address,
+# and it is the principal of the sign-off key in governance/allowed_signers.
+principals:
+  - {github: nguyenngocthien0206, email: nguyenngocthien0206@users.noreply.github.com, org_unit: Owner, employee_id_sha256: "ad87ef700a473d61170f58bafbfb0bc61a55bf6232e84672d609b8e922cfeed8"}   # sha256 of "solo-owner": there is no employee id
+review: {cadence: quarterly, last_reviewed: "2026-12-21", reviewer_role: governance_board}

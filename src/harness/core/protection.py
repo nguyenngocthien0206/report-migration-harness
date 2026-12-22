@@ -102,7 +102,7 @@ def protected_by_state(project: Project, only: Artifact | None = None) -> dict[s
                     found.setdefault(path, reason)
             continue
         name = manifest.data.get("id")
-        for since, path in _used_files(project, manifest):
+        for since, path in used_files(project, manifest):
             if reached(state, since):
                 found.setdefault(path, f"Approved for {name}, which is in state `{state}`.")
     return found
@@ -165,7 +165,7 @@ def _legacy_files(project: Project, manifest: Artifact) -> Iterator[tuple[str, s
             yield "analyzed" if draft else "extracted", path
 
 
-def _used_files(project: Project, manifest: Artifact) -> Iterator[tuple[str, str]]:
+def used_files(project: Project, manifest: Artifact) -> Iterator[tuple[str, str]]:
     """Yield state and path of the files a migration uses."""
 
     def contracts(data: Any, pattern: str) -> Iterator[str]:

@@ -41,6 +41,11 @@ def file_digest(path: Path) -> str:
         content = path.read_bytes()
     except OSError:
         return "missing"
+    return content_digest(content)
+
+
+def content_digest(content: bytes) -> str:
+    """Hash the bytes of a file as `file_digest` does: text with LF line endings."""
     try:
         return _digest(decode(content).encode())
     except DocumentError:

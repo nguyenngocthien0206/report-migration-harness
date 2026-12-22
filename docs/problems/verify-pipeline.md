@@ -17,5 +17,8 @@ Evidence is what sign-off approves.
 - `uv run harness verify RET-001 --steps V1-V7` is green with both bindings, and V5b shows identical outputs
 - A missing column fails V6 with a hint; a failing quality rule fails V7
 
+## Notes
+- From `signoff`: G3 to G6 take the whole `migrations/<ID>/evidence/` folder as default evidence (`harness.core.governance.evidence.default_evidence`), and every approval must cover the default evidence. Once verify writes there, a file added after a gate passed makes that gate's record invalid in `signoff status`, while `signoff check --apply` and the CI guard step back only on changed hashes. Give each gate its own evidence subset, and decide whether new uncovered evidence is a regression.
+
 ## Log
 <!-- newest first: date, what changed, what is left -->
