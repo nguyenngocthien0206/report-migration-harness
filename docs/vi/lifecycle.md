@@ -78,7 +78,7 @@ Bản ghi hợp lệ khi đủ các điều sau:
 - Mọi vai trò trong `governance/approval_matrix.yaml` đã duyệt (thêm các vai trò `add_if_regulatory` khi manifest ghi `regulatory: true`), và không ai từ chối.
 - Không principal nào bắt đầu bằng `agent:` (SGN-001).
 - Mọi file evidence vẫn có đúng sha256 đã ghi lúc duyệt.
-- Điều kiện của các cổng trước đã đóng (`harness signoff close RET-001 G1 G1-C1`).
+- Điều kiện của các cổng trước đã đóng. Ai đặt điều kiện thì người đó đóng: `harness signoff close RET-001 G1 G1-C1`.
 - Phần kiểm theo profile đạt (bên dưới).
 
 `ingestion_ready` không có bản ghi riêng: chỉ con người được chuyển vào, và bản ghi G2 bao luôn các file của nó (Q-048). `retire_without_migration` cần G6 do riêng `data_owner` ký.
@@ -101,17 +101,21 @@ git add migrations/RET-001-monthly-net-revenue/signoffs/G1.yaml
 git -c gpg.format=ssh -c user.signingKey="$HOME/.ssh/harness_signoff" commit -S -m "signoff(RET-001): G1"
 ```
 
-Pull request có bản ghi ký duyệt phải merge bằng **Create a merge commit**. Squash và rebase làm mất chữ ký, và bản ghi không còn được tính trên `main` (Q-045). Mọi thay đổi `governance/allowed_signers` phải được ký bằng một khóa mà file đó đã tin từ trước (Q-046).
+Pull request có bản ghi ký duyệt phải merge bằng **Create a merge commit**. Squash và rebase làm mất chữ ký, và bản ghi không còn được tính trên `main` (Q-045).
+
+`governance/allowed_signers` chỉ được tính theo bản đã commit: khóa thêm trong working tree không được tin, và agent không bao giờ được sửa file này. Muốn đổi, mọi commit đụng tới file phải ký bằng khóa mà nhánh gốc đã tin, và PR cần label `oracle-change-approved`, vì `governance/**` được coi là đã duyệt trên nhánh gốc (Q-046).
 
 ### Profile enterprise
 
-Vai trò được gán cho các team trên forge theo từng domain. Mỗi lần duyệt phải nêu review của mình: `harness signoff record ... --pr N`. Harness đọc pull request trên GitHub và kiểm:
+Vai trò được gán cho các team trên forge theo từng domain. Sau `harness signoff request`, bạn push branch và mở pull request chứa bản ghi nháp: harness không bao giờ push (Q-049). Mỗi lần duyệt nêu pull request đó: `harness signoff record ... --pr N`. Harness đọc nó trên GitHub và kiểm:
+
+- pull request có sửa bản ghi, đang mở hoặc đã merge, và review đến sau lúc yêu cầu ký duyệt;
 
 - review quyết định cuối cùng của login đó là `APPROVED` (Q-047), và người duyệt không phải người mở pull request;
 - `governance/principals.yaml` gán login đó cho đúng email của lần duyệt;
 - người duyệt thuộc một team của vai trò, trong domain của migration;
 - có ít nhất `min_distinct_humans_per_gate` người khác nhau duyệt, không ai là tác giả (SGN-002);
-- lần duyệt break-glass được các vai trò thường xem lại trong số ngày làm việc của matrix (SGN-003);
+- lần duyệt break-glass được các vai trò thường xem lại trong số ngày làm việc của matrix, tính theo giờ review trên GitHub (SGN-003);
 - migration regulatory có người duyệt G3 khác người duyệt G4.
 
 Đặt `GITHUB_REPOSITORY` (`owner/name`) và secret `GITHUB_TOKEN` (quyền đọc pull request và thành viên organization). `GITHUB_API_URL` trỏ sang API khác, ví dụ GitHub Enterprise Server.
@@ -125,7 +129,9 @@ uv run harness signoff check            # mã thoát 1, liệt kê những gì p
 uv run harness signoff check --apply    # một người ghi bước lùi, by harness, kèm danh sách file
 ```
 
-Guard fail (SGN-001) cho tới khi bước lùi có trong pull request. Mỗi bước ghi một dòng vào audit log (`.harness/audit/audit.jsonl`). Sau đó báo cho chủ báo cáo và yêu cầu ký duyệt lại.
+Guard fail (SGN-001) cho tới khi bước lùi có trong pull request, và `signoff request` không cho tạo bản ghi mới cho tới lúc đó. Mỗi bước ghi một dòng vào audit log (`.harness/audit/audit.jsonl`). Sau đó báo cho chủ báo cáo và yêu cầu ký duyệt lại.
+
+Trên CI, guard đọc những gì nhánh gốc đã duyệt. Bản ghi của cổng đã qua trên nhánh gốc phải còn nguyên, evidence nó duyệt cũng vậy. Cổng được qua trên branch cần bản ghi hợp lệ ngay lúc đó, ký bằng khóa mà nhánh gốc tin.
 
 `.github/CODEOWNERS` được sinh từ `governance/roles.yaml`: chạy `harness governance codeowners` sau khi đổi vai trò. Guard fail khi file này lệch (GOV-004). `harness governance audit` kiểm vai trò, team và principal có khớp nhau không.
 

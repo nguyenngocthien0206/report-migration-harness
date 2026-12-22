@@ -43,6 +43,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - `signoff` on branch `problem/signoff`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-22 (`signoff`): a solo sign-off counts only when the last commit of the record is signed by a key in `governance/allowed_signers`, checked with `git -c gpg.ssh.allowedSignersFile=`, whatever the local git configuration. The file is judged as committed on the base; changes to it need commits signed by a base-trusted key and the label `oracle-change-approved`, and agents can never edit it.
+- 2026-12-22 (`signoff`): SGN-004 judges "synthetic" by location: every connection must resolve, with its secret variables, to `.local/` or loopback, and every environment must use local DuckDB (Q-044).
+- 2026-12-22 (`signoff`): one sign-off, `signoffs/G2.yaml`, covers both `ingestion_ready` and `specified`; `ingestion_ready` needs no record of its own (Q-048). G6 for a dropped report uses the lite record.
+- 2026-12-22 (`signoff`): when evidence changes, `harness signoff check --apply` marks the record invalidated and moves the migration back to the state before the gate, written `by: harness` with an audit line. The CI guard fails while that step is missing; on a branch it judges records against the base, so a record kept from the base cannot be faked or re-signed without the step back.
+- 2026-12-22 (`signoff`): in `enterprise` a review counts only on a pull request that changes the record, is open or merged, and was approved after the request; break-glass uses GitHub's review times, not the record's `at`. The harness never opens or pushes the pull request; a human does (Q-049).
+- 2026-12-22 (`signoff`): this problem covers CODEOWNERS (generated from `roles.yaml`, GOV-004) of criterion 17; GOV-001 went to `access-and-privacy`, GOV-002 and GOV-003 to `standards`, OpenLineage to `catalog-and-lineage`, the MCP ceiling to `agent-runtime`. `governance audit` asks for at least two members per team.
 - 2026-12-21 (`transforms`): `harness transform build [<id>...] [--binding B] [--env dev] [--full-refresh]` builds transforms and the ones they read; `harness plan` accepts a transform id. The SPEC names no command; a sentence is proposed. Build writes only to `.local/target.duckdb` and refuses every environment but `dev` and every platform but DuckDB.
 - 2026-12-21 (`transforms`): the first transform binding of `harness.yaml` writes to `dev_<schema>`; another binding writes to `sbx_<binding>_<schema>` and reads the same landing, as `ingestion` does. Schemas come from the server of the output contract, else the layer name.
 - 2026-12-21 (`transforms`): every transform names its output contract, so its result can be checked (columns, types, required, grain). The schema allows staging and intermediate without one.
@@ -119,6 +125,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-044 (SGN-004 "synthetic" by location), Q-045 (merge with a merge commit so solo signatures survive), Q-046 (how `allowed_signers` is protected), Q-047 (which REST review states count), Q-048 (one G2 for `ingestion_ready` and `specified`), Q-049 (a human opens the sign-off pull request), from `signoff`, each with a default in use.
 - Q-040 (meaning of `insert_overwrite` without partitions), Q-041 (cursor on the output, against the SPEC 5.6 example), Q-042 (`append` with `lookback` and `unique_key`), from `transforms`; Q-043 (the period column of a periodic snapshot), to answer in `modeling-patterns`. Each has a default in use and a proposed SPEC sentence.
 - Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
 - Q-036 (SQL Server on ARM machines), to answer in `legacy-oracle`.
@@ -131,6 +138,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - (none yet; drafted with /new-problem)
 
 ## Known gaps and follow-ups
+From `signoff`:
+- The owner must add a static rule for `governance/allowed_signers` to the project's shell hooks, before their build-mode exit (Q-046). Agents cannot edit hooks; until then `harness guard --hook` and the CI guard block it.
+- `monitoring-and-alerting`: notify owners of `signoff_invalidated` and `state_regressed`. `access-and-privacy`: assign retention classes to evidence, records and the audit log.
+- G3 to G6 records are written and judged, but those gates still stop at `PENDING` (`verify-pipeline`, `uat-and-environments`, `operations`).
+- `enterprise` needs `GITHUB_TOKEN` in the guard job; hand edits of `closed_at` on a condition are not tied to a forge review.
+
 From `transforms`:
 - `platform-rendering`: only DuckDB is rendered. Neither binding reads `physical`, so the conformance proof that it keeps the rows is trivial on DuckDB. Landing contracts have no server for Snowflake, BigQuery and ClickHouse.
 - `harness plan <transform>` plans that transform only, not the transforms it reads; a mart can plan on a platform where its staging cannot.
@@ -176,7 +189,7 @@ From `oracle-protection`, still open:
 - Appendix C lists "hash" for `inventory/sources/**`, but `oracle_hash` (SPEC 9, D-046) does not cover it. The guard and the hook do. Proposed: remove "hash" from that row with the next `/change-request`.
 
 From `oracle-protection`, for later problems:
-- `signoff`: a step forward that was written by hand, without a sign-off, is not detected. Evidence is protected only by the hook until sign-offs bind it by hash.
+- `signoff`: a step forward that was written by hand, without a sign-off, is not detected. Evidence is protected only by the hook until sign-offs bind it by hash. (Solved by `signoff`.)
 - `docs-and-ci`: no workflow runs `harness lint` on the project yet, so in CI only the guard protects oracles. A scaffolded migration passes lint since D-050.
 - `legacy-sql-extraction`: "lineage computed" for `extracted` is not checked. Extracting a merged legacy object again needs the label.
 - Pull requests that change `governance/`, `reference_data/` or metric fixtures already on `main` need the label.

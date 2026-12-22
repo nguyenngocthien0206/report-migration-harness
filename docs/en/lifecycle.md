@@ -78,7 +78,7 @@ A record is valid when all of these hold:
 - Every role of `governance/approval_matrix.yaml` approved (plus `add_if_regulatory` roles when the manifest says `regulatory: true`), and nobody rejected.
 - No principal starts with `agent:` (SGN-001).
 - Every evidence file still has the sha256 recorded with the approval.
-- Conditions of earlier gates are closed (`harness signoff close RET-001 G1 G1-C1`).
+- Conditions of earlier gates are closed. The approver who set a condition closes it: `harness signoff close RET-001 G1 G1-C1`.
 - The profile check passes (below).
 
 `ingestion_ready` needs no record of its own: only a human enters it, and the G2 record covers its files (Q-048). `retire_without_migration` needs G6 signed by `data_owner` only.
@@ -101,17 +101,21 @@ git add migrations/RET-001-monthly-net-revenue/signoffs/G1.yaml
 git -c gpg.format=ssh -c user.signingKey="$HOME/.ssh/harness_signoff" commit -S -m "signoff(RET-001): G1"
 ```
 
-Merge pull requests that carry records with **Create a merge commit**. Squash and rebase merges drop the signature, and the record stops counting on `main` (Q-045). A change to `governance/allowed_signers` must be signed by a key it already trusts (Q-046).
+Merge pull requests that carry records with **Create a merge commit**. Squash and rebase merges drop the signature, and the record stops counting on `main` (Q-045).
+
+`governance/allowed_signers` counts as committed: a key added in the working tree trusts nothing, and agents may never edit the file. To change it, sign every commit that touches it with a key the base branch already trusts, and add the label `oracle-change-approved`, because `governance/**` is approved on the base (Q-046).
 
 ### Profile enterprise
 
-Roles map to forge teams per domain. Each approval names its review: `harness signoff record ... --pr N`. The harness reads the pull request on GitHub and checks that:
+Roles map to forge teams per domain. After `harness signoff request`, push the branch and open a pull request that carries the draft record: the harness never pushes (Q-049). Each approval names that pull request: `harness signoff record ... --pr N`. The harness reads it on GitHub and checks that:
+
+- the pull request changes the record, is open or merged, and was reviewed after the sign-off was requested;
 
 - the latest deciding review of that login is `APPROVED` (Q-047), and the reviewer did not open the pull request;
 - `governance/principals.yaml` maps the login to the approval's e-mail;
 - the reviewer is in a team of the role, for the migration's domain;
 - at least `min_distinct_humans_per_gate` different people approved, none of them an author (SGN-002);
-- a break-glass approval is reviewed by the normal roles within the business days of the matrix (SGN-003);
+- a break-glass approval is reviewed by the normal roles within the business days of the matrix, counted from the review times on GitHub (SGN-003);
 - a regulatory migration has different approvers at G3 and G4.
 
 Set `GITHUB_REPOSITORY` (`owner/name`) and the secret `GITHUB_TOKEN` (read access to pull requests and organization members). `GITHUB_API_URL` points to another API, such as GitHub Enterprise Server.
@@ -125,7 +129,9 @@ uv run harness signoff check            # exit 1 lists what must move back
 uv run harness signoff check --apply    # a human writes the step back, by harness, with the files
 ```
 
-The guard fails (SGN-001) until the step back is in the pull request. Each step writes a line to the audit log (`.harness/audit/audit.jsonl`). Then tell the owner and request the gate again.
+The guard fails (SGN-001) until the step back is in the pull request, and `signoff request` refuses a new record until then. Each step writes a line to the audit log (`.harness/audit/audit.jsonl`). Then tell the owner and request the gate again.
+
+In CI the guard reads what the base branch approved. A record of a gate passed on the base must stay, and so must the evidence it approved. A gate passed on the branch needs a record that is valid now, signed with a key the base trusts.
 
 `.github/CODEOWNERS` is generated from `governance/roles.yaml`: run `harness governance codeowners` after changing roles. The guard fails while it differs (GOV-004). `harness governance audit` checks that roles, teams and principals agree.
 
