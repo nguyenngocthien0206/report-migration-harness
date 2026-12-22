@@ -85,7 +85,7 @@ A record is valid when all of these hold:
 
 ### Profile solo
 
-One person holds every role (`governance/roles.yaml`). A record counts only when the last commit that changed it is signed with the **sign-off key**, whose public key is in `governance/allowed_signers`. A commit signed with your everyday key, or by an agent, does not count. Solo is for synthetic data only: the guard fails (SGN-004) when a connection points outside `.local/` or a loopback host, when an environment uses another platform than `duckdb`, or when the secrets binding is not `env` (Q-044).
+One person holds every role (`governance/roles.yaml`). A record counts only when the last commit that changed it is signed with the **sign-off key**, whose public key is in `governance/allowed_signers`. A commit signed with your everyday key, or by an agent, does not count, and neither does a record that a merge brought back over a later change. Solo is for synthetic data only: the guard fails (SGN-004) when a connection points outside `.local/` or a loopback host, when an environment uses another platform than `duckdb`, or when the secrets binding is not `env` (Q-044).
 
 Create the key once, with a passphrase, and never add it to ssh-agent (or use a FIDO key that asks for a touch):
 

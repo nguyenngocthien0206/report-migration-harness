@@ -141,7 +141,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 From `signoff`:
 - The owner must add a static rule for `governance/allowed_signers` to the project's shell hooks, before their build-mode exit (Q-046). Agents cannot edit hooks; until then `harness guard --hook` and the CI guard block it.
 - `monitoring-and-alerting`: notify owners of `signoff_invalidated` and `state_regressed`. `access-and-privacy`: assign retention classes to evidence, records and the audit log.
-- G3 to G6 records are written and judged, but those gates still stop at `PENDING` (`verify-pipeline`, `uat-and-environments`, `operations`).
+- G3 to G6 records are written and judged, but those gates still stop at `PENDING` (`verify-pipeline`, `uat-and-environments`, `operations`). Their default evidence is the whole `evidence/` folder, so later evidence would invalidate earlier gates without a step back; those problems give each gate its own subset.
 - `enterprise` needs `GITHUB_TOKEN` and the full history in the guard job; closing a condition is not tied to a forge review (`close` checks only the name).
 - Signatures: only SSH sign-off keys count; every Git verifier is pinned and the commit object must carry an SSH signature. Local verdicts still find `ssh-keygen` through the user's `PATH`; CI, whose `PATH` does not come from the branch, is the authority.
 

@@ -85,7 +85,7 @@ Bản ghi hợp lệ khi đủ các điều sau:
 
 ### Profile solo
 
-Một người giữ mọi vai trò (`governance/roles.yaml`). Bản ghi chỉ được tính khi commit cuối cùng sửa nó được ký bằng **khóa sign-off**, có public key nằm trong `governance/allowed_signers`. Commit ký bằng khóa thường ngày của bạn, hoặc do agent ký, không được tính. Solo chỉ dành cho dữ liệu giả lập: guard fail (SGN-004) khi một connection trỏ ra ngoài `.local/` hoặc ngoài loopback, khi một environment dùng nền tảng khác `duckdb`, hoặc khi secrets binding không phải `env` (Q-044).
+Một người giữ mọi vai trò (`governance/roles.yaml`). Bản ghi chỉ được tính khi commit cuối cùng sửa nó được ký bằng **khóa sign-off**, có public key nằm trong `governance/allowed_signers`. Commit ký bằng khóa thường ngày của bạn, hoặc do agent ký, không được tính; bản ghi cũ được một lần merge đem về đè lên thay đổi mới hơn cũng không được tính. Solo chỉ dành cho dữ liệu giả lập: guard fail (SGN-004) khi một connection trỏ ra ngoài `.local/` hoặc ngoài loopback, khi một environment dùng nền tảng khác `duckdb`, hoặc khi secrets binding không phải `env` (Q-044).
 
 Tạo khóa một lần, có passphrase, và không bao giờ nạp vào ssh-agent (hoặc dùng khóa FIDO cần chạm):
 
