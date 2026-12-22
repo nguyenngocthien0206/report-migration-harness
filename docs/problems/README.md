@@ -38,8 +38,8 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`functional-packs`](functional-packs.md) | Finance, HR, supply chain and sales reports re-derive the same definitions in every industry | `industry-packs` | open |
 | [`financial-services-packs`](financial-services-packs.md) | Banking, insurance and capital markets migrations start from a blank page | `industry-packs` | open |
 | [`healthcare-packs`](healthcare-packs.md) | Healthcare provider, payer and life sciences migrations start from a blank page | `industry-packs` | open |
-| [`energy-resources-packs`](energy-resources-packs.md) | Utilities, oil and gas and mining migrations start from a blank page | `industry-packs` | open |
-| [`travel-logistics-packs`](travel-logistics-packs.md) | Transport, logistics and hospitality migrations start from a blank page | `industry-packs` | open |
+| [`mining-utilities-packs`](mining-utilities-packs.md) | Utilities, oil and gas and mining migrations start from a blank page | `industry-packs` | open |
+| [`transport-accommodation-packs`](transport-accommodation-packs.md) | Transport, logistics and hospitality migrations start from a blank page | `industry-packs` | open |
 | [`manufacturing-packs`](manufacturing-packs.md) | Manufacturing, automotive, construction and agriculture migrations start from a blank page | `industry-packs` | open |
 | [`public-sector-packs`](public-sector-packs.md) | Education, public sector, nonprofit and real estate migrations start from a blank page | `industry-packs` | open |
 | [`consumer-media-packs`](consumer-media-packs.md) | Consumer goods and media migrations start from a blank page | `industry-packs` | open |

@@ -761,7 +761,7 @@ All packs reach `stable` (D-053). `core` holds what every pack shares. The demo 
   - reference entities: campaigns, ad_spend_daily, touchpoints, conversions, fx_rates
 - **Every industry and functional pack, demo packs included,** has:
   - 30+ glossary terms EN/VI
-  - at least 10 metrics, each with fixtures (15.3)
+  - at least 10 metrics, each with fixtures (15.3); the demo packs have the metrics listed above
   - reference entities for every metric input
   - checks, parity profiles and source-system notes
   - evals matching its demo migrations (15.5)
@@ -773,20 +773,20 @@ All packs reach `stable` (D-053). `core` holds what every pack shares. The demo 
   - Defaults: reporting currency VND, business timezone `Asia/Ho_Chi_Minh`, MSISDN pattern for Vietnam; all are project parameters.
 
 #### 15.4.1 Functional and industry packs (D-053)
-Names follow public industry classifications (UN ISIC Rev. 4, NAICS). Content is written by the project; the sources rule of D-053 applies.
+Group names come from the section titles of UN ISIC Rev. 5 (which supersedes Rev. 4; the titles used here are the same in both) and NAICS 2022; a pack that straddles sections sits where most of its reports belong. Functions found in every industry have no section. Content is written by the project; the sources rule of D-053 applies.
 
 | Group | Packs (`id_prefix`) | Areas |
 | --- | --- | --- |
-| functional | `finance` (FIN), `hr` (HRM), `supply-chain` (SCM), `sales-service` (SLS) | general ledger, payables and receivables, budget; headcount, payroll, attrition; procurement, inventory, fulfilment; pipeline, orders, service cases and SLAs |
-| financial services | `banking` (BNK), `insurance` (INS), `capital-markets` (CAP) | deposits, loans, cards, payments; property and casualty, life, policies and claims; funds, portfolios, trades |
-| healthcare and life sciences | `healthcare-provider` (HCP), `health-payer` (HPY), `life-sciences` (LSC) | encounters, admissions, capacity (FHIR); members, claims, premiums; trials, sites, adverse events (OMOP, CDISC) |
-| energy and resources | `utilities` (UTL), `oil-gas` (OAG), `mining` (MIN) | meters, consumption, outages, billing for power, water and gas; production, reserves; extraction, haulage, grades |
-| travel and logistics | `transport-logistics` (TRL), `hospitality` (HOS) | shipments, freight, fleets, ports, flights; bookings, occupancy, rates, restaurants |
-| manufacturing and industrial | `manufacturing` (MFG), `automotive` (AUT), `construction` (CON), `agriculture` (AGR) | production orders, yield, OEE, quality; vehicles, dealers, warranty; projects, cost to complete; farms, harvests, inputs |
-| public sector and services | `education` (EDU), `public-sector` (PUB), `nonprofit` (NPO), `real-estate` (REA) | students, enrolment, results; cases, permits, budgets; donors, grants, programs; properties, leases, occupancy |
-| consumer and media | `consumer-goods` (CPG), `media-entertainment` (MED) | sell-in, sell-out, distribution; subscriptions, content, audiences, events |
+| cross-industry functions | `finance` (FIN), `hr` (HRM), `supply-chain` (SCM), `sales-service` (SLS) | general ledger, payables and receivables, budget; headcount, payroll, attrition; procurement, inventory, fulfilment; pipeline, orders, service cases and SLAs |
+| financial and insurance | `banking` (BNK), `insurance` (INS), `capital-markets` (CAP) | deposits, loans, cards, payments; property and casualty, life, policies and claims; funds, portfolios, trades |
+| human health | `healthcare-provider` (HCP), `health-payer` (HPY), `life-sciences` (LSC) | encounters, admissions, capacity (FHIR); members, claims, premiums; trials, sites, adverse events (OMOP, CDISC) |
+| mining and utilities | `utilities` (UTL), `oil-gas` (OAG), `mining` (MIN) | meters, consumption, outages, billing for power, water and gas; production, reserves; extraction, haulage, grades |
+| transportation and accommodation | `transport-logistics` (TRL), `hospitality` (HOS) | shipments, freight, fleets, ports, flights; bookings, occupancy, rates, restaurants |
+| agriculture, manufacturing and construction | `manufacturing` (MFG), `automotive` (AUT), `construction` (CST), `agriculture` (AGR) | production orders, yield, OEE, quality; vehicles, dealers, warranty; projects, cost to complete; farms, harvests, inputs |
+| education, public administration and real estate | `education` (EDU), `public-sector` (PUB), `nonprofit` (NPO), `real-estate` (REA) | students, enrolment, results; cases, permits, budgets; donors, grants, programs; properties, leases, occupancy |
+| consumer goods, information and arts | `consumer-goods` (CPG), `media-entertainment` (MED) | sell-in, sell-out, distribution; subscriptions, content, audiences, events |
 
-The demo packs keep `RET`, `TEL` and `MKT`.
+The demo packs keep `RET`, `TEL` and `MKT`. A prefix is never a family of rule ids (such as `CON`), so a migration id cannot read as a rule.
 
 ### 15.5 Demo migration catalog (D-012 as amended by D-034)
 
@@ -807,7 +807,7 @@ Rules:
 - Each quirk has a negative test failing a specific step with a specific hint (wrong transforms in `tests/golden/wrong_transforms/`).
 - Quirks located in Excel must be detected by the workbook extractor and appear in `analysis.md` with their cell or query location.
 - Hidden reference data found in workbooks (FX sheet, test SIM list) must become reference data specs (section 33).
-- Each group of 15.4.1 adds at least two demo migrations, one for each of two of its packs, with ids from their `id_prefix`. Each has an export object, a workbook and quirks split between SQL and Excel, like the 8 above, and is listed in its problem with its quirks and oracle mode (D-053).
+- Each group of 15.4.1 adds at least two demo migrations, one for each of two of its packs, with ids from their `id_prefix`. Each has an export object, a workbook and quirks split between SQL and Excel, like the 8 above, and is listed in its problem with its quirks and oracle mode (D-053). The global acceptance criteria (24) cover the 8 migrations above; each group's problem accepts its own.
 
 ### 15.6 Synthetic data (`demo/generate.py`)
 Deterministic, scalable, under 30 seconds at scale 1 for the 8 demo migrations, plus at most 10 seconds for each group of 15.4.1. Generates:

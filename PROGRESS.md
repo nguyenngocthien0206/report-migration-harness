@@ -29,8 +29,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
 | `healthcare-packs` | open | 2026-12-22 | new, D-053 |
-| `energy-resources-packs` | open | 2026-12-22 | new, D-053 |
-| `travel-logistics-packs` | open | 2026-12-22 | new, D-053 |
+| `mining-utilities-packs` | open | 2026-12-22 | new, D-053 |
+| `transport-accommodation-packs` | open | 2026-12-22 | new, D-053 |
 | `manufacturing-packs` | open | 2026-12-22 | new, D-053 |
 | `public-sector-packs` | open | 2026-12-22 | new, D-053 |
 | `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
@@ -54,7 +54,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (`pack-framework`): glossary (`glossary/terms.yaml`), checks (`checks/<id>.yaml`) and parity profiles (`parity-profiles/<name>.yaml`) use formats owned by the harness, because SPEC 15.1 names only the folders; they are described in `docs/en/writing-a-pack.md` and shown in `docs/examples`. A check is canonical SQL over declared input aliases that returns the violating rows, with at least one passing and one failing example; the tests run every example on DuckDB. A profile holds the defaults of a parity spec; applying it is `parity`'s work.
 - 2026-12-22 (`pack-framework`): pins use the caret and tilde ranges that npm and Cargo share, with partial versions and comma-joined comparators; a bare version is refused (Q-052). `packs.lock` holds name, version and sha256 per pack, sorted by name; the hash covers the non-hidden project files of the pack folder, sorted by path, with LF-normalized content.
 - 2026-12-22 (`pack-framework`): PCK-001 compares `provides` with the files for metrics, checks, parity profiles and reference contracts, both ways, and `glossary_terms` with the number of terms; `source_systems`, `skills` and `evals` are not compared, because their files have no format yet. PCK-002 counts listed fixtures that exist and asks for a non-empty `edge_cases` (Q-050).
-- 2026-12-22 (`pack-framework`): PCK-003 is a guard rule, not a lint rule, because it compares with the base. It runs after the label downgrade, like the sign-off rules, so `oracle-change-approved` cannot lift it. The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension` and `grain`. It runs in `guard.yml` and, as SPEC 19 lists it, in `packs.yml` too (owner's choice, 2026-12-22): there the guard always gets the label, so oracle findings fail only `guard.yml`, which re-runs when the label changes.
+- 2026-12-22 (`pack-framework`): PCK-003 is a guard rule, not a lint rule, because it compares with the base. It runs after the label downgrade, like the sign-off rules, so `oracle-change-approved` cannot lift it. The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (defaults feed the SQL) and `unit` (spec-guardian finding). It runs in `guard.yml` and, as SPEC 19 lists it, in `packs.yml` too (owner's choice, 2026-12-22): there the guard always gets the label, so oracle findings fail only `guard.yml`, which re-runs when the label changes.
 - 2026-12-22 (`pack-framework`): `packs/core` is `1.0.0` `stable` with 24 glossary terms, 4 checks and 3 parity profiles drafted by `pack-sme`; the root `harness.yaml` pins `core ^1.0`. The example project's `retail-ecommerce` lists only the slice it ships, and `docs/examples` gains a glossary, a check and a parity profile.
 - 2026-12-22 (`signoff`): a solo sign-off counts only when the last commit of the record is signed by a key in `governance/allowed_signers`, checked with `git -c gpg.ssh.allowedSignersFile=`, whatever the local git configuration. The file is judged as committed on the base; changes to it need commits signed by a base-trusted key and the label `oracle-change-approved`, and agents can never edit it.
 - 2026-12-22 (`signoff`): SGN-004 judges "synthetic" by location: every connection must resolve, with its secret variables, to `.local/` or loopback, and every environment must use local DuckDB (Q-044).
@@ -138,7 +138,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
-- Q-050 (which fixture is the edge case), Q-051 (mixed-currency sums need a metric currency field, for `industry-packs`), Q-052 (bare version pins refused), from `pack-framework`, each with a default in use.
+- Q-050 (which fixture is the edge case), Q-051 (mixed-currency sums need a metric currency field, for `industry-packs`), Q-052 (bare version pins refused), Q-053 (NAICS titles and UN terms not read at the source), from `pack-framework`, each with a default in use.
 - Q-044 (SGN-004 "synthetic" by location), Q-045 (merge with a merge commit so solo signatures survive), Q-046 (how `allowed_signers` is protected), Q-047 (which REST review states count), Q-048 (one G2 for `ingestion_ready` and `specified`), Q-049 (a human opens the sign-off pull request), from `signoff`, each with a default in use.
 - Q-040 (meaning of `insert_overwrite` without partitions), Q-041 (cursor on the output, against the SPEC 5.6 example), Q-042 (`append` with `lookback` and `unique_key`), from `transforms`; Q-043 (the period column of a periodic snapshot), to answer in `modeling-patterns`. Each has a default in use and a proposed SPEC sentence.
 - Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
@@ -149,7 +149,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
 ## New problems discovered
-- 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `energy-resources-packs`, `travel-logistics-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
+- 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
 From `pack-framework`:
@@ -157,6 +157,8 @@ From `pack-framework`:
 - `semantic-layer`: reference contracts of packs are listed as `not_checked`; they need a format and a check that metric fixtures and `harness.columnMap` match their columns. Running fixtures through both semantic bindings in `packs.yml` also comes there.
 - `verify-pipeline`: running pack checks (V7). `parity`: applying parity profiles to the parity spec of a manifest.
 - PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.
+- PCK-003 counts `parameters` as formula, so adding an optional parameter whose default keeps the result also needs a major version.
+- `semantic-layer`: the keys of `harness.columnMap` are not checked against the columns of the reference entity (D-054); this needs the reference-contract format.
 
 From `signoff`:
 - The owner must add a static rule for `governance/allowed_signers` to the project's shell hooks, before their build-mode exit (Q-046). Agents cannot edit hooks; until then `harness guard --hook` and the CI guard block it.

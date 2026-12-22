@@ -1,4 +1,4 @@
-# `travel-logistics-packs`: Transport, logistics and hospitality migrations start from a blank page
+# `mining-utilities-packs`: Utilities, oil and gas and mining migrations start from a blank page
 
 - **Status:** open
 - **Depends on:** [`industry-packs`](industry-packs.md)
@@ -8,12 +8,13 @@
 Without curated metrics, fixtures with edge cases and source-system notes for these areas, each migration re-derives the same definitions and repeats the same mistakes.
 
 ## Why it matters
-Capacity and on-time reports mix time zones and local business days, which the canonical semantics already handle.
+Meter and production data come in large time series with units and conversions that legacy reports handle in hidden ways.
 
 ## Scope
 - Packs, each `stable` with the content SPEC 15.4 asks of every industry and functional pack:
-  - `transport-logistics` (`TRL`): shipments, freight, fleets, ports, flights, on-time performance
-  - `hospitality` (`HOS`): bookings, occupancy, average daily rate, restaurants
+  - `utilities` (`UTL`): meters, consumption, outages, billing for power, water and gas
+  - `oil-gas` (`OAG`): production volumes, wells, reserves, downtime
+  - `mining` (`MIN`): extraction, haulage, ore grades, recovery
 - At least two demo migrations for two of these packs (SPEC 15.5): export object, workbook, quirks split between SQL and Excel, oracle mode; list them here in the plan.
 - One more SQL Server-shaped system in `demo/generate.py` for this group, at most 10 seconds at scale 1 (SPEC 15.6).
 

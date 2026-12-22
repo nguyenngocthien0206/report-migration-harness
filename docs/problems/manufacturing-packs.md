@@ -14,7 +14,7 @@ Operational reports in these industries combine units, shifts and plant calendar
 - Packs, each `stable` with the content SPEC 15.4 asks of every industry and functional pack:
   - `manufacturing` (`MFG`): production orders, yield, scrap, OEE, quality
   - `automotive` (`AUT`): vehicles, dealers, sales, warranty claims
-  - `construction` (`CON`): projects, budgets, cost to complete, progress
+  - `construction` (`CST`): projects, budgets, cost to complete, progress
   - `agriculture` (`AGR`): farms, plots, harvests, inputs, yields
 - At least two demo migrations for two of these packs (SPEC 15.5): export object, workbook, quirks split between SQL and Excel, oracle mode; list them here in the plan.
 - One more SQL Server-shaped system in `demo/generate.py` for this group, at most 10 seconds at scale 1 (SPEC 15.6).

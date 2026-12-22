@@ -1668,3 +1668,123 @@ All facts retrieved 2026-12-22 to plan the domain coverage of industry packs. So
 [idm-acord]: https://www.acord.org/standards-architecture/reference-architecture
 [idm-tmf]: https://tmforum.org/resources/suite/gb922-information-framework-sid-r17-0-1
 [idm-arts]: https://www.omg.org/retail/operational-data-model.htm
+
+## Industry classifications: ISIC Rev. 4 and NAICS (retrieved 2026-12-22)
+
+All facts retrieved 2026-12-22 to name the pack groups of SPEC 15.4.1 (D-053). ISIC titles are copied character for character from the UNSD structure files (CSV text, read and grepped). Quotes are verbatim fragments. This records what the texts say; it is not legal advice. "Not verified" means the pages read do not say, or the page could not be fetched.
+
+### UN ISIC Rev. 4 [ic-isic4-detail]
+- Name: "International Standard Industrial Classification of All Economic Activities (ISIC) Revision 4". Custodian: "United Nations Statistics Division". Publication: "Series M: Miscellaneous Statistical Papers, No. 4 Rev. 4", document symbol `ST/ESA/STAT/SER.M/4/REV.4`, ISBN 978-92-1-161518-0 (UNSD classification detail page). The detail page dates it adopted 2006, published 2007; the UN Digital Library record returned HTTP 403, so the imprint year was not checked there.
+- Structure: 21 sections, 88 divisions, 238 groups, 419 classes [ic-isic4-detail]. The structure file has a `"Code","Description"` header [ic-isic4-txt].
+- **Status: UNSD marks Rev. 4 "Superseded", with the note "The current version is ISIC Rev. 5"** [ic-isic4-detail].
+- Sections, verbatim from the structure file [ic-isic4-txt]:
+
+| Code | Title (ISIC Rev. 4) |
+| --- | --- |
+| A | Agriculture, forestry and fishing |
+| B | Mining and quarrying |
+| C | Manufacturing |
+| D | Electricity, gas, steam and air conditioning supply |
+| E | Water supply; sewerage, waste management and remediation activities |
+| F | Construction |
+| G | Wholesale and retail trade; repair of motor vehicles and motorcycles |
+| H | Transportation and storage |
+| I | Accommodation and food service activities |
+| J | Information and communication |
+| K | Financial and insurance activities |
+| L | Real estate activities |
+| M | Professional, scientific and technical activities |
+| N | Administrative and support service activities |
+| O | Public administration and defence; compulsory social security |
+| P | Education |
+| Q | Human health and social work activities |
+| R | Arts, entertainment and recreation |
+| S | Other service activities |
+| T | Activities of households as employers; undifferentiated goods- and services-producing activities of households for own use |
+| U | Activities of extraterritorial organizations and bodies |
+
+- Divisions and classes used for the pack mapping, verbatim (Rev. 4) [ic-isic4-txt]: 01 "Crop and animal production, hunting and related service activities"; 06 "Extraction of crude petroleum and natural gas"; 07 "Mining of metal ores"; 21 "Manufacture of basic pharmaceutical products and pharmaceutical preparations"; 29 "Manufacture of motor vehicles, trailers and semi-trailers"; 35 "Electricity, gas, steam and air conditioning supply"; 36 "Water collection, treatment and supply"; 49 "Land transport and transport via pipelines"; 50 "Water transport"; 51 "Air transport"; 52 "Warehousing and support activities for transportation"; 55 "Accommodation"; 56 "Food and beverage service activities"; 58 "Publishing activities"; 59 "Motion picture, video and television programme production, sound recording and music publishing activities"; 60 "Programming and broadcasting activities"; 64 "Financial service activities, except insurance and pension funding"; 65 "Insurance, reinsurance and pension funding, except compulsory social security"; 6511 "Life insurance"; 6512 "Non-life insurance"; 6530 "Pension funding"; 66 "Activities auxiliary to financial service and insurance activities"; 6612 "Security and commodity contracts brokerage"; 6630 "Fund management activities"; 68 "Real estate activities"; 72 "Scientific research and development"; 84 "Public administration and defence; compulsory social security"; 8430 "Compulsory social security activities"; 85 "Education"; 86 "Human health activities"; 87 "Residential care activities"; 88 "Social work activities without accommodation"; 90 "Creative, arts and entertainment activities"; 93 "Sports activities and amusement and recreation activities"; 94 "Activities of membership organizations"; 9499 "Activities of other membership organizations n.e.c.".
+- Explanatory notes (for example, where private health insurance falls) were not read: the Rev. 4 publication PDF could not be parsed here.
+
+### UN ISIC Rev. 5 [ic-isic5-detail]
+- Status: the UNSD detail page shows "Operational", adopted 2024 by the "UN Statistical Commission" (no session number on that page), 22 sections [ic-isic5-detail]. The UNSD ISIC page says: "The United Nations Statistical Commission, at its 54th session in 2023, endorsed revision 5 of ISIC." and "The ISIC Rev.5 publication is currently undergoing copyediting and preparation for publication." [ic-isic-page]. So: structure endorsed in 2023, the full package recorded as adopted in 2024, the printed publication not yet out. UNSD workshop slides say the 55th session (2024) endorsed the explanatory notes, introduction and implementation plan; those slides were found by search and not opened.
+- Sections, verbatim from the structure file (header `"ISIC Rev 5 Code","ISIC Rev 5 Title"`) [ic-isic5-csv]:
+
+| Code | Title (ISIC Rev. 5) |
+| --- | --- |
+| A | Agriculture, forestry and fishing |
+| B | Mining and quarrying |
+| C | Manufacturing |
+| D | Electricity, gas, steam and air conditioning supply |
+| E | Water supply; sewerage, waste management and remediation activities |
+| F | Construction |
+| G | Wholesale and retail trade |
+| H | Transportation and storage |
+| I | Accommodation and food service activities |
+| J | Publishing, broadcasting, and content production and distribution activities |
+| K | Telecommunications, computer programming, consultancy, computing infrastructure, and other information service activities |
+| L | Financial and insurance activities |
+| M | Real estate activities |
+| N | Professional, scientific and technical activities |
+| O | Administrative and support service activities |
+| P | Public administration and defence; compulsory social security |
+| Q | Education |
+| R | Human health and social work activities |
+| S | Arts, sports and recreation |
+| T | Other service activities |
+| U | Activities of households as employers; undifferentiated goods- and services-producing activities of households for own use |
+| V | Activities of extraterritorial organizations and bodies |
+
+  (V carries a trailing space inside the quotes in the file.)
+- **Differences that matter for naming:** Rev. 4 J "Information and communication" is split into Rev. 5 J (publishing, broadcasting, content) and K (telecommunications, computing). Every letter from K onward shifts by one, so the same letter means a different section in Rev. 4 and Rev. 5. G loses "repair of motor vehicles and motorcycles": Rev. 5 puts that in 953 "Repair and maintenance of motor vehicles and motorcycles" under division 95, section T. R "Arts, entertainment and recreation" becomes S "Arts, sports and recreation". The division and class codes listed above for Rev. 4 have the same codes and titles in Rev. 5 (a few with a trailing space), though some now sit under a different section letter (for example 84 under P, 86 under R), except 60, which Rev. 5 titles "Programming, broadcasting, news agency and other content distribution activities", and 90, "Arts creation and performing arts activities" [ic-isic5-csv].
+
+### Terms of use (UN)
+- UNSD pages carry the footer "© 2026 United Nations" and link to "Terms of Use"; the pages read show no license wording, and the structure files carry no license line [ic-isic4-detail], [ic-isic4-txt].
+- The un.org copyright and terms pages returned HTTP 403. The same "Terms and Conditions of Use of United Nations Web Sites" text, read on an ESCAP-hosted copy [ic-un-terms], "grants permission to Users to visit the Site and to download and copy the information, documents and materials" "for the User's personal, non-commercial use", "without any right to resell or redistribute them or to compile or create derivative works therefrom", "subject to more specific restrictions that may apply to specific Material within this Site."
+- Not verified: any classification-specific license, or a statement that ISIC titles may be reused freely. Using ISIC titles as plain category words, and citing ISIC, is a different act from copying the structure files; which of these the terms cover is not stated in the texts read.
+
+### NAICS (United States)
+- **Edition in force: NAICS 2022.** OMB's final decision: "North American Industry Classification System--Revision for 2022; Update of Statistical Policy Directive No. 8 ...", 86 FR 72277-72279, 2021-12-21; it "announces its final decisions to accept the recommendations of the Economic Classification Policy Committee", for data "published for reference years beginning on or after January 1, 2022" [ic-naics-fr2021].
+- **NAICS 2027 is not final.** OMB's "Statistical Policy Directive No. 8: North American Industry Classification System (NAICS) ... Request for Comments on Proposed Updates for 2027", 91 FR 42976-42981, 2026-07-13, proposes changes below the sector level only, states "There are 20 sectors in NAICS", and would apply to data "beginning with reference year 2027"; OMB "will publish final changes to NAICS for 2027 ... in the Federal Register" [ic-naics-fr2026]. No final 2027 notice was found by search on 2026-12-22.
+- Official site: https://www.census.gov/naics/ and the manual "North American Industry Classification System: United States, 2022" [ic-naics-manual]. **census.gov returned HTTP 403 or timed out for every page tried** (site, manual PDF, code-list XLSX, API, citation policy), so the sector titles below are not read from census.gov itself.
+- Sector titles as published by the US Bureau of Labor Statistics (title case, the Census style) [ic-naics-bls]; sector 92 is not on that BLS page, and its title "Public Administration" comes from census.gov page titles in search results only (`naics/resources/archives/sect92.html`; the 2022 Economic Census table "2022 NAICS Sector 81- Other Services (except Public Administration)"). **Confirm against census.gov before quoting as Census text.**
+
+| Code | Title (NAICS 2022, US) |
+| --- | --- |
+| 11 | Agriculture, Forestry, Fishing and Hunting |
+| 21 | Mining, Quarrying, and Oil and Gas Extraction |
+| 22 | Utilities |
+| 23 | Construction |
+| 31-33 | Manufacturing |
+| 42 | Wholesale Trade |
+| 44-45 | Retail Trade |
+| 48-49 | Transportation and Warehousing |
+| 51 | Information |
+| 52 | Finance and Insurance |
+| 53 | Real Estate and Rental and Leasing |
+| 54 | Professional, Scientific, and Technical Services |
+| 55 | Management of Companies and Enterprises |
+| 56 | Administrative and Support and Waste Management and Remediation Services |
+| 61 | Educational Services |
+| 62 | Health Care and Social Assistance |
+| 71 | Arts, Entertainment, and Recreation |
+| 72 | Accommodation and Food Services |
+| 81 | Other Services (except Public Administration) |
+| 92 | Public Administration (search result titles only; see above) |
+
+- NAICS Canada 2022 Version 1.0 (Statistics Canada) has the same 20 sectors with different wording and codes: sentence case, 41 "Wholesale trade", 51 "Information and cultural industries", 91 "Public administration" [ic-naics-statcan]. Do not mix the two editions.
+- Copyright: 17 U.S.C. 105(a): "Copyright protection under this title is not available for any work of the United States Government" [ic-usc105]. The Census site's own wording on copyright was **not verified** (403). BLS states: "everything that we publish, both in hard copy and electronically, is in the public domain" "except for previously copyrighted photographs and illustrations." and "You are free to use our public domain material without specific permission" but "we do ask that you cite the Bureau of Labor Statistics as the source." [ic-bls-copy]. NAICS is developed jointly with Statistics Canada and INEGI (Mexico); their editions fall under their own terms, not verified.
+
+[ic-isic4-detail]: https://unstats.un.org/unsd/classifications/Family/Detail/27
+[ic-isic4-txt]: https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_4_english_structure.Txt
+[ic-isic5-detail]: https://unstats.un.org/unsd/classifications/Family/Detail/2095
+[ic-isic5-csv]: https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_5_english_structure.csv
+[ic-isic-page]: https://unstats.un.org/unsd/classifications/Econ/isic/4
+[ic-un-terms]: https://unescap.org/about/terms-of-use
+[ic-naics-fr2021]: https://www.govinfo.gov/content/pkg/FR-2021-12-21/html/2021-27536.htm
+[ic-naics-fr2026]: https://www.govinfo.gov/content/pkg/FR-2026-07-13/html/2026-14086.htm
+[ic-naics-manual]: https://www.census.gov/naics/reference_files_tools/2022_NAICS_Manual.pdf
+[ic-naics-bls]: https://www.bls.gov/iag/tgs/iag_index_naics.htm
+[ic-naics-statcan]: https://www.statcan.gc.ca/en/subjects/standard/naics/2022/v1/introduction
+[ic-usc105]: https://www.law.cornell.edu/uscode/text/17/105
+[ic-bls-copy]: https://www.bls.gov/opub/copyright-information.htm

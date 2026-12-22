@@ -2,7 +2,7 @@
 
 - **Status:** in-progress
 - **Depends on:** [`artifact-validation`](artifact-validation.md)
-- **SPEC:** 15.1 to 15.3
+- **SPEC:** 14 (PCK-001 to PCK-003), 15.1 to 15.4, 19 (`packs.yml`), Appendix A (`harness.columnMap`); D-053, D-054
 
 ## Problem
 Metric definitions, glossary terms, checks and parity profiles would be copied from project to project with no versioning.
@@ -23,3 +23,4 @@ Packs are how a migration starts from known-good definitions instead of a blank 
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-22: built the resolver (SemVer, npm/Cargo caret and tilde, bare versions refused, Q-052), `packs.lock` and `harness packs list|lock [--check]`; formats for glossary, pack checks and parity profiles; PCK-001 (provides against files, glossary count, check SQL through the canonical check, `id_prefix`), PCK-002 (three distinct own fixtures and `edge_cases`, Q-050), PCK-003 in the guard after the label downgrade and in `packs.yml`; `packs/core` 1.0.0 stable, reviewed by the owner; example project slice, docs EN/VI. Owner's change request on this branch: D-053 (pack coverage, clean-room sources, `id_prefix`, eight new problems) and D-054 (`columnMap` constants). spec-guardian passed with follow-ups; fixed in code: duplicate or borrowed fixtures, `parameters` and `unit` in PCK-003, ignored files in the lock hash, migration ids against `id_prefix`, prefixes that are rule families, examples of every check run in tests. The owner's SPEC fixes from the review are in too: pack count in D-053, the 10-metric minimum only for new packs, `CST` for construction, group names from ISIC Rev. 5 and NAICS 2022 (Q-053), global criteria at the 8 demo migrations; two new problem slugs renamed to match. Left: `columnMap` keys against reference entities (`semantic-layer`).

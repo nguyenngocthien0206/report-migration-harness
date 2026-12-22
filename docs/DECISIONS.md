@@ -426,15 +426,15 @@ Format: context, decision, consequences, revisit when. Status `accepted` unless 
 ## D-053 Industry pack coverage and sources (amends SPEC 15.1, 15.4, 15.5, 15.6; amends D-012)
 - **Context:** The owner wants packs to cover industries as broadly as the Databricks industry data models and Microsoft Common Data Model (CDM). The Databricks models are under the "DB license", which allows use only "in connection with your use of the Databricks Services"; the harness is MIT and platform-neutral. CDM content is CC BY 4.0 and its code MIT, with no platform restriction (sources in `docs/REFERENCES.md`, section "Industry data models", retrieved 2026-12-22).
 - **Decision:**
-  - **Coverage.** Besides `core`, 4 functional packs and 25 industry packs in 8 groups (SPEC 15.4.1). The demo packs `retail-ecommerce`, `telco` and `marketing` keep their content and the 8 demo migrations.
-  - **Depth.** Every pack reaches `stable` with the content SPEC 15.4 asks of every industry and functional pack, and every group adds demo migrations (SPEC 15.5).
+  - **Coverage.** Besides `core`, 25 packs in 8 groups: 4 functional and 21 industry packs (SPEC 15.4.1). The demo packs `retail-ecommerce`, `telco` and `marketing` keep their content and the 8 demo migrations.
+  - **Depth.** Every pack reaches `stable` with the content SPEC 15.4 asks of every industry and functional pack, and every group adds demo migrations (SPEC 15.5). The demo packs keep their metric lists; the minimum of 10 metrics applies to the new packs. The global acceptance criteria keep the 8 demo migrations; each group's problem accepts its own.
   - **Sources, clean room.**
     - Pack names, entities, metrics, glossary and fixtures are written by the project.
     - The Databricks industry data models serve only to check that no major industry is missing. Their files are never opened, downloaded, run or copied, and none of their domain, sub-domain, table or attribute names are used.
     - CDM and Microsoft industry models are references for what an area needs; no CDM entity, attribute or description is copied, so no CC BY notice is needed. Microsoft names and trademarks are not used.
     - Open standards whose licenses allow it may be followed by name and structure, with a source line in the pack README: HL7 FHIR (CC0), OMOP CDM (Apache 2.0), CDISC (MIT). ACORD, TM Forum SID, ARTS and ISO 20022 are named only, until their terms are verified.
-    - Industry names follow public classifications (UN ISIC Rev. 4, NAICS) in plain words.
-  - **Migration ids.** A pack with migrations declares `id_prefix` (2 to 5 capital letters, unique across packs); its migration ids use it. It replaces the prefixes hard-coded in `core/inventory/plan.py`.
+    - Group names come from the section titles of public classifications, UN ISIC Rev. 5 and NAICS 2022 (sources in `docs/REFERENCES.md`, section "Industry classifications"); pack names are plain words.
+  - **Migration ids.** A pack with migrations declares `id_prefix` (2 to 5 capital letters, unique across packs, never a family of rule ids such as `CON`); its migration ids use it. It replaces the prefixes hard-coded in `core/inventory/plan.py`.
 - **Consequences:**
   - One problem per group, plus `functional-packs`; each depends on `industry-packs`, so the pattern is proven on the demo packs first.
   - The synthetic estate grows by one SQL Server-shaped system per group.
