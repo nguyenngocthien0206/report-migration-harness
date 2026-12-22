@@ -159,6 +159,7 @@ forbidden_modules = [
     "soda_duckdb",
     "sqlalchemy",
     "sqlalchemy_bigquery",
+    "sqlfluff",
     "sqlmesh",
 ]
 
