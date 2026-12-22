@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterable, Iterator
 
 from harness.core.oracle import file_digest
@@ -18,6 +19,9 @@ GATE_STATE = {
     "G5": "cut_over",
     "G6": "retired",
 }
+# Where the later gates find their own evidence, so that new evidence of one gate leaves the
+# records of the others valid. G3 reviews what verify wrote (`_verify_evidence`).
+SUBFOLDERS = {"G4": "uat", "G5": "shadow", "G6": "decommission"}
 # Which states of `used_files` each gate approves.
 REVIEWED = {
     "G1": ("extracted", "analyzed"),
@@ -34,8 +38,9 @@ def default_evidence(
     """Return the files a gate reviews by default, sorted, only those that exist.
 
     G1 and G2 review the files the state machine protects from their state on, plus the analysis
-    for G1. Later gates review what verify, UAT and operations write to `evidence/`. `exists`
-    tells whether a file exists, by default in the working tree.
+    for G1. G3 reviews `evidence/summary.json` and the files its steps list; G4, G5 and G6 review
+    `evidence/uat/`, `evidence/shadow/` and `evidence/decommission/`. `exists` tells whether a
+    file exists, by default in the working tree.
     """
     found: set[str] = set()
     if gate == "G1":
@@ -47,11 +52,27 @@ def default_evidence(
         found.update(
             path for since, path in used_files(project, manifest) if since in REVIEWED[gate]
         )
-    else:
-        folder = f"{manifest.folder}/evidence/"
+    elif gate == "G3":
+        found.update(_verify_evidence(project, manifest))
+    elif gate in SUBFOLDERS:
+        folder = f"{manifest.folder}/evidence/{SUBFOLDERS[gate]}/"
         found.update(path for path in project.files if path.startswith(folder))
     present = exists or (lambda path: (project.root / path).is_file())
     return sorted(path for path in found if present(path))
+
+
+def _verify_evidence(project: Project, manifest: Artifact) -> Iterator[str]:
+    """`summary.json` of the last verify run and the files its steps name (SPEC 5.10)."""
+    summary = f"{manifest.folder}/evidence/summary.json"
+    yield summary
+    try:
+        data = json.loads((project.root / summary).read_text("utf-8"))
+    except (OSError, ValueError):
+        return
+    for step in data.get("steps") or [] if isinstance(data, dict) else []:
+        for name in (step or {}).get("artifacts") or []:
+            if isinstance(name, str) and name.startswith("evidence/"):
+                yield f"{manifest.folder}/{name}"
 
 
 def _strings(data: object) -> Iterator[str]:

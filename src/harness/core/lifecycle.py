@@ -25,6 +25,7 @@ from harness.core.oracle import (
 )
 from harness.core.project import Artifact, Project, texts
 from harness.core.protection import main_state, reached
+from harness.core.verify.scope import verify_ran
 from harness.core.writing import parsed, write_bytes
 from harness.errors import CheckFailedError, ConfigError
 
@@ -47,8 +48,10 @@ GATES = {
 # Criteria of SPEC 9 that nothing can check yet -> the problems that add the check.
 PENDING = {
     "ingestion_ready": ("ingestion conformance and the L0/L1 reconciliation", "`reconciliation`"),
-    "implemented": ("that verify ran", "`verify-pipeline`"),
-    "verified": ("that verify is green", "`verify-pipeline`"),
+    "verified": (
+        "that verify V8 to V14 is green",
+        "`semantic-layer`, `parity`, `agent-runtime` and `report-layer`",
+    ),
     "uat": ("the promotion to `uat`", "`uat-and-environments`"),
     "approved": ("that the business reviewed the UAT cases", "`uat-and-environments`"),
     "shadow": ("the promotion to `prod`", "`uat-and-environments`"),
@@ -116,6 +119,8 @@ def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
         yield from (reason for _, reason in outside_legacy(project, manifest))
     elif to == "specified":
         yield from _valid(project, _contracts(project, manifest, "target"), "target contract")
+    elif to == "implemented" and (reason := verify_ran(project, manifest)):
+        yield reason
 
 
 def _contracts(project: Project, manifest: Artifact, side: str) -> list[str]:
