@@ -126,7 +126,7 @@
         "link_method": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Text"
+              "$ref": "#/$defs/LinkMethod"
             },
             {
               "type": "null"
@@ -295,6 +295,14 @@
       "title": "GrandTotals",
       "type": "object"
     },
+    "LinkMethod": {
+      "enum": [
+        "query_text",
+        "sheet_name",
+        "column_set_match"
+      ],
+      "type": "string"
+    },
     "NamedRange": {
       "additionalProperties": false,
       "description": "A named range.",
@@ -389,10 +397,21 @@
     },
     "PivotFilter": {
       "additionalProperties": false,
-      "description": "A page field with its selected items.",
+      "description": "A page field with its selected items.\n\n`reference_data` is the range of a manually maintained sheet that lists the items the filter\nhides, such as a list of test SIM prefixes: hidden reference data (SPEC 15.5, Q-067).",
       "properties": {
         "field": {
           "$ref": "#/$defs/Text"
+        },
+        "reference_data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "selected": {
           "items": {
@@ -510,6 +529,11 @@
       "additionalProperties": false,
       "description": "One sheet.",
       "properties": {
+        "manual": {
+          "default": false,
+          "title": "Manual",
+          "type": "boolean"
+        },
         "name": {
           "$ref": "#/$defs/Text"
         },

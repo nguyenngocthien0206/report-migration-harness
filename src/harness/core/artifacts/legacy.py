@@ -77,11 +77,15 @@ class BundleLineage(Model):
     upstream_chain: list[Text]
 
 
+# How a workbook was linked to an export object (SPEC 6.1, Q-072).
+type LinkMethod = Literal["query_text", "sheet_name", "column_set_match"]
+
+
 class LinkedWorkbook(Model):
     """A workbook that consumes the object."""
 
     bundle: Text
-    link: Text
+    link: LinkMethod
     confidence: Confidence
 
 
@@ -155,7 +159,7 @@ class DataSource(Model):
     range: Text | None = None
     text: Text | None = None
     linked_object: Text | None = None
-    link_method: Text | None = None
+    link_method: LinkMethod | None = None
     confidence: Confidence | None = None
 
 
@@ -180,6 +184,7 @@ class Sheet(Model):
     used_range: Text
     tables: list[ExcelTable]
     named_ranges: list[NamedRange]
+    manual: bool = False  # maintained by hand: constants only, no export, no pivot (Q-067)
 
 
 class FormulaPattern(Model):
@@ -204,10 +209,15 @@ class PivotValue(Model):
 
 
 class PivotFilter(Model):
-    """A page field with its selected items."""
+    """A page field with its selected items.
+
+    `reference_data` is the range of a manually maintained sheet that lists the items the filter
+    hides, such as a list of test SIM prefixes: hidden reference data (SPEC 15.5, Q-067).
+    """
 
     field: Text
     selected: list[Text]
+    reference_data: Text | None = None
 
 
 class CalculatedField(Model):

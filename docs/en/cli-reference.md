@@ -22,7 +22,7 @@ Details: [Getting started](getting-started.md#set-up-the-demo).
 
 | Command | Does |
 | --- | --- |
-| `harness inventory scan --source sqlserver [--connection NAME] [--usage FILE] [--root DIR] [--json]` | List every legacy object with role, usage, lineage and a recommendation in `inventory/inventory.yaml`. Reads scripts, or a server when a connection is named. |
+| `harness inventory scan --source sqlserver [--connection NAME] [--usage FILE] [--workbooks DIR] [--root DIR] [--json]` | List every legacy object with role, usage, lineage and a recommendation in `inventory/inventory.yaml`. Reads scripts, or a server when a connection is named. `--workbooks` also links every workbook of the folder to the exports it reads. |
 | `harness inventory plan [--root DIR] [--json]` | Rank the exports in `inventory/plan.yaml`. What people filled in stays. |
 | `harness inventory plan --create` | Create a migration for every complete entry. Incomplete entries are skipped, with the names of the missing fields. |
 | `harness inventory plan --treat-as-export OBJECT --note TEXT [--by EMAIL]` | Correct the role of an object. Refused for agents. |
@@ -33,7 +33,7 @@ Details: [Extractors](extractors.md).
 
 | Command | Does |
 | --- | --- |
-| `harness extract <ID> [--connection NAME] [--root DIR] [--json]` | Write the legacy bundle of a migration in state `inventoried`. In a later state the bundle is approved, so the command refuses. |
+| `harness extract <ID> [--connection NAME] [--root DIR] [--json]` | Write the legacy bundle of a migration in state `inventoried`, and the bundles of the workbooks that the scan linked to its object. In a later state the bundle is approved, so the command refuses. |
 
 Details: [Extractors](extractors.md).
 
@@ -88,6 +88,17 @@ Details: [Canonical SQL](canonical-sql.md).
 | `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V8 to V14 `skipped`. V1 to V5 stop at the first failure. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, or a platform other than `duckdb`. |
 
 Details: [Lifecycle](lifecycle.md#verify).
+
+## harness workbook
+
+Both commands take `--root DIR` and `--json`. They need the extra `excel`, and LibreOffice for `.xls` files.
+
+| Command | Does |
+| --- | --- |
+| `harness workbook extract FILE [--out DIR]` | Write the workbook bundle of one file to `DIR/<name>.workbook.yaml` (default `build/workbooks`) and print its presentation items. Exit 2 for a `.xlsb`, a file with a password or a file that is not a workbook; exit 3 for a `.xls` without LibreOffice. |
+| `harness workbook recompute ID\|FILE` | Recompute the pivots of a file, or of every workbook bundle of a migration, and compare with the values Excel saved. Exit 1 when a value differs, or when a pivot is not recomputed or compares nothing. |
+
+Details: [Extractors](extractors.md#workbooks).
 
 ## harness packs
 

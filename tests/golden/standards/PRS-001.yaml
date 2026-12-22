@@ -1,0 +1,160 @@
+# PRS-001: every item of the workbook bundles has a disposition in `presentation` (SPEC 39, 5.4.1).
+# Items and refs (Q-066): workbook:<slug>/formulas[i]; /pivots/<name>/{values[i], filters[i],
+# calculated_fields[i], calculated_items[i], layout}; /power_query/<name>/steps[i] for flagged steps;
+# /vba/modules/<module>/operations[i]; /vba when VBA is detected without exports; /charts[i].
+# A missing disposition is reported on the manifest; a VBA export that is missing or whose hash
+# differs is reported on the workbook bundle. The rule applies from `analyzed`, or when
+# `presentation` is not empty.
+# Export text used below (sha256 1ad3757a...):
+#   Attribute VB_Name = "Module1" / Option Explicit / Public Sub TongHop() / Rows(2).Delete / End Sub
+rule: PRS-001
+fail:
+  - name: chart without a disposition
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, remove: "presentation[4]"}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: formula pattern without a disposition
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, remove: "presentation[0]"}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: VBA without exported text and without a disposition for the VBA project
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, set: vba, value: {detected: true}}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: VBA export listed but missing
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+        set: vba
+        value:
+          detected: true
+          exports: [{path: "inventory/sources/workbooks/Doanh thu theo thang.xlsx.vba/Module1.bas", sha256: "1ad3757a9f210068b5a081c5677dfa8cb59b6563e7adc5015f192a39f55688a3"}]
+          modules: [{module: Module1, procedures: [TongHop], operations: []}]
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml}
+  - name: VBA export whose hash differs
+    patch:
+      - file: "inventory/sources/workbooks/Doanh thu theo thang.xlsx.vba/Module1.bas"
+        write: |
+          Attribute VB_Name = "Module1"
+          Option Explicit
+
+          Public Sub TongHop()
+              ThisWorkbook.Worksheets("Data").Rows(2).Delete
+          End Sub
+      - file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+        set: vba
+        value:
+          detected: true
+          exports: [{path: "inventory/sources/workbooks/Doanh thu theo thang.xlsx.vba/Module1.bas", sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]
+          modules: [{module: Module1, procedures: [TongHop], operations: []}]
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml}
+  - name: VBA operation without a disposition
+    patch:
+      - file: "inventory/sources/workbooks/Doanh thu theo thang.xlsx.vba/Module1.bas"
+        write: |
+          Attribute VB_Name = "Module1"
+          Option Explicit
+
+          Public Sub TongHop()
+              ThisWorkbook.Worksheets("Data").Rows(2).Delete
+          End Sub
+      - file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+        set: vba
+        value:
+          detected: true
+          exports: [{path: "inventory/sources/workbooks/Doanh thu theo thang.xlsx.vba/Module1.bas", sha256: "1ad3757a9f210068b5a081c5677dfa8cb59b6563e7adc5015f192a39f55688a3"}]
+          modules: [{module: Module1, procedures: [TongHop], operations: ["TongHop (line 5): ThisWorkbook.Worksheets(\"Data\").Rows(2).Delete"]}]
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: pivot page filter without a disposition
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, set: "pivots[0].filters", value: [{field: Region, selected: [HCM, HN]}]}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: calculated field without a disposition
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, set: "pivots[0].calculated_fields", value: [{name: AvgOrder, formula: "NetRevenue/OrderCount"}]}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: flagged Power Query step without a disposition
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+        set: power_query
+        value:
+          - name: DoanhThu
+            steps:
+              - {name: Source, text: "Sql.Database(\"legacy-sql01\", \"SalesDB\")", transformation: null}
+              - {name: LocalHour, text: "Table.AddColumn(Source, \"At\", each [AtUtc] + #duration(0, 7, 0, 0))", transformation: timezone_shift}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: VBA without exported text but with a disposition for the VBA project
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, set: vba, value: {detected: true}}
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: presentation
+        value:
+          - {ref: "workbook:doanh_thu_theo_thang/formulas[0]", disposition: mart, target_ref: "mart net_revenue: round(sum(...), 0)"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[0]", disposition: semantic, target_ref: "retail-ecommerce/net_revenue@1"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[1]", disposition: semantic, target_ref: "retail-ecommerce/orders_count@1"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/layout", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+          - {ref: "workbook:doanh_thu_theo_thang/charts[0]", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+          - {ref: "workbook:doanh_thu_theo_thang/vba", disposition: drop, note: "Synthetic: the owner reviewed the macros; they only format cells"}
+  - name: VBA export with its hash and a disposition for its operation
+    patch:
+      - file: "inventory/sources/workbooks/Doanh thu theo thang.xlsx.vba/Module1.bas"
+        write: |
+          Attribute VB_Name = "Module1"
+          Option Explicit
+
+          Public Sub TongHop()
+              ThisWorkbook.Worksheets("Data").Rows(2).Delete
+          End Sub
+      - file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+        set: vba
+        value:
+          detected: true
+          exports: [{path: "inventory/sources/workbooks/Doanh thu theo thang.xlsx.vba/Module1.bas", sha256: "1ad3757a9f210068b5a081c5677dfa8cb59b6563e7adc5015f192a39f55688a3"}]
+          modules: [{module: Module1, procedures: [TongHop], operations: ["TongHop (line 5): ThisWorkbook.Worksheets(\"Data\").Rows(2).Delete"]}]
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: presentation
+        value:
+          - {ref: "workbook:doanh_thu_theo_thang/formulas[0]", disposition: mart, target_ref: "mart net_revenue: round(sum(...), 0)"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[0]", disposition: semantic, target_ref: "retail-ecommerce/net_revenue@1"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[1]", disposition: semantic, target_ref: "retail-ecommerce/orders_count@1"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/layout", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+          - {ref: "workbook:doanh_thu_theo_thang/charts[0]", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+          - {ref: "workbook:doanh_thu_theo_thang/vba/modules/Module1/operations[0]", disposition: drop, note: "Synthetic: the deleted row is a header copy"}
+  - name: only flagged Power Query steps need a disposition
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+        set: power_query
+        value:
+          - name: DoanhThu
+            steps:
+              - {name: Source, text: "Sql.Database(\"legacy-sql01\", \"SalesDB\")", transformation: null}
+              - {name: LocalHour, text: "Table.AddColumn(Source, \"At\", each [AtUtc] + #duration(0, 7, 0, 0))", transformation: timezone_shift}
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: presentation
+        value:
+          - {ref: "workbook:doanh_thu_theo_thang/formulas[0]", disposition: mart, target_ref: "mart net_revenue: round(sum(...), 0)"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[0]", disposition: semantic, target_ref: "retail-ecommerce/net_revenue@1"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[1]", disposition: semantic, target_ref: "retail-ecommerce/orders_count@1"}
+          - {ref: "workbook:doanh_thu_theo_thang/pivots/pvtRevenue/layout", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+          - {ref: "workbook:doanh_thu_theo_thang/charts[0]", disposition: report, target_ref: "rpt.retail.monthly_net_revenue#overview"}
+          - {ref: "workbook:doanh_thu_theo_thang/power_query/DoanhThu/steps[1]", disposition: mart, target_ref: "mart: business day in UTC+7"}
+  - name: before analysis no disposition is needed
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: status, value: extracted}
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: history
+        value:
+          - {from: null, to: inventoried, at: "2026-12-18T02:00:00Z", by: harness, note: "inventory plan --create"}
+          - {from: inventoried, to: extracted, at: "2026-12-18T02:01:00Z", by: harness}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: presentation, value: []}

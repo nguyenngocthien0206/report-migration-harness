@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints
 
 from harness.core.artifacts.base import Date, Identifier, Level, MigrationId, Model, Sha256, Text
-from harness.core.artifacts.legacy import Complexity
+from harness.core.artifacts.legacy import Complexity, LinkMethod
 
 type Role = Literal["export", "etl", "helper"]
 type Recommendation = Annotated[
@@ -57,11 +57,31 @@ class InventoryObject(Model):
     definition_sha256: Sha256
 
 
+class WorkbookLink(Model):
+    """An export object that a workbook reads, and how the scan knows it (SPEC 6.1)."""
+
+    object: Text
+    method: LinkMethod
+    confidence: Annotated[float, Field(ge=0, le=1)]
+
+
+class InventoryWorkbook(Model):
+    """One scanned workbook. `logic_items` count its business logic items."""
+
+    file: Text
+    sha256: Sha256
+    format: Literal["xlsx", "xlsm", "xls"]
+    modified_on: Date | None
+    vba_detected: bool
+    logic_items: Count
+    links: list[WorkbookLink]
+
+
 class Inventory(Model):
     """`inventory/inventory.yaml`."""
 
     source: InventorySource
-    workbooks: Literal["not_scanned"]
+    workbooks: Literal["not_scanned"] | list[InventoryWorkbook]
     warnings: list[Text]
     objects: list[InventoryObject]
 

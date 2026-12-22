@@ -10,9 +10,9 @@ status: approved
 history:
   - {from: null, to: inventoried, at: "2026-12-18T02:00:00Z", by: harness, note: "inventory plan --create"}
   - {from: inventoried, to: extracted, at: "2026-12-18T02:01:00Z", by: harness}
-  - {from: extracted, to: analyzed, at: "2026-12-18T09:30:00Z", by: retail-owner@example.com, oracle_hash: "sha256:a43d9980891b9b5159c91473c642b4db8217fda58136a34c0bab221673421091", signoff: signoffs/G1.yaml}
+  - {from: extracted, to: analyzed, at: "2026-12-18T09:30:00Z", by: retail-owner@example.com, oracle_hash: "sha256:2b61f7f250fff16ca77569a5270f18df19f518125e6460043588535ad410cc20", signoff: signoffs/G1.yaml}
   - {from: analyzed, to: ingestion_ready, at: "2026-12-19T03:00:00Z", by: platform-owner@example.com}
-  - {from: ingestion_ready, to: specified, at: "2026-12-19T08:00:00Z", by: retail-owner@example.com, oracle_hash: "sha256:473a19f542f5b7e6608d90f18fe95ea4224095a50513f9dbfba389441088e553", signoff: signoffs/G2.yaml}
+  - {from: ingestion_ready, to: specified, at: "2026-12-19T08:00:00Z", by: retail-owner@example.com, oracle_hash: "sha256:069b50d87b332d22fdebcbeb41fd1d7dfe17d3b88768a67ac6679a0ff75a4c15", signoff: signoffs/G2.yaml}
   - {from: specified, to: implemented, at: "2026-12-19T10:12:00Z", by: agent:claude}
   - {from: implemented, to: verified, at: "2026-12-19T10:20:00Z", by: harness, note: "evidence run 01J...", signoff: signoffs/G3.yaml}
   - {from: verified, to: uat, at: "2026-12-22T02:00:00Z", by: harness, note: "promoted to uat, artifacts hash-identical"}

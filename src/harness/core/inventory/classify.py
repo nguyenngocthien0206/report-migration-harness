@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+import datetime as dt
+from collections.abc import Iterable, Mapping, Sequence
 from functools import cached_property
 from typing import Any, NamedTuple
 
-from harness.core.inventory.estate import PERIOD, Estate
+from harness.core.inventory.estate import OVERLAP, PERIOD, Estate
+from harness.core.inventory.workbooks import linked_to, recently_modified
 from harness.core.oracle import text_digest
 from harness.core.sql.tsql import ModuleFacts
 
-OVERLAP = 0.8  # two exports above this share of common lineage and columns are one report
+__all__ = ["OVERLAP", "Advice", "Classifier", "complexity_of", "exports_of"]
+
 NO_WORKBOOKS = "Workbooks are not scanned yet, so check them first."
+NO_RECENT_WORKBOOK = f"No workbook that reads it was modified in {PERIOD} days."
 
 
 class Advice(NamedTuple):
@@ -41,11 +45,56 @@ def _overlap(one: set[str], two: set[str]) -> float:
 class Classifier:
     """Looks at all objects together, because roles depend on who uses whom."""
 
-    def __init__(self, estate: Estate, exports: frozenset[str] = frozenset()) -> None:
-        """Read every object. `exports` are those that a person declared to be exports."""
+    def __init__(
+        self,
+        estate: Estate,
+        exports: frozenset[str] = frozenset(),
+        workbooks: Sequence[Mapping[str, Any]] | None = None,
+    ) -> None:
+        """Read every object. `exports` are those that a person declared to be exports.
+
+        `workbooks` are the entries of a workbook scan, with their links; None means that no
+        workbook was scanned.
+        """
         self.estate = estate
         self.facts = {name: estate.catalog.analyze(name) for name in estate.catalog.modules}
         self._exports = {name.lower() for name in exports}
+        self.workbooks = workbooks
+
+    @cached_property
+    def as_of(self) -> dt.date:
+        """Return the day the usage was read: its last run, or today when nobody knows."""
+        days = [usage.last_on for usage in self.estate.usage.values() if usage.last_on]
+        return dt.date.fromisoformat(max(days)) if days else dt.datetime.now(dt.UTC).date()
+
+    def workbook_items(self, name: str) -> int:
+        """Return the business logic items of the workbooks that read the object."""
+        return sum(int(item["logic_items"]) for item in linked_to(self.workbooks or [], name))
+
+    def _workbooks_say(self, name: str) -> Advice | None:
+        """Return why an unused object stays: a workbook that reads it was modified lately."""
+        if self.workbooks is None:
+            return None
+        linked = linked_to(self.workbooks, name)
+        recent = recently_modified(linked, self.as_of, PERIOD)
+        if not recent:
+            unknown = [item for item in linked if not item.get("modified_on")]
+            if unknown:  # SPEC 6.1 needs proof that no workbook changed lately
+                return Advice(
+                    "migrate",
+                    f"No run in {PERIOD} days, but `{unknown[0]['file']}` reads it and does not "
+                    "say when it was saved, so check it first.",
+                )
+            return None
+        item = recent[0]
+        return Advice(
+            "migrate",
+            f"No run in {PERIOD} days, but `{item['file']}` reads it and was modified on "
+            f"{item['modified_on']}.",
+        )
+
+    def _quiet(self) -> str:
+        return NO_WORKBOOKS if self.workbooks is None else NO_RECENT_WORKBOOK
 
     @cached_property
     def _writers(self) -> dict[str, list[str]]:
@@ -116,7 +165,11 @@ class Classifier:
         found: dict[str, Advice] = {}
         for name in names:
             if runs[name] == 0 and name.lower() not in self._exports:
-                text = f"No run in {PERIOD} days. {NO_WORKBOOKS}"
+                kept_by = self._workbooks_say(name)
+                if kept_by is not None:
+                    found[name] = kept_by
+                    continue
+                text = f"No run in {PERIOD} days. {self._quiet()}"
                 if any(job.enabled for job in self.estate.jobs_of.get(name, ())):
                     text += " An enabled job still names it."
                 found[name] = Advice("retire", text)
@@ -160,7 +213,7 @@ class Classifier:
             return Advice("absorb", f"{what} that `{needed_by}` needs.")
         runs = self.estate.usage_of(name).executions
         if runs == 0:
-            return Advice("retire", f"No export that stays needs it. {NO_WORKBOOKS}")
+            return Advice("retire", f"No export that stays needs it. {self._quiet()}")
         known = "It still runs" if runs else "Its usage is not known"
         uses = "reads its tables" if role == "etl" else "uses it"
         return Advice("absorb", f"{known}, but no export that stays {uses}. Find out who does.")
@@ -171,7 +224,7 @@ class Classifier:
         source = {"kind": estate.kind, "mode": estate.mode, "connection": estate.connection}
         return {
             "source": source,
-            "workbooks": "not_scanned",
+            "workbooks": "not_scanned" if self.workbooks is None else list(self.workbooks),
             "warnings": list(estate.warnings),
             "objects": [self._entry(name, facts) for name, facts in self.facts.items()],
         }
@@ -196,7 +249,7 @@ class Classifier:
             "writes": list(facts.writes),
             "depends_on": list(facts.depends_on),
             "upstream_chain": self.upstream(name),
-            "complexity": complexity_of(facts),
+            "complexity": complexity_of(facts, self.workbook_items(name)),
             "parse_status": facts.parse_status,
             "needs_human_review": bool(facts.review),
             "review": list(facts.review),

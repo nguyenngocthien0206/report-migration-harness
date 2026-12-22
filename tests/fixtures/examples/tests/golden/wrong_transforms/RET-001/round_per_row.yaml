@@ -1,0 +1,5 @@
+# A plausible wrong transform of RET-001: it rounds each order instead of the monthly sum.
+# LGC-003 reads `migration` and `covers` (Q-065); running it belongs to the problem `parity`.
+migration: RET-001
+covers:
+  - "workbook:doanh_thu_theo_thang/formulas[0]"

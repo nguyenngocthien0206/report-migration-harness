@@ -29,10 +29,10 @@ lineage:
   depends_on: []
   upstream_chain: []                 # SalesOrder is written by the application, not by an ETL procedure
 workbooks:
-  - {bundle: legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, link: pasted_data, confidence: 0.97}
+  - {bundle: legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, link: column_set_match, confidence: 0.97}
 distribution_hints:
   - {source: usage_log, detail: "executed on the 1st-3rd business day of each month by retail-analyst"}
   - {source: workbook_metadata, detail: "file saved to \\\\share\\Retail\\Bao cao\\ monthly; last author retail-analyst"}
-complexity: {statements: 1, joins: 0, procedural_features: 0, workbook_logic_items: 3, score: 2.0}
+complexity: {statements: 1, joins: 0, procedural_features: 0, workbook_logic_items: 1, score: 1.0}
 extractor: {name: sqlserver_object, version: 0.1.0}
 extracted_at: "2026-12-18T02:01:00Z"

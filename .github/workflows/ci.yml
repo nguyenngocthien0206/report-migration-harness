@@ -37,9 +37,11 @@ jobs:
           - "tests/conformance/transform --ignore-glob=*/test_[a-i]*"
           - "tests/conformance/verify"
           - "tests/integration"
+          - "tests/workbooks"
           - >-
             --ignore=tests/conformance/ingestion --ignore=tests/conformance/transform
             --ignore=tests/conformance/verify --ignore=tests/integration
+            --ignore=tests/workbooks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -48,7 +50,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked --extra dev-all
+      # LibreOffice converts the `.xls` workbooks (D-040); only this part needs it.
+      - if: matrix.part == 'tests/workbooks'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc-nogui
       - run: uv run pytest ${{ matrix.part }}
+        env:
+          # The workbook tests fail instead of skipping `.xls` when LibreOffice is missing.
+          HARNESS_REQUIRE_SOFFICE: ${{ matrix.part == 'tests/workbooks' && '1' || '' }}
 
   # The ruleset of `main` requires a check with this name.
   checks:

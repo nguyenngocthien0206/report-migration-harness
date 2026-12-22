@@ -3,7 +3,87 @@ source:
   kind: sqlserver
   mode: files
   connection: null
-workbooks: not_scanned
+workbooks:
+- file: inventory/sources/workbooks/ARPU.xlsx
+  sha256: 5bfb55d01455fcc1f7db3ca99734b5f9d58d33932a52358268d093ddf9f173cc
+  format: xlsx
+  modified_on: '2026-07-03'
+  vba_detected: false
+  logic_items: 3
+  links:
+  - object: BssDB.dbo.vw_ExportArpu
+    method: column_set_match
+    confidence: 1.0
+- file: inventory/sources/workbooks/Churn.xlsx
+  sha256: f28cdcc7ca44af00449bba0ac59e198848a5299ab70b4e97aff236fc4aed88a6
+  format: xlsx
+  modified_on: '2026-07-03'
+  vba_detected: false
+  logic_items: 0
+  links:
+  - object: BssDB.dbo.usp_ExportChurn
+    method: column_set_match
+    confidence: 1.0
+- file: inventory/sources/workbooks/Chuyen doi theo kenh.xlsm
+  sha256: 0f5d2d804b02a3b9a7a55e72ec66059aac5225271ed511726bbc9379cba92fa3
+  format: xlsm
+  modified_on: '2026-07-03'
+  vba_detected: true
+  logic_items: 4
+  links:
+  - object: MktDB.dbo.vw_ExportTouchpointConversions
+    method: column_set_match
+    confidence: 1.0
+- file: inventory/sources/workbooks/Doanh thu theo thang.xlsx
+  sha256: 6f83c2638111c80729351420e8d14d887353cccb5579248f9423e298b02d0193
+  format: xlsx
+  modified_on: '2026-07-03'
+  vba_detected: false
+  logic_items: 1
+  links:
+  - object: SalesDB.dbo.vw_ExportMonthlyRevenue
+    method: column_set_match
+    confidence: 1.0
+- file: inventory/sources/workbooks/Nap tien theo kenh.xlsx
+  sha256: 78e78efe5d22906346ac7ece77b7b47cc31acf9df22ef9d16db73d1c72e7eaff
+  format: xlsx
+  modified_on: '2026-07-03'
+  vba_detected: false
+  logic_items: 3
+  links:
+  - object: BssDB.dbo.vw_ExportRechargeDaily
+    method: query_text
+    confidence: 1.0
+- file: inventory/sources/workbooks/ROAS.xls
+  sha256: d49061b992e9443b1db0538f234f1e7236b2c677251a6e0f796c767b35a935f0
+  format: xls
+  modified_on: null
+  vba_detected: false
+  logic_items: 2
+  links:
+  - object: MktDB.dbo.usp_ExportCampaignSpendRevenue
+    method: column_set_match
+    confidence: 1.0
+- file: inventory/sources/workbooks/Top san pham.xlsx
+  sha256: f94de98c2f96b39b15819e675edc34c4f23888d57a365009fb5d80e130f16c91
+  format: xlsx
+  modified_on: '2026-07-03'
+  vba_detected: false
+  logic_items: 1
+  links:
+  - object: SalesDB.dbo.usp_ExportTopProducts
+    method: column_set_match
+    confidence: 1.0
+- file: inventory/sources/workbooks/Vong quay ton kho.xlsm
+  sha256: 8c1fc8542bd6e0698926712290c8bdba8b0ad989dcefc80f77f13c749b992548
+  format: xlsm
+  modified_on: '2026-07-03'
+  vba_detected: true
+  logic_items: 3
+  links:
+  - object: SalesDB.dbo.usp_ExportInventoryTurnover
+    method: column_set_match
+    confidence: 1.0
 warnings: []
 objects:
 - object: BssDB.dbo.usp_ExportChurn
@@ -84,8 +164,8 @@ objects:
     statements: 1
     joins: 1
     procedural_features: 0
-    workbook_logic_items: 0
-    score: 1.0
+    workbook_logic_items: 3
+    score: 2.5
   parse_status: complete
   needs_human_review: false
   review: []
@@ -94,7 +174,7 @@ objects:
   type: view
   role: export
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
   executions_180d: 0
   last_executed_on: null
   last_executed_by: null
@@ -135,8 +215,8 @@ objects:
     statements: 1
     joins: 1
     procedural_features: 0
-    workbook_logic_items: 0
-    score: 1.0
+    workbook_logic_items: 3
+    score: 2.5
   parse_status: complete
   needs_human_review: false
   review: []
@@ -163,8 +243,8 @@ objects:
     statements: 5
     joins: 3
     procedural_features: 0
-    workbook_logic_items: 0
-    score: 4.0
+    workbook_logic_items: 2
+    score: 5.0
   parse_status: complete
   needs_human_review: false
   review: []
@@ -173,7 +253,7 @@ objects:
   type: procedure
   role: export
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
   executions_180d: 0
   last_executed_on: '2023-06-26'
   last_executed_by: marketing-analyst
@@ -215,8 +295,8 @@ objects:
     statements: 1
     joins: 1
     procedural_features: 0
-    workbook_logic_items: 0
-    score: 1.0
+    workbook_logic_items: 4
+    score: 3.0
   parse_status: complete
   needs_human_review: false
   review: []
@@ -249,7 +329,7 @@ objects:
   type: procedure
   role: export
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
   executions_180d: 0
   last_executed_on: '2024-06-21'
   last_executed_by: retail-analyst
@@ -300,8 +380,8 @@ objects:
     statements: 8
     joins: 4
     procedural_features: 1
-    workbook_logic_items: 0
-    score: 7.0
+    workbook_logic_items: 3
+    score: 8.5
   parse_status: complete
   needs_human_review: false
   review: []
@@ -328,8 +408,8 @@ objects:
     statements: 12
     joins: 5
     procedural_features: 1
-    workbook_logic_items: 0
-    score: 9.5
+    workbook_logic_items: 1
+    score: 10.0
   parse_status: complete
   needs_human_review: false
   review: []
@@ -353,8 +433,8 @@ objects:
     statements: 1
     joins: 0
     procedural_features: 0
-    workbook_logic_items: 0
-    score: 0.5
+    workbook_logic_items: 1
+    score: 1.0
   parse_status: complete
   needs_human_review: false
   review: []
@@ -363,7 +443,7 @@ objects:
   type: view
   role: export
   recommendation: retire
-  reason: No run in 180 days. Workbooks are not scanned yet, so check them first.
+  reason: No run in 180 days. No workbook that reads it was modified in 180 days.
   executions_180d: 0
   last_executed_on: null
   last_executed_by: null

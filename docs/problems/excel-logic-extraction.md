@@ -1,6 +1,6 @@
 # `excel-logic-extraction`: Business logic hidden in Excel workbooks is invisible
 
-- **Status:** open
+- **Status:** solved
 - **Depends on:** [`legacy-estate`](legacy-estate.md), [`artifact-validation`](artifact-validation.md)
 - **SPEC:** 5.4.1, 6.4, 39
 
@@ -28,3 +28,5 @@ This is the most common reason a migrated report "does not match".
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-22: built the `excel_workbook` extractor (OOXML parts with stdlib XML, openpyxl for cells, MS-QDEFF Power Query, VBA detection on the original and modules from exported text, `.xls` through LibreOffice with macros off), workbook linking in `inventory scan --workbooks`, workbook bundles in `harness extract`, `harness workbook extract|recompute`, PRS-001 and LGC-003. Goldens for the 8 workbooks reviewed against a hand-written quirk table. spec-guardian passed with follow-ups; the three majors (extract needed the `excel` extra and an inventory, recompute passed for nothing) and the minors on damaged parts, undated workbooks and CI without LibreOffice are fixed with tests; Q-067 to Q-074 record the rest. The owner aligned the example `bundle.yaml` with the code (Q-072): the example and its fixture record the new `oracle_hash`; the fixture `evidence/summary.json` keeps the hash it was verified with, because G3 binds it. Marked solved by the owner. Left: object-bundle items of PRS-001 (Q-071, `report-layer`), the MKT-001 golden on LibreOffice 24.2 in CI.
+- 2026-12-22: plan approved. Owner decisions: `.xlsb` rejected per D-040 (Q-064); LibreOffice installed locally and in a CI part `tests/workbooks`, `.xls` tests skip without `soffice`; LGC-003 reads `covers` in `tests/golden/wrong_transforms/<ID>/*.yaml` (Q-065); `olefile` moves to the `excel` extra. Status in-progress.

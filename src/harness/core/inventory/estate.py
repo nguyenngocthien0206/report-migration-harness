@@ -10,6 +10,7 @@ from typing import Literal, Protocol
 from harness.core.sql.tsql import Definition, SchemaCatalog
 
 PERIOD = 180  # days without a run before an object counts as unused
+OVERLAP = 0.8  # share of common columns above which two column sets are one
 
 
 @dataclass(frozen=True, slots=True)

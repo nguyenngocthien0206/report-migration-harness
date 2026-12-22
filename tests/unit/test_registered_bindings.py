@@ -157,6 +157,7 @@ IMPLEMENTED = [
     ("approvals", "git"),
     ("connectors", "duckdb"),
     ("connectors", "sqlalchemy"),
+    ("extractors", "excel_workbook"),
     ("extractors", "manual"),
     ("extractors", "sqlserver_object"),
     ("ingestion", "dlt"),
