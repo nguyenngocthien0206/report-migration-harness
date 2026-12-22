@@ -1,0 +1,209 @@
+"""Evidence of one verify run: `migrations/<ID>/evidence/summary.json` (SPEC 5.10).
+
+Secrets never reach the evidence (SEC-003): every value of a secret that the project's
+connections name is replaced by `***` in every text, and the secrets themselves are never kept.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import datetime
+from importlib.metadata import PackageNotFoundError, packages_distributions, version
+from pathlib import Path
+from typing import Any
+
+from harness import __version__
+from harness.core.artifacts.config import ProjectConfig
+from harness.core.artifacts.evidence import Evidence
+from harness.core.git import resolve
+from harness.core.oracle import file_digest, oracle_hash
+from harness.core.packs.lock import read_lock
+from harness.core.project import Artifact, Project
+from harness.core.protection import main_state
+from harness.core.registry import discover_bindings, load
+from harness.core.verify.scope import EVIDENCE, SUMMARY, inputs_hash, migration_files
+from harness.core.verify.steps import ORDER, StepResult
+from harness.errors import HarnessError
+
+REFERENCE_ENGINE = "duckdb"
+NO_COMMIT = "0000000"  # outside Git: the evidence names no commit
+
+
+def summary_path(manifest: Artifact) -> str:
+    """Where the evidence of a migration's last verify run lives."""
+    return f"{manifest.folder}/{EVIDENCE}/{SUMMARY}"
+
+
+def compose(
+    project: Project,
+    config: ProjectConfig,
+    manifest: Artifact,
+    steps: Mapping[str, StepResult],
+    bindings: Sequence[tuple[str, str]],
+    rendered: Mapping[str, str],
+    started: datetime,
+    finished: datetime,
+    secrets: Iterable[str] = (),
+) -> dict[str, Any]:
+    """Return the evidence document, validated against its model, with secrets masked."""
+    failed = any(step.status == "fail" for step in steps.values())
+    state = main_state(manifest.data) or "inventoried"
+    document: dict[str, Any] = {
+        "harness_version": __version__,
+        "run_id": uuid.uuid4().hex,
+        "git_sha": _commit(project.root),
+        "started_at": _stamp(started),
+        "finished_at": _stamp(finished),
+        "migration": str(manifest.data.get("id")),
+        "platform": REFERENCE_ENGINE,
+        "reference_engine": REFERENCE_ENGINE,
+        "status": "fail" if failed else "pass",
+        "versions": {
+            "standards": _standards_version(project),
+            "packs": {
+                name: {"version": entry.get("version"), "sha256": entry.get("sha256")}
+                for name, entry in sorted((read_lock(project.root) or {}).items())
+            },
+            "contracts": _contracts(project, manifest),
+            "platform_profiles": {REFERENCE_ENGINE: _profile_version(project)},
+            "bindings": [_binding(layer, name) for layer, name in bindings],
+        },
+        "hashes": {
+            "oracle": oracle_hash(project, manifest, state),
+            "inputs": inputs_hash(project, manifest),
+            "rendered": _listing_hash(rendered),
+        },
+        "steps": [_step(steps[step]) for step in ORDER if step in steps],
+        "parity": {"cases": []},
+    }
+    masked = mask(document, [value for value in secrets if value])
+    return Evidence.model_validate(masked).model_dump(mode="json", exclude_none=True)
+
+
+def write(project: Project, manifest: Artifact, document: Mapping[str, Any]) -> str:
+    """Write the evidence, keys in a stable order; return its path."""
+    path = summary_path(manifest)
+    target = project.root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
+
+
+def secret_values(config: ProjectConfig, environ: Mapping[str, str]) -> list[str]:
+    """The values of every secret that `harness.yaml` names through a `*_secret_ref`."""
+    names = set(_secret_refs(config.model_dump(mode="json")))
+    return sorted({environ[name] for name in names if environ.get(name)}, key=len, reverse=True)
+
+
+def _secret_refs(data: Any) -> Iterable[str]:
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if str(key).endswith("_secret_ref") and isinstance(value, str):
+                yield value
+            else:
+                yield from _secret_refs(value)
+    elif isinstance(data, list):
+        for value in data:
+            yield from _secret_refs(value)
+
+
+def mask(value: Any, secrets: Sequence[str]) -> Any:
+    """Replace every secret value inside texts with `***`."""
+    if isinstance(value, str):
+        for secret in secrets:
+            value = value.replace(secret, "***")
+        return value
+    if isinstance(value, dict):
+        return {key: mask(item, secrets) for key, item in value.items()}
+    if isinstance(value, list):
+        return [mask(item, secrets) for item in value]
+    return value
+
+
+def _step(step: StepResult) -> dict[str, Any]:
+    found: dict[str, Any] = {
+        "id": step.id,
+        "name": step.name,
+        "status": step.status,
+        "duration_ms": step.duration_ms,
+        "findings": [
+            {
+                "rule": item.rule,
+                "severity": item.severity,
+                "message": item.message,
+                "hint": item.hint,
+                "location": item.location,
+            }
+            for item in step.findings
+        ],
+    }
+    if step.artifacts:
+        found["artifacts"] = list(step.artifacts)
+    if step.notes:
+        found["note"] = " ".join(step.notes)
+    return found
+
+
+def _binding(layer: str, name: str) -> dict[str, Any]:
+    info = next(item for item in discover_bindings(layer) if item.name == name)
+    tools: dict[str, str] = {}
+    distributions = packages_distributions()
+    # A binding that runs on the reference engine itself names no module: its tool is DuckDB.
+    for module in info.modules or (REFERENCE_ENGINE,):
+        for dist in distributions.get(module.partition(".")[0], []):
+            try:
+                tools[dist] = version(dist)
+            except PackageNotFoundError:
+                continue
+    return {
+        "layer": layer,
+        "name": name,
+        "version": str(getattr(load(layer, name), "version", "0.1.0")),
+        "tools": dict(sorted(tools.items())),
+    }
+
+
+def _contracts(project: Project, manifest: Artifact) -> dict[str, str]:
+    found = {}
+    for path in migration_files(project, manifest):
+        artifact = project.artifacts.get(path)
+        if artifact is not None and artifact.kind == "contract" and artifact.data.get("id"):
+            found[str(artifact.data["id"])] = str(artifact.data.get("version", "0.0.0"))
+    return dict(sorted(found.items()))
+
+
+def _standards_version(project: Project) -> str:
+    artifact = project.artifacts.get("standards/standards.yaml")
+    return str(artifact.data.get("version", "0.0.0")) if artifact else "0.0.0"
+
+
+def _profile_version(project: Project) -> str:
+    artifact = project.artifacts.get(f"platforms/{REFERENCE_ENGINE}/profile.yaml")
+    return str(artifact.data.get("version", "0.0.0")) if artifact else "0.0.0"
+
+
+def tree_hash(folder: Path) -> str:
+    """The hash of every file below a folder, by path, LF line endings for text."""
+    files = sorted(p for p in folder.rglob("*") if p.is_file()) if folder.is_dir() else []
+    lines = [f"{file_digest(file)}  {file.relative_to(folder).as_posix()}\n" for file in files]
+    return f"sha256:{hashlib.sha256(''.join(lines).encode()).hexdigest()}"
+
+
+def _listing_hash(digests: Mapping[str, str]) -> str:
+    """The hash of the renders by name; each was hashed right after rendering, before a run."""
+    lines = "".join(f"{digest}  {name}\n" for name, digest in sorted(digests.items()))
+    return f"sha256:{hashlib.sha256(lines.encode()).hexdigest()}"
+
+
+def _commit(root: Path) -> str:
+    try:
+        return resolve(root, "HEAD")
+    except HarnessError:
+        return NO_COMMIT
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
