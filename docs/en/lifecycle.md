@@ -78,7 +78,7 @@ A record is valid when all of these hold:
 - Every role of `governance/approval_matrix.yaml` approved (plus `add_if_regulatory` roles when the manifest says `regulatory: true`), and nobody rejected.
 - No principal starts with `agent:` (SGN-001).
 - Every evidence file still has the sha256 recorded with the approval.
-- Conditions of earlier gates are closed. The approver who set a condition closes it: `harness signoff close RET-001 G1 G1-C1`.
+- Conditions of earlier gates are closed. The approver who set a condition closes it: `harness signoff close RET-001 G1 G1-C1`. Closing changes the record, so the record must count again: in solo, commit it signed with the sign-off key. On a branch, the guard accepts a change to the record of a gate the base passed only when it closes conditions. In enterprise, `close` checks only the name (`--by` or Git `user.email`), not a review on the forge.
 - The profile check passes (below).
 
 `ingestion_ready` needs no record of its own: only a human enters it, and the G2 record covers its files (Q-048). `retire_without_migration` needs G6 signed by `data_owner` only.
@@ -110,7 +110,7 @@ Merge pull requests that carry records with **Create a merge commit**. Squash an
 Roles map to forge teams per domain. After `harness signoff request`, push the branch and open a pull request that carries the draft record: the harness never pushes (Q-049). Each approval names that pull request: `harness signoff record ... --pr N`. The harness reads it on GitHub and checks that:
 
 - the pull request changes the record, is open or merged, and was reviewed after the sign-off was requested;
-
+- the commit the review saw holds the same request and every approved evidence file as it is now (Q-047). Approve after the last change to the evidence; a later push does not carry an earlier approval. Keep that commit in the history: merge with a merge commit, and check out the full history in CI;
 - the latest deciding review of that login is `APPROVED` (Q-047), and the reviewer did not open the pull request;
 - `governance/principals.yaml` maps the login to the approval's e-mail;
 - the reviewer is in a team of the role, for the migration's domain;

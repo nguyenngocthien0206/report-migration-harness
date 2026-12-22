@@ -78,7 +78,7 @@ Bản ghi hợp lệ khi đủ các điều sau:
 - Mọi vai trò trong `governance/approval_matrix.yaml` đã duyệt (thêm các vai trò `add_if_regulatory` khi manifest ghi `regulatory: true`), và không ai từ chối.
 - Không principal nào bắt đầu bằng `agent:` (SGN-001).
 - Mọi file evidence vẫn có đúng sha256 đã ghi lúc duyệt.
-- Điều kiện của các cổng trước đã đóng. Ai đặt điều kiện thì người đó đóng: `harness signoff close RET-001 G1 G1-C1`.
+- Điều kiện của các cổng trước đã đóng. Ai đặt điều kiện thì người đó đóng: `harness signoff close RET-001 G1 G1-C1`. Đóng điều kiện là sửa bản ghi, nên bản ghi phải được tính lại: với solo, commit nó có ký bằng khóa sign-off. Trên một branch, guard chỉ chấp nhận việc sửa bản ghi của cổng mà base đã qua khi việc sửa đó chỉ đóng điều kiện. Với enterprise, `close` chỉ kiểm tên (`--by` hoặc `user.email` của Git), không kiểm review trên forge.
 - Phần kiểm theo profile đạt (bên dưới).
 
 `ingestion_ready` không có bản ghi riêng: chỉ con người được chuyển vào, và bản ghi G2 bao luôn các file của nó (Q-048). `retire_without_migration` cần G6 do riêng `data_owner` ký.
@@ -110,6 +110,7 @@ Pull request có bản ghi ký duyệt phải merge bằng **Create a merge comm
 Vai trò được gán cho các team trên forge theo từng domain. Sau `harness signoff request`, bạn push branch và mở pull request chứa bản ghi nháp: harness không bao giờ push (Q-049). Mỗi lần duyệt nêu pull request đó: `harness signoff record ... --pr N`. Harness đọc nó trên GitHub và kiểm:
 
 - pull request có sửa bản ghi, đang mở hoặc đã merge, và review đến sau lúc yêu cầu ký duyệt;
+- commit mà review đã xem chứa đúng lần yêu cầu đó và mọi file evidence đã duyệt, y như bây giờ (Q-047). Hãy duyệt sau lần sửa evidence cuối cùng; một lần push sau đó không mang theo lời duyệt trước. Giữ commit đó trong lịch sử: merge bằng merge commit, và checkout đủ lịch sử trên CI;
 
 - review quyết định cuối cùng của login đó là `APPROVED` (Q-047), và người duyệt không phải người mở pull request;
 - `governance/principals.yaml` gán login đó cho đúng email của lần duyệt;
