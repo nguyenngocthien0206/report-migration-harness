@@ -104,7 +104,7 @@ Details: [Extractors](extractors.md#workbooks).
 
 | Command | Does |
 | --- | --- |
-| `harness oracle run <ID> [--case NAME] [--mode live\|emulated\|snapshot\|workbook_snapshot] [--connection NAME] [--out DIR] [--root DIR] [--json]` | Write the legacy answer of every case of `parity.cases`, or of one, to `DIR/<case>.csv` (default `build/oracle/<ID>`). The mode defaults to `legacy.oracle.mode`. Exit 1 when a snapshot lost its recorded hash, 2 for an unknown case, a missing block or file, or a filter that is not canonical SQL, 3 when the legacy server cannot be reached. |
+| `harness oracle run <ID> [--case NAME] [--mode live\|emulated\|snapshot\|workbook_snapshot] [--connection NAME] [--out DIR] [--root DIR] [--json]` | Write the legacy answer of every case of `parity.cases`, or of one, to `DIR/<case>.csv` (default `build/oracle/<ID>`). The mode defaults to `legacy.oracle.mode`. Exit 1 when a snapshot lost its recorded hash, the columns differ from the bundle or the answer has more than `parity.max_rows` rows; 2 for an unknown case, a missing block or file, a filter that is not canonical SQL, a protected `--out` or a later result set in mode `live` or `emulated`; 3 when the legacy server cannot be reached. |
 
 Details: [Oracle](extractors.md#oracle).
 

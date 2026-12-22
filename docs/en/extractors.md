@@ -143,9 +143,9 @@ harness oracle run RET-002 --case q2_2026 --json
 
 - Without `--case`, every case of `parity.cases` runs.
 - Without `--mode`, the mode of `legacy.oracle.mode` is used.
-- The answer goes to `build/oracle/<ID>/<case>.csv` (`--out` changes the folder). The command changes nothing else.
+- The answer goes to `build/oracle/<ID>/<case>.csv` (`--out` changes the folder, but never to a protected folder such as `legacy/` or `evidence/`). The command changes nothing else. The CSV has no generated header line, because it must equal the golden text byte for byte (Q-077).
 - `--connection` names another database connection of `harness.yaml` for the modes `live` and `emulated`.
-- Exit 1 when a snapshot no longer has its recorded hash. Exit 2 for an unknown case, a missing block or file, or a filter that is not canonical SQL. Exit 3 when the legacy server cannot be reached.
+- Exit 1 when a snapshot no longer has its recorded hash, when the columns differ from the result set of the bundle, or when the legacy returns more than `parity.max_rows` rows (counted before the filters). Exit 2 for an unknown case, a missing block or file, a filter that is not canonical SQL, a protected `--out`, or a later result set in mode `live` or `emulated`. Exit 3 when the legacy server cannot be reached.
 
 ### Modes
 

@@ -104,7 +104,7 @@ Chi tiết: [Extractor](extractors.md#workbook).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness oracle run <ID> [--case NAME] [--mode live\|emulated\|snapshot\|workbook_snapshot] [--connection NAME] [--out DIR] [--root DIR] [--json]` | Ghi câu trả lời của hệ thống cũ cho mọi case trong `parity.cases`, hoặc một case, vào `DIR/<case>.csv` (mặc định `build/oracle/<ID>`). Mode mặc định là `legacy.oracle.mode`. Mã thoát 1 khi snapshot không còn đúng hash đã ghi, 2 khi case không tồn tại, thiếu khối hoặc file, hoặc filter không phải canonical SQL, 3 khi không kết nối được server cũ. |
+| `harness oracle run <ID> [--case NAME] [--mode live\|emulated\|snapshot\|workbook_snapshot] [--connection NAME] [--out DIR] [--root DIR] [--json]` | Ghi câu trả lời của hệ thống cũ cho mọi case trong `parity.cases`, hoặc một case, vào `DIR/<case>.csv` (mặc định `build/oracle/<ID>`). Mode mặc định là `legacy.oracle.mode`. Mã thoát 1 khi snapshot không còn đúng hash đã ghi, cột khác bundle hoặc câu trả lời quá `parity.max_rows` dòng; 2 khi case không tồn tại, thiếu khối hoặc file, filter không phải canonical SQL, `--out` trỏ vào thư mục được bảo vệ hoặc mode `live`/`emulated` gặp result set không phải cái đầu tiên; 3 khi không kết nối được server cũ. |
 
 Chi tiết: [Oracle](extractors.md#oracle).
 

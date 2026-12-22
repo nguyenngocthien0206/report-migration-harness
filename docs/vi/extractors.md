@@ -143,9 +143,9 @@ harness oracle run RET-002 --case q2_2026 --json
 
 - Không có `--case` thì chạy mọi case trong `parity.cases`.
 - Không có `--mode` thì dùng mode trong `legacy.oracle.mode`.
-- Câu trả lời ghi vào `build/oracle/<ID>/<case>.csv` (`--out` đổi thư mục). Lệnh không đổi gì khác.
+- Câu trả lời ghi vào `build/oracle/<ID>/<case>.csv` (`--out` đổi thư mục, nhưng không được trỏ vào thư mục được bảo vệ như `legacy/` hay `evidence/`). Lệnh không đổi gì khác. File CSV không có dòng header "generated", vì nó phải giống golden từng byte (Q-077).
 - `--connection` chọn một kết nối database khác trong `harness.yaml` cho mode `live` và `emulated`.
-- Mã thoát 1 khi snapshot không còn đúng hash đã ghi. Mã 2 khi case không tồn tại, thiếu khối hoặc file, hoặc filter không phải canonical SQL. Mã 3 khi không kết nối được server cũ.
+- Mã thoát 1 khi snapshot không còn đúng hash đã ghi, khi cột khác result set trong bundle, hoặc khi hệ thống cũ trả về quá `parity.max_rows` dòng (đếm trước khi lọc). Mã 2 khi case không tồn tại, thiếu khối hoặc file, filter không phải canonical SQL, `--out` trỏ vào thư mục được bảo vệ, hoặc mode `live`/`emulated` gặp result set không phải cái đầu tiên. Mã 3 khi không kết nối được server cũ.
 
 ### Các mode
 
