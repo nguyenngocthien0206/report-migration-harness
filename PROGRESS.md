@@ -58,7 +58,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `legacy-oracle` on branch `problem/legacy-oracle`: built and reviewed; waiting for one green run of the live tests (`live` = `emulated`) and the owner's review of the three `emulation.sql` files in `tests/golden/emulation/`.
+- `legacy-oracle` on branch `problem/legacy-oracle`: built, reviewed, live tests green on this machine (53 passed); waiting for the owner's review of the three `emulation.sql` files in `tests/golden/emulation/` and the first run of the `legacy-live` CI job.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-22 (`legacy-oracle`): `legacy_filter`, `postfilter` and `legacy_expr` are canonical SQL over the oracle's result columns and run on the reference engine after the answer is collected, in every mode (Q-075). `parity.max_rows` counts before them.
@@ -185,7 +185,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Known gaps and follow-ups
 From `legacy-oracle`:
-- `live` = `emulated` (`tests/oracle/test_live.py`) has not run yet: no SQL Server image here, and the `legacy-live` job runs only after a push.
+- `live` = `emulated` ran green once on this machine (x86-64); the `legacy-live` CI job has not run yet (first push).
 - The case-insensitive collation and the trailing-space comparison of SQL Server are not emulated, and division by zero gives null instead of error 8134 (Q-076).
 - `parity.max_rows` bounds the answer before `legacy_filter` runs, so a view larger than that cannot be filtered down; pushing the filter into the legacy SQL is left to `parity` (Q-075).
 - A procedure's snapshot answers only its first case (Q-078), and `live`/`emulated` read only the first result set (Q-079).
@@ -262,7 +262,7 @@ From `legacy-sql-extraction`:
 - The approaches that the stub extractors print are plans. Nobody checked them against the documentation of those tools.
 
 From `legacy-estate`:
-- `legacy-oracle`: no CI job runs SQL Server yet. `tests/estate/test_sqlserver.py` is skipped, with a reason, when the image is not there. So a green CI does not prove what the T-SQL computes; the static tests only check its structure. (`legacy-oracle` adds the `legacy-live` job; it has not run yet.)
+- `legacy-oracle`: no CI job runs SQL Server yet. `tests/estate/test_sqlserver.py` is skipped, with a reason, when the image is not there. So a green CI does not prove what the T-SQL computes; the static tests only check its structure. (`legacy-oracle` adds the `legacy-live` job; it has not run in CI yet, but the same tests passed locally.)
 - No test opens a workbook in LibreOffice or Excel. LibreOffice was used by hand.
 
 From `canonical-sql`:
@@ -306,7 +306,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Full suite green before the fixes (7268 passed, 54 skipped). Next: one green live run, the owner reviews the emulations and marks it solved.
+- 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Live tests green on this machine (53 passed, `live` = `emulated` for all 16 cases); full suite 7289 passed, 54 skipped. Next: the owner reviews the emulations and marks it solved.
 - 2026-12-22, `excel-logic-extraction`: `excel_workbook` extractor, workbook linking in `inventory scan --workbooks`, workbook bundles in `harness extract`, `harness workbook extract|recompute`, PRS-001 and LGC-003; goldens for the 8 workbooks; CI part `tests/workbooks` with LibreOffice. spec-guardian passed with follow-ups; majors and minors fixed with tests or recorded as Q-067 to Q-074. Full suite 7087 passed, 37 skipped. The owner had the example aligned with the code (Q-072, new `oracle_hash` in the example manifests) and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `verify-pipeline`: `harness verify` V1 to V7 and V5b in a sandbox per migration, with `summary.json` evidence; pack checks as ODCS `custom` rules with lint; `implemented` needs a green V1 to V7 run on the current inputs; G3 to G6 review their own evidence. spec-guardian blocked once (unbuilt mart passed V5, SQL errors ended in exit 3) plus majors (what `implemented` needs, the inputs hash, G3 at an older commit, `text` rules, null keys); all fixed with tests and Q-056 to Q-063. The re-review passed with follow-ups (a crash on a hidden landing failure, engine errors versus infrastructure, versions checked first), fixed. The owner kept exclusive Between bounds (Q-057) and a green V1 to V7 run for `implemented` (Q-060), and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `pack-framework`: resolver, `packs.lock` and `harness packs list|lock`; harness formats for glossary, checks and parity profiles; PCK-001 and PCK-002 in lint, PCK-003 in the guard and `packs.yml`; `packs/core` 1.0.0 stable, reviewed by the owner; the example project trimmed to the slice it ships. Owner's change request: D-053 (25 functional and industry packs in 8 groups, clean-room sources, `id_prefix`, eight new problems) and D-054 (`columnMap` constants), implemented. spec-guardian passed with follow-ups twice; all code findings fixed with tests, Q-050 to Q-053. Full suite 6238 passed, 37 skipped. Marked solved by the owner. Next: `/next-problem`.
