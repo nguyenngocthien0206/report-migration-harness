@@ -110,7 +110,7 @@ Merge pull requests that carry records with **Create a merge commit**. Squash an
 Roles map to forge teams per domain. After `harness signoff request`, push the branch and open a pull request that carries the draft record: the harness never pushes (Q-049). Each approval names that pull request: `harness signoff record ... --pr N`. The harness reads it on GitHub and checks that:
 
 - the pull request changes the record, is open or merged, and was reviewed after the sign-off was requested;
-- the commit the review saw holds the same request and every approved evidence file as it is now (Q-047). Approve after the last change to the evidence; a later push does not carry an earlier approval. Keep that commit in the history: merge with a merge commit, and check out the full history in CI;
+- the commit the review saw holds the same request and every approved evidence file as it is now, and the approval covers every file the gate reviewed at that commit, even one deleted since (Q-047). Approve after the last change to the evidence; a later push does not carry an earlier approval. Keep that commit in the history: merge with a merge commit, and check out the full history in CI;
 - the latest deciding review of that login is `APPROVED` (Q-047), and the reviewer did not open the pull request;
 - `governance/principals.yaml` maps the login to the approval's e-mail;
 - the reviewer is in a team of the role, for the migration's domain;

@@ -110,7 +110,7 @@ Pull request có bản ghi ký duyệt phải merge bằng **Create a merge comm
 Vai trò được gán cho các team trên forge theo từng domain. Sau `harness signoff request`, bạn push branch và mở pull request chứa bản ghi nháp: harness không bao giờ push (Q-049). Mỗi lần duyệt nêu pull request đó: `harness signoff record ... --pr N`. Harness đọc nó trên GitHub và kiểm:
 
 - pull request có sửa bản ghi, đang mở hoặc đã merge, và review đến sau lúc yêu cầu ký duyệt;
-- commit mà review đã xem chứa đúng lần yêu cầu đó và mọi file evidence đã duyệt, y như bây giờ (Q-047). Hãy duyệt sau lần sửa evidence cuối cùng; một lần push sau đó không mang theo lời duyệt trước. Giữ commit đó trong lịch sử: merge bằng merge commit, và checkout đủ lịch sử trên CI;
+- commit mà review đã xem chứa đúng lần yêu cầu đó và mọi file evidence đã duyệt, y như bây giờ, và lần duyệt phủ mọi file mà cổng xem tại commit đó, kể cả file đã bị xóa sau này (Q-047). Hãy duyệt sau lần sửa evidence cuối cùng; một lần push sau đó không mang theo lời duyệt trước. Giữ commit đó trong lịch sử: merge bằng merge commit, và checkout đủ lịch sử trên CI;
 
 - review quyết định cuối cùng của login đó là `APPROVED` (Q-047), và người duyệt không phải người mở pull request;
 - `governance/principals.yaml` gán login đó cho đúng email của lần duyệt;
