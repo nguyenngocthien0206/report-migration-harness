@@ -75,8 +75,15 @@ def ingest(
         preferred, names = full_bindings(project, config, spec)
         names = names if compare else [preferred]
         if compare and len(names) < 2:
-            step.notes.append(
-                f"{spec}: only `{preferred}` is a full binding here; nothing to compare."
+            step.add(
+                Finding(
+                    rule="V4/bindings",
+                    severity="warning",
+                    message=f"{spec}: only `{preferred}` is a full ingestion binding here, so "
+                    "nothing was compared.",
+                    hint="Install a second full ingestion binding (SPEC 11, NEU-004).",
+                    location="",
+                )
             )
         reports: dict[str, RunReport] = {}
         for name in names:

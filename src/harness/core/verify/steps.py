@@ -72,11 +72,12 @@ class StepResult:
         """The name of the step in SPEC 11."""
         return NAMES[self.id]
 
-    def add(self, finding: Finding) -> None:
+    def add(self, finding: Finding) -> StepResult:
         """Keep a finding; an error fails the step."""
         self.findings.append(finding)
         if finding.severity == "error":
             self.status = "fail"
+        return self
 
     def extend(self, findings: Sequence[Finding]) -> None:
         """Keep several findings."""

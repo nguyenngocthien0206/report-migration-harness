@@ -18,7 +18,7 @@ from harness.core.verify.build import Built
 from harness.core.verify.quality import check_rule
 from harness.core.verify.sandbox import PLATFORM, open_target, quote, relation
 from harness.core.verify.steps import StepResult
-from harness.errors import ConfigError
+from harness.errors import ConfigError, InfrastructureError
 from harness.interfaces import Finding
 from harness.interfaces.types import Severity
 
@@ -45,12 +45,27 @@ def quality_step(project: Project, built: Built, checks_schema: str) -> StepResu
             for rule, column in _rules(contract, job):
                 ident = str(rule.get("id") or rule.get("name") or rule.get("metric") or "rule")
                 where = f"{job.contract}{'#' + column if column else ''}"
-                if rule.get("type") == "custom":
-                    step.extend(
-                        list(_custom(project, target, rule, ident, where, job, checks_schema))
+                if rule.get("type") == "text":
+                    step.notes.append(f"`{ident}` of {where} is a text rule; a human reads it.")
+                    continue
+                try:
+                    if rule.get("type") == "custom":
+                        step.extend(
+                            list(_custom(project, target, rule, ident, where, job, checks_schema))
+                        )
+                        continue
+                    result = check_rule(query, rule, table, column)
+                except InfrastructureError as error:
+                    step.add(
+                        Finding(
+                            rule="V7/quality",
+                            severity="error",
+                            message=f"Quality rule `{ident}` of {where} cannot run: {error}",
+                            hint="Fix the rule's SQL: it runs on the reference engine, DuckDB.",
+                            location=_path(project, job.contract),
+                        )
                     )
                     continue
-                result = check_rule(query, rule, table, column)
                 if not result.passed:
                     step.add(
                         Finding(

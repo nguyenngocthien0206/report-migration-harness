@@ -12,6 +12,8 @@ from harness.core.project import Artifact, Project, files_of, texts
 from harness.core.protection import used_files
 
 EVIDENCE = "evidence"
+# The steps that must have run and passed for `implemented` (Q-060).
+REQUIRED = ("V1", "V2", "V3", "V4", "V5", "V5b", "V6", "V7")
 SUMMARY = "summary.json"
 
 
@@ -67,13 +69,28 @@ def _contract_paths(project: Project, names: list[str]) -> list[str]:
     return [contract.path for name in names for contract in project.named("contract", name)]
 
 
+# Manifest keys that change with every state step and say nothing about what is verified.
+STATE_KEYS = ("status", "history")
+
+
 def inputs_hash(project: Project, manifest: Artifact) -> str:
-    """The hash of every file the migration uses, LF line endings for text (as the oracle hash)."""
-    listing = "".join(
+    """The hash of the neutral files the migration uses, LF line endings for text.
+
+    Sign-off records are left out, and the manifest counts without `status` and `history`, so
+    that requesting a gate or moving a state keeps the evidence current (SPEC 27.2).
+    """
+    signoffs = f"{manifest.folder}/signoffs/"
+    lines = [
         f"{file_digest(project.root / path)}  {path}\n"
         for path in migration_files(project, manifest)
+        if path != manifest.path and not path.startswith(signoffs)
+    ]
+    blocks = {key: value for key, value in manifest.data.items() if key not in STATE_KEYS}
+    canonical = json.dumps(
+        blocks, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str
     )
-    return f"sha256:{hashlib.sha256(listing.encode()).hexdigest()}"
+    lines.append(f"{hashlib.sha256(canonical.encode()).hexdigest()}  manifest\n")
+    return f"sha256:{hashlib.sha256(''.join(lines).encode()).hexdigest()}"
 
 
 def sandbox_prefix(config: ProjectConfig, migration: str) -> str:
@@ -92,10 +109,18 @@ def verify_ran(project: Project, manifest: Artifact) -> str | None:
         data = json.loads(file.read_text("utf-8"))
     except ValueError:
         return f"`{path}` is no JSON. Run: harness verify {manifest.data.get('id')}"
-    recorded = (data.get("hashes") or {}).get("inputs") if isinstance(data, dict) else None
-    if recorded != inputs_hash(project, manifest):
-        return (
-            f"`{path}` was written for other files than the migration has now. "
-            f"Run: harness verify {manifest.data.get('id')}"
-        )
+    run = f"Run: harness verify {manifest.data.get('id')}"
+    if not isinstance(data, dict):
+        return f"`{path}` is no verify evidence. {run}"
+    if (data.get("hashes") or {}).get("inputs") != inputs_hash(project, manifest):
+        return f"`{path}` was written for other files than the migration has now. {run}"
+    # Q-060: "verify ran" reads as a run in which V1 to V7 and V5b ran and passed.
+    statuses = {
+        str(step.get("id")): step.get("status")
+        for step in data.get("steps") or []
+        if isinstance(step, dict)
+    }
+    missing = [step for step in REQUIRED if statuses.get(step) != "pass"]
+    if missing:
+        return f"`{path}` does not show {', '.join(missing)} passing. {run} --steps V1-V7"
     return None

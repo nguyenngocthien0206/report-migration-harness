@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Iterable, Iterator
 
 from harness.core.oracle import file_digest
@@ -65,10 +64,9 @@ def _verify_evidence(project: Project, manifest: Artifact) -> Iterator[str]:
     """`summary.json` of the last verify run and the files its steps name (SPEC 5.10)."""
     summary = f"{manifest.folder}/evidence/summary.json"
     yield summary
-    try:
-        data = json.loads((project.root / summary).read_text("utf-8"))
-    except (OSError, ValueError):
-        return
+    # The project's own copy: at an older commit it is the summary that the review saw (Q-047).
+    artifact = project.artifacts.get(summary)
+    data = artifact.data if artifact is not None else None
     for step in data.get("steps") or [] if isinstance(data, dict) else []:
         for name in (step or {}).get("artifacts") or []:
             if isinstance(name, str) and name.startswith("evidence/"):

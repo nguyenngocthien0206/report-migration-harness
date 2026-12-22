@@ -26,7 +26,7 @@ from harness.core.protection import main_state
 from harness.core.registry import discover_bindings, load
 from harness.core.verify.scope import EVIDENCE, SUMMARY, inputs_hash, migration_files
 from harness.core.verify.steps import ORDER, StepResult
-from harness.errors import HarnessError
+from harness.errors import ConfigError, HarnessError
 
 REFERENCE_ENGINE = "duckdb"
 NO_COMMIT = "0000000"  # outside Git: the evidence names no commit
@@ -93,9 +93,21 @@ def write(project: Project, manifest: Artifact, document: Mapping[str, Any]) -> 
 
 
 def secret_values(config: ProjectConfig, environ: Mapping[str, str]) -> list[str]:
-    """The values of every secret that `harness.yaml` names through a `*_secret_ref`."""
-    names = set(_secret_refs(config.model_dump(mode="json")))
-    return sorted({environ[name] for name in names if environ.get(name)}, key=len, reverse=True)
+    """The values of every secret that `harness.yaml` names through a `*_secret_ref`.
+
+    They are resolved through the project's secrets binding, as the connections resolve them; a
+    secret that is not set cannot leak and is skipped.
+    """
+    resolver = load("secrets", config.secrets.binding)(environ)
+    found = set()
+    for name in set(_secret_refs(config.model_dump(mode="json"))):
+        try:
+            value = resolver.resolve(name)
+        except HarnessError:
+            continue
+        if value:
+            found.add(value)
+    return sorted(found, key=len, reverse=True)
 
 
 def _secret_refs(data: Any) -> Iterable[str]:
@@ -161,7 +173,7 @@ def _binding(layer: str, name: str) -> dict[str, Any]:
     return {
         "layer": layer,
         "name": name,
-        "version": str(getattr(load(layer, name), "version", "0.1.0")),
+        "version": _version(getattr(load(layer, name), "version", None), f"binding `{name}`"),
         "tools": dict(sorted(tools.items())),
     }
 
@@ -171,18 +183,27 @@ def _contracts(project: Project, manifest: Artifact) -> dict[str, str]:
     for path in migration_files(project, manifest):
         artifact = project.artifacts.get(path)
         if artifact is not None and artifact.kind == "contract" and artifact.data.get("id"):
-            found[str(artifact.data["id"])] = str(artifact.data.get("version", "0.0.0"))
+            found[str(artifact.data["id"])] = _version(artifact.data.get("version"), path)
     return dict(sorted(found.items()))
 
 
 def _standards_version(project: Project) -> str:
-    artifact = project.artifacts.get("standards/standards.yaml")
-    return str(artifact.data.get("version", "0.0.0")) if artifact else "0.0.0"
+    path = "standards/standards.yaml"
+    artifact = project.artifacts.get(path)
+    return _version(artifact.data.get("version") if artifact else None, path)
 
 
 def _profile_version(project: Project) -> str:
-    artifact = project.artifacts.get(f"platforms/{REFERENCE_ENGINE}/profile.yaml")
-    return str(artifact.data.get("version", "0.0.0")) if artifact else "0.0.0"
+    path = f"platforms/{REFERENCE_ENGINE}/profile.yaml"
+    artifact = project.artifacts.get(path)
+    return _version(artifact.data.get("version") if artifact else None, path)
+
+
+def _version(value: object, what: str) -> str:
+    """A version the evidence records; none is made up when it is missing."""
+    if value is None or value == "":
+        raise ConfigError(f"{what} has no `version`, so the evidence cannot record it.")
+    return str(value)
 
 
 def tree_hash(folder: Path) -> str:

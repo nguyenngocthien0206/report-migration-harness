@@ -1,7 +1,9 @@
 """`harness verify <ID>`: the steps of SPEC 11 in order, and the evidence they leave (SPEC 5.10).
 
-V1 to V5 fail fast; V6 and V7 run whenever the build exists. Everything is written to the sandbox
-of the migration (`sbx_<id>_*` on the reference engine), which is cleared first.
+V1 to V5 fail fast; V6 and V7 run whenever something was built, also after a failure (Q-061).
+Everything is written to the sandbox of the migration (`sbx_<id>_*` on the reference engine),
+which is cleared first. When V4 or V5 is not selected, it still runs without a step of its own
+for the steps that need it, and its failures go to the first of those steps.
 """
 
 from __future__ import annotations
@@ -29,8 +31,10 @@ from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform
 from harness.core.verify.static import canonical_sql, integrity, standards
 from harness.core.verify.steps import FAST, ORDER, OWNERS, StepResult
 from harness.errors import ConfigError
+from harness.interfaces import Finding
 
 BUILT = ("V5", "V5b", "V6", "V7")
+ON_BUILD = ("V6", "V7")  # they read what was built, whatever failed before
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,21 +110,36 @@ class _Run:
         self.stopped: str | None = None
         self.landed = Landed()
         self.made: dict[str, Built] = {}
+        self.pending: list[Finding] = []  # failures of V4 or V5 run without a step of their own
         self.base = sandbox_prefix(config, str(manifest.data.get("id")))
 
-    def step(self, step: str, work: Callable[[], StepResult]) -> StepResult | None:
-        """Run a selected step unless an earlier one stopped the run; time it."""
+    def step(
+        self, step: str, work: Callable[[], StepResult], stops: Callable[[], bool] | None = None
+    ) -> StepResult | None:
+        """Run a selected step unless an earlier one stopped the run; time it.
+
+        `stops` tells whether a failure stops the run; by default every failure of V1 to V5 does.
+        """
         if step not in self.selected:
             self.results[step] = StepResult(step).skip("Not selected with --steps.")
             return None
-        if self.stopped is not None:
-            self.results[step] = StepResult(step).skip(f"Not run: {self.stopped} failed.")
-            return None
+        inherited = self.pending if step in BUILT else []
+        if step in ON_BUILD:
+            blocked = None if "first" in self.made else "nothing was built"
+        else:
+            blocked = f"{self.stopped} failed" if self.stopped else None
         start = time.monotonic()
-        result = work()
+        if blocked and not inherited:
+            self.results[step] = StepResult(step).skip(f"Not run: {blocked}.")
+            return None
+        result = StepResult(step) if blocked else work()
+        if inherited:
+            result.notes.append("Findings of V4 or V5, which this step needs, were run for it.")
+            result.extend(inherited)
+            self.pending = []
         result.duration_ms = int((time.monotonic() - start) * 1000)
         self.results[step] = result
-        if result.status == "fail" and step in FAST:
+        if result.status == "fail" and step in FAST and (stops is None or stops()):
             self.stopped = step
         return result
 
@@ -145,9 +164,12 @@ class _Run:
 
         self.step("V4", load)
         if self.stopped is None and needs_build and "V4" not in self.selected:
-            _, self.landed = ingest(
+            landing, self.landed = ingest(
                 self.project, self.config, self.manifest, self.base, self.environ, compare=False
             )
+            if landing.status == "fail":
+                self.pending += landing.findings
+                self.stopped = "V4"
 
         def build_first() -> StepResult:
             self.made["first"] = self._build(first)
@@ -155,7 +177,10 @@ class _Run:
 
         if self.stopped is None and needs_build and "V5" not in self.selected:
             self.made["first"] = self._build(first)
-        self.step("V5", build_first)
+            silent = build_step(self.project, self.made["first"])
+            if silent.status == "fail":
+                self.pending += silent.findings
+        self.step("V5", build_first, stops=lambda: self.made["first"].failure is not None)
         if "first" in self.made and self.made["first"].failure:
             self.stopped = self.stopped or "V5"
 

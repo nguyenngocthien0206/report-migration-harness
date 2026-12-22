@@ -1,7 +1,9 @@
 """V5 render + build, V5b binding equivalence and V6 schema conformance (SPEC 11).
 
 A transform whose SELECT does not give its contract's columns cannot be built (the binding casts
-every column), so V5 leaves it out, with the transforms that read it, and V6 reports why.
+every column), so V5 leaves it out, with the transforms that read it, and fails; V6 reports the
+columns. A SELECT that the engine refuses (an unknown column, a failing cast) is a V5 finding
+with the engine's message, not an infrastructure error: it is the usual mistake in canonical SQL.
 """
 
 from __future__ import annotations
@@ -22,9 +24,14 @@ from harness.core.transform.run import TypeProblem, check_output, type_problems
 from harness.core.verify.evidence import tree_hash
 from harness.core.verify.sandbox import PLATFORM, columns_of, differences, relation
 from harness.core.verify.steps import StepResult
+from harness.errors import InfrastructureError
 from harness.interfaces import ExecContext, Finding
 
 ENV = "dev"
+SQL_HINT = (
+    "Check the column names against the input contracts and the casts against the data, then "
+    "run `harness transform build` on the transform to see more."
+)
 
 
 @dataclass(slots=True)
@@ -37,6 +44,7 @@ class Built:
     built: list[str] = field(default_factory=list)
     left_out: dict[str, str] = field(default_factory=dict)
     problems: dict[str, list[TypeProblem]] = field(default_factory=dict)
+    errors: dict[str, str] = field(default_factory=dict)
     failure: str | None = None
     digest: str = ""
 
@@ -54,6 +62,8 @@ def build(
     root = project.root
     out = root / "build" / "verify" / migration / binding
     done = Built(binding, out)
+    if not ids:
+        return done  # V5 fails: nothing to build
     order = build_order(project, ids)
     profile = read_profile(project, PLATFORM)
     profile_jobs = []
@@ -85,7 +95,12 @@ def build(
             if parents:
                 done.left_out[name] = f"it reads `{parents[0]}`, which was not built"
                 continue
-            found = type_problems(project, job, root)
+            try:
+                found = type_problems(project, job, root)
+            except InfrastructureError as error:
+                done.errors[name] = str(error)
+                done.left_out[name] = "the engine refuses its SELECT"
+                continue
             if found:
                 done.problems[name] = found
                 done.left_out[name] = "its SELECT does not give the contract's columns (V6)"
@@ -96,7 +111,11 @@ def build(
         context = ExecContext(
             env=ENV, sandbox=prefixes.outputs, root=root, select=tuple(batch), full_refresh=True
         )
-        result = tool.execute(out, context)
+        try:
+            result = tool.execute(out, context)
+        except InfrastructureError as error:
+            done.failure = f"{', '.join(batch)}: `{binding}` failed: {error}"
+            return done
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"
             done.failure = f"{', '.join(batch)}: `{binding}` failed: {detail}"
@@ -106,13 +125,26 @@ def build(
 
 
 def build_step(project: Project, built: Built) -> StepResult:
-    """V5 from what the selected binding built."""
+    """V5 from what the selected binding built: every transform of the migration must be built."""
     step = StepResult("V5")
+    if not built.jobs and not built.failure:
+        message = "The manifest lists no transform, so nothing was built."
+        return step.add(_error("V5/build", message, "List the transforms under `transforms`."))
     step.notes.append(f"Rendered with `{built.binding}` in {built.out.relative_to(project.root)}.")
     if built.failure:
-        step.add(_error("V5/build", built.failure, "Run `harness transform build` to see more."))
+        step.add(_error("V5/build", built.failure, SQL_HINT))
     for name, reason in sorted(built.left_out.items()):
-        step.notes.append(f"`{name}` was not built: {reason}.")
+        file = _sql_file(project, name)
+        if name in built.errors:
+            message, hint = f"`{name}` was not built: {built.errors[name]}", SQL_HINT
+        elif name in built.problems:
+            message = f"`{name}` was not built: {reason}."
+            hint = f"V6 lists the columns of {file} that differ from the contract."
+        else:
+            message, hint = f"`{name}` was not built: {reason}.", "Fix the transform it reads."
+        step.add(
+            Finding(rule="V5/build", severity="error", message=message, hint=hint, location=file)
+        )
     return step
 
 
@@ -120,10 +152,30 @@ def equivalence_step(project: Project, first: Built, second: Built | None) -> St
     """V5b: the other full binding builds the same relations, row for row."""
     step = StepResult("V5b")
     if second is None:
-        return step.skip("Only one full transform binding is installed; nothing to compare.")
+        message = "Only one full transform binding is installed, so nothing was compared."
+        hint = "Install a second full transform binding (SPEC 11, NEU-004), such as `--extra dbt`."
+        return step.add(
+            Finding(
+                rule="V5b/bindings", severity="warning", message=message, hint=hint, location=""
+            )
+        )
     if second.failure:
         step.add(_error("V5b/build", second.failure, "Run `harness transform build --binding`."))
         return step
+    for name in sorted(set(second.built) - set(first.built)):
+        message = f"`{name}` was built by `{second.binding}` but not by `{first.binding}`."
+        step.add(_error("V5b/equivalence", message, "Compare both renders under build/verify."))
+    for name in sorted(set(first.left_out) & set(second.left_out)):
+        message = f"`{name}` was not compared: neither binding built it (see V5)."
+        step.add(
+            Finding(
+                rule="V5b/equivalence",
+                severity="warning",
+                message=message,
+                hint="Fix V5 first.",
+                location=_sql_file(project, name),
+            )
+        )
     for name in first.built:
         if name not in second.built:
             message = f"`{name}` was built by `{first.binding}` but not by `{second.binding}`."

@@ -29,7 +29,9 @@ OPERATORS = (
 # Q-056: the placeholders of the official sources, per level.
 TABLE_TOKENS = ("${table}", "{table}", "{object}")
 COLUMN_TOKENS = ("${column}", "{column}", "{property}")
-PLACEHOLDER = re.compile(r"\$?\{[^}]*\}")
+# A name in braces, outside string literals: `'^[A-Z]{2}$'` and struct literals are SQL, not tokens.
+PLACEHOLDER = re.compile(r"\$?\{[A-Za-z_][A-Za-z0-9_]*\}")
+LITERAL = re.compile(r"'(?:[^']|'')*'")
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +67,7 @@ def substitute(text: str, table: str, column: str | None) -> str:
     if column is not None:
         for token in COLUMN_TOKENS:
             text = text.replace(token, _quote(column))
-    if left := PLACEHOLDER.search(text):
+    if left := PLACEHOLDER.search(LITERAL.sub("''", text)):
         where = "on an object" if column is None else "here"
         raise ConfigError(
             f"`{left.group(0)}` is no placeholder a SQL quality rule may use {where}. "
@@ -114,11 +116,11 @@ def _library(query: Query, rule: Mapping[str, Any], table: str, column: str | No
         names = arguments.get("properties")
         if not isinstance(names, list) or not names:
             raise ConfigError(f"`{rule.get('id')}` on an object names `arguments.properties`.")
-        count = _duplicates(query, table, [str(name) for name in names], skip_nulls=False)
+        count = _duplicates(query, table, [str(name) for name in names])
     elif column is None:
         raise ConfigError(f"`{metric}` of `{rule.get('id')}` belongs on a property.")
     elif metric == "duplicateValues":
-        count = _duplicates(query, table, [column], skip_nulls=True)
+        count = _duplicates(query, table, [column])
     else:
         condition = _condition(str(metric), arguments, _quote(column), rule)
         count = _count(query, f"select count(*) from {table} where {condition}")  # noqa: S608
@@ -152,10 +154,10 @@ def _condition(metric: str, arguments: Mapping[str, Any], column: str, rule: Any
     return f"{column} is not null and ({' or '.join(failing)})"
 
 
-def _duplicates(query: Query, table: str, names: Sequence[str], *, skip_nulls: bool) -> int:
-    """Rows whose value, or key, occurs more than once (Q-058)."""
+def _duplicates(query: Query, table: str, names: Sequence[str]) -> int:
+    """Rows whose value, or key, occurs more than once; a null in any key part skips the row."""
     keys = ", ".join(_quote(name) for name in names)
-    where = f" where {_quote(names[0])} is not null" if skip_nulls else ""
+    where = " where " + " and ".join(f"{_quote(name)} is not null" for name in names)
     groups = f"select count(*) as n from {table}{where} group by {keys} having count(*) > 1"  # noqa: S608
     return _count(query, f"select coalesce(sum(n), 0) from ({groups})")  # noqa: S608
 
