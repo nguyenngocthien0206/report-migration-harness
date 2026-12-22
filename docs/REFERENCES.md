@@ -1572,3 +1572,99 @@ All facts retrieved 2026-12-22 for the `pack-framework` problem. SemVer is the 2
 [pv-npm-range]: https://github.com/npm/node-semver/blob/v7.8.6/classes/range.js
 [pv-cargo]: https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html
 [pv-rs-semver]: https://docs.rs/semver/1.0.28/semver/struct.VersionReq.html
+
+## Industry data models: Databricks and Microsoft CDM (retrieved 2026-12-22)
+
+All facts retrieved 2026-12-22 to plan the domain coverage of industry packs. Sources are license files, READMEs and GitHub API metadata read from the default branch (neither the Databricks nor the CDM repo has a release tag for its models), plus vendor docs pages. Quotes are verbatim fragments. This records what the texts say; it is not legal advice. "Not verified" means the pages read do not say.
+
+### Databricks industry data models [idm-db-repo]
+- What exists: the GitHub repo `databricks-industry-solutions/lakehouse-industry-data-models`. The README says "These example models are auto-generated and provided as-is for reference." and calls them "a complete, Databricks-native data-modeling system". Stated counts: 40 industries, 80 models (an MVM "Minimum Viable Model" and an ECM "Expanded Coverage Model" per industry), 23,092 tables, 885,842 attributes. The industry index lists 42 industries (P&C Insurance and Asset Management are added to the original 40). The blog announcing them is dated 2026-06-10 and names the repo `databricks-industry-solutions/databricks-industry-data-models` (older name) [idm-db-blog]. Each model ships as `model.json` plus SQL DDL, DBML and RDF/Turtle and installs into Unity Catalog [idm-db-blog].
+- Hierarchy: division, then domain, then sub-domain, then product (table), then attribute. The README counts 722 domains in the ECM set and 524 in the MVM set; it does not list domain names. The financial services page names three divisions, "Operations", "Business" and "Corporate", and gives counts only (Banking ECM/MVM 19/17 domains, 501/227 products; Payments & Fintech 18/15; Health Insurance 19/15; Life Insurance 19/15) [idm-db-fsi]. Domain names are inside the repo files, which are Licensed Materials (below).
+- Industries (README, verbatim names, grouped as in the README):
+  - Financial Services & Insurance: Banking; Payments & Fintech; Health Insurance; Life Insurance; Property & Casualty Insurance; Asset Management
+  - Healthcare & Life Sciences: Healthcare; Pharmaceuticals; Genomics & Biotech; Clinical Trials
+  - Travel & Logistics: Airlines; Travel & Hospitality; Transport & Shipping; Shipping Ports
+  - Energy & Resources: Oil & Gas; Energy & Utilities; Mining; Water Utilities
+  - Public Sector & Services: Education; NGO; Legal; Waste Management; Staffing & HR; Real Estate
+  - Communications, Media & Entertainment: Telecommunication; Media & Broadcasting; Sports & Entertainment; Gaming; Advertising
+  - Retail & Consumer: Retail; Grocery; Ecommerce; Consumer Goods; Apparel & Fashion; Food & Beverage; Restaurants
+  - Manufacturing & Industrial: Manufacturing; Chemical Manufacturing; Semiconductors; Automotive; Construction; Agriculture
+- License of the repo: `LICENSE.md` is the **"DB license"** [idm-db-lic], the same text as the page at databricks.com/legal/db-license [idm-db-lic-web]:
+  - "Licensed Materials": "The source code, object code, data, and/or other works to which this license applies."
+  - "Agreement": "The agreement between Databricks, Inc., and you governing the use of the Databricks Services"; "Databricks Services" is defined by reference to the Master Cloud Services Agreement (MCSA).
+  - **Platform restriction**: "You may not use the Licensed Materials except in connection with your use of the Databricks Services pursuant to the Agreement."
+  - Redistribution: "You may redistribute and sublicense the Licensed Materials so long as all use is in compliance with these terms." Modified files must carry "prominent notices stating that you changed the files".
+  - Termination (summary): ends automatically on breach or when the Agreement terminates; Databricks may also end it on notice; you must then delete the Licensed Materials.
+- `NOTICE.md` [idm-db-notice]: copyright Databricks, Inc. 2025; using the repo and notebooks means consenting to Databricks collecting usage and tracking information. Its clinical crosswalks "contain only attribute and element name mappings" derived from CDISC COSMoS (MIT), CDISC DDF-RA/USDM (MIT; docs CC-BY-4.0), OHDSI OMOP CDM v5.4 (Apache 2.0) and HL7 FHIR R4 element paths (CC0 1.0).
+- Solution Accelerators: the org `databricks-industry-solutions` describes them as "fully functional notebooks". Two license texts are in use:
+  - Current repos (example `many-model-forecasting`) carry the same "DB license" with the same Databricks Services restriction [idm-db-mmf].
+  - Older repos (example `diy-llm-qa-bot`, archived, "Copyright (2022) Databricks, Inc.") carry the older "Databricks License": "This library (the "Software") may not be used except in connection with the Licensee's use of the Databricks Platform Services pursuant to an Agreement (defined below) between Licensee (defined below) and Databricks, Inc."; "you may not make derivative works of Software"; "the Software constitutes Databricks Confidential Information under the Agreement." [idm-db-old]
+  - Some repos use an open license (the org page shows `production-line-copilot` as Apache-2.0); check each repo.
+- Databricks website pages (architecture pages that show division names and counts) fall under the Terms of Use, "Last Updated May 25, 2018" as the page states: a license "solely for informational purposes and solely for personal or internal business use"; "you may not copy, collect, modify, create derivative works or uses of, translate, distribute, transmit, publish"; and no "database of any type by systematically downloading and storing any Content" [idm-db-tou].
+- Brickbuilder Solutions are partner-built offerings (program launched March 2022), not Databricks-published models; no Databricks-published Marketplace listing of industry data models was found. Their licenses are not verified [idm-db-brick].
+- Deriving names: none of the texts read has a clause about domain or subject-area names, either allowing or forbidding them. The DB license restricts any "use" of the Licensed Materials, and the website terms forbid copying or collecting content.
+
+### Microsoft Common Data Model [idm-cdm-repo]
+- Licenses (README "Legal Notices"): "Microsoft and any contributors grant you a license to the Microsoft documentation and other content in this repository under the Creative Commons Attribution 4.0 International Public License, see the LICENSE file, and grant you a license to any code in the repository under the MIT License, see the LICENSE-CODE file." Also: "The licenses for this project do not grant you rights to use any Microsoft names, logos, or trademarks."
+  - `LICENSE` = CC BY 4.0 legal code [idm-cdm-lic]. Attribution (3(a)(1)): "If You Share the Licensed Material (including in modified form), You must:" keep, if supplied, the creator identification, "a copyright notice;", "a notice that refers to this Public License;", "a notice that refers to the disclaimer of warranties;", "a URI or hyperlink to the Licensed Material to the extent reasonably practicable;"; "(b) indicate if You modified the Licensed Material and retain an indication of any previous modifications"; "(c) indicate the Licensed Material is licensed under this Public License, and include the text of, or the URI or hyperlink to, this Public License." 3(a)(2): conditions may be met "in any reasonable manner based on the medium, means, and context".
+  - `LICENSE-CODE` = "The MIT License (MIT)", "Copyright (c) Microsoft Corporation" [idm-cdm-mit].
+  - Not stated: whether the `schemaDocuments/**/*.cdm.json` files count as "other content" (CC BY 4.0) or "code" (MIT). GitHub's repo metadata reports `CC-BY-4.0`. `schemaDocuments/` has no license file of its own. `ThirdPartyNotices.txt` lists only JS libraries (MIT; one with none supplied) and no industry standard.
+  - No platform restriction appears in either license.
+- Maintenance: repo not archived; created 2018-01-20; last commit 2025-01-22 ("Add missing projections ..."), previous release commit 2024-02-23 [idm-cdm-api]. README: "The CDM Schema Store will be shut down by end of March '24"; SDK 1.7.1+ bundles foundational definitions "but not the application schemas"; users of older SDKs must upgrade. Learn landing page updated 2024-10-02 [idm-cdm-learn].
+- Areas in the open repo (`schemaDocuments/`, folder names verbatim):
+  - Top level: `core`, `cdmfoundation`, `extensions`, `manifests`, `CustomerInsightsJourneys`, `FinancialServices`, `Healthcare`, `Marketing`, `Retail`, `Sustainability`.
+  - `core/applicationCommon` (Account, Contact, Activity, Currency, BusinessUnit, Goal, SLA, Territory, User ...) then `foundationCommon` (Product, PriceList, Unit, BookableResource, Company ...) with `crmCommon`, `financialCommon`, `productInsights`.
+  - `crmCommon`: `sales`, `service`, `projectCommon`, `solutions` (`customerInsights`, `marketing`, `portals`), `accelerators`.
+  - `crmCommon/accelerators` in GitHub: `automotive`, `education` (`higherEducation`), `financialServices` (`banking`), `healthCare` (`electronicMedicalRecords`), `nonProfit`. Learn lists only automotive, education, healthCare [idm-cdm-acc].
+  - `core/operationsCommon` (Dynamics 365 finance and operations): `Entities` and `Tables`, each with `Commerce`, `Common`, `Finance`, `HumanResources`, `ProfessionalServices`, `SupplyChain`, `System` [idm-cdm-ops].
+  - `FinancialServices`: `FinancialServicesCommonDataModel`, `LoanOnboardingDataModel`, `PropertyandCasualtyDataModel`, `RetailBankingCoreDataModel`.
+  - `Healthcare`: `Administration`, `Application`, `AzureAPIforFHIRsupport`, `Clinical`, `Diagnostics`, `Financial`, `Foundational`, `Medication`, `Workflow`.
+  - `Retail`: `Activities`, `Asset`, `Commerce`, `Common`, `SOAClienteling`, `SOACommon`, `Visits`.
+  - `Sustainability`: `CloudforSustainabilityCarbonDataModel`, `...SharedDataModel`, `...WasteDataModel`, `...WaterDataModel`.
+  - Learn also shows `core/industryCommon`, described as entities "related to or are derived from solutions offered by Microsoft"; no matching `core/industryCommon` folder was seen in GitHub `core/` (only `applicationCommon`, `operationsCommon`) [idm-cdm-ind].
+  - Not found in the open repo: media, manufacturing (as an industry model), energy. Manufacturing-like content exists only as `operationsCommon/SupplyChain`.
+- Related Microsoft models under other terms (not part of the CDM repo licenses):
+  - Dynamics 365 industry accelerators: the healthcare accelerator was deprecated 2020-11-13 and removed from download after 2021-06-30 [idm-ms-hc-dep]; the financial services accelerator was deprecated 2021-07-01 [idm-ms-fsi-dep]. The accelerators overview page now redirects (301) to microsoft.com/ai.
+  - Microsoft (Cloud) for Financial Services data models (retail banking, P&C insurance in preview, small business extension, wealth management) deploy into Dataverse; the Learn page says the data "is modeled based on the Common Data Model (CDM) data schema" [idm-ms-fsi-dm]. Terms are not verified on those pages.
+  - Azure Synapse database templates (page updated 2025-03-27), 25 industries: Agriculture, Airlines, Automotive, Banking, Consumer Goods, Energy & Commodity Trading, Freight & Logistics, Fund Management, Genomics, Government, Healthcare Insurance, Healthcare Provider, Life Insurance & Annuities, Manufacturing, Mining, Oil & Gas, Pharmaceuticals, Property & Casualty Insurance, R&D and Clinical Trials, Restaurants, Retail, Sustainability, Travel Services, Utilities, Wireless [idm-ms-synapse]. They are a Synapse Studio feature; no separate license file was found. The page does not say they are CDM-based.
+  - Industry solutions in Microsoft Fabric (page updated 2026-04-05): healthcare data solutions, DAX Copilot integration, nonprofit data solutions (preview). Retail data solutions moved to a GitHub repository on 2025-11-14 and sustainability data solutions on 2025-10-31, with access by email request; these repos are not public, so their licenses are not verified [idm-ms-fabric].
+
+### Third-party standards named by these sources
+- HL7 FHIR R4: "This document is licensed under Creative Commons "No Rights Reserved"" (CC0). HL7 and FHIR are registered trademarks; non-trademark uses should say "their use does not constitute endorsement by HL7." [idm-fhir]
+- OHDSI OMOP CDM: the repo `DESCRIPTION` says `License: Apache License 2.0`; no LICENSE file was seen at the root [idm-omop].
+- CDISC COSMoS and CDISC DDF-RA (USDM): GitHub reports MIT for both [idm-cosmos], [idm-ddf].
+- ACORD (insurance): the Reference Architecture and Data Model are sold by subscription to members and non-members; the AL3 standard needs a signed license agreement. Exact terms not verified [idm-acord].
+- TM Forum SID (telecom): suites can be downloaded from tmforum.org, some behind login or membership; a license for the SID content was not verified [idm-tmf].
+- ARTS (retail): managed by OMG since 2017 (Operational Data Model 7.3, Data Warehouse Model); license not verified [idm-arts].
+- ISO 20022 (payments): iso20022.org/terms-use returned HTTP 403; license not verified. The ISO 20022 standard parts are sold as copyrighted ISO documents.
+
+[idm-db-repo]: https://github.com/databricks-industry-solutions/lakehouse-industry-data-models
+[idm-db-lic]: https://raw.githubusercontent.com/databricks-industry-solutions/lakehouse-industry-data-models/main/LICENSE.md
+[idm-db-notice]: https://raw.githubusercontent.com/databricks-industry-solutions/lakehouse-industry-data-models/main/NOTICE.md
+[idm-db-lic-web]: https://www.databricks.com/legal/db-license
+[idm-db-blog]: https://www.databricks.com/blog/jumpstart-your-data-modeling-databricks-industry-data-models
+[idm-db-fsi]: https://www.databricks.com/resources/architectures/financial-services-data-modeling
+[idm-db-mmf]: https://raw.githubusercontent.com/databricks-industry-solutions/many-model-forecasting/main/LICENSE
+[idm-db-old]: https://raw.githubusercontent.com/databricks-industry-solutions/diy-llm-qa-bot/main/LICENSE
+[idm-db-tou]: https://www.databricks.com/legal/terms-of-use
+[idm-db-brick]: https://databricks.com/blog/2022/03/17/brickbuilder-solutions-partner-developed-industry-solutions-for-the-lakehouse.html
+[idm-cdm-repo]: https://github.com/microsoft/CDM
+[idm-cdm-lic]: https://raw.githubusercontent.com/microsoft/CDM/master/LICENSE
+[idm-cdm-mit]: https://raw.githubusercontent.com/microsoft/CDM/master/LICENSE-CODE
+[idm-cdm-api]: https://api.github.com/repos/microsoft/CDM/commits?per_page=5
+[idm-cdm-learn]: https://learn.microsoft.com/en-us/common-data-model/
+[idm-cdm-acc]: https://api.github.com/repos/microsoft/CDM/contents/schemaDocuments/core/applicationCommon/foundationCommon/crmCommon/accelerators
+[idm-cdm-ops]: https://learn.microsoft.com/en-us/common-data-model/schema/core/operationscommon/entities/overview
+[idm-cdm-ind]: https://learn.microsoft.com/en-us/common-data-model/schema/core/industrycommon/overview
+[idm-ms-hc-dep]: https://learn.microsoft.com/en-us/industry/healthcare/business-applications/accelerator-deprecation
+[idm-ms-fsi-dep]: https://learn.microsoft.com/en-us/industry/financial-services/fsi-deprecation
+[idm-ms-fsi-dm]: https://learn.microsoft.com/en-us/dynamics365/industry/financial-services/overview-data-model
+[idm-ms-synapse]: https://learn.microsoft.com/en-us/azure/synapse-analytics/database-designer/overview-database-templates
+[idm-ms-fabric]: https://learn.microsoft.com/en-us/industry/industry-data-solutions-fabric
+[idm-fhir]: https://hl7.org/fhir/R4/license.html
+[idm-omop]: https://raw.githubusercontent.com/OHDSI/CommonDataModel/main/DESCRIPTION
+[idm-cosmos]: https://api.github.com/repos/cdisc-org/COSMoS
+[idm-ddf]: https://api.github.com/repos/cdisc-org/DDF-RA
+[idm-acord]: https://www.acord.org/standards-architecture/reference-architecture
+[idm-tmf]: https://tmforum.org/resources/suite/gb922-information-framework-sid-r17-0-1
+[idm-arts]: https://www.omg.org/retail/operational-data-model.htm

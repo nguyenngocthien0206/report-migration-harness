@@ -20,6 +20,7 @@ Packs turn domain experience into tests.
 
 ## Notes
 - Draft with the `pack-sme` subagent; you review every metric definition before this is marked solved.
+- 2026-12-22: sources follow D-053 (Databricks industry data models only to check coverage, never opened or copied; CDM as a reference only). The three packs declare `id_prefix` RET, TEL and MKT (SPEC 15.1). The other industries and the functional areas have their own problems, which depend on this one (SPEC 15.4.1).
 
 ## Log
 <!-- newest first: date, what changed, what is left -->

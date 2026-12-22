@@ -1,6 +1,6 @@
 # SPEC: report-migration-harness
 
-Version: 0.3.7 (D-052) · Date: 2026-12-20 · Status: approved for build
+Version: 0.3.8 (D-054) · Date: 2026-12-22 · Status: approved for build
 Companion files: `docs/DECISIONS.md` (D-xxx), `docs/problems/` (named problems, no numbering, D-042), `docs/OPEN_QUESTIONS.md` (Q-xxx), `docs/REFERENCES.md`, `docs/examples/` (normative examples).
 
 Keywords MUST, SHOULD, MAY follow RFC 2119.
@@ -733,7 +733,7 @@ Initial rules:
 ## 15. Industry packs
 
 ### 15.1 Layout
-`pack.yaml`, READMEs (EN/VI), `glossary/terms.yaml`, `metrics/<id>.yaml`, `metrics/fixtures/<id>/<case>.yaml`, `reference-contracts/<entity>.odcs.yaml`, `checks/`, `parity-profiles/`, `source-systems/`, `skills/`, `evals/`, `seeds/`, plus optional `binding_templates/<binding>/` (e.g. MetricFlow templates). Packs are pinned in `harness.yaml` and locked in `packs.lock`.
+`pack.yaml`, READMEs (EN/VI), `glossary/terms.yaml`, `metrics/<id>.yaml`, `metrics/fixtures/<id>/<case>.yaml`, `reference-contracts/<entity>.odcs.yaml`, `checks/`, `parity-profiles/`, `source-systems/`, `skills/`, `evals/`, `seeds/`, plus optional `binding_templates/<binding>/` (e.g. MetricFlow templates). Packs are pinned in `harness.yaml` and locked in `packs.lock`. A pack with migrations (non-empty `provides.evals`) declares `id_prefix` in `pack.yaml`: 2 to 5 capital letters, unique across packs, used in the ids of its migrations (D-053).
 
 ### 15.2 Metrics (D-004)
 - **Canonical definition (tool-neutral):** `metrics/<id>.yaml` with:
@@ -749,7 +749,7 @@ Initial rules:
 `{description, inputs: {<reference_entity>: rows}, expected: rows, tolerance}`. At least three per metric (normal, boundary, edge case). SMEs own them; agents may draft in pack PRs only.
 
 ### 15.4 Packs in scope
-`core`, `retail-ecommerce`, `telco`, `marketing`, all `stable`. Contents as listed in the previous version of this spec, carried forward unchanged:
+All packs reach `stable` (D-053). `core` holds what every pack shares. The demo packs `retail-ecommerce`, `telco` and `marketing` carry the 8 demo migrations of 15.5, with the contents below. Functional and industry packs follow 15.4.1. Contents of the demo packs, carried forward unchanged:
 - **retail-ecommerce:**
   - metrics: gross_merchandise_value, net_revenue, orders_count, average_order_value, units_sold, return_rate, refund_amount, sell_through_rate, inventory_turnover, stock_cover_days, conversion_rate, basket_size
   - reference entities: orders, order_lines, products, stores, customers, returns, inventory_snapshots, web_sessions
@@ -759,16 +759,34 @@ Initial rules:
 - **marketing:**
   - metrics: ad_spend, impressions, clicks, ctr, cpc, cpm, conversions, cpa, roas, cac, attributed_revenue (last touch with lookback)
   - reference entities: campaigns, ad_spend_daily, touchpoints, conversions, fx_rates
-- **All three packs** include:
+- **Every industry and functional pack, demo packs included,** has:
   - 30+ glossary terms EN/VI
+  - at least 10 metrics, each with fixtures (15.3)
+  - reference entities for every metric input
   - checks, parity profiles and source-system notes
-  - evals matching the demo reports
+  - evals matching its demo migrations (15.5)
 - **core:** generic glossary, currency/timezone/non-negative/date-continuity checks, parity profiles `default`, `financial_amounts`, `counts`.
 - **Multi-currency and multi-timezone (D-038):**
   - Every monetary measure in a pack carries a currency column or a declared constant currency.
   - Every event timestamp is UTC. The business timezone is declared per mart contract (`harness.businessTimezone`), proposed from `business.timezone` in `harness.yaml`; a telco operator per country uses one mart per country or converts with a timezone column. Packs never set it: metrics take local dates.
   - Metrics that sum money across currencies must convert through the `fx_rates` reference entity with a declared rate rule (rate date, rate type); mixing currencies without conversion fails PCK rules.
   - Defaults: reporting currency VND, business timezone `Asia/Ho_Chi_Minh`, MSISDN pattern for Vietnam; all are project parameters.
+
+#### 15.4.1 Functional and industry packs (D-053)
+Names follow public industry classifications (UN ISIC Rev. 4, NAICS). Content is written by the project; the sources rule of D-053 applies.
+
+| Group | Packs (`id_prefix`) | Areas |
+| --- | --- | --- |
+| functional | `finance` (FIN), `hr` (HRM), `supply-chain` (SCM), `sales-service` (SLS) | general ledger, payables and receivables, budget; headcount, payroll, attrition; procurement, inventory, fulfilment; pipeline, orders, service cases and SLAs |
+| financial services | `banking` (BNK), `insurance` (INS), `capital-markets` (CAP) | deposits, loans, cards, payments; property and casualty, life, policies and claims; funds, portfolios, trades |
+| healthcare and life sciences | `healthcare-provider` (HCP), `health-payer` (HPY), `life-sciences` (LSC) | encounters, admissions, capacity (FHIR); members, claims, premiums; trials, sites, adverse events (OMOP, CDISC) |
+| energy and resources | `utilities` (UTL), `oil-gas` (OAG), `mining` (MIN) | meters, consumption, outages, billing for power, water and gas; production, reserves; extraction, haulage, grades |
+| travel and logistics | `transport-logistics` (TRL), `hospitality` (HOS) | shipments, freight, fleets, ports, flights; bookings, occupancy, rates, restaurants |
+| manufacturing and industrial | `manufacturing` (MFG), `automotive` (AUT), `construction` (CON), `agriculture` (AGR) | production orders, yield, OEE, quality; vehicles, dealers, warranty; projects, cost to complete; farms, harvests, inputs |
+| public sector and services | `education` (EDU), `public-sector` (PUB), `nonprofit` (NPO), `real-estate` (REA) | students, enrolment, results; cases, permits, budgets; donors, grants, programs; properties, leases, occupancy |
+| consumer and media | `consumer-goods` (CPG), `media-entertainment` (MED) | sell-in, sell-out, distribution; subscriptions, content, audiences, events |
+
+The demo packs keep `RET`, `TEL` and `MKT`.
 
 ### 15.5 Demo migration catalog (D-012 as amended by D-034)
 
@@ -789,10 +807,11 @@ Rules:
 - Each quirk has a negative test failing a specific step with a specific hint (wrong transforms in `tests/golden/wrong_transforms/`).
 - Quirks located in Excel must be detected by the workbook extractor and appear in `analysis.md` with their cell or query location.
 - Hidden reference data found in workbooks (FX sheet, test SIM list) must become reference data specs (section 33).
+- Each group of 15.4.1 adds at least two demo migrations, one for each of two of its packs, with ids from their `id_prefix`. Each has an export object, a workbook and quirks split between SQL and Excel, like the 8 above, and is listed in its problem with its quirks and oracle mode (D-053).
 
 ### 15.6 Synthetic data (`demo/generate.py`)
-Deterministic, scalable, under 30 seconds at scale 1. Generates:
-- three SQL Server-shaped systems on the reference engine, plus scripted T-SQL definitions of views, export procedures and ETL procedures
+Deterministic, scalable, under 30 seconds at scale 1 for the 8 demo migrations, plus at most 10 seconds for each group of 15.4.1. Generates:
+- three SQL Server-shaped systems on the reference engine, plus one for each group of 15.4.1, plus scripted T-SQL definitions of views, export procedures and ETL procedures
 - object usage CSV and SQL Agent-like job list; some objects never used (retire candidates)
 - the 8 workbooks with pivots, formulas, a Power Query query, manual reference sheets and pasted export snapshots; RET-003 and MKT-002 contain VBA, with their modules also exported as text (never executed)
 - the RET-003 snapshot
@@ -1559,7 +1578,7 @@ Rules:
 | `harness.legacyWorkbooks` | legacy contract | list of source workbook paths under `inventory/sources/workbooks/` |
 | `harness.metricRef` | mart property | `<pack>/<metric>@<major>` |
 | `harness.implementsReference` | in contract | `<pack>/<entity>@<major>` |
-| `harness.columnMap` | in contract | reference column to project column or constant |
+| `harness.columnMap` | in contract | reference column to a column of this contract (plain string) or a constant `{const: <string, number or boolean>}` (D-054) |
 | `harness.regulatory` | mart contract | bool |
 | `harness.rowAccessPolicy` | mart contract | description + canonical predicate template |
 | `harness.costBudget` | mart contract | `{max_seconds, max_bytes_scanned}` |

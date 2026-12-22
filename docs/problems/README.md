@@ -35,6 +35,14 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | open |
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | open |
 | [`industry-packs`](industry-packs.md) | Retail, telco and marketing migrations start from a blank page | `semantic-layer`, `modeling-patterns`, `reference-data` | open |
+| [`functional-packs`](functional-packs.md) | Finance, HR, supply chain and sales reports re-derive the same definitions in every industry | `industry-packs` | open |
+| [`financial-services-packs`](financial-services-packs.md) | Banking, insurance and capital markets migrations start from a blank page | `industry-packs` | open |
+| [`healthcare-packs`](healthcare-packs.md) | Healthcare provider, payer and life sciences migrations start from a blank page | `industry-packs` | open |
+| [`energy-resources-packs`](energy-resources-packs.md) | Utilities, oil and gas and mining migrations start from a blank page | `industry-packs` | open |
+| [`travel-logistics-packs`](travel-logistics-packs.md) | Transport, logistics and hospitality migrations start from a blank page | `industry-packs` | open |
+| [`manufacturing-packs`](manufacturing-packs.md) | Manufacturing, automotive, construction and agriculture migrations start from a blank page | `industry-packs` | open |
+| [`public-sector-packs`](public-sector-packs.md) | Education, public sector, nonprofit and real estate migrations start from a blank page | `industry-packs` | open |
+| [`consumer-media-packs`](consumer-media-packs.md) | Consumer goods and media migrations start from a blank page | `industry-packs` | open |
 | [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | open |
 | [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction` | open |
 | [`deliveries`](deliveries.md) | People who received the old Excel files would silently stop getting them | `report-layer` | open |
