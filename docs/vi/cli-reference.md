@@ -81,6 +81,17 @@ Chi tiết: [Transforms](transforms.md).
 
 Chi tiết: [Canonical SQL](canonical-sql.md).
 
+## harness packs
+
+Cả hai lệnh nhận `--root DIR` và `--json`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness packs list` | Cho xem các pack mà project dùng, được pin hoặc kéo theo qua `depends_on`, kèm version, status, pin yêu cầu nó, các pack cần nó, `packs.lock` đã có nó chưa, và nó cung cấp bao nhiêu mục. |
+| `harness packs lock [--check]` | Giải các pin trong `harness.yaml` và `depends_on` của từng pack, rồi ghi `packs.lock` với tên, version và sha256 của mọi pack. Chạy lại trên cùng các file thì ghi ra đúng từng byte như cũ. `--check` không ghi gì và cho mã thoát 1 khi lock thiếu hoặc đã cũ. Thiếu pack, pin không khớp, vòng phụ thuộc, hoặc `requires.harness` mà harness này không đáp ứng thì cho mã thoát 2. |
+
+Chi tiết: [Viết một pack](writing-a-pack.md).
+
 ## harness signoff
 
 Mọi lệnh nhận `--root DIR` và `--json`. `--by P` cho biết ai làm (mặc định: `user.email` của Git); agent bị từ chối ở những lệnh có ghi chú.

@@ -81,6 +81,17 @@ Details: [Transforms](transforms.md).
 
 Details: [Canonical SQL](canonical-sql.md).
 
+## harness packs
+
+Both commands take `--root DIR` and `--json`.
+
+| Command | Does |
+| --- | --- |
+| `harness packs list` | Show the packs the project uses, pinned or pulled in by `depends_on`, with their version, status, the pin that asks for it, the packs that need it, whether `packs.lock` holds it, and how much it provides. |
+| `harness packs lock [--check]` | Resolve the pins of `harness.yaml` and the `depends_on` of each pack, and write `packs.lock` with the name, version and sha256 of every pack. Running it again on the same files writes the same bytes. `--check` writes nothing and exits 1 when the lock is missing or out of date. A missing pack, a pin it does not satisfy, a cycle or a `requires.harness` this harness does not meet gives exit 2. |
+
+Details: [Writing a pack](writing-a-pack.md).
+
 ## harness signoff
 
 All commands take `--root DIR` and `--json`. `--by P` names who acts (default: Git `user.email`); an agent is refused where marked.

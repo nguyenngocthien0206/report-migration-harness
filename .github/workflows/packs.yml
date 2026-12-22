@@ -1,0 +1,26 @@
+name: packs
+
+# Pack validation (SPEC 19): PCK-001 and PCK-002 through `harness lint`, and a lock that matches
+# the pack folders. PCK-003 compares a branch with its base, so `harness guard` checks it in
+# guard.yml. Running metric fixtures through both semantic bindings comes with `semantic-layer`.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --extra dev-all
+      - run: uv run harness lint packs
+      - run: uv run harness packs lock --check
