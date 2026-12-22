@@ -6,7 +6,7 @@ A pack packages domain knowledge so that migrations reuse it instead of writing 
 
 ```
 packs/<name>/
-  pack.yaml                         manifest: version, status, requires, depends_on, provides
+  pack.yaml                         manifest: version, status, id_prefix, requires, depends_on, provides
   README.md, README.vi.md
   glossary/terms.yaml               bilingual terms
   metrics/<id>.yaml                 canonical metric definitions
@@ -18,6 +18,8 @@ packs/<name>/
 ```
 
 `provides` in `pack.yaml` lists what the folder ships, and lint compares it with the files both ways (PCK-001): every listed metric, check, parity profile and reference contract has its file, every file is listed, and `glossary_terms` is the number of terms. `source_systems`, `skills` and `evals` are not compared yet.
+
+A pack with migrations (`provides.evals`) declares `id_prefix`, 2 to 5 capital letters that no other pack uses: `RET` for `retail-ecommerce`. `harness inventory plan` numbers the migrations of the pack with it, as `RET-001` (D-053).
 
 ## Glossary
 
@@ -82,7 +84,7 @@ A bare version such as `1.2.3` is refused, because npm reads it as exact and Car
 
 ## Writing a new pack
 
-1. Create `packs/<name>/pack.yaml` with `status: skeleton` and an empty `provides`.
+1. Create `packs/<name>/pack.yaml` with `status: skeleton`, an empty `provides`, and an `id_prefix` if the pack will have migrations.
 2. Add content, and list each file in `provides`.
 3. `uv run harness lint packs/<name>` until it reports 0 findings.
 4. Pin it in `harness.yaml`, then `uv run harness packs lock`.

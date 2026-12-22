@@ -3,6 +3,7 @@ name: retail-ecommerce
 version: 1.0.0
 status: stable                        # stable | beta | skeleton
 industry: retail
+id_prefix: RET                        # prefix of the ids of its migrations (D-053)
 description:
   en: Retail and e-commerce knowledge pack - glossary, KPIs with fixtures, reference entities, checks, parity profiles.
   vi: Gói tri thức bán lẻ và thương mại điện tử - thuật ngữ, KPI có fixture, entity chuẩn, check, profile parity.

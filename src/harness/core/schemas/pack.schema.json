@@ -213,6 +213,19 @@
     "description": {
       "$ref": "#/$defs/Bilingual"
     },
+    "id_prefix": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z]{2,5}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id Prefix"
+    },
     "industry": {
       "$ref": "#/$defs/Identifier"
     },

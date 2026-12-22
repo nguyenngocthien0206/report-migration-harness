@@ -3,6 +3,7 @@ name: retail-ecommerce
 version: 0.1.0
 status: skeleton
 industry: retail
+id_prefix: RET
 description:
   en: Retail and e-commerce knowledge pack.
   vi: Gói tri thức bán lẻ và thương mại điện tử.

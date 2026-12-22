@@ -3,6 +3,7 @@ name: telco
 version: 0.1.0
 status: skeleton
 industry: telco
+id_prefix: TEL
 description:
   en: Telco knowledge pack.
   vi: Gói tri thức viễn thông.

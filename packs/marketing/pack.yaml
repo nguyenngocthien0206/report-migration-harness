@@ -3,6 +3,7 @@ name: marketing
 version: 0.1.0
 status: skeleton
 industry: marketing
+id_prefix: MKT
 description:
   en: Marketing knowledge pack.
   vi: Gói tri thức marketing.

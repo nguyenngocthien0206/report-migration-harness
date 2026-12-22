@@ -74,6 +74,8 @@ class Pack(Model):
     version: Version
     status: Literal["stable", "beta", "skeleton"]
     industry: Identifier
+    # Prefix of the ids of the pack's migrations; PCK-001 requires it with evals (D-053).
+    id_prefix: Annotated[str, Field(pattern=r"^[A-Z]{2,5}$")] | None = None
     description: Bilingual
     maintainers: Annotated[list[Maintainer], Field(min_length=1)]
     license: Text

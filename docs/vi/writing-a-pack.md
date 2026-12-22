@@ -6,7 +6,7 @@ Pack đóng gói kiến thức nghiệp vụ để các migration dùng lại th
 
 ```
 packs/<name>/
-  pack.yaml                         manifest: version, status, requires, depends_on, provides
+  pack.yaml                         manifest: version, status, id_prefix, requires, depends_on, provides
   README.md, README.vi.md
   glossary/terms.yaml               thuật ngữ song ngữ
   metrics/<id>.yaml                 định nghĩa metric chuẩn
@@ -18,6 +18,8 @@ packs/<name>/
 ```
 
 `provides` trong `pack.yaml` liệt kê những gì thư mục có, và lint so nó với file theo cả hai chiều (PCK-001): mỗi metric, check, parity profile và reference contract được liệt kê phải có file, mỗi file phải được liệt kê, và `glossary_terms` phải bằng số term. `source_systems`, `skills` và `evals` chưa được so.
+
+Pack có migration (`provides.evals`) phải khai `id_prefix`, gồm 2 tới 5 chữ hoa và không trùng với pack nào khác: `RET` cho `retail-ecommerce`. `harness inventory plan` dùng nó để đánh số migration của pack, như `RET-001` (D-053).
 
 ## Glossary
 
@@ -82,7 +84,7 @@ Version trơn như `1.2.3` bị từ chối, vì npm hiểu nó là đúng bản
 
 ## Viết một pack mới
 
-1. Tạo `packs/<name>/pack.yaml` với `status: skeleton` và `provides` rỗng.
+1. Tạo `packs/<name>/pack.yaml` với `status: skeleton`, `provides` rỗng, và `id_prefix` nếu pack sẽ có migration.
 2. Thêm nội dung, và liệt kê từng file trong `provides`.
 3. Chạy `uv run harness lint packs/<name>` tới khi ra 0 findings.
 4. Pin pack trong `harness.yaml`, rồi chạy `uv run harness packs lock`.

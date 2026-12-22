@@ -67,6 +67,13 @@ def _properties(project: Project, artifact: Artifact) -> Iterator[Finding]:
             if legacy and version != legacy.data.get("version"):
                 message = f"`{name}` has version {legacy.data.get('version')}, not {version}."
                 yield finding(artifact, path, RULE, message, "Point to the approved version.")
+        elif found.key == "harness.columnMap" and isinstance(value, dict):
+            # D-054: a plain string names a column of this contract; constants are objects.
+            columns = {
+                str(column) for _, column in find(artifact.data, "schema.*.properties.*.name")
+            }
+            for reference, column in value.items():
+                yield from among(artifact, (*path, reference), column, columns, "column")
         elif found.key == "harness.implementsReference" and isinstance(value, str):
             name, _, version = value.partition("@")
             known = {f"{item}@{version}" for item in project.provided("reference_contracts")}

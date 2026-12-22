@@ -61,6 +61,35 @@ def check_pack(project: Project, pack: Artifact) -> Iterator[Finding]:
                 "List every file the pack ships, so users can find it.",
             )
     yield from _glossary_count(project, pack, provides)
+    yield from _id_prefix(project, pack, provides)
+
+
+def _id_prefix(project: Project, pack: Artifact, provides: dict[str, Any]) -> Iterator[Finding]:
+    """A pack with migrations has an id prefix, and no other pack has the same (D-053)."""
+    prefix = pack.data.get("id_prefix")
+    if prefix is None and provides.get("evals"):
+        yield finding(
+            pack,
+            ("provides", "evals"),
+            VALID,
+            "The pack has evals but no `id_prefix`; its migrations need one (SPEC 15.1).",
+            "Add `id_prefix`: 2 to 5 capital letters that no other pack uses.",
+        )
+    if not isinstance(prefix, str):
+        return
+    others = sorted(
+        str(other.data.get("name"))
+        for other in project.of("pack")
+        if other.path != pack.path and other.data.get("id_prefix") == prefix
+    )
+    if others:
+        yield finding(
+            pack,
+            ("id_prefix",),
+            VALID,
+            f"`id_prefix` {prefix} is also used by {', '.join(others)}.",
+            "Every pack needs its own prefix, so migration ids never clash.",
+        )
 
 
 def _glossary_count(
