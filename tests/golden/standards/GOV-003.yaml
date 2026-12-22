@@ -1,0 +1,29 @@
+# Today is 2026-12-22 in the golden runner. Grace is 30 days: warning up to 30 days late, error after.
+rule: GOV-003
+fail:
+  - name: one day late is a warning
+    patch:
+      - {file: governance/policies/access.yaml, set: review_date, value: "2026-12-21"}
+    expect:
+      - {file: governance/policies/access.yaml, at: "review_date", severity: warning}
+  - name: exactly 30 days late is still a warning
+    patch:
+      - {file: governance/policies/access.yaml, set: review_date, value: "2026-11-22"}
+    expect:
+      - {file: governance/policies/access.yaml, at: "review_date", severity: warning}
+  - name: 31 days late is an error
+    patch:
+      - {file: governance/policies/retention.yaml, set: review_date, value: "2026-11-21"}
+    expect:
+      - {file: governance/policies/retention.yaml, at: "review_date", severity: error}
+  - name: a year late is an error
+    patch:
+      - {file: governance/policies/purposes.yaml, set: review_date, value: "2025-12-22"}
+    expect:
+      - {file: governance/policies/purposes.yaml, at: "review_date", severity: error}
+pass:
+  - name: example project
+    patch: []
+  - name: due today is not late
+    patch:
+      - {file: governance/policies/access.yaml, set: review_date, value: "2026-12-22"}

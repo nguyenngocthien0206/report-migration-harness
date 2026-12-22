@@ -1,0 +1,26 @@
+rule: TRF-005
+fail:
+  - name: incremental without an incremental block
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: materialization, value: incremental}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml}
+  - name: incremental without cursor
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: materialization, value: incremental}
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: incremental, value: {strategy: merge, unique_key: [order_id]}}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml}
+  - name: incremental without unique key
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: materialization, value: incremental}
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: incremental, value: {strategy: merge, cursor: {column: ordered_at}}}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: incremental with unique key and cursor
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: materialization, value: incremental}
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: incremental, value: {strategy: merge, unique_key: [order_id], cursor: {column: ordered_at}}}

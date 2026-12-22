@@ -1,0 +1,32 @@
+# Every value below is synthetic.
+rule: SEC-002
+fail:
+  - name: literal token in binding hints
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: binding_hints.lakeflow_connect.token, value: synthetic-not-a-real-value}  # pragma: allowlist secret
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+  - name: literal password in a delivery
+    patch:
+      - {file: deliveries/ret_001_monthly_excel.delivery.yaml, set: format.password, value: synthetic-not-a-real-value}  # pragma: allowlist secret
+    expect:
+      - {file: deliveries/ret_001_monthly_excel.delivery.yaml}
+  - name: secret ref that is not an environment name
+    patch:
+      - {file: infrastructure/dev/retail.resources.yaml, set: "connections[0].host_secret_ref", value: salesdb-host}
+    expect:
+      - {file: infrastructure/dev/retail.resources.yaml, at: "connections[0].host_secret_ref"}
+  - name: URL with user and password
+    patch:
+      - {file: harness.yaml, set: connections.web_analytics_api.base_url, value: "http://demo:synthetic@127.0.0.1:8765"}  # pragma: allowlist secret
+    expect:
+      - {file: harness.yaml, at: "connections.web_analytics_api.base_url"}
+pass:
+  - name: example project
+    patch: []
+  - name: a secret ref whose key mentions password
+    patch:
+      - {file: infrastructure/dev/retail.resources.yaml, set: "connections[0].password_secret_ref", value: SALESDB_PASSWORD}
+  - name: a URL without credentials
+    patch:
+      - {file: harness.yaml, set: connections.web_analytics_api.base_url, value: "http://127.0.0.1:9876/v1"}

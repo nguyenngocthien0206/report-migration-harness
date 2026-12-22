@@ -1,0 +1,23 @@
+rule: CON-002
+fail:
+  - name: mart without purpose
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: description.purpose}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "description"}
+  - name: input contract with an empty purpose
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: description.purpose, value: ""}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml}
+  - name: landing contract without description
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, remove: description}
+    expect:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: system contracts are out of scope (applies_to has no odcs:sys)
+    patch:
+      - {file: catalog/contracts/system/sys.sales.sales_order.odcs.yaml, remove: description.purpose}

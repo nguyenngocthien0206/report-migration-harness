@@ -1,0 +1,83 @@
+rule: MOD-004
+fail:
+  - name: mart SQL calls current_date
+    patch:
+      - file: transforms/mart/retail/mart_monthly_net_revenue.sql
+        write: |
+          select
+              format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+              region_code as region,
+              round(sum(gross_amount / 1.1), 0) as net_revenue,
+              count(*) as order_count
+          from orders
+          where order_status <> 'cancelled'
+            and not is_deleted
+            and order_date < current_date
+          group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.sql}
+  - name: mart SQL calls now()
+    patch:
+      - file: transforms/mart/retail/mart_monthly_net_revenue.sql
+        write: |
+          select
+              format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+              region_code as region,
+              round(sum(gross_amount / 1.1), 0) as net_revenue,
+              count(*) as order_count
+          from orders
+          where order_status <> 'cancelled'
+            and not is_deleted
+            and ordered_at < now()
+          group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.sql}
+pass:
+  - name: example project
+    patch: []
+  - name: the date passed as a parameter
+    patch:
+      - file: transforms/mart/retail/mart_monthly_net_revenue.sql
+        write: |
+          select
+              format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+              region_code as region,
+              round(sum(gross_amount / 1.1), 0) as net_revenue,
+              count(*) as order_count
+          from orders
+          where order_status <> 'cancelled'
+            and not is_deleted
+            and order_date < :as_of_date
+          group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+  - name: an alias that contains current_date is not a call
+    patch:
+      - file: transforms/mart/retail/mart_monthly_net_revenue.sql
+        write: |
+          select
+              format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+              region_code as region,
+              round(sum(gross_amount / 1.1), 0) as net_revenue,
+              count(*) as current_date_count
+          from orders
+          where order_status <> 'cancelled'
+            and not is_deleted
+          group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+  - name: staging SQL is not a mart
+    patch:
+      - file: transforms/staging/sales/stg_salesdb__sales_order.sql
+        write: |
+          select
+              order_id,
+              to_utc(order_date, 'Asia/Ho_Chi_Minh') as ordered_at,
+              cast(order_date as date) as order_date,
+              trim(region_code) as region_code,
+              customer_id,
+              cast(amount_vnd as number(18, 2)) as gross_amount,
+              case status
+                  when 'F' then 'fulfilled'
+                  when 'P' then 'pending'
+                  when 'C' then 'cancelled'
+              end as order_status,
+              is_deleted
+          from sales_order
+          where order_date < current_date

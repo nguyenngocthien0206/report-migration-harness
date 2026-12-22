@@ -1,0 +1,11 @@
+# PRD-002 wraps the port references of `harness lint`.
+rule: PRD-002
+fail:
+  - name: output port names a contract that does not exist
+    patch:
+      - {file: catalog/products/target/target.retail.revenue-reporting.odps.yaml, set: "outputPorts[0].contractId", value: mart.retail.no_such_contract}
+    expect:
+      - {file: catalog/products/target/target.retail.revenue-reporting.odps.yaml, at: "outputPorts[0].contractId"}
+pass:
+  - name: example project
+    patch: []

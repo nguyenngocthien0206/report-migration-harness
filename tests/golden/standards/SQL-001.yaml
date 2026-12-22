@@ -1,0 +1,12 @@
+# Skipped when sqlfluff is not installed (extra `sqlfluff`).
+rule: SQL-001
+fail:
+  - name: mixed keyword case and trailing spaces
+    patch:
+      - file: transforms/mart/retail/mart_monthly_net_revenue.sql
+        write: "SELECT\n    format_year_month(to_local(ordered_at, :business_timezone)) AS report_month,   \n    region_code as region,\n    round(sum(gross_amount / 1.1), 0) as net_revenue,\n    count(*) AS order_count\nfrom orders\nWHERE order_status <> 'cancelled'\n  and not is_deleted\ngroup by format_year_month(to_local(ordered_at, :business_timezone)), region_code   \n"
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.sql}
+pass:
+  - name: example project
+    patch: []

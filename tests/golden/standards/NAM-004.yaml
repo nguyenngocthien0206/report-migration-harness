@@ -1,0 +1,23 @@
+rule: NAM-004
+fail:
+  - name: mart property with cnt
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, set: "schema[0].properties[3].name", value: order_cnt}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "schema[0].properties[3]", severity: warning}
+  - name: input property with cust
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[4].name", value: cust_id}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, at: "schema[0].properties[4]", severity: warning}
+  - name: transform output name with txn
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: output.name, value: stg_salesdb__sales_txn}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, at: "output.name", severity: warning}
+pass:
+  - name: example project (customer_id contains cust but no part equals it)
+    patch: []
+  - name: a word that starts with a banned abbreviation
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, set: "schema[0].properties[5].name", value: amtrak_status}

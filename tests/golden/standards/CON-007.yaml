@@ -1,0 +1,57 @@
+rule: CON-007
+fail:
+  - name: object without rowCount
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, remove: "schema[0].quality[0]"}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml}
+  - name: single-column key without duplicateValues
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, remove: "schema[0].quality[1]"}
+    expect:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml}
+  - name: composite key checked on one of its columns only
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+          - {id: mart_rev_pk, type: library, metric: duplicateValues, arguments: {properties: [report_month]}, mustBe: 0, severity: error}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+  - name: composite key with a sql check that groups by one key column only
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+          - {id: mart_rev_grain, type: sql, query: "select count(*) from (select report_month from ${table} group by report_month having count(*) > 1)", mustBe: 0, severity: error}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: composite key with the sql grain check of the SPEC 5.1 example
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+          - {id: mart_rev_grain, type: sql, query: "select count(*) from (select report_month, region from ${table} group by report_month, region having count(*) > 1)", mustBe: 0, severity: error}
+  - name: composite key checked at object level in another column order
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+          - {id: mart_rev_pk, type: library, metric: duplicateValues, arguments: {properties: [region, report_month]}, mustBe: 0, severity: error}
+  - name: single-column key checked on the property
+    patch:
+      - file: catalog/contracts/input/in.sales.orders.odcs.yaml
+        set: "schema[0].quality"
+        value:
+          - {id: stg_orders_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - file: catalog/contracts/input/in.sales.orders.odcs.yaml
+        set: "schema[0].properties[0].quality"
+        value:
+          - {id: stg_orders_pk, type: library, metric: duplicateValues, mustBe: 0, severity: error}

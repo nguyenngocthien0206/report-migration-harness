@@ -1,0 +1,22 @@
+# The example project overrides PAR-003 in standards/rules/parity.yaml, so findings carry layer org.
+rule: PAR-003
+fail:
+  - name: one case only
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, remove: "parity.cases[0]"}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, layer: org}
+  - name: two cases and no boundary
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: "parity.cases[1].name", value: feb_2026}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, layer: org}
+pass:
+  - name: example project (h1_2026 and feb_boundary)
+    patch: []
+  - name: month_end is a boundary marker
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: "parity.cases[1].name", value: month_end_2026_02}
+  - name: year_end is a boundary marker
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: "parity.cases[1].name", value: year_end_2025}

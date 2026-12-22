@@ -1,0 +1,21 @@
+rule: CON-004
+fail:
+  - name: property without description
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, remove: "schema[0].properties[0].description"}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, at: "schema[0].properties[0]"}
+  - name: legacy property with an empty description
+    patch:
+      - {file: catalog/contracts/legacy/legacy.retail.ret_001_vw_export_monthly_revenue.odcs.yaml, set: "schema[0].properties[1].description", value: ""}
+    expect:
+      - {file: catalog/contracts/legacy/legacy.retail.ret_001_vw_export_monthly_revenue.odcs.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: schema objects need no description of their own (CON-004 is about columns)
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, set: "schema[0].description", value: ""}
+  - name: system contracts are out of scope (applies_to has no odcs:sys)
+    patch:
+      - {file: catalog/contracts/system/sys.sales.sales_order.odcs.yaml, remove: "schema[0].properties[0].description"}

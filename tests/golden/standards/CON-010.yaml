@@ -1,0 +1,10 @@
+rule: CON-010
+fail:
+  - name: mart without harness.migratedFrom
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: "customProperties[1]"}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+pass:
+  - name: example project
+    patch: []

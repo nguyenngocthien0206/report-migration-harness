@@ -1,0 +1,16 @@
+# CON-009 wraps the kind checks of `harness lint`.
+rule: CON-009
+fail:
+  - name: harness.kind does not match the folder
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, set: "customProperties[0].value", value: land}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "customProperties[0].value"}
+  - name: harness.kind missing
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, remove: "customProperties[0]"}
+    expect:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml}
+pass:
+  - name: example project
+    patch: []

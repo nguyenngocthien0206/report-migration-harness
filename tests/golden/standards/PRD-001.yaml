@@ -1,0 +1,11 @@
+# PRD-001 wraps the ODPS schema check of `harness lint`.
+rule: PRD-001
+fail:
+  - name: product without kind
+    patch:
+      - {file: catalog/products/target/target.retail.revenue-reporting.odps.yaml, remove: kind}
+    expect:
+      - {file: catalog/products/target/target.retail.revenue-reporting.odps.yaml}
+pass:
+  - name: example project
+    patch: []

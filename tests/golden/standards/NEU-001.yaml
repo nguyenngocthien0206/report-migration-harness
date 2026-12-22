@@ -1,0 +1,11 @@
+# NEU-001 wraps the tool syntax check of `harness lint`.
+rule: NEU-001
+fail:
+  - name: Jinja in a transform spec
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: description, value: "Net revenue from {{ ref('stg_salesdb__sales_order') }}."}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml}
+pass:
+  - name: example project
+    patch: []

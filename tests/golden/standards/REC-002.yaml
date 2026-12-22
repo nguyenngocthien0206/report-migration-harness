@@ -1,0 +1,28 @@
+rule: REC-002
+fail:
+  - name: tolerance without reason
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, remove: "measures[0].reason"}
+    expect:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml}
+  - name: relative tolerance without reason
+    patch:
+      - {file: reconciliations/retail/finance_close.recon.yaml, set: "measures[0].rel_tolerance", value: 0.01}
+    expect:
+      - {file: reconciliations/retail/finance_close.recon.yaml}
+  - name: bridge predicate with Jinja
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, set: "bridge[0].predicate", value: "{{ cancelled_filter }}"}
+    expect:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml}
+  - name: bridge predicate with a function outside the catalog
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, set: "bridge[0].predicate", value: "nvl2(order_status, order_status, 'none') = 'cancelled'"}
+    expect:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: bridge predicate with canonical functions
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, set: "bridge[0].predicate", value: "trim(order_status) = 'cancelled'"}

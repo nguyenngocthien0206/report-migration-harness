@@ -1,0 +1,20 @@
+rule: TRF-003
+fail:
+  - name: layer differs from the folder (wrapped lint check)
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: layer, value: intermediate}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml}
+  - name: mart relation without the mart_ prefix
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: output.name, value: monthly_net_revenue}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: "output.name"}
+  - name: staging relation with the prefix of another layer
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: output.name, value: int_salesdb__sales_order}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, at: "output.name"}
+pass:
+  - name: example project
+    patch: []

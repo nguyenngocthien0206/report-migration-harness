@@ -1,0 +1,16 @@
+# CON-001 wraps the ODCS checks of `harness lint`.
+rule: CON-001
+fail:
+  - name: custom server without harness.platform
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: "servers[2].customProperties"}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "servers[2]"}
+  - name: contract without kind (ODCS schema)
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, remove: kind}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml}
+pass:
+  - name: example project
+    patch: []

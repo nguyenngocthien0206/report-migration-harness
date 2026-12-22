@@ -1,0 +1,15 @@
+rule: RPT-001
+fail:
+  - name: dataset from a port of the legacy product
+    patch:
+      - {file: reports/retail/monthly_net_revenue.report.yaml, set: "datasets[0].from", value: legacy.retail.salesdb-exports/ret_001_vw_export_monthly_revenue}
+    expect:
+      - {file: reports/retail/monthly_net_revenue.report.yaml, at: "datasets[0].from"}
+  - name: dataset from an input port of the target product
+    patch:
+      - {file: reports/retail/monthly_net_revenue.report.yaml, set: "datasets[0].from", value: target.retail.revenue-reporting/orders}
+    expect:
+      - {file: reports/retail/monthly_net_revenue.report.yaml, at: "datasets[0].from"}
+pass:
+  - name: example project (an output port and a metric)
+    patch: []

@@ -1,0 +1,31 @@
+rule: CON-005
+fail:
+  - name: classification that is not a level of classification.yaml
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[0].classification", value: secret}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, at: "schema[0].properties[0].classification"}
+  - name: property without classification
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: "schema[0].properties[1].classification"}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "schema[0].properties[1]"}
+  - name: a level removed from classification.yaml
+    patch:
+      - file: governance/policies/classification.yaml
+        set: levels
+        value:
+          - {name: public, masking: none}
+          - {name: internal, masking: none}
+          - {name: restricted, masking: redact, unmasked_for: [data_owner]}
+    expect:
+      # customer_id is confidential in the landing and input contracts.
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, at: "schema[0].properties[3]"}
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, at: "schema[0].properties[4]"}
+pass:
+  - name: example project
+    patch: []
+  - name: system and legacy contracts are out of scope
+    patch:
+      - {file: catalog/contracts/system/sys.sales.sales_order.odcs.yaml, set: "schema[0].properties[0].classification", value: secret}
+      - {file: catalog/contracts/legacy/legacy.retail.ret_001_vw_export_monthly_revenue.odcs.yaml, remove: "schema[0].properties[0].classification"}

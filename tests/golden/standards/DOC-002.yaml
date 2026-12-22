@@ -1,0 +1,35 @@
+rule: DOC-002
+fail:
+  - name: English page without a Vietnamese mirror
+    patch:
+      - {file: docs/en/guide.md, write: "# Guide\n\n## Setup\nSynthetic.\n"}
+    expect:
+      - {file: docs/en/guide.md}
+  - name: Vietnamese page without an English mirror
+    patch:
+      - {file: docs/vi/guide.md, write: "# Hướng dẫn\n\n## Cài đặt\nTổng hợp.\n"}
+    expect:
+      - {file: docs/vi/guide.md}
+  - name: different heading levels
+    patch:
+      - {file: docs/en/guide.md, write: "# Guide\n\n## Setup\nSynthetic.\n\n### Details\nSynthetic.\n"}
+      - {file: docs/vi/guide.md, write: "# Hướng dẫn\n\n## Cài đặt\nTổng hợp.\n\n## Chi tiết\nTổng hợp.\n"}
+    expect:
+      - {file: docs/}
+  - name: a missing heading
+    patch:
+      - {file: docs/en/guide.md, write: "# Guide\n\n## Setup\nSynthetic.\n\n## Usage\nSynthetic.\n"}
+      - {file: docs/vi/guide.md, write: "# Hướng dẫn\n\n## Cài đặt\nTổng hợp.\n"}
+    expect:
+      - {file: docs/}
+pass:
+  - name: example project (no docs)
+    patch: []
+  - name: mirrored pages with translated headings
+    patch:
+      - {file: docs/en/guide.md, write: "# Guide\n\n## Setup\nSynthetic.\n\n### Details\nSynthetic.\n"}
+      - {file: docs/vi/guide.md, write: "# Hướng dẫn\n\n## Cài đặt\nTổng hợp.\n\n### Chi tiết\nTổng hợp.\n"}
+  - name: a hash inside a code block is not a heading
+    patch:
+      - {file: docs/en/guide.md, write: "# Guide\n\n```bash\n# a shell comment\nharness lint\n```\n"}
+      - {file: docs/vi/guide.md, write: "# Hướng dẫn\n\n```bash\nharness lint\n```\n"}

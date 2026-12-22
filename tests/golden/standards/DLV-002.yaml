@@ -1,0 +1,15 @@
+rule: DLV-002
+fail:
+  - name: raw address as recipient
+    patch:
+      - {file: deliveries/ret_001_monthly_excel.delivery.yaml, set: "recipients[1]", value: analyst@example.com}
+    expect:
+      - {file: deliveries/ret_001_monthly_excel.delivery.yaml, at: "recipients[1]"}
+  - name: role instead of group
+    patch:
+      - {file: deliveries/ret_001_monthly_excel.delivery.yaml, set: "recipients[0]", value: "role:retail_analyst"}
+    expect:
+      - {file: deliveries/ret_001_monthly_excel.delivery.yaml, at: "recipients[0]"}
+pass:
+  - name: example project
+    patch: []

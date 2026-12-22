@@ -13,7 +13,7 @@ from harness.core.standards.registry import Context, Hit, at, items, rule, where
 from harness.core.standards.rules.common import documents
 
 PASSWORD_URL = re.compile(r"://[^/\s:@]+:[^/\s@]+@")
-SECRET_REF = "_secret_ref"  # noqa: S105 - the suffix of a key, not a secret
+SECRET_REF = "_secret_ref"  # noqa: S105  # pragma: allowlist secret - a key suffix
 FENCE = re.compile(r"^\s*(```|~~~)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 

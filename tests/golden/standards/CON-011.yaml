@@ -1,0 +1,11 @@
+# CON-011 wraps the id pattern check of `harness lint`.
+rule: CON-011
+fail:
+  - name: contract id with capital letters
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: id, value: ref.telco.RechargeChannelMap}
+    expect:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, at: "id"}
+pass:
+  - name: example project
+    patch: []

@@ -1,0 +1,105 @@
+rule: DOC-001
+fail:
+  - name: analysis without the Security section
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/analysis.md
+        write: |
+          # RET-001 · Analysis
+
+          ## Purpose
+          Synthetic.
+
+          ## Business rules
+          Synthetic.
+
+          ## Workbook logic
+          None found.
+
+          ## Column mapping
+          Synthetic.
+
+          ## Lineage
+          Synthetic.
+
+          ## Distribution
+          Synthetic.
+
+          ## Risks and open questions
+          None.
+
+          ## Parity diagnosis log
+          None yet.
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/analysis.md}
+  - name: a required section at the wrong heading level
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/analysis.md
+        write: |
+          # RET-001 · Analysis
+
+          ## Purpose
+          Synthetic.
+
+          ## Business rules
+          Synthetic.
+
+          ## Workbook logic
+          None found.
+
+          ## Column mapping
+          Synthetic.
+
+          ## Lineage
+          Synthetic.
+
+          ## Distribution
+          Synthetic.
+
+          ### Security
+          Synthetic.
+
+          ## Risks and open questions
+          None.
+
+          ## Parity diagnosis log
+          None yet.
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/analysis.md}
+pass:
+  - name: example project
+    patch: []
+  - name: sections in another order with extra sections
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/analysis.md
+        write: |
+          # RET-001 · Analysis
+
+          ## Parity diagnosis log
+          None yet.
+
+          ## Purpose
+          Synthetic.
+
+          ## Notes
+          An extra section.
+
+          ## Business rules
+          Synthetic.
+
+          ## Workbook logic
+          None found.
+
+          ## Column mapping
+          Synthetic.
+
+          ## Lineage
+          Synthetic.
+
+          ## Distribution
+          Synthetic.
+
+          ## Security
+          Synthetic.
+
+          ## Risks and open questions
+          None.

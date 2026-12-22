@@ -1,0 +1,20 @@
+rule: TRF-002
+fail:
+  - name: mart reads a landing contract
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: inputs.orders, value: land.sales.sales_order}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: "inputs.orders"}
+  - name: mart reads an input contract not listed in target.inputs
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: target.inputs, value: [in.sales.other_orders]}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: "inputs.orders"}
+  - name: mart reads a reference contract
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: inputs.orders, value: ref.telco.recharge_channel_map}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: "inputs.orders"}
+pass:
+  - name: example project
+    patch: []

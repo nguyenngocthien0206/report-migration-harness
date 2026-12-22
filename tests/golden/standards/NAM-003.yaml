@@ -1,0 +1,45 @@
+# The example project overrides NAM-003 in standards/rules/naming.yaml, so findings carry layer org.
+# WVR-0001 waives land.sales.sales_order#order_date, a timestamp that keeps its source name.
+rule: NAM-003
+fail:
+  - name: _date column that is a timestamp
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[2].logicalType", value: timestamp}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, at: "schema[0].properties[2]", layer: org}
+  - name: _at column that is a date
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[1].logicalType", value: date}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, at: "schema[0].properties[1]", layer: org}
+  - name: _id column that is a number
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, set: "schema[0].properties[3].logicalType", value: number}
+    expect:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, at: "schema[0].properties[3]", layer: org}
+  - name: _amount column whose description names no currency
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[5].description", value: Order total including tax.}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, layer: org}
+  - name: _amount column that is a string
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[5].logicalType", value: string}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, layer: org}
+  - name: without the waiver the landing order_date is reported
+    patch:
+      - {file: standards/waivers.yaml, delete: true}
+    expect:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, at: "schema[0].properties[1]", layer: org}
+pass:
+  - name: example project (the landing order_date is waived)
+    patch: []
+    expect:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, at: "schema[0].properties[1]", layer: org, waived_by: WVR-0001}
+  - name: _amount column that says currency in words
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[5].description", value: Order total in the order currency including tax.}
+  - name: _id column that is a string
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].properties[4].logicalType", value: string}

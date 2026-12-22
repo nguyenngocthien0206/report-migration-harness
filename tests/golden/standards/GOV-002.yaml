@@ -1,0 +1,15 @@
+rule: GOV-002
+fail:
+  - name: input contract without retention class
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, remove: "customProperties[2]"}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml}
+  - name: system contract without retention class (applies to every kind)
+    patch:
+      - {file: catalog/contracts/system/sys.sales.sales_order.odcs.yaml, remove: "customProperties[1]"}
+    expect:
+      - {file: catalog/contracts/system/sys.sales.sales_order.odcs.yaml}
+pass:
+  - name: example project
+    patch: []

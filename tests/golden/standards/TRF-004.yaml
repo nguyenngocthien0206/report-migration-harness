@@ -1,0 +1,28 @@
+rule: TRF-004
+fail:
+  - name: grain smaller than the primary key
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: grain, value: [report_month]}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: "grain"}
+  - name: grain larger than the primary key
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: grain, value: [order_id, order_date]}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, at: "grain"}
+  - name: primary key changed in the output contract
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, set: "schema[0].properties[1].primaryKey", value: false}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: "grain"}
+  - name: grain missing
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, remove: grain}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: same columns in another order
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: grain, value: [region, report_month]}

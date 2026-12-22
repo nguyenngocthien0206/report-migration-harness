@@ -1,0 +1,22 @@
+rule: PAR-002
+fail:
+  - name: regulatory migration with an absolute tolerance
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: regulatory, value: true}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: regulatory migration with a relative tolerance and a reason
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: regulatory, value: true}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: parity.measures.NetRevenueRaw.abs_tolerance, value: 0}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: parity.measures.OrderCount.rel_tolerance, value: 0.001}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: parity.measures.OrderCount.reason, value: Synthetic reason that does not help a regulatory migration.}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+pass:
+  - name: example project (not regulatory)
+    patch: []
+  - name: regulatory migration with zero tolerances
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: regulatory, value: true}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: parity.measures.NetRevenueRaw.abs_tolerance, value: 0}
