@@ -14,7 +14,7 @@ select
     count(*) as order_count
 from orders
 where order_status <> 'cancelled'
-  and not is_deleted
+    and not is_deleted
 group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
 ```
 

@@ -230,6 +230,6 @@ def test_lint_has_no_neu_002_on_the_example(examples: Path) -> None:
 
 
 def test_column_types_come_from_the_input_contract(project: Path, edit: Edit) -> None:
-    edit(MART_SQL, "  and not is_deleted", "  and not is_deleted and ordered_at > '2026-01-01'")
+    edit(MART_SQL, "    and not is_deleted", "    and not is_deleted and ordered_at > '2026-01-01'")
     found = check_file(Project.load(project), MART_SQL)
     assert problems(found, "compares a timestamp with text"), found

@@ -18,6 +18,9 @@ schema:
   - name: recharge_channel_map
     physicalName: recharge_channel_map
     physicalType: table
+    quality:
+      - {id: ref_channel_map_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: ref_channel_map_key, type: library, metric: duplicateValues, arguments: {properties: [source_code, valid_from]}, mustBe: 0, severity: error}
     properties:
       - {name: source_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: Raw code from the billing system.}
       - {name: channel, logicalType: string, required: true, classification: internal, description: Reporting channel.}
