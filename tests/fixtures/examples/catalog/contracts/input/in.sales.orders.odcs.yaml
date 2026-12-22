@@ -50,4 +50,4 @@ customProperties:
   - property: harness.implementsReference
     value: retail-ecommerce/orders@1
   - property: harness.columnMap
-    value: {order_id: order_id, order_date: order_date, region: region_code, gross_amount_incl_tax: gross_amount, tax_rate: "0.10", status: order_status, is_deleted: is_deleted}
+    value: {order_id: order_id, order_date: order_date, region: region_code, gross_amount_incl_tax: gross_amount, tax_rate: {const: 0.10}, status: order_status, is_deleted: is_deleted}

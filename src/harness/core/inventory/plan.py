@@ -23,7 +23,6 @@ HEADER = "written by harness inventory plan; complete the empty fields, a later 
 PEOPLE = ("title", "pack", "owner", "reviewers", "priority", "regulatory")
 KEPT = ("id", "system", *PEOPLE)
 WEIGHTS = {"critical": 4, "high": 3, "medium": 2, "low": 1, None: 2}
-PREFIXES = {"retail-ecommerce": "RET", "telco": "TEL", "marketing": "MKT"}
 
 type Entry = dict[str, Any]
 
@@ -111,7 +110,8 @@ def make_plan(
         for _, item in sorted(before.items())
         if any(item.get(key) not in (None, "", []) for key in PEOPLE)
     ]
-    _number(entries, {*project.ids("manifest"), *(item["id"] for item in parked if item["id"])})
+    used = {*project.ids("manifest"), *(item["id"] for item in parked if item["id"])}
+    _number(entries, used, prefixes_of(project))
     plan = {"overrides": known["overrides"], "migrations": entries, "not_migrated": others}
     return {**plan, "parked": parked} if parked else plan
 
@@ -146,11 +146,20 @@ def _entry(item: Entry, dataset: int, old: Entry, systems: Collection[str]) -> E
     return entry
 
 
-def _number(entries: list[Entry], used: Collection[str]) -> None:
+def prefixes_of(project: Project) -> dict[str, str]:
+    """Return the `id_prefix` of every pack that declares one (D-053)."""
+    return {
+        str(pack.data.get("name")): prefix
+        for pack in project.of("pack")
+        if isinstance(prefix := pack.data.get("id_prefix"), str)
+    }
+
+
+def _number(entries: list[Entry], used: Collection[str], prefixes: dict[str, str]) -> None:
     """Give the next free id of its pack to every entry that has a pack and no id."""
     taken = {*used, *(entry["id"] for entry in entries if entry["id"])}
     for entry in entries:
-        prefix = PREFIXES.get(entry["pack"] or "")
+        prefix = prefixes.get(entry["pack"] or "")
         if entry["id"] or prefix is None:
             continue
         number = 1

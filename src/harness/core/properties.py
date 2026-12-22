@@ -60,6 +60,12 @@ type LegacyObjectRef = Annotated[str, Field(pattern=r"^[^.#]+\.[^.#]+\.[^#]+#.+$
 type EntityRef = Annotated[str, Field(pattern=r"^[a-z0-9-]+/[a-z0-9_]+@\d+$")]
 
 
+class Constant(Model):
+    """A constant in `harness.columnMap`: a plain string there is always a column (D-054)."""
+
+    const: Text | int | float | bool
+
+
 @dataclass(frozen=True, slots=True)
 class PropertySpec:
     """Where a property may stand and what its value looks like."""
@@ -77,7 +83,7 @@ PROPERTIES: dict[str, PropertySpec] = {
     "harness.accessModes": _spec("output port", Annotated[list[AccessMode], Field(min_length=1)]),
     "harness.businessTimezone": _spec("contract", TimeZone, "mart"),  # D-047
     "harness.accessPolicy": _spec("contract", AccessPolicyId, "mart"),
-    "harness.columnMap": _spec("contract", dict[Identifier, Text | int | float | bool], "in"),
+    "harness.columnMap": _spec("contract", dict[Identifier, Identifier | Constant], "in"),  # D-054
     "harness.controlTotal": _spec("column", bool, "land", "in", "mart"),
     "harness.costBudget": _spec("contract", CostBudget, "mart"),
     "harness.implementsReference": _spec("contract", EntityRef, "in"),

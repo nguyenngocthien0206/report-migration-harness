@@ -34,6 +34,28 @@ def _names(output: bytes) -> list[str]:
     return [name.decode("utf-8", "surrogateescape") for name in output.split(b"\0") if name]
 
 
+def ignored_paths(root: Path, folder: str) -> tuple[str, ...]:
+    """Return the untracked paths below a folder that Git ignores; a folder ends with `/`.
+
+    Outside a Git work tree, or without Git, nothing counts as ignored.
+    """
+    try:
+        output = _git(
+            root,
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--directory",
+            "-z",
+            "--",
+            folder,
+        )
+    except (ConfigError, InfrastructureError):
+        return ()
+    return tuple(_names(output))
+
+
 def resolve(root: Path, ref: str) -> str:
     """Return the commit of a branch, tag or id."""
     query = ("rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}")

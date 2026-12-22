@@ -1,0 +1,16 @@
+name: default
+description_en: >-
+  Exact comparison for any dataset: every key must match and every measure must be equal, with no
+  tolerance. Leading and trailing spaces in text are ignored, because fixed-width columns and
+  exports often pad text; letter case and the difference between null and empty text are kept.
+  A migration that needs a tolerance states it per measure in its parity spec, with a reason.
+description_vi: >-
+  So sánh chính xác tuyệt đối cho mọi tập dữ liệu: mọi khóa phải khớp và mọi độ đo phải bằng nhau,
+  không có ngưỡng sai lệch. Khoảng trắng đầu và cuối chuỗi được bỏ qua, vì cột độ dài cố định và
+  tệp kết xuất thường chèn thêm khoảng trắng; còn chữ hoa, chữ thường và sự khác nhau giữa null với
+  chuỗi rỗng vẫn được giữ nguyên khi so sánh. Migration nào cần ngưỡng sai lệch thì khai báo cho
+  từng độ đo trong parity spec, kèm lý do.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures: {abs_tolerance: 0, rel_tolerance: 0}
+max_key_mismatch: 0
+fail_on_total: true

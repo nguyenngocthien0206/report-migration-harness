@@ -1,0 +1,52 @@
+id: expected_timezone
+title_en: Time zone is the expected one
+title_vi: Múi giờ đúng như mong đợi
+description_en: >-
+  Returns the rows whose time zone name differs from the expected IANA name, given by the parameter
+  timezone (default Asia/Ho_Chi_Minh). Use it on a column that records the time zone of local
+  timestamps, for example per store or per country. The comparison is exact: a null or empty value,
+  a fixed offset such as +07:00 or UTC+7, and an alias such as Asia/Saigon are violations; offsets
+  and aliases are normalized to the IANA name at staging. The check does not prove that timestamps
+  themselves are stored in UTC.
+description_vi: >-
+  Trả về các dòng có tên múi giờ khác với tên IANA mong đợi, do tham số timezone quy định (mặc định
+  là Asia/Ho_Chi_Minh). Dùng cho cột ghi múi giờ của các mốc thời gian địa phương, ví dụ theo từng
+  cửa hàng hay từng quốc gia. Phép so sánh là chính xác tuyệt đối: giá trị null hoặc rỗng, độ lệch
+  cố định như +07:00 hay UTC+7, và tên bí danh như Asia/Saigon đều là vi phạm; độ lệch và bí danh
+  phải được chuẩn hóa về tên IANA ở bước staging. Check này không chứng minh được bản thân các mốc
+  thời gian đã được lưu theo UTC.
+severity: error
+inputs:
+  checked: {timezone_name: string}
+params:
+  timezone: {type: string, default: Asia/Ho_Chi_Minh, description: "Expected IANA time zone name."}
+sql: |
+  select timezone_name
+  from checked
+  where timezone_name is null
+    or timezone_name <> :timezone
+examples:
+  - description: Every row is Asia/Ho_Chi_Minh, the default, so nothing is returned.
+    inputs:
+      checked:
+        - {timezone_name: Asia/Ho_Chi_Minh}
+        - {timezone_name: Asia/Ho_Chi_Minh}
+    violations: 0
+  - description: >-
+      The alias Asia/Saigon, UTC, the offset +07:00 and null are violations; only the first row
+      passes, so 4 rows.
+    inputs:
+      checked:
+        - {timezone_name: Asia/Ho_Chi_Minh}
+        - {timezone_name: Asia/Saigon}
+        - {timezone_name: UTC}
+        - {timezone_name: "+07:00"}
+        - {timezone_name: null}
+    violations: 4
+  - description: With timezone set to Asia/Bangkok, that row passes and Asia/Ho_Chi_Minh is a violation, so 1 row.
+    inputs:
+      checked:
+        - {timezone_name: Asia/Bangkok}
+        - {timezone_name: Asia/Ho_Chi_Minh}
+    params: {timezone: Asia/Bangkok}
+    violations: 1

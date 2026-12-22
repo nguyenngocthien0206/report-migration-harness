@@ -1,0 +1,366 @@
+# Generic data and reporting terms shared by every industry pack. Sorted by id.
+terms:
+  - id: business_date
+    term_en: Business date
+    term_vi: Ngày nghiệp vụ
+    definition_en: >-
+      The calendar date an event belongs to for reporting, taken in the business timezone. An event
+      at 2026-01-31 18:30 UTC falls on business date 2026-02-01 in Asia/Ho_Chi_Minh (UTC+7). It is
+      neither the load date nor the date a system wrote the row.
+    definition_vi: >-
+      Ngày dương lịch mà một sự kiện được tính vào khi lập báo cáo, xác định theo múi giờ nghiệp
+      vụ. Ví dụ, sự kiện lúc 18:30 UTC ngày 31/01/2026 thuộc ngày nghiệp vụ 01/02/2026 theo múi giờ
+      Asia/Ho_Chi_Minh (UTC+7). Đây không phải ngày nạp dữ liệu, cũng không phải ngày hệ thống ghi
+      bản ghi.
+    synonyms_en: [reporting date, local date]
+    synonyms_vi: [ngày báo cáo, ngày theo giờ địa phương]
+    related: [business_timezone, late_arriving_data, reporting_period, utc_timestamp]
+  - id: business_timezone
+    term_en: Business timezone
+    term_vi: Múi giờ nghiệp vụ
+    definition_en: >-
+      The IANA time zone in which a report counts its days, weeks and months, for example
+      Asia/Ho_Chi_Minh. It is declared on the output contract of each report, never in a pack; the
+      project only proposes a default. A fixed offset such as +07:00 is not a time zone, because it
+      does not follow daylight saving rules.
+    definition_vi: >-
+      Múi giờ theo chuẩn IANA dùng để xác định ngày, tuần và tháng của một báo cáo, ví dụ
+      Asia/Ho_Chi_Minh. Múi giờ này được khai báo trong hợp đồng dữ liệu đầu ra của từng báo cáo,
+      không bao giờ đặt trong gói; dự án chỉ đề xuất giá trị mặc định. Một độ lệch cố định như
+      +07:00 không phải là múi giờ, vì nó không theo quy tắc đổi giờ mùa hè.
+    synonyms_en: [reporting timezone, local timezone]
+    synonyms_vi: [múi giờ báo cáo, múi giờ địa phương]
+    related: [business_date, utc_timestamp]
+  - id: control_figure
+    term_en: Control figure
+    term_vi: Số liệu kiểm soát
+    definition_en: >-
+      An authoritative total provided and signed by the business, such as the finance month-end
+      close, used as an independent check of the data platform. It is never derived from the data it
+      checks.
+    definition_vi: >-
+      Số tổng có thẩm quyền do bộ phận nghiệp vụ cung cấp và ký xác nhận, ví dụ số khóa sổ cuối
+      tháng của phòng tài chính, dùng để kiểm tra độc lập số liệu trên nền tảng dữ liệu. Số liệu
+      kiểm soát không bao giờ được tính ra từ chính dữ liệu mà nó dùng để kiểm tra.
+    synonyms_en: [authoritative total, official figure]
+    synonyms_vi: [số chốt chính thức, số liệu đối chứng]
+    related: [reconciliation, reconciliation_break, snapshot]
+  - id: dimension
+    term_en: Dimension
+    term_vi: Chiều phân tích
+    definition_en: >-
+      A descriptive attribute used to group, filter or label measures, such as region, product
+      category or report month. Dimension values often come from reference data and can change over
+      time (see SCD type 2).
+    definition_vi: >-
+      Thuộc tính mô tả dùng để nhóm, lọc hoặc gắn nhãn cho độ đo, như vùng, nhóm sản phẩm hay tháng
+      báo cáo. Giá trị của chiều phân tích thường lấy từ dữ liệu tham chiếu và có thể thay đổi theo
+      thời gian (xem SCD loại 2).
+    synonyms_en: [attribute, grouping column]
+    synonyms_vi: [chiều, thuộc tính phân tích]
+    related: [grain, measure, reference_data, scd_type_2]
+  - id: exchange_rate
+    term_en: Exchange rate
+    term_vi: Tỷ giá
+    definition_en: >-
+      The price of one currency in another, used to convert amounts into the reporting currency.
+      Every conversion declares its rate rule: which rate date applies (transaction date, month end,
+      and so on), which rate type (buying, selling, central or average) and which source provides
+      it. Exchange rates are reference data.
+    definition_vi: >-
+      Giá của một đồng tiền tính bằng một đồng tiền khác, dùng để quy đổi số tiền sang đồng tiền
+      báo cáo. Mỗi phép quy đổi phải khai báo quy tắc tỷ giá: lấy tỷ giá của ngày nào (ngày giao
+      dịch, ngày cuối tháng...), loại tỷ giá nào (mua vào, bán ra, trung tâm hay bình quân) và lấy
+      từ nguồn nào. Bảng tỷ giá là dữ liệu tham chiếu.
+    synonyms_en: [FX rate, conversion rate]
+    synonyms_vi: [tỷ giá hối đoái, tỷ giá quy đổi]
+    related: [reference_data, reporting_currency, transaction_currency]
+  - id: fiscal_period
+    term_en: Fiscal period
+    term_vi: Kỳ kế toán
+    definition_en: >-
+      A period of the organization's accounting calendar, such as a fiscal month, quarter or year,
+      which may differ from the calendar month or year. In Vietnam the accounting year is normally
+      the calendar year, but an entity may adopt a twelve-month year that starts on the first day of
+      a quarter. Dates are mapped to fiscal periods through a declared calendar held as reference
+      data, not through hard-coded month offsets.
+    definition_vi: >-
+      Một kỳ trong lịch kế toán của tổ chức, như tháng, quý hoặc năm tài chính, có thể không trùng
+      với tháng hay năm dương lịch. Ở Việt Nam, kỳ kế toán năm thường là năm dương lịch, nhưng đơn vị
+      có thể chọn năm kế toán đủ mười hai tháng bắt đầu từ ngày đầu tiên của một quý. Việc gán ngày
+      vào kỳ kế toán phải dựa trên một lịch đã khai báo và lưu dưới dạng dữ liệu tham chiếu, không
+      mã hóa cứng độ lệch tháng.
+    synonyms_en: [fiscal month, accounting period]
+    synonyms_vi: [kỳ tài chính, niên độ kế toán]
+    related: [reference_data, reporting_period]
+  - id: grain
+    term_en: Grain
+    term_vi: Mức chi tiết dữ liệu
+    definition_en: >-
+      What one row of a dataset represents, stated as the set of columns that identify it uniquely,
+      for example one row per order line, or one row per region and report month. Comparing or
+      joining datasets of different grain duplicates or loses totals.
+    definition_vi: >-
+      Ý nghĩa của một dòng trong tập dữ liệu, được nêu bằng tập cột xác định duy nhất dòng đó, ví dụ
+      mỗi dòng là một dòng đơn hàng, hoặc mỗi dòng là một vùng trong một tháng báo cáo. So sánh hay
+      nối các tập dữ liệu có mức chi tiết khác nhau sẽ làm số tổng bị nhân lên hoặc bị thiếu.
+    synonyms_en: [granularity, level of detail]
+    synonyms_vi: [độ chi tiết, grain]
+    related: [dimension, measure, natural_key]
+  - id: late_arriving_data
+    term_en: Late-arriving data
+    term_vi: Dữ liệu đến muộn
+    definition_en: >-
+      Rows that reach the data platform after the period they belong to has been loaded or reported,
+      for example a sale of 31 January received on 2 February, or a fact whose dimension row has not
+      arrived yet. Loads use a lookback window or reprocess past business dates, and reports state
+      their cut-off time.
+    definition_vi: >-
+      Dữ liệu về đến nền tảng dữ liệu sau khi kỳ mà nó thuộc về đã được nạp hoặc đã lên báo cáo, ví
+      dụ giao dịch bán ngày 31/01 nhưng đến ngày 02/02 mới nhận được, hoặc dòng dữ kiện về trước khi
+      có dòng chiều phân tích tương ứng. Quy trình nạp cần có cửa sổ quét lại (lookback) hoặc xử lý
+      lại các ngày nghiệp vụ đã qua, và báo cáo phải nêu rõ thời điểm chốt số liệu.
+    synonyms_en: [late data, late-arriving facts]
+    synonyms_vi: [dữ liệu về trễ, dữ liệu trễ hạn]
+    related: [business_date, snapshot]
+  - id: legacy_report
+    term_en: Legacy report
+    term_vi: Báo cáo cũ
+    definition_en: >-
+      The existing report being replaced, such as a database view, a stored procedure or a
+      spreadsheet built on exported data. Its output is the oracle for parity until the new report
+      is signed off; if it is believed to be wrong, the difference is proven and approved, never
+      silently fixed.
+    definition_vi: >-
+      Báo cáo hiện hành đang được thay thế, chẳng hạn một view hoặc một thủ tục lưu trữ trong cơ sở
+      dữ liệu, hay một bảng tính dựng trên dữ liệu kết xuất. Kết quả của báo cáo cũ là chuẩn đối
+      chiếu (oracle) cho việc khớp số liệu cho đến khi báo cáo mới được ký duyệt; nếu cho rằng báo
+      cáo cũ sai, phải chứng minh chênh lệch và được phê duyệt, không được âm thầm sửa.
+    synonyms_en: [existing report, source report]
+    synonyms_vi: [báo cáo hiện hành, báo cáo hệ thống cũ]
+    related: [parity]
+  - id: measure
+    term_en: Measure
+    term_vi: Độ đo
+    definition_en: >-
+      A numeric column that a report aggregates, such as an amount, a quantity or a count, together
+      with its aggregation (sum, count, average and so on). In parity, measures may have a
+      tolerance; keys never do.
+    definition_vi: >-
+      Cột số được tổng hợp trong báo cáo, như số tiền, số lượng hay số lần, cùng với phép tổng hợp
+      đi kèm (tổng, đếm, trung bình...). Khi đối chiếu khớp số liệu, độ đo có thể có ngưỡng sai lệch
+      cho phép, còn khóa thì phải khớp tuyệt đối.
+    synonyms_en: [fact, numeric measure]
+    synonyms_vi: [chỉ tiêu, giá trị đo lường]
+    related: [dimension, grain, tolerance]
+  - id: natural_key
+    term_en: Natural key
+    term_vi: Khóa tự nhiên
+    definition_en: >-
+      The column or columns that identify a business object in the real world or in its source
+      system, such as an order number or a tax code. A natural key can be reused or corrected at
+      source, and two systems can give the same object different natural keys.
+    definition_vi: >-
+      Một hoặc nhiều cột xác định một đối tượng nghiệp vụ trong thực tế hoặc trong hệ thống nguồn,
+      như số đơn hàng hay mã số thuế. Khóa tự nhiên có thể bị dùng lại hoặc được sửa tại nguồn, và
+      hai hệ thống có thể gán cho cùng một đối tượng hai khóa tự nhiên khác nhau.
+    synonyms_en: [business key]
+    synonyms_vi: [khóa nghiệp vụ]
+    related: [grain, surrogate_key]
+  - id: null_vs_empty
+    term_en: Null versus empty
+    term_vi: Null và giá trị rỗng
+    definition_en: >-
+      Null means that a value is unknown or missing; an empty string or a zero is an actual value.
+      They behave differently: a comparison with null is neither true nor false, count(column) skips
+      nulls while count(*) does not, and spreadsheets and exports often show null and empty text the
+      same way. Parity treats them as different unless the profile sets null_equals_empty.
+    definition_vi: >-
+      Null nghĩa là giá trị chưa biết hoặc bị thiếu, còn chuỗi rỗng hay số 0 là những giá trị thực
+      sự. Chúng hoạt động khác nhau: phép so sánh với null không cho kết quả đúng cũng không cho kết
+      quả sai, count(cột) bỏ qua null còn count(*) thì không, và bảng tính hay tệp kết xuất thường
+      hiển thị null và chuỗi rỗng giống hệt nhau. Khi đối chiếu khớp số liệu, hai loại giá trị này
+      được coi là khác nhau, trừ khi profile đặt null_equals_empty.
+    synonyms_en: [missing value, blank]
+    synonyms_vi: [giá trị thiếu, ô trống]
+    related: [parity]
+  - id: parity
+    term_en: Parity
+    term_vi: Khớp số liệu
+    definition_en: >-
+      The proof that a migrated report returns the same rows and values as the legacy report for the
+      same inputs: every key is matched and every measure is equal within its tolerance, over
+      several cases that include period boundaries.
+    definition_vi: >-
+      Bằng chứng cho thấy báo cáo sau chuyển đổi trả về đúng các dòng và giá trị như báo cáo cũ với
+      cùng dữ liệu đầu vào: mọi khóa đều khớp và mọi độ đo đều bằng nhau trong ngưỡng sai lệch cho
+      phép, qua nhiều trường hợp kiểm tra, trong đó có các trường hợp ở ranh giới kỳ.
+    synonyms_en: [report parity, like-for-like comparison]
+    synonyms_vi: [parity, đối chiếu tương đương]
+    related: [legacy_report, reconciliation, tolerance]
+  - id: reconciliation
+    term_en: Reconciliation
+    term_vi: Đối soát
+    definition_en: >-
+      The check that numbers are conserved between two points, for example source system and
+      landing, inputs and mart, or mart and a control figure, per partition such as a business date.
+      Differences are explained by named bridge items; what remains must be within tolerance.
+    definition_vi: >-
+      Việc kiểm tra số liệu được bảo toàn giữa hai điểm, ví dụ giữa hệ thống nguồn và vùng tiếp nhận
+      (landing), giữa dữ liệu đầu vào và mart, hoặc giữa mart và số liệu kiểm soát, theo từng phân
+      vùng như ngày nghiệp vụ. Các chênh lệch được giải thích bằng các khoản diễn giải có tên
+      (bridge); phần còn lại phải nằm trong ngưỡng sai lệch cho phép.
+    synonyms_en: [recon, tie-out]
+    synonyms_vi: [đối chiếu số liệu, recon]
+    related: [control_figure, parity, reconciliation_break, tolerance]
+  - id: reconciliation_break
+    term_en: Reconciliation break
+    term_vi: Chênh lệch đối soát
+    definition_en: >-
+      A reconciliation difference outside tolerance for one partition and one measure, tracked until
+      it is resolved or accepted, with a root cause such as timing, filter, mapping, ingestion gap
+      or legacy bug.
+    definition_vi: >-
+      Một chênh lệch đối soát vượt ngưỡng sai lệch cho phép tại một phân vùng và một độ đo, được
+      theo dõi cho đến khi được xử lý hoặc được chấp nhận, kèm nguyên nhân gốc như lệch thời điểm,
+      điều kiện lọc, ánh xạ dữ liệu, thiếu dữ liệu khi nạp hay lỗi của báo cáo cũ.
+    synonyms_en: [break, recon break]
+    synonyms_vi: [chênh lệch, lệch đối soát]
+    related: [reconciliation, tolerance]
+  - id: reference_data
+    term_en: Reference data
+    term_vi: Dữ liệu tham chiếu
+    definition_en: >-
+      Managed sets of codes, mappings and rates used to classify or convert other data, such as
+      currency codes, region mappings, status codes or exchange rates. Reference data is versioned
+      and owned by a data steward, not edited ad hoc in a spreadsheet.
+    definition_vi: >-
+      Các tập mã, bảng ánh xạ và bảng tỷ lệ được quản lý tập trung, dùng để phân loại hoặc quy đổi
+      dữ liệu khác, như mã tiền tệ, bảng ánh xạ vùng, mã trạng thái hay tỷ giá. Dữ liệu tham chiếu
+      có quản lý phiên bản và có người phụ trách (data steward), không được sửa tùy tiện trong bảng
+      tính.
+    synonyms_en: [lookup data, code lists]
+    synonyms_vi: [dữ liệu danh mục, bảng mã]
+    related: [dimension, exchange_rate, fiscal_period]
+  - id: reporting_currency
+    term_en: Reporting currency
+    term_vi: Đồng tiền báo cáo
+    definition_en: >-
+      The single currency in which a report presents monetary amounts; VND by default, set per
+      project. Amounts in other currencies are converted with a declared exchange rate rule before
+      they are summed; amounts in different currencies are never added as they are.
+    definition_vi: >-
+      Đồng tiền duy nhất mà báo cáo dùng để trình bày số tiền; mặc định là VND và có thể đổi theo
+      từng dự án. Số tiền bằng đồng tiền khác phải được quy đổi theo quy tắc tỷ giá đã khai báo
+      trước khi cộng dồn; không bao giờ cộng thẳng các số tiền thuộc các loại tiền khác nhau.
+    synonyms_en: [presentation currency]
+    synonyms_vi: [đồng tiền trình bày báo cáo, tiền tệ báo cáo]
+    related: [exchange_rate, transaction_currency]
+  - id: reporting_period
+    term_en: Reporting period
+    term_vi: Kỳ báo cáo
+    definition_en: >-
+      The range of business dates a report covers, such as a day, an ISO week (Monday to Sunday), a
+      calendar month or a fiscal period. It is best written as a half-open range: the start is
+      included and the end, the first day of the next period, is excluded. Period edges are a common
+      source of parity differences.
+    definition_vi: >-
+      Khoảng ngày nghiệp vụ mà báo cáo bao quát, như một ngày, một tuần ISO (từ thứ Hai đến Chủ
+      nhật), một tháng dương lịch hoặc một kỳ kế toán. Nên biểu diễn kỳ báo cáo dưới dạng khoảng nửa
+      mở: gồm ngày bắt đầu và không gồm mốc kết thúc, tức ngày đầu tiên của kỳ sau. Ranh giới kỳ là
+      nguyên nhân thường gặp của chênh lệch khi đối chiếu khớp số liệu.
+    synonyms_en: [report period]
+    synonyms_vi: [kỳ số liệu]
+    related: [business_date, fiscal_period]
+  - id: scd_type_2
+    term_en: SCD type 2
+    term_vi: SCD loại 2
+    definition_en: >-
+      A slowly changing dimension of type 2 keeps every version of a dimension row, with the period
+      in which each version was valid (valid from, valid to, current flag). Facts join to the version
+      valid on their business date, so past reports keep their original grouping. Type 1 overwrites
+      the old value instead and so restates history.
+    definition_vi: >-
+      Chiều thay đổi chậm loại 2 lưu lại mọi phiên bản của một dòng chiều phân tích, kèm khoảng thời
+      gian mỗi phiên bản có hiệu lực (ngày bắt đầu hiệu lực, ngày hết hiệu lực, cờ phiên bản hiện
+      hành). Dữ kiện được nối với phiên bản có hiệu lực vào ngày nghiệp vụ của nó, nhờ đó báo cáo các
+      kỳ trước giữ nguyên cách phân nhóm ban đầu. Ngược lại, loại 1 ghi đè giá trị cũ nên làm thay
+      đổi số liệu lịch sử.
+    synonyms_en: [slowly changing dimension type 2, versioned dimension]
+    synonyms_vi: [chiều thay đổi chậm loại 2, chiều có lưu lịch sử]
+    related: [business_date, dimension, surrogate_key]
+  - id: snapshot
+    term_en: Snapshot
+    term_vi: Ảnh chụp dữ liệu
+    definition_en: >-
+      A copy of the state of data as of a given date or time, kept unchanged afterwards, for example
+      month-end balances or end-of-day stock levels. Snapshot measures such as balances must not be
+      summed across dates; take the value at the end of the period or an average instead.
+    definition_vi: >-
+      Bản sao trạng thái dữ liệu tại một ngày hoặc một thời điểm nhất định và được giữ nguyên sau
+      đó, ví dụ số dư cuối tháng hay tồn kho cuối ngày. Không được cộng dồn các độ đo dạng ảnh chụp
+      như số dư qua nhiều ngày; thay vào đó lấy giá trị cuối kỳ hoặc giá trị bình quân.
+    synonyms_en: [point-in-time copy, periodic snapshot]
+    synonyms_vi: [dữ liệu chốt, snapshot]
+    related: [business_date, control_figure]
+  - id: surrogate_key
+    term_en: Surrogate key
+    term_vi: Khóa thay thế
+    definition_en: >-
+      A key generated by the data platform that has no business meaning, used to identify rows
+      independently of source keys, for example to keep several versions of one customer. Canonical
+      SQL computes it deterministically from key columns with the surrogate_key function, so every
+      platform gives the same value.
+    definition_vi: >-
+      Khóa do nền tảng dữ liệu sinh ra, không mang ý nghĩa nghiệp vụ, dùng để xác định dòng dữ liệu
+      độc lập với khóa của hệ thống nguồn, ví dụ để lưu nhiều phiên bản của cùng một khách hàng.
+      Trong SQL chuẩn (canonical SQL), khóa này được tính một cách tất định từ các cột khóa bằng hàm
+      surrogate_key, nên mọi nền tảng đều cho cùng một giá trị.
+    synonyms_en: [technical key, synthetic key]
+    synonyms_vi: [khóa đại diện, khóa kỹ thuật]
+    related: [natural_key, scd_type_2]
+  - id: tolerance
+    term_en: Tolerance
+    term_vi: Ngưỡng sai lệch cho phép
+    definition_en: >-
+      The largest difference between two values that still counts as equal, as an absolute amount
+      (for example 1 VND) or a relative share (for example 0.0001). Every tolerance above zero needs
+      a written reason, such as rounding to the smallest currency unit; a tolerance is never widened
+      to make a comparison pass.
+    definition_vi: >-
+      Mức chênh lệch lớn nhất giữa hai giá trị mà vẫn được coi là bằng nhau, tính theo giá trị tuyệt
+      đối (ví dụ 1 đồng) hoặc theo tỷ lệ tương đối (ví dụ 0,0001). Mọi ngưỡng lớn hơn 0 đều phải ghi
+      rõ lý do, chẳng hạn do làm tròn đến đơn vị tiền nhỏ nhất; không bao giờ nới ngưỡng chỉ để phép
+      so sánh đạt.
+    synonyms_en: [allowed difference, threshold]
+    synonyms_vi: [dung sai, ngưỡng chênh lệch]
+    related: [parity, reconciliation, reconciliation_break]
+  - id: transaction_currency
+    term_en: Transaction currency
+    term_vi: Đồng tiền giao dịch
+    definition_en: >-
+      The currency in which a transaction was agreed and recorded at source, identified by its ISO
+      4217 code (for example VND or USD). Every monetary column carries its currency, in a column of
+      its own or as a declared constant.
+    definition_vi: >-
+      Đồng tiền mà giao dịch được thỏa thuận và ghi nhận tại hệ thống nguồn, xác định bằng mã ISO
+      4217 (ví dụ VND hoặc USD). Mỗi cột tiền tệ phải đi kèm loại tiền, ở một cột riêng hoặc dưới
+      dạng hằng số đã khai báo.
+    synonyms_en: [original currency, source currency]
+    synonyms_vi: [nguyên tệ, tiền tệ gốc]
+    related: [exchange_rate, reporting_currency]
+  - id: utc_timestamp
+    term_en: UTC timestamp
+    term_vi: Mốc thời gian UTC
+    definition_en: >-
+      A point in time recorded in Coordinated Universal Time, without a local offset. Event
+      timestamps are stored in UTC on every target; sources that store local wall-clock time are
+      converted to UTC at staging, and local dates are derived only for reporting.
+    definition_vi: >-
+      Thời điểm được ghi theo Giờ Phối hợp Quốc tế (UTC), không kèm độ lệch giờ địa phương. Mọi mốc
+      thời gian sự kiện trên nền tảng đích đều được lưu theo UTC; nguồn nào lưu giờ địa phương thì
+      được quy đổi sang UTC ở bước staging, còn ngày theo giờ địa phương chỉ được suy ra khi lập báo
+      cáo.
+    synonyms_en: [UTC time, event timestamp]
+    synonyms_vi: [giờ UTC, dấu thời gian UTC]
+    related: [business_date, business_timezone]

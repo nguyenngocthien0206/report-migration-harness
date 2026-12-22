@@ -9,9 +9,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `skeleton` | solved | 2026-12-17 | merged in PR #1 |
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
 | `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
-| `signoff` | in-progress | | |
+| `signoff` | solved | 2026-12-22 | merged in PR #14 |
 | `standards` | open | | |
-| `pack-framework` | open | | |
+| `pack-framework` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
 | `excel-logic-extraction` | open | | |
@@ -26,6 +26,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `parity` | open | | |
 | `semantic-layer` | open | | |
 | `industry-packs` | open | | |
+| `functional-packs` | open | 2026-12-22 | new, D-053 |
+| `financial-services-packs` | open | 2026-12-22 | new, D-053 |
+| `healthcare-packs` | open | 2026-12-22 | new, D-053 |
+| `mining-utilities-packs` | open | 2026-12-22 | new, D-053 |
+| `transport-accommodation-packs` | open | 2026-12-22 | new, D-053 |
+| `manufacturing-packs` | open | 2026-12-22 | new, D-053 |
+| `public-sector-packs` | open | 2026-12-22 | new, D-053 |
+| `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
 | `agent-runtime` | open | | |
 | `report-layer` | open | | |
 | `deliveries` | open | | |
@@ -40,9 +48,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `signoff` on branch `problem/signoff`.
+- None: `pack-framework` is solved; its PR waits to be merged. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-22 (`pack-framework`): glossary (`glossary/terms.yaml`), checks (`checks/<id>.yaml`) and parity profiles (`parity-profiles/<name>.yaml`) use formats owned by the harness, because SPEC 15.1 names only the folders; they are described in `docs/en/writing-a-pack.md` and shown in `docs/examples`. A check is canonical SQL over declared input aliases that returns the violating rows, with at least one passing and one failing example; the tests run every example on DuckDB. A profile holds the defaults of a parity spec; applying it is `parity`'s work.
+- 2026-12-22 (`pack-framework`): pins use the caret and tilde ranges that npm and Cargo share, with partial versions and comma-joined comparators; a bare version is refused (Q-052). `packs.lock` holds name, version and sha256 per pack, sorted by name; the hash covers the non-hidden project files of the pack folder, sorted by path, with LF-normalized content.
+- 2026-12-22 (`pack-framework`): PCK-001 compares `provides` with the files for metrics, checks, parity profiles and reference contracts, both ways, and `glossary_terms` with the number of terms; `source_systems`, `skills` and `evals` are not compared, because their files have no format yet. PCK-002 counts listed fixtures that exist and asks for a non-empty `edge_cases` (Q-050).
+- 2026-12-22 (`pack-framework`): PCK-003 is a guard rule, not a lint rule, because it compares with the base. It runs after the label downgrade, like the sign-off rules, so `oracle-change-approved` cannot lift it. The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (defaults feed the SQL) and `unit` (spec-guardian finding). It runs in `guard.yml` and, as SPEC 19 lists it, in `packs.yml` too (owner's choice, 2026-12-22): there the guard always gets the label, so oracle findings fail only `guard.yml`, which re-runs when the label changes.
+- 2026-12-22 (`pack-framework`): `packs/core` is `1.0.0` `stable` with 24 glossary terms, 4 checks and 3 parity profiles drafted by `pack-sme`; the root `harness.yaml` pins `core ^1.0`. The example project's `retail-ecommerce` lists only the slice it ships, and `docs/examples` gains a glossary, a check and a parity profile.
 - 2026-12-22 (`signoff`): a solo sign-off counts only when the last commit of the record is signed by a key in `governance/allowed_signers`, checked with `git -c gpg.ssh.allowedSignersFile=`, whatever the local git configuration. The file is judged as committed on the base; changes to it need commits signed by a base-trusted key and the label `oracle-change-approved`, and agents can never edit it.
 - 2026-12-22 (`signoff`): SGN-004 judges "synthetic" by location: every connection must resolve, with its secret variables, to `.local/` or loopback, and every environment must use local DuckDB (Q-044).
 - 2026-12-22 (`signoff`): one sign-off, `signoffs/G2.yaml`, covers both `ingestion_ready` and `specified`; `ingestion_ready` needs no record of its own (Q-048). G6 for a dropped report uses the lite record.
@@ -125,6 +138,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-050 (which fixture is the edge case), Q-051 (mixed-currency sums need a metric currency field, for `industry-packs`), Q-052 (bare version pins refused), Q-053 (NAICS titles and UN terms not read at the source), from `pack-framework`, each with a default in use.
 - Q-044 (SGN-004 "synthetic" by location), Q-045 (merge with a merge commit so solo signatures survive), Q-046 (how `allowed_signers` is protected), Q-047 (which REST review states count), Q-048 (one G2 for `ingestion_ready` and `specified`), Q-049 (a human opens the sign-off pull request), from `signoff`, each with a default in use.
 - Q-040 (meaning of `insert_overwrite` without partitions), Q-041 (cursor on the output, against the SPEC 5.6 example), Q-042 (`append` with `lookback` and `unique_key`), from `transforms`; Q-043 (the period column of a periodic snapshot), to answer in `modeling-patterns`. Each has a default in use and a proposed SPEC sentence.
 - Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
@@ -135,9 +149,19 @@ Memory between sessions. Update whenever a problem changes status and before lon
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
 ## New problems discovered
-- (none yet; drafted with /new-problem)
+- 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `pack-framework`:
+- 2026-12-22: the owner reviewed the 10 files of `packs/core` (README EN/VI, glossary, 4 checks, 3 profiles); the draft headers are removed and `packs.lock` is regenerated.
+- `semantic-layer`: reference contracts of packs are listed as `not_checked`; they need a format and a check that metric fixtures and `harness.columnMap` match their columns. Running fixtures through both semantic bindings in `packs.yml` also comes there.
+- `verify-pipeline`: running pack checks (V7). `parity`: applying parity profiles to the parity spec of a manifest.
+- PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.
+- PCK-003 counts `parameters` as formula, so adding an optional parameter whose default keeps the result also needs a major version.
+- `semantic-layer`: the keys of `harness.columnMap` are not checked against the columns of the reference entity (D-054); this needs the reference-contract format.
+- For the next `/change-request` (owner, 2026-12-22): SPEC 15.4.1 says group names come from ISIC and NAICS section titles, but "consumer goods" is no section title and "information" is one only in ISIC Rev. 4 and NAICS (Rev. 5 splits it); D-053 repeats the claim. The slugs `financial-services-packs`, `healthcare-packs`, `public-sector-packs` and `consumer-media-packs` no longer match the group names; decide whether to rename them before they are started.
+- `packs.lock`: in a pack that is a Git repository of its own, files that only its own `.gitignore` ignores still count, because the project's Git does not look inside it. When Git cannot run, every non-hidden file counts, without a warning.
+
 From `signoff`:
 - The owner must add a static rule for `governance/allowed_signers` to the project's shell hooks, before their build-mode exit (Q-046). Agents cannot edit hooks; until then `harness guard --hook` and the CI guard block it.
 - `monitoring-and-alerting`: notify owners of `signoff_invalidated` and `state_regressed`. `access-and-privacy`: assign retention classes to evidence, records and the audit log.
@@ -167,7 +191,7 @@ From `ingestion`:
 From `legacy-sql-extraction`:
 - `excel-logic-extraction`: `retire` does not look at workbooks yet, so its reason says so. `--workbooks`, the link from a workbook to its object, and `workbook_logic_items` in the complexity are missing.
 - `legacy-oracle`: CI has no SQL Server, so `tests/extraction/test_live_scan.py` is skipped there. It uses the `sqlcmd` of the container. The `sqlalchemy` connector itself ran once by hand against SQL Server 2019 with ODBC driver 18.5 (see the problem log).
-- `pack-framework`: the id prefixes RET, TEL and MKT are in `core/inventory/plan.py`; they belong to the packs.
+- `pack-framework`: the id prefixes RET, TEL and MKT are in `core/inventory/plan.py`; they belong to the packs. (D-053 adds `id_prefix` to `pack.yaml`; implemented in `pack-framework`.)
 - `legacy-oracle`: `core/connect.py` always opens a legacy server with the `sqlalchemy` connector. `harness.yaml` chooses connectors per target platform only, so there is no setting for the legacy side yet.
 - SQL Server 2017 was not tried, only 2019.
 - Triggers and synonyms are only warned about. A synonym is not resolved to its table, and the effects of a trigger are not part of the lineage.
@@ -197,7 +221,7 @@ From `oracle-protection`, for later problems:
 
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 5.4.1 converts `.xlsb` files if found, but D-040 rejects them. Decide before `excel-logic-extraction`.
-- `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decide before `pack-framework`.
+- `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decided by D-054 (2026-12-22): a constant is `{const: <value>}`, a plain string is always a column of the contract; lint checks the columns (implemented in `pack-framework`).
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
 - The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` has no described content and is not checked; `standards` owns it.
 
@@ -205,7 +229,7 @@ From `artifact-validation`, for later problems:
 - `standards`: `harness lint` checks structure, not quality. ODPS does not require `status`, and the schema accepts any text; PRD-004 has to check it.
 - `standards`: `applies_to` of a rule accepts no control figure, sign-off, policy, bundle or evidence yet, so REC-003, SGN-001, GOV-003 and LGC-001 cannot be written as rule files.
 - `report-layer`: `replaces` in a report spec is not resolved to a workbook.
-- `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only.
+- `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only. (Solved by `pack-framework`: PCK-001 compares them both ways.)
 - `reconciliation`: `provided_at` in the control figure example has the offset +07:00, against D-038.
 - `monitoring-and-alerting`: argument names of ODCS `library` checks are not validated, and custom quality engines in a contract could carry tool syntax.
 - `${VAR}` in `harness.yaml` only works in free text values, not in fields with a fixed list or a number.
@@ -222,7 +246,8 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-22, `signoff`: sign-off records, the `solo` sign-off key and the `enterprise` GitHub binding; `state set` opens G1 and G2 with a valid record; the CI guard judges records against the base; CODEOWNERS generated from `roles.yaml`; root governance declared `solo` with the owner's sign-off key. spec-guardian blocked four times (records not judged in CI, reviews not tied to the record's pull request and commit, edits to kept records, faked verifiers, dropped or deleted evidence) and then passed with follow-ups (a solo record brought back by a merge, fixed; per-gate evidence handed to `verify-pipeline` and `uat-and-environments`); all fixed with tests and Q-044 to Q-049. Waiting for the owner to mark it solved.
+- 2026-12-22, `pack-framework`: resolver, `packs.lock` and `harness packs list|lock`; harness formats for glossary, checks and parity profiles; PCK-001 and PCK-002 in lint, PCK-003 in the guard and `packs.yml`; `packs/core` 1.0.0 stable, reviewed by the owner; the example project trimmed to the slice it ships. Owner's change request: D-053 (25 functional and industry packs in 8 groups, clean-room sources, `id_prefix`, eight new problems) and D-054 (`columnMap` constants), implemented. spec-guardian passed with follow-ups twice; all code findings fixed with tests, Q-050 to Q-053. Full suite 6238 passed, 37 skipped. Marked solved by the owner. Next: `/next-problem`.
+- 2026-12-22, `signoff`: sign-off records, the `solo` sign-off key and the `enterprise` GitHub binding; `state set` opens G1 and G2 with a valid record; the CI guard judges records against the base; CODEOWNERS generated from `roles.yaml`; root governance declared `solo` with the owner's sign-off key. spec-guardian blocked four times (records not judged in CI, reviews not tied to the record's pull request and commit, edits to kept records, faked verifiers, dropped or deleted evidence) and then passed with follow-ups (a solo record brought back by a merge, fixed; per-gate evidence handed to `verify-pipeline` and `uat-and-environments`); all fixed with tests and Q-044 to Q-049. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-21, `transforms`: problem split (new `modeling-patterns` and `reference-data`); `harness transform build` and `harness plan <transform>`; `plain_sql` and `dbt` bindings on DuckDB with contract checks, three incremental strategies and level-by-level builds; RET-001 contracts, transforms and the reference in `evals/reference/RET-001/`; 224 transform tests. spec-guardian blocked on missing records, the cursor, `append` and pattern semantics; fixed with tests, Q-041 to Q-043 and the entries above; the fixes were not reviewed again. Marked solved by the owner. Next: `/coverage-check`, then `/next-problem`.
 - 2026-12-20, `ingestion`: `harness discover`, `harness plan` and `harness ingest run`; `sql_copy`, `file_copy`, `http_copy` and `dlt` with equal results; L0 of one run; contracts and specs for the three demo sources. spec-guardian: blocked, then pass with follow-ups; findings fixed with a test or recorded above, but the fixes of the second review were not reviewed again. D-052 adds `physical` to the platform profiles and the meaning of `schema_evolution` to SPEC 5.5. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-051 puts the physical design of a landing contract into the custom property `harness.physical` (SPEC 31, Appendix A), because ODCS allows no other keys. `harness lint` checks its columns and refuses the ODCS partition fields there. Next: `/solve ingestion`.

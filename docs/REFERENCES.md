@@ -1520,3 +1520,271 @@ All facts retrieved 2026-12-21 for the `signoff` problem. Local Git is 2.53, so 
 [so-approve]: https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews
 [so-codeowners]: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
 [so-coerrors]: https://docs.github.com/en/rest/repos/repos#list-codeowners-errors
+
+## Pack version pins: SemVer, npm and Cargo ranges (retrieved 2026-12-22)
+
+All facts retrieved 2026-12-22 for the `pack-framework` problem. SemVer is the 2.0.0 spec page. npm is the node-semver README and `classes/range.js` at tag **v7.8.6** (published 2026-11-02, the newest 7.x release; v6.3.2 and v5.7.3 were published the same day as backports). The Cargo page is hosted docs without a version tag; the Rust `semver` crate docs are for **1.0.28**. Source code was read, not run. "Derived" marks an expansion that the docs do not list literally but that follows from the stated rule and, for npm, from `replaceCaret`/`replaceTilde` in `range.js`. "Not documented" means the pages read do not say.
+
+### Semantic Versioning 2.0.0 [pv-semver]
+- Grammar (BNF): `<valid semver> ::= <version core> | <version core> "-" <pre-release> | <version core> "+" <build> | <version core> "-" <pre-release> "+" <build>`; `<version core> ::= <major> "." <minor> "." <patch>`.
+- Core: X.Y.Z, non-negative integers, no leading zeros (item 2). Pre-release: hyphen plus dot-separated identifiers of `[0-9A-Za-z-]`, not empty, numeric identifiers without leading zeros (item 9). Build metadata: plus sign plus dot-separated identifiers of `[0-9A-Za-z-]` (item 10).
+- Precedence (item 11): compare major, minor, patch numerically; a pre-release has lower precedence than its normal version (`1.0.0-alpha < 1.0.0`). Pre-release identifiers are compared left to right: digits-only numerically, others in ASCII order, numeric lower than non-numeric, and a longer set wins when all earlier identifiers are equal. Official chain: `1.0.0-alpha < 1.0.0-alpha.1 < 1.0.0-alpha.beta < 1.0.0-beta < 1.0.0-beta.2 < 1.0.0-beta.11 < 1.0.0-rc.1 < 1.0.0`.
+- **Build metadata MUST be ignored when determining precedence** (item 10).
+- 0.y.z: "Major version zero (0.y.z) is for initial development. Anything MAY change at any time." (item 4). "Version 1.0.0 defines the public API." (item 5). The FAQ suggests starting at 0.1.0 and incrementing the minor for each release. SemVer itself defines no range syntax (`^`, `~`, comma); those come from the tools below.
+
+### Caret, tilde and comparison ranges
+| Requirement | npm node-semver v7.8.6 [pv-npm] | Cargo [pv-cargo] |
+| --- | --- | --- |
+| `^1.2.3` | `>=1.2.3 <2.0.0-0` | `>=1.2.3, <2.0.0` |
+| `^1.2` | `>=1.2.0 <2.0.0-0` (derived; listed as `^1.2.x`) | `>=1.2.0, <2.0.0` |
+| `^1` | `>=1.0.0 <2.0.0-0` (derived; listed as `^1.x`) | `>=1.0.0, <2.0.0` |
+| `^0.2.3` | `>=0.2.3 <0.3.0-0` | `>=0.2.3, <0.3.0` |
+| `^0.2` | `>=0.2.0 <0.3.0-0` (derived from `replaceCaret`: patch is x and major is 0) | `>=0.2.0, <0.3.0` |
+| `^0.0.3` | `>=0.0.3 <0.0.4-0` | `>=0.0.3, <0.0.4` |
+| `^0.0` | `>=0.0.0 <0.1.0-0` | `>=0.0.0, <0.1.0` |
+| `^0` | `>=0.0.0 <1.0.0-0` (listed as `^0.x`) | `>=0.0.0, <1.0.0` |
+| `~1.2.3` | `>=1.2.3 <1.3.0-0` | `>=1.2.3, <1.3.0` |
+| `~1.2` | `>=1.2.0 <1.3.0-0` | `>=1.2.0, <1.3.0` |
+| `~1` | `>=1.0.0 <2.0.0-0` | `>=1.0.0, <2.0.0` |
+| `~0.2` | `>=0.2.0 <0.3.0-0` | `>=0.2.0, <0.3.0` (derived: "major and minor version, only patch-level changes") |
+| bare `1.2.3` | **exact**: "If no operator is specified, then equality is assumed" | **caret**: `1.2.3` := `>=1.2.3, <2.0.0`; `log = "^1.2.3"` is "exactly equivalent" to `log = "1.2.3"` |
+| exact | `=1.2.3` (or bare) | `=1.2.3` |
+| AND of comparators | whitespace: `>=0.1.0 <0.2.0`; `\|\|` is OR | **comma**: `>= 1.2, < 1.5`; "All requirements must be satisfied" |
+
+- Both define caret the same way: changes that do not modify the left-most non-zero component (npm README; Cargo "left-most non-zero major/minor/patch component is the same"). Cargo notes this differs from SemVer, which treats every pre-1.0.0 version as incompatible.
+- The comma belongs to Cargo. The Rust `semver` crate defines `VersionReq` as `*` or "one or more comma-separated comparators", their intersection, for example `>=1.0.0, <1.8` [pv-rs-semver]. The npm README never uses a comma as a separator; whether node-semver accepts `>=0.1,<0.2` is not documented.
+- npm writes upper bounds as `<X.Y.Z-0` (the lowest pre-release of the bound). Cargo writes `<X.Y.Z`. Under the default pre-release rule below the effect on matching is the same: neither range admits a pre-release of the upper bound.
+- Missing components: npm treats a missing minor or patch as `x` (`1.2` := `1.2.x`). As a plain comparator npm `1.2` therefore means `>=1.2.0 <1.3.0-0`, not caret. In Cargo `1.2` is a caret requirement (`>=1.2.0, <2.0.0`).
+
+### Pre-release matching
+- npm: a version with a pre-release tag satisfies a comparator set only if at least one comparator in that set has a pre-release tag on the **same `[major, minor, patch]`**. `>1.2.3-alpha.3` matches `1.2.3-alpha.7`, not `3.4.5-alpha.9`; `3.4.5` matches. The option `includePrerelease` (default false) turns the rule off; `testSet` in `range.js` implements it [pv-npm], [pv-npm-range].
+- Cargo: "Version requirements exclude pre-release versions, such as `1.0.0-alpha`, unless specifically asked for". `foo = "1.0"` does **not** match `1.0.0-alpha`. `1.0.0-alpha` may update to `1.0.0-beta` (same release version only, not `1.0.1-alpha`) and to released `1.0.0` or `1.2.0` [pv-cargo]. The `semver` crate states the same-tuple rule: a `VersionReq` matches a pre-release only if one comparator has the same major, minor and patch and a non-empty pre-release; `*` matches no pre-release [pv-rs-semver].
+- So **`^1.0` does not match `1.1.0-beta.1` in either tool**, and `^1.0` does not match `1.0.0-alpha` either. `^1.2.3-beta.2` matches `1.2.3-beta.4` and `1.2.5`, but not `1.2.4-beta.1` (npm example; the same follows from the Cargo rule).
+
+### Interpretation shared by both (for the harness resolver)
+- Caret and tilde, full or partial (`^1.2.3`, `^1.2`, `^1`, `^0.2.3`, `^0.2`, `^0.0.3`, `^0.0`, `^0`, `~1.2.3`, `~1.2`, `~1`, `~0.2`): the expansions in the table agree in both tools; take them as written, with an exclusive upper bound.
+- Pre-releases: excluded unless a comparator in the requirement names a pre-release with the same major, minor and patch. Build metadata is ignored when comparing (SemVer item 10).
+- Exact: `=1.2.3` means exact in both tools. **Bare `1.2.3` has opposite meanings** (npm exact, Cargo caret); no shared interpretation exists, so the harness has to choose one or reject the bare form.
+- AND: the comma form `>=0.1,<0.2` is Cargo's syntax (whitespace around the comma allowed, as in `>= 1.2, < 1.5`). npm uses whitespace for AND and has no comma form.
+
+[pv-semver]: https://semver.org/spec/v2.0.0.html
+[pv-npm]: https://github.com/npm/node-semver/blob/v7.8.6/README.md
+[pv-npm-range]: https://github.com/npm/node-semver/blob/v7.8.6/classes/range.js
+[pv-cargo]: https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html
+[pv-rs-semver]: https://docs.rs/semver/1.0.28/semver/struct.VersionReq.html
+
+## Industry data models: Databricks and Microsoft CDM (retrieved 2026-12-22)
+
+All facts retrieved 2026-12-22 to plan the domain coverage of industry packs. Sources are license files, READMEs and GitHub API metadata read from the default branch (neither the Databricks nor the CDM repo has a release tag for its models), plus vendor docs pages. Quotes are verbatim fragments. This records what the texts say; it is not legal advice. "Not verified" means the pages read do not say.
+
+### Databricks industry data models [idm-db-repo]
+- What exists: the GitHub repo `databricks-industry-solutions/lakehouse-industry-data-models`. The README says "These example models are auto-generated and provided as-is for reference." and calls them "a complete, Databricks-native data-modeling system". Stated counts: 40 industries, 80 models (an MVM "Minimum Viable Model" and an ECM "Expanded Coverage Model" per industry), 23,092 tables, 885,842 attributes. The industry index lists 42 industries (P&C Insurance and Asset Management are added to the original 40). The blog announcing them is dated 2026-06-10 and names the repo `databricks-industry-solutions/databricks-industry-data-models` (older name) [idm-db-blog]. Each model ships as `model.json` plus SQL DDL, DBML and RDF/Turtle and installs into Unity Catalog [idm-db-blog].
+- Hierarchy: division, then domain, then sub-domain, then product (table), then attribute. The README counts 722 domains in the ECM set and 524 in the MVM set; it does not list domain names. The financial services page names three divisions, "Operations", "Business" and "Corporate", and gives counts only (Banking ECM/MVM 19/17 domains, 501/227 products; Payments & Fintech 18/15; Health Insurance 19/15; Life Insurance 19/15) [idm-db-fsi]. Domain names are inside the repo files, which are Licensed Materials (below).
+- Industries (README, verbatim names, grouped as in the README):
+  - Financial Services & Insurance: Banking; Payments & Fintech; Health Insurance; Life Insurance; Property & Casualty Insurance; Asset Management
+  - Healthcare & Life Sciences: Healthcare; Pharmaceuticals; Genomics & Biotech; Clinical Trials
+  - Travel & Logistics: Airlines; Travel & Hospitality; Transport & Shipping; Shipping Ports
+  - Energy & Resources: Oil & Gas; Energy & Utilities; Mining; Water Utilities
+  - Public Sector & Services: Education; NGO; Legal; Waste Management; Staffing & HR; Real Estate
+  - Communications, Media & Entertainment: Telecommunication; Media & Broadcasting; Sports & Entertainment; Gaming; Advertising
+  - Retail & Consumer: Retail; Grocery; Ecommerce; Consumer Goods; Apparel & Fashion; Food & Beverage; Restaurants
+  - Manufacturing & Industrial: Manufacturing; Chemical Manufacturing; Semiconductors; Automotive; Construction; Agriculture
+- License of the repo: `LICENSE.md` is the **"DB license"** [idm-db-lic], the same text as the page at databricks.com/legal/db-license [idm-db-lic-web]:
+  - "Licensed Materials": "The source code, object code, data, and/or other works to which this license applies."
+  - "Agreement": "The agreement between Databricks, Inc., and you governing the use of the Databricks Services"; "Databricks Services" is defined by reference to the Master Cloud Services Agreement (MCSA).
+  - **Platform restriction**: "You may not use the Licensed Materials except in connection with your use of the Databricks Services pursuant to the Agreement."
+  - Redistribution: "You may redistribute and sublicense the Licensed Materials so long as all use is in compliance with these terms." Modified files must carry "prominent notices stating that you changed the files".
+  - Termination (summary): ends automatically on breach or when the Agreement terminates; Databricks may also end it on notice; you must then delete the Licensed Materials.
+- `NOTICE.md` [idm-db-notice]: copyright Databricks, Inc. 2025; using the repo and notebooks means consenting to Databricks collecting usage and tracking information. Its clinical crosswalks "contain only attribute and element name mappings" derived from CDISC COSMoS (MIT), CDISC DDF-RA/USDM (MIT; docs CC-BY-4.0), OHDSI OMOP CDM v5.4 (Apache 2.0) and HL7 FHIR R4 element paths (CC0 1.0).
+- Solution Accelerators: the org `databricks-industry-solutions` describes them as "fully functional notebooks". Two license texts are in use:
+  - Current repos (example `many-model-forecasting`) carry the same "DB license" with the same Databricks Services restriction [idm-db-mmf].
+  - Older repos (example `diy-llm-qa-bot`, archived, "Copyright (2022) Databricks, Inc.") carry the older "Databricks License": "This library (the "Software") may not be used except in connection with the Licensee's use of the Databricks Platform Services pursuant to an Agreement (defined below) between Licensee (defined below) and Databricks, Inc."; "you may not make derivative works of Software"; "the Software constitutes Databricks Confidential Information under the Agreement." [idm-db-old]
+  - Some repos use an open license (the org page shows `production-line-copilot` as Apache-2.0); check each repo.
+- Databricks website pages (architecture pages that show division names and counts) fall under the Terms of Use, "Last Updated May 25, 2018" as the page states: a license "solely for informational purposes and solely for personal or internal business use"; "you may not copy, collect, modify, create derivative works or uses of, translate, distribute, transmit, publish"; and no "database of any type by systematically downloading and storing any Content" [idm-db-tou].
+- Brickbuilder Solutions are partner-built offerings (program launched March 2022), not Databricks-published models; no Databricks-published Marketplace listing of industry data models was found. Their licenses are not verified [idm-db-brick].
+- Deriving names: none of the texts read has a clause about domain or subject-area names, either allowing or forbidding them. The DB license restricts any "use" of the Licensed Materials, and the website terms forbid copying or collecting content.
+
+### Microsoft Common Data Model [idm-cdm-repo]
+- Licenses (README "Legal Notices"): "Microsoft and any contributors grant you a license to the Microsoft documentation and other content in this repository under the Creative Commons Attribution 4.0 International Public License, see the LICENSE file, and grant you a license to any code in the repository under the MIT License, see the LICENSE-CODE file." Also: "The licenses for this project do not grant you rights to use any Microsoft names, logos, or trademarks."
+  - `LICENSE` = CC BY 4.0 legal code [idm-cdm-lic]. Attribution (3(a)(1)): "If You Share the Licensed Material (including in modified form), You must:" keep, if supplied, the creator identification, "a copyright notice;", "a notice that refers to this Public License;", "a notice that refers to the disclaimer of warranties;", "a URI or hyperlink to the Licensed Material to the extent reasonably practicable;"; "(b) indicate if You modified the Licensed Material and retain an indication of any previous modifications"; "(c) indicate the Licensed Material is licensed under this Public License, and include the text of, or the URI or hyperlink to, this Public License." 3(a)(2): conditions may be met "in any reasonable manner based on the medium, means, and context".
+  - `LICENSE-CODE` = "The MIT License (MIT)", "Copyright (c) Microsoft Corporation" [idm-cdm-mit].
+  - Not stated: whether the `schemaDocuments/**/*.cdm.json` files count as "other content" (CC BY 4.0) or "code" (MIT). GitHub's repo metadata reports `CC-BY-4.0`. `schemaDocuments/` has no license file of its own. `ThirdPartyNotices.txt` lists only JS libraries (MIT; one with none supplied) and no industry standard.
+  - No platform restriction appears in either license.
+- Maintenance: repo not archived; created 2018-01-20; last commit 2025-01-22 ("Add missing projections ..."), previous release commit 2024-02-23 [idm-cdm-api]. README: "The CDM Schema Store will be shut down by end of March '24"; SDK 1.7.1+ bundles foundational definitions "but not the application schemas"; users of older SDKs must upgrade. Learn landing page updated 2024-10-02 [idm-cdm-learn].
+- Areas in the open repo (`schemaDocuments/`, folder names verbatim):
+  - Top level: `core`, `cdmfoundation`, `extensions`, `manifests`, `CustomerInsightsJourneys`, `FinancialServices`, `Healthcare`, `Marketing`, `Retail`, `Sustainability`.
+  - `core/applicationCommon` (Account, Contact, Activity, Currency, BusinessUnit, Goal, SLA, Territory, User ...) then `foundationCommon` (Product, PriceList, Unit, BookableResource, Company ...) with `crmCommon`, `financialCommon`, `productInsights`.
+  - `crmCommon`: `sales`, `service`, `projectCommon`, `solutions` (`customerInsights`, `marketing`, `portals`), `accelerators`.
+  - `crmCommon/accelerators` in GitHub: `automotive`, `education` (`higherEducation`), `financialServices` (`banking`), `healthCare` (`electronicMedicalRecords`), `nonProfit`. Learn lists only automotive, education, healthCare [idm-cdm-acc].
+  - `core/operationsCommon` (Dynamics 365 finance and operations): `Entities` and `Tables`, each with `Commerce`, `Common`, `Finance`, `HumanResources`, `ProfessionalServices`, `SupplyChain`, `System` [idm-cdm-ops].
+  - `FinancialServices`: `FinancialServicesCommonDataModel`, `LoanOnboardingDataModel`, `PropertyandCasualtyDataModel`, `RetailBankingCoreDataModel`.
+  - `Healthcare`: `Administration`, `Application`, `AzureAPIforFHIRsupport`, `Clinical`, `Diagnostics`, `Financial`, `Foundational`, `Medication`, `Workflow`.
+  - `Retail`: `Activities`, `Asset`, `Commerce`, `Common`, `SOAClienteling`, `SOACommon`, `Visits`.
+  - `Sustainability`: `CloudforSustainabilityCarbonDataModel`, `...SharedDataModel`, `...WasteDataModel`, `...WaterDataModel`.
+  - Learn also shows `core/industryCommon`, described as entities "related to or are derived from solutions offered by Microsoft"; no matching `core/industryCommon` folder was seen in GitHub `core/` (only `applicationCommon`, `operationsCommon`) [idm-cdm-ind].
+  - Not found in the open repo: media, manufacturing (as an industry model), energy. Manufacturing-like content exists only as `operationsCommon/SupplyChain`.
+- Related Microsoft models under other terms (not part of the CDM repo licenses):
+  - Dynamics 365 industry accelerators: the healthcare accelerator was deprecated 2020-11-13 and removed from download after 2021-06-30 [idm-ms-hc-dep]; the financial services accelerator was deprecated 2021-07-01 [idm-ms-fsi-dep]. The accelerators overview page now redirects (301) to microsoft.com/ai.
+  - Microsoft (Cloud) for Financial Services data models (retail banking, P&C insurance in preview, small business extension, wealth management) deploy into Dataverse; the Learn page says the data "is modeled based on the Common Data Model (CDM) data schema" [idm-ms-fsi-dm]. Terms are not verified on those pages.
+  - Azure Synapse database templates (page updated 2025-03-27), 25 industries: Agriculture, Airlines, Automotive, Banking, Consumer Goods, Energy & Commodity Trading, Freight & Logistics, Fund Management, Genomics, Government, Healthcare Insurance, Healthcare Provider, Life Insurance & Annuities, Manufacturing, Mining, Oil & Gas, Pharmaceuticals, Property & Casualty Insurance, R&D and Clinical Trials, Restaurants, Retail, Sustainability, Travel Services, Utilities, Wireless [idm-ms-synapse]. They are a Synapse Studio feature; no separate license file was found. The page does not say they are CDM-based.
+  - Industry solutions in Microsoft Fabric (page updated 2026-04-05): healthcare data solutions, DAX Copilot integration, nonprofit data solutions (preview). Retail data solutions moved to a GitHub repository on 2025-11-14 and sustainability data solutions on 2025-10-31, with access by email request; these repos are not public, so their licenses are not verified [idm-ms-fabric].
+
+### Third-party standards named by these sources
+- HL7 FHIR R4: "This document is licensed under Creative Commons "No Rights Reserved"" (CC0). HL7 and FHIR are registered trademarks; non-trademark uses should say "their use does not constitute endorsement by HL7." [idm-fhir]
+- OHDSI OMOP CDM: the repo `DESCRIPTION` says `License: Apache License 2.0`; no LICENSE file was seen at the root [idm-omop].
+- CDISC COSMoS and CDISC DDF-RA (USDM): GitHub reports MIT for both [idm-cosmos], [idm-ddf].
+- ACORD (insurance): the Reference Architecture and Data Model are sold by subscription to members and non-members; the AL3 standard needs a signed license agreement. Exact terms not verified [idm-acord].
+- TM Forum SID (telecom): suites can be downloaded from tmforum.org, some behind login or membership; a license for the SID content was not verified [idm-tmf].
+- ARTS (retail): managed by OMG since 2017 (Operational Data Model 7.3, Data Warehouse Model); license not verified [idm-arts].
+- ISO 20022 (payments): iso20022.org/terms-use returned HTTP 403; license not verified. The ISO 20022 standard parts are sold as copyrighted ISO documents.
+
+[idm-db-repo]: https://github.com/databricks-industry-solutions/lakehouse-industry-data-models
+[idm-db-lic]: https://raw.githubusercontent.com/databricks-industry-solutions/lakehouse-industry-data-models/main/LICENSE.md
+[idm-db-notice]: https://raw.githubusercontent.com/databricks-industry-solutions/lakehouse-industry-data-models/main/NOTICE.md
+[idm-db-lic-web]: https://www.databricks.com/legal/db-license
+[idm-db-blog]: https://www.databricks.com/blog/jumpstart-your-data-modeling-databricks-industry-data-models
+[idm-db-fsi]: https://www.databricks.com/resources/architectures/financial-services-data-modeling
+[idm-db-mmf]: https://raw.githubusercontent.com/databricks-industry-solutions/many-model-forecasting/main/LICENSE
+[idm-db-old]: https://raw.githubusercontent.com/databricks-industry-solutions/diy-llm-qa-bot/main/LICENSE
+[idm-db-tou]: https://www.databricks.com/legal/terms-of-use
+[idm-db-brick]: https://databricks.com/blog/2022/03/17/brickbuilder-solutions-partner-developed-industry-solutions-for-the-lakehouse.html
+[idm-cdm-repo]: https://github.com/microsoft/CDM
+[idm-cdm-lic]: https://raw.githubusercontent.com/microsoft/CDM/master/LICENSE
+[idm-cdm-mit]: https://raw.githubusercontent.com/microsoft/CDM/master/LICENSE-CODE
+[idm-cdm-api]: https://api.github.com/repos/microsoft/CDM/commits?per_page=5
+[idm-cdm-learn]: https://learn.microsoft.com/en-us/common-data-model/
+[idm-cdm-acc]: https://api.github.com/repos/microsoft/CDM/contents/schemaDocuments/core/applicationCommon/foundationCommon/crmCommon/accelerators
+[idm-cdm-ops]: https://learn.microsoft.com/en-us/common-data-model/schema/core/operationscommon/entities/overview
+[idm-cdm-ind]: https://learn.microsoft.com/en-us/common-data-model/schema/core/industrycommon/overview
+[idm-ms-hc-dep]: https://learn.microsoft.com/en-us/industry/healthcare/business-applications/accelerator-deprecation
+[idm-ms-fsi-dep]: https://learn.microsoft.com/en-us/industry/financial-services/fsi-deprecation
+[idm-ms-fsi-dm]: https://learn.microsoft.com/en-us/dynamics365/industry/financial-services/overview-data-model
+[idm-ms-synapse]: https://learn.microsoft.com/en-us/azure/synapse-analytics/database-designer/overview-database-templates
+[idm-ms-fabric]: https://learn.microsoft.com/en-us/industry/industry-data-solutions-fabric
+[idm-fhir]: https://hl7.org/fhir/R4/license.html
+[idm-omop]: https://raw.githubusercontent.com/OHDSI/CommonDataModel/main/DESCRIPTION
+[idm-cosmos]: https://api.github.com/repos/cdisc-org/COSMoS
+[idm-ddf]: https://api.github.com/repos/cdisc-org/DDF-RA
+[idm-acord]: https://www.acord.org/standards-architecture/reference-architecture
+[idm-tmf]: https://tmforum.org/resources/suite/gb922-information-framework-sid-r17-0-1
+[idm-arts]: https://www.omg.org/retail/operational-data-model.htm
+
+## Industry classifications: ISIC Rev. 4 and Rev. 5, and NAICS (retrieved 2026-12-22)
+
+All facts retrieved 2026-12-22 to name the pack groups of SPEC 15.4.1 (D-053). ISIC titles are copied character for character from the UNSD structure files (CSV text, read and grepped). Quotes are verbatim fragments. This records what the texts say; it is not legal advice. "Not verified" means the pages read do not say, or the page could not be fetched.
+
+### UN ISIC Rev. 4 [ic-isic4-detail]
+- Name: "International Standard Industrial Classification of All Economic Activities (ISIC) Revision 4". Custodian: "United Nations Statistics Division". Publication: "Series M: Miscellaneous Statistical Papers, No. 4 Rev. 4", document symbol `ST/ESA/STAT/SER.M/4/REV.4`, ISBN 978-92-1-161518-0 (UNSD classification detail page). The detail page dates it adopted 2006, published 2007; the UN Digital Library record returned HTTP 403, so the imprint year was not checked there.
+- Structure: 21 sections, 88 divisions, 238 groups, 419 classes [ic-isic4-detail]. The structure file has a `"Code","Description"` header [ic-isic4-txt].
+- **Status: UNSD marks Rev. 4 "Superseded", with the note "The current version is ISIC Rev. 5"** [ic-isic4-detail].
+- Sections, verbatim from the structure file [ic-isic4-txt]:
+
+| Code | Title (ISIC Rev. 4) |
+| --- | --- |
+| A | Agriculture, forestry and fishing |
+| B | Mining and quarrying |
+| C | Manufacturing |
+| D | Electricity, gas, steam and air conditioning supply |
+| E | Water supply; sewerage, waste management and remediation activities |
+| F | Construction |
+| G | Wholesale and retail trade; repair of motor vehicles and motorcycles |
+| H | Transportation and storage |
+| I | Accommodation and food service activities |
+| J | Information and communication |
+| K | Financial and insurance activities |
+| L | Real estate activities |
+| M | Professional, scientific and technical activities |
+| N | Administrative and support service activities |
+| O | Public administration and defence; compulsory social security |
+| P | Education |
+| Q | Human health and social work activities |
+| R | Arts, entertainment and recreation |
+| S | Other service activities |
+| T | Activities of households as employers; undifferentiated goods- and services-producing activities of households for own use |
+| U | Activities of extraterritorial organizations and bodies |
+
+- Divisions and classes used for the pack mapping, verbatim (Rev. 4) [ic-isic4-txt]: 01 "Crop and animal production, hunting and related service activities"; 06 "Extraction of crude petroleum and natural gas"; 07 "Mining of metal ores"; 21 "Manufacture of basic pharmaceutical products and pharmaceutical preparations"; 29 "Manufacture of motor vehicles, trailers and semi-trailers"; 35 "Electricity, gas, steam and air conditioning supply"; 36 "Water collection, treatment and supply"; 49 "Land transport and transport via pipelines"; 50 "Water transport"; 51 "Air transport"; 52 "Warehousing and support activities for transportation"; 55 "Accommodation"; 56 "Food and beverage service activities"; 58 "Publishing activities"; 59 "Motion picture, video and television programme production, sound recording and music publishing activities"; 60 "Programming and broadcasting activities"; 64 "Financial service activities, except insurance and pension funding"; 65 "Insurance, reinsurance and pension funding, except compulsory social security"; 6511 "Life insurance"; 6512 "Non-life insurance"; 6530 "Pension funding"; 66 "Activities auxiliary to financial service and insurance activities"; 6612 "Security and commodity contracts brokerage"; 6630 "Fund management activities"; 68 "Real estate activities"; 72 "Scientific research and development"; 84 "Public administration and defence; compulsory social security"; 8430 "Compulsory social security activities"; 85 "Education"; 86 "Human health activities"; 87 "Residential care activities"; 88 "Social work activities without accommodation"; 90 "Creative, arts and entertainment activities"; 93 "Sports activities and amusement and recreation activities"; 94 "Activities of membership organizations"; 9499 "Activities of other membership organizations n.e.c.".
+- Explanatory notes (for example, where private health insurance falls) were not read: the Rev. 4 publication PDF could not be parsed here.
+
+### UN ISIC Rev. 5 [ic-isic5-detail]
+- Status: the UNSD detail page shows "Operational", adopted 2024 by the "UN Statistical Commission" (no session number on that page), 22 sections [ic-isic5-detail]. The UNSD ISIC page says: "The United Nations Statistical Commission, at its 54th session in 2023, endorsed revision 5 of ISIC." and "The ISIC Rev.5 publication is currently undergoing copyediting and preparation for publication." [ic-isic-page]. So: structure endorsed in 2023, the full package recorded as adopted in 2024, the printed publication not yet out. UNSD workshop slides say the 55th session (2024) endorsed the explanatory notes, introduction and implementation plan; those slides were found by search and not opened.
+- Sections, verbatim from the structure file (header `"ISIC Rev 5 Code","ISIC Rev 5 Title"`) [ic-isic5-csv]:
+
+| Code | Title (ISIC Rev. 5) |
+| --- | --- |
+| A | Agriculture, forestry and fishing |
+| B | Mining and quarrying |
+| C | Manufacturing |
+| D | Electricity, gas, steam and air conditioning supply |
+| E | Water supply; sewerage, waste management and remediation activities |
+| F | Construction |
+| G | Wholesale and retail trade |
+| H | Transportation and storage |
+| I | Accommodation and food service activities |
+| J | Publishing, broadcasting, and content production and distribution activities |
+| K | Telecommunications, computer programming, consultancy, computing infrastructure, and other information service activities |
+| L | Financial and insurance activities |
+| M | Real estate activities |
+| N | Professional, scientific and technical activities |
+| O | Administrative and support service activities |
+| P | Public administration and defence; compulsory social security |
+| Q | Education |
+| R | Human health and social work activities |
+| S | Arts, sports and recreation |
+| T | Other service activities |
+| U | Activities of households as employers; undifferentiated goods- and services-producing activities of households for own use |
+| V | Activities of extraterritorial organizations and bodies |
+
+  (V carries a trailing space inside the quotes in the file.)
+- **Differences that matter for naming:** Rev. 4 J "Information and communication" is split into Rev. 5 J (publishing, broadcasting, content) and K (telecommunications, computing). Every letter from K onward shifts by one, so the same letter means a different section in Rev. 4 and Rev. 5. G loses "repair of motor vehicles and motorcycles": Rev. 5 puts that in 953 "Repair and maintenance of motor vehicles and motorcycles" under division 95, section T. R "Arts, entertainment and recreation" becomes S "Arts, sports and recreation". The division and class codes listed above for Rev. 4 have the same codes and titles in Rev. 5 (a few with a trailing space), though some now sit under a different section letter (for example 84 under P, 86 under R), except 60, which Rev. 5 titles "Programming, broadcasting, news agency and other content distribution activities", and 90, "Arts creation and performing arts activities" [ic-isic5-csv].
+
+### Terms of use (UN)
+- UNSD pages carry the footer "© 2026 United Nations" and link to "Terms of Use"; the pages read show no license wording, and the structure files carry no license line [ic-isic4-detail], [ic-isic4-txt].
+- The un.org copyright and terms pages returned HTTP 403. The same "Terms and Conditions of Use of United Nations Web Sites" text, read on an ESCAP-hosted copy [ic-un-terms], "grants permission to Users to visit the Site and to download and copy the information, documents and materials" "for the User's personal, non-commercial use", "without any right to resell or redistribute them or to compile or create derivative works therefrom", "subject to more specific restrictions that may apply to specific Material within this Site."
+- Not verified: any classification-specific license, or a statement that ISIC titles may be reused freely. Using ISIC titles as plain category words, and citing ISIC, is a different act from copying the structure files; which of these the terms cover is not stated in the texts read.
+
+### NAICS (United States)
+- **Edition in force: NAICS 2022.** OMB's final decision: "North American Industry Classification System--Revision for 2022; Update of Statistical Policy Directive No. 8 ...", 86 FR 72277-72279, 2021-12-21; it "announces its final decisions to accept the recommendations of the Economic Classification Policy Committee", for data "published for reference years beginning on or after January 1, 2022" [ic-naics-fr2021].
+- **NAICS 2027 is not final.** OMB's "Statistical Policy Directive No. 8: North American Industry Classification System (NAICS) ... Request for Comments on Proposed Updates for 2027", 91 FR 42976-42981, 2026-07-13, proposes changes below the sector level only, states "There are 20 sectors in NAICS", and would apply to data "beginning with reference year 2027"; OMB "will publish final changes to NAICS for 2027 ... in the Federal Register" [ic-naics-fr2026]. No final 2027 notice was found by search on 2026-12-22.
+- Official site: https://www.census.gov/naics/ and the manual "North American Industry Classification System: United States, 2022" [ic-naics-manual]. **census.gov returned HTTP 403 or timed out for every page tried** (site, manual PDF, code-list XLSX, API, citation policy), so the sector titles below are not read from census.gov itself.
+- Sector titles as published by the US Bureau of Labor Statistics (title case, the Census style) [ic-naics-bls]; sector 92 is not on that BLS page, and its title "Public Administration" comes from census.gov page titles in search results only (`naics/resources/archives/sect92.html`; the 2022 Economic Census table "2022 NAICS Sector 81- Other Services (except Public Administration)"). **Confirm against census.gov before quoting as Census text.**
+
+| Code | Title (NAICS 2022, US) |
+| --- | --- |
+| 11 | Agriculture, Forestry, Fishing and Hunting |
+| 21 | Mining, Quarrying, and Oil and Gas Extraction |
+| 22 | Utilities |
+| 23 | Construction |
+| 31-33 | Manufacturing |
+| 42 | Wholesale Trade |
+| 44-45 | Retail Trade |
+| 48-49 | Transportation and Warehousing |
+| 51 | Information |
+| 52 | Finance and Insurance |
+| 53 | Real Estate and Rental and Leasing |
+| 54 | Professional, Scientific, and Technical Services |
+| 55 | Management of Companies and Enterprises |
+| 56 | Administrative and Support and Waste Management and Remediation Services |
+| 61 | Educational Services |
+| 62 | Health Care and Social Assistance |
+| 71 | Arts, Entertainment, and Recreation |
+| 72 | Accommodation and Food Services |
+| 81 | Other Services (except Public Administration) |
+| 92 | Public Administration (search result titles only; see above) |
+
+- NAICS Canada 2022 Version 1.0 (Statistics Canada) has the same 20 sectors with different wording and codes: sentence case, 41 "Wholesale trade", 51 "Information and cultural industries", 91 "Public administration" [ic-naics-statcan]. Do not mix the two editions.
+- Copyright: 17 U.S.C. 105(a): "Copyright protection under this title is not available for any work of the United States Government" [ic-usc105]. The Census site's own wording on copyright was **not verified** (403). BLS states: "everything that we publish, both in hard copy and electronically, is in the public domain" "except for previously copyrighted photographs and illustrations." and "You are free to use our public domain material without specific permission" but "we do ask that you cite the Bureau of Labor Statistics as the source." [ic-bls-copy]. NAICS is developed jointly with Statistics Canada and INEGI (Mexico); their editions fall under their own terms, not verified.
+
+[ic-isic4-detail]: https://unstats.un.org/unsd/classifications/Family/Detail/27
+[ic-isic4-txt]: https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_4_english_structure.Txt
+[ic-isic5-detail]: https://unstats.un.org/unsd/classifications/Family/Detail/2095
+[ic-isic5-csv]: https://unstats.un.org/unsd/classifications/Econ/Download/In%20Text/ISIC_Rev_5_english_structure.csv
+[ic-isic-page]: https://unstats.un.org/unsd/classifications/Econ/isic/4
+[ic-un-terms]: https://unescap.org/about/terms-of-use
+[ic-naics-fr2021]: https://www.govinfo.gov/content/pkg/FR-2021-12-21/html/2021-27536.htm
+[ic-naics-fr2026]: https://www.govinfo.gov/content/pkg/FR-2026-07-13/html/2026-14086.htm
+[ic-naics-manual]: https://www.census.gov/naics/reference_files_tools/2022_NAICS_Manual.pdf
+[ic-naics-bls]: https://www.bls.gov/iag/tgs/iag_index_naics.htm
+[ic-naics-statcan]: https://www.statcan.gc.ca/en/subjects/standard/naics/2022/v1/introduction
+[ic-usc105]: https://www.law.cornell.edu/uscode/text/17/105
+[ic-bls-copy]: https://www.bls.gov/opub/copyright-information.htm

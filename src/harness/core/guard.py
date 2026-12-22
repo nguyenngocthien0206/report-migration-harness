@@ -15,6 +15,7 @@ from harness.core.governance.judge import is_regression
 from harness.core.governance.solo import ALLOWED_SIGNERS
 from harness.core.layout import path_regex
 from harness.core.modes import is_build, setting
+from harness.core.packs.formula import formula_findings
 from harness.core.project import Project, files_of, find
 from harness.core.protection import (
     AGENT_READ_ONLY,
@@ -66,7 +67,8 @@ def check_changes(
 ) -> GuardReport:
     """Check every change since the base. What is protected is decided by the base alone.
 
-    The label approves oracle changes. It never approves a sign-off finding.
+    The label approves oracle changes. It never approves a sign-off finding or a formula change
+    without a major version (PCK-003).
     """
     root = Path(os.path.realpath(root))
     commit = merge_base(root, base)
@@ -91,6 +93,7 @@ def check_changes(
         if path.startswith("build/") and os.path.lexists(root / path):
             message = f"Rendered file is committed. {HARNESS_ONLY['build/**']}"
             findings.append(_finding("guard/generated", path, message, "Remove it from Git."))
+    findings.extend(formula_findings(before, after, changed))
     variables = os.environ if env is None else env
     findings.extend(signoff_findings(root, commit, before, after, changed, variables))
     return GuardReport(commit, approved, tuple(changed), tuple(findings))

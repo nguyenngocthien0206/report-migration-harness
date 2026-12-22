@@ -38,6 +38,7 @@ from harness.core.artifacts.knowledge import (
 from harness.core.artifacts.legacy import Bundle, WorkbookBundle
 from harness.core.artifacts.migration import Manifest, Wave
 from harness.core.artifacts.operations import ControlFigures, MonitorSpec, PipelineSpec, ReconSpec
+from harness.core.artifacts.pack_content import Glossary, PackCheck, ParityProfile
 from harness.core.artifacts.platform import (
     FunctionCatalog,
     FunctionOverrides,
@@ -73,6 +74,9 @@ MODELS: Mapping[str, type[Model]] = {
     "metric_fixture": MetricFixture,
     "monitor": MonitorSpec,
     "pack": Pack,
+    "pack_check": PackCheck,
+    "glossary": Glossary,
+    "parity_profile": ParityProfile,
     "pipeline": PipelineSpec,
     "plan": Plan,
     "platform_profile": PlatformProfile,

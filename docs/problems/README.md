@@ -18,23 +18,31 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`skeleton`](skeleton.md) | There is no codebase, and nothing stops core code from depending on a tool | none | solved |
 | [`artifact-validation`](artifact-validation.md) | Neutral artifacts cannot be loaded or validated, so broken references and tool syntax slip through | `skeleton` | solved |
 | [`oracle-protection`](oracle-protection.md) | Nothing stops an agent from editing the truth it is graded against | `artifact-validation` | solved |
-| [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | open |
+| [`signoff`](signoff.md) | Approvals are not recorded, not bound to evidence, and an agent could approve | `oracle-protection` | solved |
 | [`standards`](standards.md) | Organization rules live in people's heads | `artifact-validation` | open |
-| [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | open |
+| [`pack-framework`](pack-framework.md) | Domain knowledge cannot be packaged and reused | `artifact-validation` | solved |
 | [`legacy-estate`](legacy-estate.md) | There is no realistic legacy estate to practice on | `skeleton` | solved |
 | [`legacy-sql-extraction`](legacy-sql-extraction.md) | Business logic hidden in SQL Server views, procedures and ETL chains is invisible | `legacy-estate`, `artifact-validation` | solved |
 | [`excel-logic-extraction`](excel-logic-extraction.md) | Business logic hidden in Excel workbooks is invisible | `legacy-estate`, `artifact-validation` | open |
 | [`legacy-oracle`](legacy-oracle.md) | There is no reproducible answer to "what does the legacy return?" | `legacy-sql-extraction`, `excel-logic-extraction` | open |
 | [`canonical-sql`](canonical-sql.md) | Agents would write vendor SQL that only runs on one platform | `skeleton` | solved |
 | [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | solved |
-| [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | in-progress |
+| [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | solved |
 | [`modeling-patterns`](modeling-patterns.md) | Dimensions, history and snapshots are rebuilt by hand in every mart | `transforms` | open |
 | [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | open |
-| [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms` | open |
+| [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms`, `standards`, `pack-framework` | open |
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |
 | [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | open |
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | open |
 | [`industry-packs`](industry-packs.md) | Retail, telco and marketing migrations start from a blank page | `semantic-layer`, `modeling-patterns`, `reference-data` | open |
+| [`functional-packs`](functional-packs.md) | Finance, HR, supply chain and sales reports re-derive the same definitions in every industry | `industry-packs` | open |
+| [`financial-services-packs`](financial-services-packs.md) | Banking, insurance and capital markets migrations start from a blank page | `industry-packs` | open |
+| [`healthcare-packs`](healthcare-packs.md) | Healthcare provider, payer and life sciences migrations start from a blank page | `industry-packs` | open |
+| [`mining-utilities-packs`](mining-utilities-packs.md) | Utilities, oil and gas and mining migrations start from a blank page | `industry-packs` | open |
+| [`transport-accommodation-packs`](transport-accommodation-packs.md) | Transport, logistics and hospitality migrations start from a blank page | `industry-packs` | open |
+| [`manufacturing-packs`](manufacturing-packs.md) | Manufacturing, automotive, construction and agriculture migrations start from a blank page | `industry-packs` | open |
+| [`public-sector-packs`](public-sector-packs.md) | Education, public sector, nonprofit and real estate migrations start from a blank page | `industry-packs` | open |
+| [`consumer-media-packs`](consumer-media-packs.md) | Consumer goods and media migrations start from a blank page | `industry-packs` | open |
 | [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | open |
 | [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction` | open |
 | [`deliveries`](deliveries.md) | People who received the old Excel files would silently stop getting them | `report-layer` | open |

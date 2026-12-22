@@ -10,5 +10,4 @@ maintainers:
 license: MIT
 requires: {harness: ">=0.1,<0.2"}
 depends_on: []
-provides:
-  parity_profiles: [default, financial_amounts, counts]
+provides: {}                          # short pack: the example project needs no core content

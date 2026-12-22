@@ -1,7 +1,91 @@
 # Writing a pack
 
-How to package domain knowledge with fixtures.
+A pack packages domain knowledge so that migrations reuse it instead of writing it again: a glossary, metrics with fixtures, reference entities, checks and parity profiles. `packs/core` holds what every industry shares; `retail-ecommerce`, `telco` and `marketing` build on it.
 
-## Status
+## Layout
 
-Stub. This page is written while solving [`pack-framework`](../problems/pack-framework.md).
+```
+packs/<name>/
+  pack.yaml                         manifest: version, status, id_prefix, requires, depends_on, provides
+  README.md, README.vi.md
+  glossary/terms.yaml               bilingual terms
+  metrics/<id>.yaml                 canonical metric definitions
+  metrics/fixtures/<id>/<case>.yaml at least three per metric
+  reference-contracts/<entity>.odcs.yaml
+  checks/<id>.yaml                  canonical SQL that returns the rows breaking a rule
+  parity-profiles/<name>.yaml       defaults of a parity spec
+  source-systems/, skills/, evals/, seeds/, binding_templates/<binding>/
+```
+
+`provides` in `pack.yaml` lists what the folder ships, and lint compares it with the files both ways (PCK-001): every listed metric, check, parity profile and reference contract has its file, every file is listed, and `glossary_terms` is the number of terms. `source_systems`, `skills` and `evals` are not compared yet.
+
+A pack with migrations (`provides.evals`) declares `id_prefix`, 2 to 5 capital letters that no other pack uses and that is no family of rule ids (`CON`, `PCK` or a family of the project's own rules): `RET` for `retail-ecommerce`. `harness inventory plan` numbers the migrations of the pack with it, as `RET-001` (D-053). Lint checks that every id in `provides.evals` and every migration of the pack starts with the prefix.
+
+## Glossary
+
+`glossary/terms.yaml` holds `terms`, each with `id`, `term_en`, `term_vi`, `definition_en`, `definition_vi`, and optional `synonyms_en`, `synonyms_vi` and `related`. Ids are unique, and `related` names other terms of the same file. Agents search the glossary before they name a column.
+
+## Metrics and fixtures
+
+A metric is a tool-neutral definition (SPEC 15.2): a measure in canonical SQL over a reference entity, filters, rounding, grain and edge cases. Bindings render it; nobody writes reference SQL by hand.
+
+Each metric needs at least three distinct fixture files in its own folder `metrics/fixtures/<id>/`, listed once each in `fixtures`, and a non-empty `edge_cases` (PCK-002). A duplicate entry, or a fixture of another metric, does not count. SPEC 15.3 asks for a normal case, a boundary and an edge case, but a fixture has no field that says which one it is (Q-050), so name the files after what they cover.
+
+A change to the formula of a metric needs a new major version (PCK-003). The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (their defaults feed the SQL) and `unit`. `harness guard` compares them with the base branch; the label `oracle-change-approved` does not lift this rule.
+
+## Checks
+
+A check is canonical SQL that returns the rows breaking a rule. `checks/<id>.yaml` holds:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | the file name |
+| `title_en`, `title_vi`, `description_en`, `description_vi` | what the rule is and when to use it |
+| `severity` | `error` or `warning` |
+| `inputs` | input aliases and their columns with logical types: `{checked: {value: number}}` |
+| `params` | parameters with `type`, `default` and `description`, used as `:name` in the SQL |
+| `sql` | canonical SQL over the aliases; only functions of the catalog |
+| `examples` | at least two: one with `violations: 0` and one with more, each with `inputs` rows and optional `params` |
+
+The tests run every example on DuckDB and compare the number of rows with `violations`. A migration maps the aliases onto its own columns; running checks in `harness verify` comes with `verify-pipeline`.
+
+`packs/core` ships `non_negative`, `expected_currency`, `expected_timezone` and `date_continuity`.
+
+## Parity profiles
+
+A profile holds defaults for the parity spec of a manifest, which names it in `parity.profile` as `<pack>/<name>`:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | the file name |
+| `description_en`, `description_vi` | which reports it suits |
+| `normalize` | `trim_strings`, `case_insensitive_keys`, `null_equals_empty` |
+| `measures` | `abs_tolerance`, `rel_tolerance`, and `reason`, required when a tolerance is above 0 |
+| `max_key_mismatch` | keys allowed on one side only |
+| `fail_on_total` | whether a difference of the totals fails parity |
+
+`packs/core` ships `default`, `counts` and `financial_amounts`.
+
+## Versions, pins and the lock
+
+A pack version is SemVer 2.0.0. `harness.yaml` pins packs, and `depends_on` pins the packs a pack needs, with a range:
+
+| Pin | Means |
+| --- | --- |
+| `^1.2` | `>=1.2.0, <2.0.0` |
+| `^0.2` | `>=0.2.0, <0.3.0` |
+| `~1.2` | `>=1.2.0, <1.3.0` |
+| `=1.2.3` | exactly 1.2.3 |
+| `>=1.2, <2` | both; a comma means and |
+
+A bare version such as `1.2.3` is refused, because npm reads it as exact and Cargo as `^1.2.3` (Q-052). A pre-release matches only a pin that names a pre-release of the same version.
+
+`harness packs lock` resolves the pins, follows `depends_on`, checks `requires.harness`, and writes `packs.lock` with the name, version and sha256 of every pack. The hash covers the files of the pack folder, sorted by path, with line endings normalized; hidden files and files Git ignores, such as `__pycache__/`, are left out. `harness packs lock --check` fails when the lock is missing or out of date, and CI runs it.
+
+## Writing a new pack
+
+1. Create `packs/<name>/pack.yaml` with `status: skeleton`, an empty `provides`, and an `id_prefix` if the pack will have migrations.
+2. Add content, and list each file in `provides`.
+3. `uv run harness lint packs/<name>` until it reports 0 findings.
+4. Pin it in `harness.yaml`, then `uv run harness packs lock`.
+5. Raise `status` to `beta` or `stable` once SMEs have reviewed the content.

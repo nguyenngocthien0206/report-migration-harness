@@ -25,9 +25,10 @@ WAVE = "waves/wave-1.yaml"
 KINDS = {
     "access_policy", "ai_usage_policy", "approval_matrix", "bundle", "canonical_sql",
     "change_policy", "classification_policy", "config", "conformed_dimensions", "contract",
-    "control_figure", "delivery", "evidence", "function_overrides", "functions", "ingest",
-    "inventory", "legal_holds", "manifest",
-    "metric", "metric_fixture", "monitor", "pack", "pipeline", "plan", "platform_profile",
+    "control_figure", "delivery", "evidence", "function_overrides", "functions", "glossary",
+    "ingest", "inventory", "legal_holds", "manifest",
+    "metric", "metric_fixture", "monitor", "pack", "pack_check", "parity_profile", "pipeline",
+    "plan", "platform_profile",
     "principals", "product", "purposes_policy", "recon", "refdata", "report", "residency_policy",
     "resources", "retention_policy", "roles", "rules", "signoff", "transform", "typemap", "waivers",
     "wave", "workbook_bundle",
@@ -146,14 +147,18 @@ def test_findings_are_sorted_by_file_line_and_rule(
     ]
 
 
-@pytest.mark.parametrize("file", ["packs/core/glossary/terms.yaml", "ops/silences.yaml"])
+# Reference contracts of packs get a format with `semantic-layer`.
+REFERENCE = "packs/retail-ecommerce/reference-contracts/orders.odcs.yaml"
+
+
+@pytest.mark.parametrize("file", ["packs/core/source-systems/pos.yaml", "ops/silences.yaml"])
 def test_file_of_a_later_problem_is_listed_as_not_checked(
     run_tool: Run, project: Path, file: str
 ) -> None:
     (project / file).parent.mkdir(exist_ok=True)
     (project / file).write_text("terms: []\n", encoding="utf-8")
     payload = report(run_tool("harness", "lint", str(project), "--json"))
-    assert payload["not_checked"] == [file]
+    assert payload["not_checked"] == sorted([file, REFERENCE])
     assert payload["status"] == "pass"
 
 

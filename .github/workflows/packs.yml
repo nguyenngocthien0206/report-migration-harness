@@ -1,0 +1,36 @@
+name: packs
+
+# Pack validation (SPEC 19): PCK-001 and PCK-002 through `harness lint`, a lock that matches the
+# pack folders, and PCK-003 on pull requests. Running metric fixtures through both semantic
+# bindings comes with `semantic-layer`.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # PCK-003 compares with the base branch
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --extra dev-all
+      - run: uv run harness lint packs
+      - run: uv run harness packs lock --check
+      # PCK-003 is a guard rule, and the label never lifts it. Oracle changes are judged by
+      # guard.yml, which re-runs when the label changes; the label here only keeps their
+      # findings from failing this job a second time.
+      - name: A metric formula change needs a major version (PCK-003)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: uv run harness guard --base "$BASE" --label oracle-change-approved

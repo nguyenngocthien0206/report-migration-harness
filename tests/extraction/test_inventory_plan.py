@@ -144,6 +144,49 @@ def test_ids_follow_the_pack_and_the_rank(planned: Path, copy: Copy) -> None:
     check_scores(root, data)
 
 
+def set_pack_prefix(root: Path, pack: str, old: str, new: str | None) -> None:
+    """Change the `id_prefix` line of a pack, or drop it when `new` is None (D-053)."""
+    replace(
+        root / "packs" / pack / "pack.yaml",
+        f"id_prefix: {old}",
+        "" if new is None else f"id_prefix: {new}",
+    )
+
+
+def test_ids_use_the_prefix_the_pack_declares(planned: Path, copy: Copy) -> None:
+    """No hard-coded prefixes: the pack's own `id_prefix` numbers its entries (D-053)."""
+    root = copy(planned)
+    set_pack_prefix(root, "retail-ecommerce", "RET", "XYZ")
+    set_pack_prefix(root, "telco", "TEL", "TELCO")
+    complete(root, ids=False)
+    data = plan(root)
+    by_pack: dict[str, list[str]] = {}
+    for entry in data["migrations"]:
+        by_pack.setdefault(entry["pack"], []).append(entry["id"])
+    assert by_pack["retail-ecommerce"] == ["XYZ-001", "XYZ-002", "XYZ-003"], "in rank order"
+    assert by_pack["telco"] == ["TELCO-001", "TELCO-002", "TELCO-003"]
+    assert by_pack["marketing"] == ["MKT-001", "MKT-002"]
+    assert not any(str(entry["id"]).startswith(("RET-", "TEL-")) for entry in data["migrations"])
+
+
+def test_an_entry_whose_pack_has_no_prefix_gets_no_id(planned: Path, copy: Copy) -> None:
+    root = copy(planned)
+    set_pack_prefix(root, "marketing", "MKT", None)
+    complete(root, ids=False)
+    entries = plan(root)["migrations"]
+    assert [e["id"] for e in entries if e["pack"] == "marketing"] == [None, None]
+    assert all(e["id"] for e in entries if e["pack"] != "marketing"), "the others are numbered"
+
+
+def test_an_entry_whose_pack_does_not_exist_gets_no_id(planned: Path, copy: Copy) -> None:
+    root = copy(planned)
+    complete(root, ids=False)
+    edit_entry(root, REVENUE, pack="no-such-pack")
+    entries = {entry["object"]: entry for entry in plan(root)["migrations"]}
+    assert entries[REVENUE]["id"] is None
+    assert entries[REPORT_OBJECTS["RET-002"]]["id"].startswith("RET-")
+
+
 def test_a_new_id_skips_the_ids_in_use(created: Path, copy: Copy) -> None:
     """RET-001 belongs to a migration that is not in the plan, RET-002 to an entry of the plan."""
     root = copy(created)
