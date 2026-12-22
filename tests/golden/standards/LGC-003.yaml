@@ -1,0 +1,66 @@
+# LGC-003: business logic found in a workbook (disposition `mart` or `refdata`, ref `workbook:...`)
+# has a negative test: a wrong transform `tests/golden/wrong_transforms/<ID>/<name>.yaml` (relative to
+# the project root) whose `migration` is the id and whose `covers` lists the ref (Q-065).
+# The example project ships tests/golden/wrong_transforms/RET-001/round_per_row.yaml covering
+# `workbook:doanh_thu_theo_thang/formulas[0]` (disposition mart). Findings go on the manifest.
+# A file counts only in the folder of its own migration: `<ID>` of the path equals `migration`.
+rule: LGC-003
+fail:
+  - name: mart formula without a wrong transform
+    patch:
+      - {file: tests/golden/wrong_transforms/RET-001/round_per_row.yaml, delete: true}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: wrong transform of another migration
+    patch:
+      - {file: tests/golden/wrong_transforms/RET-001/round_per_row.yaml, set: migration, value: RET-002}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: wrong transform in the folder of another migration
+    patch:
+      - {file: tests/golden/wrong_transforms/RET-001/round_per_row.yaml, delete: true}
+      - file: tests/golden/wrong_transforms/RET-002/round_per_row.yaml
+        write: |
+          migration: RET-001
+          covers:
+            - "workbook:doanh_thu_theo_thang/formulas[0]"
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: wrong transform that covers another item
+    patch:
+      - {file: tests/golden/wrong_transforms/RET-001/round_per_row.yaml, set: "covers[0]", value: "workbook:doanh_thu_theo_thang/formulas[1]"}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: refdata item without a wrong transform
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: "presentation[1].disposition", value: refdata}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+pass:
+  - name: example project (the ROUND formula is covered)
+    patch: []
+  - name: a second file of the same migration also covers it
+    patch:
+      - file: tests/golden/wrong_transforms/RET-001/round_before_vat.yaml
+        write: |
+          migration: RET-001
+          covers:
+            - "workbook:doanh_thu_theo_thang/formulas[0]"
+  - name: covered by one of several files
+    patch:
+      - {file: tests/golden/wrong_transforms/RET-001/round_per_row.yaml, delete: true}
+      - file: tests/golden/wrong_transforms/RET-002/gift_kept.yaml
+        write: |
+          migration: RET-002
+          covers:
+            - "workbook:top_san_pham/pivots/pvtProducts/filters[0]"
+      - file: tests/golden/wrong_transforms/RET-001/sum_of_rounded_rows.yaml
+        write: |
+          migration: RET-001
+          covers:
+            - "workbook:doanh_thu_theo_thang/charts[0]"
+            - "workbook:doanh_thu_theo_thang/formulas[0]"
+  - name: no workbook business logic needs no wrong transform
+    patch:
+      - {file: tests/golden/wrong_transforms/RET-001/round_per_row.yaml, delete: true}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: "presentation[0].disposition", value: report}
