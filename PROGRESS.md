@@ -11,7 +11,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
 | `signoff` | solved | 2026-12-22 | merged in PR #14 |
 | `standards` | open | | |
-| `pack-framework` | in-progress | | |
+| `pack-framework` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
 | `excel-logic-extraction` | open | | |
@@ -48,7 +48,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `pack-framework` on branch `problem/pack-framework`.
+- None: `pack-framework` is solved; its PR waits to be merged. Next: `/next-problem`.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-22 (`pack-framework`): glossary (`glossary/terms.yaml`), checks (`checks/<id>.yaml`) and parity profiles (`parity-profiles/<name>.yaml`) use formats owned by the harness, because SPEC 15.1 names only the folders; they are described in `docs/en/writing-a-pack.md` and shown in `docs/examples`. A check is canonical SQL over declared input aliases that returns the violating rows, with at least one passing and one failing example; the tests run every example on DuckDB. A profile holds the defaults of a parity spec; applying it is `parity`'s work.
@@ -246,7 +246,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-22, `pack-framework`: resolver, `packs.lock` and `harness packs list|lock`; harness formats for glossary, checks and parity profiles; PCK-001 and PCK-002 in lint, PCK-003 in the guard and `packs.yml`; `packs/core` 1.0.0 stable, reviewed by the owner; the example project trimmed to the slice it ships. Owner's change request: D-053 (25 functional and industry packs in 8 groups, clean-room sources, `id_prefix`, eight new problems) and D-054 (`columnMap` constants), implemented. spec-guardian passed with follow-ups twice; all code findings fixed with tests, Q-050 to Q-053. Full suite 6238 passed, 37 skipped. Next: the owner marks it solved, then `/next-problem`.
+- 2026-12-22, `pack-framework`: resolver, `packs.lock` and `harness packs list|lock`; harness formats for glossary, checks and parity profiles; PCK-001 and PCK-002 in lint, PCK-003 in the guard and `packs.yml`; `packs/core` 1.0.0 stable, reviewed by the owner; the example project trimmed to the slice it ships. Owner's change request: D-053 (25 functional and industry packs in 8 groups, clean-room sources, `id_prefix`, eight new problems) and D-054 (`columnMap` constants), implemented. spec-guardian passed with follow-ups twice; all code findings fixed with tests, Q-050 to Q-053. Full suite 6238 passed, 37 skipped. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-22, `signoff`: sign-off records, the `solo` sign-off key and the `enterprise` GitHub binding; `state set` opens G1 and G2 with a valid record; the CI guard judges records against the base; CODEOWNERS generated from `roles.yaml`; root governance declared `solo` with the owner's sign-off key. spec-guardian blocked four times (records not judged in CI, reviews not tied to the record's pull request and commit, edits to kept records, faked verifiers, dropped or deleted evidence) and then passed with follow-ups (a solo record brought back by a merge, fixed; per-gate evidence handed to `verify-pipeline` and `uat-and-environments`); all fixed with tests and Q-044 to Q-049. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-21, `transforms`: problem split (new `modeling-patterns` and `reference-data`); `harness transform build` and `harness plan <transform>`; `plain_sql` and `dbt` bindings on DuckDB with contract checks, three incremental strategies and level-by-level builds; RET-001 contracts, transforms and the reference in `evals/reference/RET-001/`; 224 transform tests. spec-guardian blocked on missing records, the cursor, `append` and pattern semantics; fixed with tests, Q-041 to Q-043 and the entries above; the fixes were not reviewed again. Marked solved by the owner. Next: `/coverage-check`, then `/next-problem`.
 - 2026-12-20, `ingestion`: `harness discover`, `harness plan` and `harness ingest run`; `sql_copy`, `file_copy`, `http_copy` and `dlt` with equal results; L0 of one run; contracts and specs for the three demo sources. spec-guardian: blocked, then pass with follow-ups; findings fixed with a test or recorded above, but the fixes of the second review were not reviewed again. D-052 adds `physical` to the platform profiles and the meaning of `schema_evolution` to SPEC 5.5. Marked solved by the owner. Next: `/next-problem`.
