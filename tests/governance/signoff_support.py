@@ -280,6 +280,81 @@ def copy_repo(base: Path, target: Path) -> Path:
     return Path(shutil.copytree(base, target, symlinks=True))
 
 
+def head(root: Path) -> str:
+    """Return the full hash of the commit checked out."""
+    return git(root, "rev-parse", "HEAD").strip()
+
+
+def init_repo(root: Path) -> str:
+    """Make a project a Git repository with one unsigned commit on `main`; return its hash."""
+    git(root, "init", "-q", "-b", "main", "--template=")
+    commit(root, None, "base")
+    return head(root)
+
+
+def guard_findings(root: Path, env: dict[str, str | None] | None = None) -> list[dict[str, str]]:
+    """Run `harness guard --base main` as a human; the exit code must agree with the findings."""
+    args = ["guard", "--base", "main", "--root", str(root), "--json"]
+    result = CliRunner().invoke(app, args, env={**HUMAN, **(env or {})})
+    assert result.exit_code in (0, 1), result.output
+    data = json.loads(result.stdout)
+    assert (data["status"] == "pass") == (result.exit_code == 0)
+    found: list[dict[str, str]] = data["findings"]
+    return found
+
+
+def guard_errors(
+    root: Path, env: dict[str, str | None] | None = None
+) -> dict[tuple[str, str], list[str]]:
+    """Return the guard's errors as (rule, file) -> messages."""
+    found: dict[tuple[str, str], list[str]] = {}
+    for item in guard_findings(root, env):
+        if item["severity"] == "error":
+            key = (item["rule"], item["location"].partition(":")[0])
+            found.setdefault(key, []).append(item["message"])
+    return found
+
+
+# --- an `enterprise` project ----------------------------------------------------------------------
+
+# Synthetic people and teams of the mocked forge.
+PEOPLE = {
+    "retail-lead-a": "retail.lead.a@example.com",
+    "retail-analyst-b": "retail.analyst.b@example.com",
+    "retail-sme-c": "retail.sme.c@example.com",
+    "retail-sme-d": "retail.sme.d@example.com",
+    "platform-lead-e": "platform.lead.e@example.com",
+    "platform-arch-f": "platform.arch.f@example.com",
+    "board-chair-g": "board.chair.g@example.com",
+    "author-h": "author.h@example.com",
+}
+TEAMS = {
+    "example-org/retail-data-owners": ["retail-lead-a", "author-h"],
+    "example-org/retail-sme": ["retail-sme-c", "retail-sme-d"],
+    "example-org/retail-uat": ["retail-analyst-b", "retail-sme-d"],
+    "example-org/migration-leads": ["platform-lead-e", "platform-arch-f"],
+    "example-org/data-platform-owners": ["platform-lead-e", "platform-arch-f"],
+    "example-org/data-governance-board": ["board-chair-g", "retail-lead-a"],
+}
+
+
+def build_enterprise_base(examples: Path, folder: Path) -> Path:
+    """Build a Git repository of the `enterprise` example at `extracted`, no records, on `main`.
+
+    The approvers of a forge review see a commit, so the project is a repository from the start.
+    """
+    root = Path(shutil.copytree(examples, folder))
+    clear_signoffs(root)
+    put_at_state(root, "extracted")
+    lines = "".join(principal_line(login, email) for login, email in PEOPLE.items())
+    (root / "governance/principals.yaml").write_text(
+        "principals:\n" + lines + REVIEW, encoding="utf-8"
+    )
+    harness(root, "governance", "codeowners")
+    init_repo(root)
+    return root
+
+
 # --- mock GitHub ----------------------------------------------------------------------------------
 
 REPOSITORY = "example-org/report-migration"
@@ -305,7 +380,8 @@ class MockGitHub:
     `page_size` caps `per_page`, so that lists come in several pages with a `link` header.
     `status` makes a path answer with an HTTP error. A pull request changes the records of every
     gate of RET-001 unless `files` says otherwise. Reviews are submitted at the moment they are
-    added unless a time is given, so they come after the sign-off was requested.
+    added unless a time is given, so they come after the sign-off was requested. A review saw the
+    commit `head` unless it names another one; tests set `head` to the draft they committed.
     """
 
     url: str = ""
@@ -318,6 +394,7 @@ class MockGitHub:
     status: dict[str, int] = field(default_factory=dict)
     page_size: int | None = None
     next_url: str | None = None
+    head: str = "f" * 40
 
     def pull(
         self,
@@ -343,8 +420,15 @@ class MockGitHub:
         }
         self.reviews.setdefault(number, [])
 
-    def review(self, number: int, login: str, state: str, at: str | None = None) -> None:
-        """Add a review, the newest last as GitHub lists them."""
+    def review(
+        self,
+        number: int,
+        login: str,
+        state: str,
+        at: str | None = None,
+        commit: str | None = None,
+    ) -> None:
+        """Add a review of `commit` (default `head`), the newest last as GitHub lists them."""
         items = self.reviews.setdefault(number, [])
         when = at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         items.append(
@@ -354,7 +438,7 @@ class MockGitHub:
                 "body": "",
                 "state": state,
                 "submitted_at": when,
-                "commit_id": "f" * 40,
+                "commit_id": self.head if commit is None else commit,
                 "author_association": "MEMBER",
             }
         )

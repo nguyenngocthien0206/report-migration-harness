@@ -7,7 +7,6 @@ Solved when: "`enterprise`: separation of duties holds against a mocked forge" (
 
 from __future__ import annotations
 
-import shutil
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,13 +14,18 @@ from typing import Any
 
 import pytest
 from signoff_support import (
+    PEOPLE,
     REPOSITORY,
     REVIEW,
+    TEAMS,
     TOKEN,
     MockGitHub,
-    clear_signoffs,
+    build_enterprise_base,
+    commit,
+    copy_repo,
     free_port,
     harness,
+    head,
     manifest,
     mock_github,
     principal_line,
@@ -30,7 +34,7 @@ from signoff_support import (
     rewrite_record,
 )
 
-from git_repo import isolate, put_at_state
+from git_repo import isolate
 from harness.bindings.approvals.git.github import GitHubForge
 from harness.core.governance.forge import ForgeReader
 from harness.core.governance.judge import Judge, Verdict
@@ -38,38 +42,13 @@ from harness.core.governance.model import load_governance
 from harness.core.oracle import find_migration
 from harness.core.project import Project
 
-PEOPLE = {
-    "retail-lead-a": "retail.lead.a@example.com",
-    "retail-analyst-b": "retail.analyst.b@example.com",
-    "retail-sme-c": "retail.sme.c@example.com",
-    "retail-sme-d": "retail.sme.d@example.com",
-    "platform-lead-e": "platform.lead.e@example.com",
-    "platform-arch-f": "platform.arch.f@example.com",
-    "board-chair-g": "board.chair.g@example.com",
-    "author-h": "author.h@example.com",
-}
-TEAMS = {
-    "example-org/retail-data-owners": ["retail-lead-a", "author-h"],
-    "example-org/retail-sme": ["retail-sme-c", "retail-sme-d"],
-    "example-org/retail-uat": ["retail-analyst-b", "retail-sme-d"],
-    "example-org/migration-leads": ["platform-lead-e", "platform-arch-f"],
-    "example-org/data-platform-owners": ["platform-lead-e", "platform-arch-f"],
-    "example-org/data-governance-board": ["board-chair-g", "retail-lead-a"],
-}
 PR = 7
 AUTHOR = "author-h"
 
 
 @pytest.fixture(scope="module")
 def base(tmp_path_factory: pytest.TempPathFactory, examples: Path) -> Path:
-    root = Path(shutil.copytree(examples, tmp_path_factory.mktemp("enterprise") / "base"))
-    clear_signoffs(root)
-    put_at_state(root, "extracted")
-    lines = "".join(principal_line(login, email) for login, email in PEOPLE.items())
-    (root / "governance/principals.yaml").write_text(
-        "principals:\n" + lines + REVIEW, encoding="utf-8"
-    )
-    return root
+    return build_enterprise_base(examples, tmp_path_factory.mktemp("enterprise") / "base")
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +59,7 @@ def human(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def root(base: Path, tmp_path: Path) -> Path:
-    return Path(shutil.copytree(base, tmp_path / "project"))
+    return copy_repo(base, tmp_path / "project")
 
 
 @pytest.fixture
@@ -96,7 +75,10 @@ def run(root: Path, mock: MockGitHub, *args: str, code: int = 0) -> Any:
 
 
 def request(root: Path, mock: MockGitHub, gate: str = "G1") -> None:
+    """Request a sign-off and commit the draft: the commit the reviewers then see."""
     run(root, mock, "signoff", "request", "RET-001", gate, "--by", PEOPLE[AUTHOR])
+    commit(root, None, f"signoff request: RET-001 {gate}")
+    mock.head = head(root)
 
 
 def decide(
@@ -416,6 +398,10 @@ def glass(
     are the `at` values written into the record, the same as the reviews unless given.
     """
     request(root, mock)
+    # The draft the reviewers see was requested at REQUESTED, as the record will say.
+    rewrite_record(root, "G1", lambda data: data.update(requested_at=REQUESTED))
+    commit(root, None, "signoff request: RET-001 G1 at REQUESTED")
+    mock.head = head(root)
     mock.review(PR, "board-chair-g", "APPROVED", at=FRIDAY)
     decide(root, mock, "G1", "governance_board", "board-chair-g")
     for role, login in (("data_owner", "retail-lead-a"), ("sme", "retail-sme-c")):
