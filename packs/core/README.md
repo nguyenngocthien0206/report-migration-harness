@@ -1,4 +1,3 @@
-<!-- packs/core/README.md - status: draft-needs-sme-review -->
 # Core pack
 
 The core pack holds the knowledge that every industry shares. It has no metrics and no reference

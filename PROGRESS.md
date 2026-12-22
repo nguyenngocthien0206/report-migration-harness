@@ -153,7 +153,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Known gaps and follow-ups
 From `pack-framework`:
-- Needs SME review (the owner, before this branch is merged, owner's choice 2026-12-22): the 10 files of `packs/core` carry `status: draft-needs-sme-review` headers (README EN/VI, glossary, 4 checks, 3 profiles). Removing the headers changes the pack hash, so run `harness packs lock` afterwards.
+- 2026-12-22: the owner reviewed the 10 files of `packs/core` (README EN/VI, glossary, 4 checks, 3 profiles); the draft headers are removed and `packs.lock` is regenerated.
 - `semantic-layer`: reference contracts of packs are listed as `not_checked`; they need a format and a check that metric fixtures and `harness.columnMap` match their columns. Running fixtures through both semantic bindings in `packs.yml` also comes there.
 - `verify-pipeline`: running pack checks (V7). `parity`: applying parity profiles to the parity spec of a manifest.
 - PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.

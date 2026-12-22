@@ -1,4 +1,3 @@
-<!-- packs/core/README.vi.md - status: draft-needs-sme-review -->
 # Gói core
 
 Gói core chứa phần tri thức dùng chung cho mọi ngành. Gói này không có KPI và không có entity

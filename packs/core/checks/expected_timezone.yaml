@@ -1,4 +1,3 @@
-# packs/core/checks/expected_timezone.yaml - status: draft-needs-sme-review
 id: expected_timezone
 title_en: Time zone is the expected one
 title_vi: Múi giờ đúng như mong đợi
