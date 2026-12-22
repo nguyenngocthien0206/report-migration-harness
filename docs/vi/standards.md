@@ -35,11 +35,11 @@ Mỗi rule của SPEC 14 được định nghĩa một lần ở layer `core`, �
 | `pack:<name>` | `core` |
 | `core` | không layer nào |
 
-Finding ghi layer của định nghĩa thắng. Rule id mà cả catalog core lẫn plugin đã cài đều không biết thì check dừng với mã thoát 2. Plugin của tổ chức là hàm Python đăng ký trong entry point group `harness.standards`, đặt tên theo rule id.
+Finding ghi layer của định nghĩa thắng. Rule ở layer `pack:<name>` thì pack đó phải được pin trong `harness.yaml`. Rule id mà cả catalog core lẫn plugin đã cài đều không biết thì check dừng với mã thoát 2. Plugin của tổ chức là hàm Python đăng ký trong entry point group `harness.standards`, đặt tên theo rule id.
 
 ## Waiver
 
-Waiver chỉ đúng một rule và một target: id artifact, một file, hoặc một cột dạng `<contract id>#<column>`. Ví dụ:
+Waiver chỉ đúng một rule và một target: id artifact, một file, hoặc một cột dạng `<contract id>#<column>`. File không phải artifact, như `CODEOWNERS` hay một trang trong `docs/`, được gọi bằng đường dẫn tính từ gốc; finding DOC-001 được waive bằng id của migration. Ví dụ:
 
 ```yaml
 waivers:
@@ -61,8 +61,15 @@ Waiver có hiệu lực tới hết ngày `expires`. Trong thời gian đó find
 
 Ý nghĩa của từng rule nằm trong mục của nó ở catalog (`src/harness/core/standards/catalog/`). Vài cách hiểu đáng biết:
 
-- **CON-007:** khóa chính được tính là đã kiểm khi có `duplicateValues` trên khóa (`arguments.properties` ở mức object), hoặc một rule `sql` group by theo mọi cột khóa, giữ các nhóm có `count(*) > 1`, và phải bằng 0.
+- **CON-002, CON-004:** contract hệ thống mô tả những gì nguồn đang có, nên không cần purpose hay mô tả cột. CON-004 đòi mô tả cho property; schema object thì không cần.
+- **CON-003:** role so sánh không phân biệt hoa thường (`Owner` là `owner`), và dạng mảng cũ của `team` được đếm như nhau.
+- **CON-005:** contract hệ thống và legacy chép lại những gì đang có, rule này không bắt phân loại chúng.
+- **CON-006:** mọi property của mart phải khai báo `semanticType`, vì thiếu nó thì không tìm ra measure; measure cần ít nhất một synonym cho mỗi locale.
+- **CON-007:** khóa chính được tính là đã kiểm khi có `duplicateValues` trên đúng khóa (`arguments.properties` ở mức object, hoặc trên property khi khóa chỉ có một cột), hoặc một rule `sql` group by đúng các cột khóa và giữ các nhóm có `count(*) > 1`. Cách nào cũng phải không cho phép trùng: `mustBe: 0`, `mustBeLessOrEqualTo: 0` hoặc `mustBeLessThan: 1`.
+- **CON-012:** thay đổi phá vỡ là bỏ object hay property, đổi `logicalType`, đổi khóa chính, đổi `required` theo bất kỳ chiều nào, hoặc bỏ `unique`. Thay đổi phá vỡ mà version không ở dạng `MAJOR.MINOR.PATCH` thì fail, vì không chứng minh được đã tăng major.
 - **DOC-001:** chỉ đòi `analysis.md` khi migration đã tới `analyzed`.
+- **ING-002:** load incremental từ nguồn `file` lấy file mới, nên không cần cursor.
+- **MOD-005:** kiểm `packs.lock`, file sinh ra mà dựng lại được khi không có mạng; CODEOWNERS là GOV-004, còn `build/` không bao giờ được commit.
 - **GOV-003:** policy quá `review_date` là cảnh báo, quá 30 ngày thì thành lỗi.
 - **NAM-002:** để dành. SPEC 14 có bốn id cho ba check đặt tên (Q-054).
 - **SQL-001:** chạy sqlfluff với `standards/sql/.sqlfluff` như một chương trình riêng. Cài bằng `uv sync --extra sqlfluff`.

@@ -10,7 +10,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `artifact-validation` | solved | 2026-12-17 | merged in PR #2 |
 | `oracle-protection` | solved | 2026-12-17 | merged in PR #3 |
 | `signoff` | solved | 2026-12-22 | merged in PR #14 |
-| `standards` | in-progress | | |
+| `standards` | in-progress | 2026-12-22 | built, waiting for the owner |
 | `pack-framework` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
@@ -48,9 +48,13 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- `standards` (branch `problem/standards`, plan approved 2026-12-22): standards engine, waivers, layers, text/json/SARIF output, and the static rules of SPEC 14; rules that need an engine of a later problem are assigned to it.
+- `standards` (branch `problem/standards`): built and reviewed, waiting for the owner to mark it solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-22 (`standards`): the core catalog lives in the package (`src/harness/core/standards/catalog/`), layer `core`; a project rule file overrides a rule by id in layer `org` or `pack:<name>` (org > pack > core). A project rule with no plugin and no core entry is a configuration error. Rules checked elsewhere (guard, `signoff check`, `lint-imports`, pytest) or owned by a later problem are listed with `checked_by`; NAM-002 is reserved (Q-054). An approved manifest override is not supported; use a waiver (Q-055).
+- 2026-12-22 (`standards`): a waiver covers its rule on the same target (artifact id, or `<contract id>#<column>`; a waiver without `#` covers the whole artifact) through its `expires` day. An expired waiver is an error at its line in `waivers.yaml` and hides nothing; an unused one is a warning when the whole project is checked. A finding in a file that is no artifact is waived by its path; DOC-001 by the migration id. A `pack:<name>` layer needs the pack pinned. Waived findings stay in the output with `waived_by`, and in SARIF as level `note` with an accepted external suppression, because GitHub ignores suppressions.
+- 2026-12-22 (`standards`): CON-004 asks for a description on every property, not on schema objects. CON-007 asks for `rowCount` plus a key check that allows no duplicate (`mustBe: 0`, `mustBeLessOrEqualTo: 0` or `mustBeLessThan: 1`): `duplicateValues` on the object (`arguments.properties` naming exactly the key) or on the property of a one-column key, or a `type: sql` check that groups by exactly the key columns with `having count(*) > 1`, as in the SPEC 5.1 example. CON-006 asks every mart property for `semanticType`. CON-003 compares roles without case. DOC-001 applies from state `analyzed`. GOV-003 warns after `review_date` and fails 30 days later. NAM-003 accepts a three-letter currency code or the word "currency" in the description.
+- 2026-12-22 (`standards`): SQL-001 runs the `sqlfluff` CLI in a subprocess (extra `sqlfluff`, in `dev-all`) with `standards/sql/.sqlfluff`; core never imports it, and a missing CLI exits 3. CON-012 runs in `harness guard` after the label downgrade, like PCK-003; `required` changed either way and `unique` dropped are breaking, and a breaking change with a version that is not `MAJOR.MINOR.PATCH` fails (spec-guardian finding). `standards.yml` checks the example project on a fixed day (2026-12-22) and `standards/` on the real day, and uploads SARIF only for pushes and same-repository pull requests.
 - 2026-12-22 (`pack-framework`): glossary (`glossary/terms.yaml`), checks (`checks/<id>.yaml`) and parity profiles (`parity-profiles/<name>.yaml`) use formats owned by the harness, because SPEC 15.1 names only the folders; they are described in `docs/en/writing-a-pack.md` and shown in `docs/examples`. A check is canonical SQL over declared input aliases that returns the violating rows, with at least one passing and one failing example; the tests run every example on DuckDB. A profile holds the defaults of a parity spec; applying it is `parity`'s work.
 - 2026-12-22 (`pack-framework`): pins use the caret and tilde ranges that npm and Cargo share, with partial versions and comma-joined comparators; a bare version is refused (Q-052). `packs.lock` holds name, version and sha256 per pack, sorted by name; the hash covers the non-hidden project files of the pack folder, sorted by path, with LF-normalized content.
 - 2026-12-22 (`pack-framework`): PCK-001 compares `provides` with the files for metrics, checks, parity profiles and reference contracts, both ways, and `glossary_terms` with the number of terms; `source_systems`, `skills` and `evals` are not compared, because their files have no format yet. PCK-002 counts listed fixtures that exist and asks for a non-empty `edge_cases` (Q-050).
@@ -162,6 +166,14 @@ From `pack-framework`:
 - For the next `/change-request` (owner, 2026-12-22): SPEC 15.4.1 says group names come from ISIC and NAICS section titles, but "consumer goods" is no section title and "information" is one only in ISIC Rev. 4 and NAICS (Rev. 5 splits it); D-053 repeats the claim. The slugs `financial-services-packs`, `healthcare-packs`, `public-sector-packs` and `consumer-media-packs` no longer match the group names; decide whether to rename them before they are started.
 - `packs.lock`: in a pack that is a Git repository of its own, files that only its own `.gitignore` ignores still count, because the project's Git does not look inside it. When Git cannot run, every non-hidden file counts, without a warning.
 
+From `standards`:
+- `harness standards check .` on the repository root reports two errors: CON-010 on the root mart (`harness.migratedFrom` comes with `legacy-oracle`) and NAM-003 on `land.sales.sales_order.order_date` (no waiver at the root). CI checks the example project and `standards/` only.
+- `verify-pipeline` must call `check_standards` for V1; `agent-runtime` adds the MCP tools `get_standards` and `check_standards`.
+- Rules assigned to later problems (catalog `checked_by`): REC-001, REC-003, SEC-001, NEU-004, PHY-001, GOV-001, PRV-001, TRF-006, TRF-007, RDM-001, DLV-001, PRS-001, LGC-001..003, RPT-002, PAR-004. NAM-002 waits for Q-054.
+- SQL-001 needs the `sqlfluff` extra; the canonical SQL style allows implicit indents and excludes ST06.
+- The SARIF test checks the structure verified in `docs/REFERENCES.md`, not the OASIS JSON Schema, which is not vendored.
+- The "Solved when" check of the example project passes through 2027-03-31, when WVR-0001 expires; CI pins `--today 2026-12-22`.
+
 From `signoff`:
 - The owner must add a static rule for `governance/allowed_signers` to the project's shell hooks, before their build-mode exit (Q-046). Agents cannot edit hooks; until then `harness guard --hook` and the CI guard block it.
 - `monitoring-and-alerting`: notify owners of `signoff_invalidated` and `state_regressed`. `access-and-privacy`: assign retention classes to evidence, records and the audit log.
@@ -175,7 +187,6 @@ From `transforms`:
 - `core/transform/run.py` checks types and outputs with DuckDB SQL (`describe`, `filter`, `date_trunc`) through the connector, because the build runs only on the reference engine. Another engine needs these checks behind the connector.
 - `verify-pipeline`: the preferred binding writes to `dev_*`, not to a per-migration sandbox, and `ExecContext.sandbox` is not used by the bindings. The profile's `cleanup: drop schema sbx_{id_lower}` does not remove `sbx_<binding>_*` schemas.
 - `evals`: the RET-001 reference has identical copies at the project root until worktrees hide `evals/`; `semantic-layer`, `legacy-oracle` and `access-and-privacy` must add the dropped references to both copies through a human-approved change.
-- `standards`: TRF-003 (prefixes) and TRF-004 (grain equals the contract primary key) are not checked by the build. The test transforms already follow both.
 - `harness export --layer transform`, `sqlmesh` and `mode: streaming` are not built.
 - dbt needs about 8 s per run; the transform conformance suite takes about 90 s on 16 cores, and runs in two CI parts.
 
@@ -223,11 +234,9 @@ From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - SPEC 5.4.1 converts `.xlsb` files if found, but D-040 rejects them. Decide before `excel-logic-extraction`.
 - `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decided by D-054 (2026-12-22): a constant is `{const: <value>}`, a plain string is always a column of the contract; lint checks the columns (implemented in `pack-framework`).
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
-- The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` has no described content and is not checked; `standards` owns it.
+- The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` holds only `version` and `name` (the org rule-set version for evidence, SPEC 5.10).
 
 From `artifact-validation`, for later problems:
-- `standards`: `harness lint` checks structure, not quality. ODPS does not require `status`, and the schema accepts any text; PRD-004 has to check it.
-- `standards`: `applies_to` of a rule accepts no control figure, sign-off, policy, bundle or evidence yet, so REC-003, SGN-001, GOV-003 and LGC-001 cannot be written as rule files.
 - `report-layer`: `replaces` in a report spec is not resolved to a workbook.
 - `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only. (Solved by `pack-framework`: PCK-001 compares them both ways.)
 - `reconciliation`: `provided_at` in the control figure example has the offset +07:00, against D-038.

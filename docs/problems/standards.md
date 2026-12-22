@@ -11,7 +11,7 @@ Naming, modeling, SQL style, security and documentation rules are not machine-ch
 Agents need a fast, precise "no" with a rule ID and a fix hint.
 
 ## Scope
-- `standards/` with every rule in SPEC 14
+- `standards/` with every rule in SPEC 14 defined in the core catalog; rules that need the engine of a later problem are checked there (listed in the catalog with `checked_by` and in that problem's scope)
 - Engine with `@rule` plugins; text, json and sarif output; waivers with expiry; layer attribution
 
 ## Solved when
@@ -23,3 +23,4 @@ Agents need a fast, precise "no" with a rule ID and a fix hint.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-22: built `harness standards check|list`, the core catalog of every SPEC 14 rule, layers (org > `pack:*` > core), waivers with expiry, text/json/SARIF output, the static plugins, SQL-001 through the `sqlfluff` extra, CON-012 in the guard, `standards.yml` with the SARIF upload, docs EN/VI, Q-054 and Q-055, and golden pass/fail cases per plugin. Rules that need a later engine are listed in the catalog with their owner and added to that problem's scope. Left: the repository root still reports CON-010 (the mart has no `migratedFrom` until `legacy-oracle`) and NAM-003 on `land.sales.sales_order.order_date`; CI checks `tests/fixtures/examples` and `standards/` only. `verify-pipeline` calls the engine for V1; MCP tools come with `agent-runtime`.
