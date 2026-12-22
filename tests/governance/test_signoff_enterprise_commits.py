@@ -37,7 +37,7 @@ from signoff_support import (
     rewrite_record,
 )
 
-from git_repo import append_history, isolate
+from git_repo import MANIFEST, append_history, isolate
 
 PR = 7
 AUTHOR = "author-h"
@@ -264,6 +264,126 @@ def test_the_guard_refuses_old_approvals_without_the_changed_evidence(
     message = " ".join(found[("SGN-001", G1)])
     assert ANALYSIS in message
     assert UNCOVERED in message
+
+
+# --- ... or deleted as well: the evidence is what the commit the review saw holds -----------------
+
+
+def delete_after_merge(root: Path, mock: MockGitHub) -> str:
+    """G1 on merged PR 7; then the analysis changes, is deleted and dropped from the approvals."""
+    draft = g1(root, mock)
+    enter(root, mock)
+    commit(root, None, "RET-001 analyzed")
+    merge(mock)
+    append(root, ANALYSIS, "\nA claim that nobody reviewed.\n")
+    run(root, mock, "signoff", "check", "--apply", "--by", PEOPLE[AUTHOR])
+    (root / ANALYSIS).unlink()
+    drop(root, ANALYSIS)
+    return draft
+
+
+def test_old_approvals_without_the_deleted_evidence_do_not_count(
+    root: Path, mock: MockGitHub
+) -> None:
+    """A deleted file is no evidence now, but the review saw it: the approvals must cover it."""
+    draft = delete_after_merge(root, mock)
+    for item in record(root, "G1")["approvals"]:
+        assert ANALYSIS not in {e["path"] for e in item["evidence"]}
+    found = problems(root, mock)
+    said = (
+        f"at commit {draft[:12]}, which the review saw, the gate's evidence also held "
+        f"{ANALYSIS}, which the approval leaves out."
+    )
+    lines = [line for line in found.splitlines() if said in line]
+    assert len(lines) == 2, found
+    for login, role in ((OWNER, "data_owner"), (SME, "sme")):
+        (line,) = [line for line in lines if PEOPLE[login] in line]
+        assert f"({role})" in line
+    assert ANALYSIS in enter(root, mock, code=1)
+    assert manifest(root)["status"] == "extracted"
+
+
+def test_the_guard_refuses_old_approvals_without_the_deleted_evidence(
+    root: Path, mock: MockGitHub
+) -> None:
+    """The same scenario through `harness guard --base main` with the mocked forge."""
+    git(root, "checkout", "-q", "-b", "work")
+    g1(root, mock)
+    enter(root, mock)
+    commit(root, None, "RET-001 analyzed")
+    assert guard_errors(root, mock.env()) == {}
+    git(root, "branch", "-f", "main", "HEAD")
+    merge(mock)
+
+    append(root, ANALYSIS, "\nA claim that nobody reviewed.\n")
+    run(root, mock, "signoff", "check", "--apply", "--by", PEOPLE[AUTHOR])
+    (root / ANALYSIS).unlink()
+    drop(root, ANALYSIS)
+    enter(root, mock, code=1)
+    append_history(root, "analyzed")  # what `state set` refused, written by hand
+    commit(root, None, "analysis deleted, record without it, analyzed")
+    found = guard_errors(root, mock.env())
+    assert ("SGN-001", G1) in found, found
+    message = " ".join(found[("SGN-001", G1)])
+    assert ANALYSIS in message
+    assert "which the approval leaves out" in message
+
+
+def test_evidence_added_after_the_review_needs_a_new_review(root: Path, mock: MockGitHub) -> None:
+    """The control: a file absent at the review commit, evidence now, was not seen by the review.
+
+    The check of the reviewed commit's evidence does not excuse it; a review of the new commit
+    makes the record count.
+    """
+    text = (root / ANALYSIS).read_bytes()
+    (root / ANALYSIS).unlink()
+    commit(root, None, "no analysis yet")
+    draft = request(root, mock)
+    mock.review(PR, OWNER, "APPROVED")
+    mock.review(PR, SME, "APPROVED")
+    (root / ANALYSIS).write_bytes(text)
+    commit(root, None, "analysis")
+    decide(root, mock, "data_owner", OWNER)
+    decide(root, mock, "sme", SME)
+    for item in record(root, "G1")["approvals"]:
+        assert ANALYSIS in {e["path"] for e in item["evidence"]}
+
+    found = problems(root, mock)
+    lines = [line for line in found.splitlines() if ANALYSIS in line and draft[:12] in line]
+    assert {login for login in (OWNER, SME) if any(PEOPLE[login] in x for x in lines)} == {
+        OWNER,
+        SME,
+    }
+    assert all(SEEN in line for line in lines)
+    enter(root, mock, code=1)
+
+    mock.head = head(root)
+    mock.review(PR, OWNER, "APPROVED")
+    mock.review(PR, SME, "APPROVED")
+    assert g1_status(root, mock)["valid"] is True
+    enter(root, mock)
+
+
+def test_a_review_of_a_commit_with_an_unreadable_migration_does_not_count(
+    root: Path, mock: MockGitHub
+) -> None:
+    """Without the migration at the reviewed commit, the evidence the review saw is unknown."""
+    request(root, mock)
+    path = root / MANIFEST
+    good = path.read_bytes()
+    path.write_text("id: [RET-001\n", encoding="utf-8")
+    commit(root, None, "broken migration")
+    seen = mock.head = head(root)
+    mock.review(PR, OWNER, "APPROVED")
+    mock.review(PR, SME, "APPROVED")
+    path.write_bytes(good)
+    commit(root, None, "migration repaired")
+    decide(root, mock, "data_owner", OWNER)
+    decide(root, mock, "sme", SME)
+    found = problems(root, mock)
+    said = f"the migration cannot be read at commit {seen[:12]}, which was reviewed."
+    assert sum(said in line for line in found.splitlines()) == 2, found
+    enter(root, mock, code=1)
 
 
 def test_extra_evidence_approved_on_the_forge_counts(root: Path, mock: MockGitHub) -> None:
