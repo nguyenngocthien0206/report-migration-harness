@@ -23,7 +23,7 @@ from harness.core.writing import to_yaml, write_text
 from harness.errors import CheckFailedError
 from harness.extractors.excel_workbook import assemble
 from harness.extractors.excel_workbook.assemble import Link
-from harness.extractors.excel_workbook.cells import read_cells
+from harness.extractors.excel_workbook.cells import block, read_cells
 from harness.extractors.excel_workbook.convert import convert
 from harness.extractors.excel_workbook.mashup import queries_in, split_steps
 from harness.extractors.excel_workbook.naming import SUFFIXES, slug_of
@@ -124,6 +124,18 @@ class WorkbookExtractor:
         workbook = self.read(ref)
         write_text(out_dir / f"{workbook.slug}.workbook.yaml", to_yaml(workbook.bundle, HEADER))
         return workbook.bundle
+
+    def values(self, ref: str | Path, sheet: str, area: str) -> list[list[Any]]:
+        """Return the saved values of a range, such as a workbook snapshot (SPEC 6.6)."""
+        path = self._path(str(ref))
+        package = open_package(path)
+        with tempfile.TemporaryDirectory() as work:
+            readable = convert(path, Path(work)).path if package.format == "xls" else path
+            cells = read_cells(readable, path.name)
+        found = cells.sheet(sheet)
+        if found is None:
+            raise CheckFailedError(f"{path.name} has no sheet `{sheet}`.")
+        return block(found.values, area)
 
     def review(self, ref: str) -> list[str]:
         """Return why a person has to look at the bundle."""
