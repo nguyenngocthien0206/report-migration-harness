@@ -1,0 +1,41 @@
+# packs/core/checks/non_negative.yaml - status: draft-needs-sme-review
+id: non_negative
+title_en: Value is not negative
+title_vi: Giá trị không âm
+description_en: >-
+  Returns the rows whose value is below zero. Zero is allowed. A null value is not a violation:
+  nulls are left to a not-null check, so that a missing value and a negative value are reported
+  separately. Apply it to amounts and quantities that cannot be negative by definition, such as a
+  unit price or an end-of-day stock level, not to signed amounts such as adjustments or returns
+  stored as negative values.
+description_vi: >-
+  Trả về các dòng có giá trị nhỏ hơn 0. Giá trị 0 được chấp nhận. Giá trị null không bị coi là vi
+  phạm: null do một check not-null riêng xử lý, để tách bạch trường hợp thiếu giá trị với trường hợp
+  giá trị âm. Chỉ áp dụng cho các số tiền và số lượng theo định nghĩa không thể âm, như đơn giá hay
+  tồn kho cuối ngày, không áp dụng cho các số có dấu như bút toán điều chỉnh hay hàng trả lại được
+  ghi bằng số âm.
+severity: error
+inputs:
+  checked: {value: number}
+params: {}
+sql: |
+  select value
+  from checked
+  where value < 0
+examples:
+  - description: Positive values, zero and a null pass; null is left to a not-null check.
+    inputs:
+      checked:
+        - {value: 1}
+        - {value: 0}
+        - {value: 2.5}
+        - {value: null}
+    violations: 0
+  - description: -1 and -0.01 are violations; 10 and the null are not, so 2 rows.
+    inputs:
+      checked:
+        - {value: 10}
+        - {value: -1}
+        - {value: -0.01}
+        - {value: null}
+    violations: 2

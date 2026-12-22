@@ -1,0 +1,90 @@
+# packs/core/checks/date_continuity.yaml - status: draft-needs-sme-review
+id: date_continuity
+title_en: No missing day in a daily series
+title_vi: Chuỗi số liệu theo ngày không thiếu ngày
+description_en: >-
+  Returns the gaps in daily series: within one series, a day whose previous day present is more
+  than one day earlier. Each gap is one row, with the last day before it, the first day after it
+  and the number of missing days. A repeated day is not a gap (use a uniqueness check for that).
+  Rows with a null day are ignored, as a null day is left to a not-null check; rows with a null
+  series form one series of their own. Only gaps between the first and the last day present in a
+  series are found: days missing before the first or after the last day need a calendar of
+  expected days. Severity is warning because some series skip days for a real reason, such as
+  store closures during Tết; review each gap before treating it as lost data.
+description_vi: >-
+  Trả về các khoảng trống trong chuỗi số liệu theo ngày: trong cùng một chuỗi, ngày nào mà ngày có
+  mặt liền trước nó cách hơn một ngày thì có khoảng trống. Mỗi khoảng trống là một dòng, gồm ngày
+  cuối cùng trước khoảng trống, ngày đầu tiên sau khoảng trống và số ngày bị thiếu. Ngày bị lặp lại
+  không phải là khoảng trống (dùng check tính duy nhất cho trường hợp đó). Các dòng có ngày null bị
+  bỏ qua, vì ngày null do check not-null xử lý; các dòng có chuỗi null được gộp thành một chuỗi
+  riêng. Check chỉ phát hiện khoảng trống nằm giữa ngày đầu tiên và ngày cuối cùng có mặt trong
+  chuỗi: muốn phát hiện ngày thiếu trước ngày đầu hoặc sau ngày cuối thì cần một lịch các ngày mong
+  đợi. Mức độ là cảnh báo vì có chuỗi bỏ qua ngày vì lý do chính đáng, như cửa hàng nghỉ Tết; cần
+  xem xét từng khoảng trống trước khi kết luận là mất dữ liệu.
+severity: warning
+inputs:
+  checked: {day: date, series: string}
+params: {}
+sql: |
+  with ordered as (
+    select
+      series,
+      day,
+      lag(day, 1) over (partition by series order by day) as previous_day
+    from checked
+    where day is not null
+  )
+  select
+    series,
+    previous_day,
+    day,
+    date_diff('day', previous_day, day) - 1 as missing_days
+  from ordered
+  where date_diff('day', previous_day, day) > 1
+examples:
+  - description: >-
+      HN has 01-01, 01-02 twice and 01-03; HCM starts later, on 01-02. The repeated day differs by
+      0 and the other steps by 1, so no gap.
+    inputs:
+      checked:
+        - {series: HN, day: "2026-01-01"}
+        - {series: HN, day: "2026-01-02"}
+        - {series: HN, day: "2026-01-02"}
+        - {series: HN, day: "2026-01-03"}
+        - {series: HCM, day: "2026-01-02"}
+        - {series: HCM, day: "2026-01-03"}
+    violations: 0
+  - description: >-
+      HN goes 01-01, 01-03 (01-02 missing, difference 2) and 01-07 (01-04 to 01-06 missing,
+      difference 4, still one row); HCM is complete. 2 rows.
+    inputs:
+      checked:
+        - {series: HN, day: "2026-01-01"}
+        - {series: HN, day: "2026-01-03"}
+        - {series: HN, day: "2026-01-07"}
+        - {series: HCM, day: "2026-01-01"}
+        - {series: HCM, day: "2026-01-02"}
+    violations: 2
+  - description: >-
+      Period edges: 2025-12-31 to 2026-01-01 and 2026-02-28 to 2026-03-01 are consecutive (2026 is
+      not a leap year), but 2028-02-28 to 2028-03-01 skips 2028-02-29, so 1 row.
+    inputs:
+      checked:
+        - {series: year_end, day: "2025-12-31"}
+        - {series: year_end, day: "2026-01-01"}
+        - {series: feb_2026, day: "2026-02-28"}
+        - {series: feb_2026, day: "2026-03-01"}
+        - {series: feb_2028, day: "2028-02-28"}
+        - {series: feb_2028, day: "2028-03-01"}
+    violations: 1
+  - description: >-
+      Nulls: the null day in HN is ignored, so HN is 01-01, 01-02 and complete; the two rows with
+      a null series form one series, 01-01 then 01-03, a gap. 1 row.
+    inputs:
+      checked:
+        - {series: HN, day: "2026-01-01"}
+        - {series: HN, day: null}
+        - {series: HN, day: "2026-01-02"}
+        - {series: null, day: "2026-01-01"}
+        - {series: null, day: "2026-01-03"}
+    violations: 1

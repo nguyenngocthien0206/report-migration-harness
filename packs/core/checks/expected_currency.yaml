@@ -1,0 +1,56 @@
+# packs/core/checks/expected_currency.yaml - status: draft-needs-sme-review
+id: expected_currency
+title_en: Currency is the expected one
+title_vi: Loại tiền đúng như mong đợi
+description_en: >-
+  Returns the rows whose currency code differs from the expected ISO 4217 code, given by the
+  parameter currency (default VND, the default reporting currency). The comparison is exact: a
+  lower-case code, empty text and a null currency are violations, because an amount without a
+  known currency can be neither summed nor converted safely. Use it on a monetary column declared
+  to hold a single currency; a column with several currencies is converted through exchange rates
+  instead. Trim codes at staging: some database engines ignore trailing spaces when they compare
+  text, so a code such as 'VND ' may pass there.
+description_vi: >-
+  Trả về các dòng có mã tiền tệ khác với mã ISO 4217 mong đợi, do tham số currency quy định (mặc
+  định là VND, đồng tiền báo cáo mặc định). Phép so sánh là chính xác tuyệt đối: mã viết thường,
+  chuỗi rỗng và mã tiền tệ null đều là vi phạm, vì một số tiền không rõ loại tiền thì không thể
+  cộng dồn hay quy đổi một cách an toàn. Dùng cho cột tiền tệ được khai báo chỉ chứa một loại tiền;
+  cột chứa nhiều loại tiền thì phải quy đổi qua tỷ giá. Nên cắt khoảng trắng của mã ở bước staging,
+  vì một số hệ quản trị cơ sở dữ liệu bỏ qua khoảng trắng cuối chuỗi khi so sánh, nên mã như 'VND '
+  vẫn có thể đạt trên các hệ đó.
+severity: error
+inputs:
+  checked: {currency_code: string}
+params:
+  currency: {type: string, default: VND, description: "Expected ISO 4217 currency code, upper case."}
+sql: |
+  select currency_code
+  from checked
+  where currency_code is null
+    or currency_code <> :currency
+examples:
+  - description: Every row is VND, the default, so nothing is returned.
+    inputs:
+      checked:
+        - {currency_code: VND}
+        - {currency_code: VND}
+    violations: 0
+  - description: >-
+      USD, lower-case vnd, empty text and null are violations; only the first VND passes, so 4
+      rows.
+    inputs:
+      checked:
+        - {currency_code: VND}
+        - {currency_code: USD}
+        - {currency_code: vnd}
+        - {currency_code: ""}
+        - {currency_code: null}
+    violations: 4
+  - description: With currency set to USD, the USD rows pass and the VND row is a violation, so 1 row.
+    inputs:
+      checked:
+        - {currency_code: USD}
+        - {currency_code: USD}
+        - {currency_code: VND}
+    params: {currency: USD}
+    violations: 1

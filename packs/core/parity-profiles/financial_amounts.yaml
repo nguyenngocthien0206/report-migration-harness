@@ -1,0 +1,28 @@
+# packs/core/parity-profiles/financial_amounts.yaml - status: draft-needs-sme-review
+name: financial_amounts
+description_en: >-
+  For datasets whose measures are money amounts in one currency. Each amount may differ by at most
+  one smallest currency unit (1 VND), the effect of rounding a value computed differently by two
+  engines; keys must match exactly and totals are checked too. The tolerance of 1 assumes amounts
+  in a currency without minor units, such as VND, or stored in minor units; for amounts with
+  decimals, such as USD in dollars and cents, the parity spec sets 0.01 per measure. Leading and
+  trailing spaces in text are ignored; letter case and null versus empty text are kept.
+description_vi: >-
+  Dùng cho tập dữ liệu có độ đo là số tiền bằng một loại tiền. Mỗi số tiền được phép lệch tối đa
+  một đơn vị tiền nhỏ nhất (1 đồng), là ảnh hưởng của việc làm tròn một giá trị mà hai hệ thống
+  tính theo cách khác nhau; khóa phải khớp tuyệt đối và số tổng cũng được kiểm tra. Ngưỡng 1 giả
+  định số tiền thuộc loại tiền không có đơn vị lẻ, như VND, hoặc được lưu theo đơn vị nhỏ nhất; với
+  số tiền có phần thập phân, như USD tính bằng đô la và xu, parity spec phải đặt ngưỡng 0,01 cho
+  từng độ đo. Khoảng trắng đầu và cuối chuỗi được bỏ qua; chữ hoa, chữ thường và sự khác nhau giữa
+  null với chuỗi rỗng vẫn được giữ nguyên.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures:
+  abs_tolerance: 1
+  rel_tolerance: 0
+  reason: >-
+    Rounding to the smallest currency unit: amounts derived by division or currency conversion are
+    decimals on one engine and doubles on another, so a value near .5 can round to the next unit
+    (Q-035). One unit (1 VND, or one minor unit for amounts stored in minor units) covers that and
+    nothing larger.
+max_key_mismatch: 0
+fail_on_total: true

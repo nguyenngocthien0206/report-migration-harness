@@ -1,0 +1,17 @@
+# packs/core/parity-profiles/counts.yaml - status: draft-needs-sme-review
+name: counts
+description_en: >-
+  For datasets whose measures are counts, such as orders, subscribers or sessions. Counts are
+  integers, so they must match exactly per key and in total; any difference points to a filter,
+  grain or late-data problem, never to rounding. Leading and trailing spaces in text are ignored;
+  letter case and null versus empty text are kept.
+description_vi: >-
+  Dùng cho tập dữ liệu có độ đo là số đếm, như số đơn hàng, số thuê bao hay số phiên truy cập. Số
+  đếm là số nguyên nên phải khớp tuyệt đối theo từng khóa và ở số tổng; mọi chênh lệch đều chỉ ra
+  vấn đề về điều kiện lọc, mức chi tiết dữ liệu hoặc dữ liệu đến muộn, không bao giờ do làm tròn.
+  Khoảng trắng đầu và cuối chuỗi được bỏ qua; chữ hoa, chữ thường và sự khác nhau giữa null với
+  chuỗi rỗng vẫn được giữ nguyên.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures: {abs_tolerance: 0, rel_tolerance: 0}
+max_key_mismatch: 0
+fail_on_total: true

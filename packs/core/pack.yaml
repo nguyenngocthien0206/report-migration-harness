@@ -1,7 +1,6 @@
-# Empty for now: `pack-framework` adds the content.
 name: core
-version: 0.1.0
-status: skeleton
+version: 1.0.0
+status: stable
 industry: cross_industry
 description:
   en: Generic glossary, checks and parity profiles.
@@ -12,4 +11,6 @@ license: MIT
 requires: {harness: ">=0.1,<0.2"}
 depends_on: []
 provides:
-  parity_profiles: []
+  glossary_terms: 24
+  checks: [date_continuity, expected_currency, expected_timezone, non_negative]
+  parity_profiles: [counts, default, financial_amounts]
