@@ -54,6 +54,9 @@ jobs:
       - if: matrix.part == 'tests/workbooks'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc-nogui
       - run: uv run pytest ${{ matrix.part }}
+        env:
+          # The workbook tests fail instead of skipping `.xls` when LibreOffice is missing.
+          HARNESS_REQUIRE_SOFFICE: ${{ matrix.part == 'tests/workbooks' && '1' || '' }}
 
   # The ruleset of `main` requires a check with this name.
   checks:
