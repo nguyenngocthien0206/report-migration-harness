@@ -31,7 +31,7 @@ Metric là định nghĩa trung lập với công cụ (SPEC 15.2): một measur
 
 Mỗi metric cần ít nhất ba file fixture có thật và được liệt kê trong `fixtures`, cộng `edge_cases` không rỗng (PCK-002). SPEC 15.3 đòi một case bình thường, một case biên và một edge case, nhưng fixture chưa có trường nào cho biết nó thuộc loại nào (Q-050), nên hãy đặt tên file theo điều nó kiểm.
 
-Đổi công thức của metric thì phải tăng major version (PCK-003). Công thức gồm `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension` và `grain`. `harness guard` so các trường này với base branch; label `oracle-change-approved` không gỡ được luật này.
+Đổi công thức của metric thì phải tăng major version (PCK-003). Công thức gồm `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (giá trị mặc định của chúng đi vào SQL) và `unit`. `harness guard` so các trường này với base branch; label `oracle-change-approved` không gỡ được luật này.
 
 ## Check
 

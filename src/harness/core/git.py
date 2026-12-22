@@ -34,6 +34,20 @@ def _names(output: bytes) -> list[str]:
     return [name.decode("utf-8", "surrogateescape") for name in output.split(b"\0") if name]
 
 
+def visible_files(root: Path, folder: str) -> set[str] | None:
+    """Return the files below a folder that Git tracks or would track, so not ignored ones.
+
+    Outside a Git work tree, or without Git, return None.
+    """
+    try:
+        output = _git(
+            root, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", folder
+        )
+    except (ConfigError, InfrastructureError):
+        return None
+    return set(_names(output))
+
+
 def resolve(root: Path, ref: str) -> str:
     """Return the commit of a branch, tag or id."""
     query = ("rev-parse", "--verify", "--quiet", "--end-of-options", f"{ref}^{{commit}}")

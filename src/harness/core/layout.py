@@ -84,8 +84,8 @@ PATTERNS: tuple[tuple[str, str], ...] = (
 UNCHECKED = (
     "standards/standards.yaml",  # standards
     "ops/**",  # operations
-    "packs/*/reference-contracts/**",  # industry-packs, down to `seeds`
-    "packs/*/source-systems/**",
+    "packs/*/reference-contracts/**",  # semantic-layer: maps fixtures through columnMap
+    "packs/*/source-systems/**",  # industry-packs, down to `seeds`
     "packs/*/skills/**",
     "packs/*/evals/**",
     "packs/*/seeds/**",

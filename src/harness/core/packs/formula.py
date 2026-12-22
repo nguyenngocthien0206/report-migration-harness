@@ -17,8 +17,9 @@ from harness.interfaces import Finding
 
 RULE = "PCK-003"
 
-# The fields that decide what a metric returns. Names, descriptions, synonyms, owners and
-# fixtures may change in a minor or patch version.
+# The fields that decide what a metric returns and how it reads. Parameter defaults feed the
+# SQL, and the unit says how the number is read (VND against thousand VND). Names, descriptions,
+# synonyms, owners and fixtures may change in a minor or patch version.
 FORMULA = (
     "type",
     "entity",
@@ -31,6 +32,8 @@ FORMULA = (
     "rounding",
     "time_dimension",
     "grain",
+    "parameters",
+    "unit",
 )
 
 

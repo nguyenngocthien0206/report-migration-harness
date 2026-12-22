@@ -31,7 +31,7 @@ A metric is a tool-neutral definition (SPEC 15.2): a measure in canonical SQL ov
 
 Each metric needs at least three fixture files that exist and are listed in `fixtures`, and a non-empty `edge_cases` (PCK-002). SPEC 15.3 asks for a normal case, a boundary and an edge case, but a fixture has no field that says which one it is (Q-050), so name the files after what they cover.
 
-A change to the formula of a metric needs a new major version (PCK-003). The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension` and `grain`. `harness guard` compares them with the base branch; the label `oracle-change-approved` does not lift this rule.
+A change to the formula of a metric needs a new major version (PCK-003). The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (their defaults feed the SQL) and `unit`. `harness guard` compares them with the base branch; the label `oracle-change-approved` does not lift this rule.
 
 ## Checks
 

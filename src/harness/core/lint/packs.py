@@ -19,6 +19,16 @@ from harness.interfaces import Finding
 VALID = "PCK-001"
 FIXTURES = "PCK-002"
 MIN_FIXTURES = 3  # SPEC 15.3: normal, boundary, edge case
+REFERENCE = "V2/reference"
+
+# Families of the rule ids of SPEC 14 and later sections. A migration id with such a prefix,
+# such as CON-001, would read as a rule id in findings and waivers (D-053).
+RULE_FAMILIES = frozenset(
+    {
+        "CON", "DLV", "DOC", "GOV", "ING", "LGC", "MOD", "NAM", "NEU", "PAR", "PCK", "PHY",
+        "PRD", "PRS", "PRV", "RDM", "REC", "RPT", "SEC", "SGN", "SQL", "TRF",
+    }
+)  # fmt: skip
 
 # A list of `provides` and where its files are, relative to the pack folder.
 PROVIDED = {
@@ -77,6 +87,19 @@ def _id_prefix(project: Project, pack: Artifact, provides: dict[str, Any]) -> It
         )
     if not isinstance(prefix, str):
         return
+    if prefix in RULE_FAMILIES:
+        yield finding(
+            pack,
+            ("id_prefix",),
+            VALID,
+            f"`id_prefix` {prefix} is a family of rule ids; `{prefix}-001` would read as a rule.",
+            "Choose another prefix.",
+        )
+    for path, value in find(pack.data, "provides.evals.*"):
+        if isinstance(value, str) and not value.startswith(f"{prefix}-"):
+            yield finding(
+                pack, path, VALID, f"Eval `{value}` does not use the pack's prefix `{prefix}-`."
+            )
     others = sorted(
         str(other.data.get("name"))
         for other in project.of("pack")
@@ -188,9 +211,18 @@ def check_profile(project: Project, profile: Artifact) -> Iterator[Finding]:
 def check_metric_fixtures(project: Project, metric: Artifact) -> Iterator[Finding]:
     """At least three fixtures, all listed, and the edge cases written down (Q-050)."""
     listed = [value for _, value in find(metric.data, "fixtures.*") if isinstance(value, str)]
-    existing = [path for path in listed if project.has_file(f"{metric.folder}/{path}")]
+    own = f"fixtures/{metric.data.get('id')}/"
+    yield from _fixture_entries(metric, own)
+    # Each file counts once, and only the metric's own fixtures count.
+    existing = sorted(
+        {
+            path
+            for path in listed
+            if path.startswith(own) and project.has_file(f"{metric.folder}/{path}")
+        }
+    )
     if len(existing) < MIN_FIXTURES:
-        absent = [path for path in listed if path not in existing]
+        absent = [path for path in listed if path.startswith(own) and path not in existing]
         detail = f" Listed but missing: {', '.join(absent)}." if absent else ""
         yield finding(
             metric,
@@ -219,6 +251,40 @@ def check_metric_fixtures(project: Project, metric: Artifact) -> Iterator[Findin
             )
 
 
+def check_manifest_prefix(project: Project, manifest: Artifact) -> Iterator[Finding]:
+    """The id of a migration uses the `id_prefix` of its pack (D-053)."""
+    name, pack_name = manifest.data.get("id"), manifest.data.get("pack")
+    pack = next((item for item in project.of("pack") if item.data.get("name") == pack_name), None)
+    prefix = pack.data.get("id_prefix") if pack else None
+    if isinstance(name, str) and isinstance(prefix, str) and not name.startswith(f"{prefix}-"):
+        yield finding(
+            manifest,
+            ("id",),
+            REFERENCE,
+            f"`{name}` belongs to pack `{pack_name}`, whose migrations start with `{prefix}-`.",
+            "Use the pack's prefix, or name the pack the migration belongs to.",
+        )
+
+
+def _fixture_entries(metric: Artifact, own: str) -> Iterator[Finding]:
+    """A fixture is listed once, and lives in the folder of its own metric."""
+    seen: set[str] = set()
+    for path, value in find(metric.data, "fixtures.*"):
+        if not isinstance(value, str):
+            continue
+        if not value.startswith(own):
+            yield finding(
+                metric,
+                path,
+                FIXTURES,
+                f"Fixture `{value}` is not in `{own}`; it does not count for this metric.",
+                "Write a fixture of this metric in its own folder.",
+            )
+        elif value in seen:
+            yield finding(metric, path, FIXTURES, f"Fixture `{value}` is listed twice.")
+        seen.add(value)
+
+
 def _mapping(value: object) -> dict[str, Any]:
     """Return a mapping, or an empty one when the schema check already reports a wrong type."""
     return value if isinstance(value, dict) else {}
@@ -226,6 +292,7 @@ def _mapping(value: object) -> dict[str, Any]:
 
 PACK_CHECKS: dict[str, Callable[[Project, Artifact], Iterator[Finding]]] = {
     "glossary": check_glossary,
+    "manifest": check_manifest_prefix,
     "metric": check_metric_fixtures,
     "pack": check_pack,
     "pack_check": check_pack_check,
