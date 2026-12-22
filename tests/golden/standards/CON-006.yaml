@@ -1,0 +1,39 @@
+rule: CON-006
+fail:
+  - name: mart property without semanticType
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: "schema[0].properties[0].semanticType"}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "schema[0].properties[0]"}
+  - name: measure without synonyms
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: "schema[0].properties[2].synonyms"}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "schema[0].properties[2]"}
+  - name: measure with English synonyms only
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].properties[3].synonyms"
+        value:
+          - {synonym: orders, locale: en}
+          - {synonym: number of orders, locale: en}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+  - name: measure with Vietnamese synonyms only
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].properties[3].synonyms"
+        value:
+          - {synonym: số đơn hàng, locale: vi}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: one synonym per locale is enough
+    patch:
+      - file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+        set: "schema[0].properties[3].synonyms"
+        value:
+          - {synonym: orders, locale: en}
+          - {synonym: số đơn hàng, locale: vi}

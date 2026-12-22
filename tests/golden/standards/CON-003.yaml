@@ -1,0 +1,49 @@
+rule: CON-003
+fail:
+  - name: no member with role owner
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, set: "team.members[0].role", value: steward}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml}
+  - name: two owners
+    patch:
+      - file: catalog/contracts/input/in.sales.orders.odcs.yaml
+        set: team.members
+        value:
+          - {username: first-owner@example.com, role: owner}
+          - {username: second-owner@example.com, role: owner}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml}
+  - name: system contract without owner (applies to every kind)
+    patch:
+      - {file: catalog/contracts/system/sys.sales.sales_order.odcs.yaml, set: "team.members[0].role", value: steward}
+    expect:
+      - {file: catalog/contracts/system/sys.sales.sales_order.odcs.yaml}
+  - name: deprecated array form of team without owner
+    patch:
+      - file: catalog/contracts/input/in.sales.orders.odcs.yaml
+        set: team
+        value:
+          - {username: retail-steward@example.com, role: steward}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: one owner next to other members
+    patch:
+      - file: catalog/contracts/input/in.sales.orders.odcs.yaml
+        set: team.members
+        value:
+          - {username: retail-owner@example.com, role: owner}
+          - {username: retail-steward@example.com, role: steward}
+  - name: role written with a capital letter
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, set: "team.members[0].role", value: Owner}
+  - name: deprecated array form of team
+    patch:
+      - file: catalog/contracts/input/in.sales.orders.odcs.yaml
+        set: team
+        value:
+          - {username: retail-owner@example.com, role: owner}
+          - {username: retail-steward@example.com, role: steward}

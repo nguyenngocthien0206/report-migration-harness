@@ -14,6 +14,7 @@ A tool nobody can learn is a tool nobody uses.
 - All workflows in SPEC 19; complete bilingual docs; generated CLI reference; coverage targets
 - `harness docs build` data dictionary site
 - `docs/COVERAGE.md` re-checked: every Full or Render row has a passing test reference
+- Standards plugins for NEU-004 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - All SPEC 24 criteria pass on a clean clone

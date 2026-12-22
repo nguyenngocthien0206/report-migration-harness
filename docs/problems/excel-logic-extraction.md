@@ -16,6 +16,7 @@ This is the most common reason a migrated report "does not match".
 - `.xls` conversion with LibreOffice headless in a sandbox, original hash kept
 - Workbook to export object linking
 - `harness workbook recompute` for pivots
+- Standards plugins for PRS-001, LGC-003 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - Golden workbook bundles for all 8 match

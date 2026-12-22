@@ -1,0 +1,39 @@
+# Core layer of SPEC 14: product rules.
+version: 1.0.0
+rules:
+  - id: PRD-001
+    title: The product is valid ODPS
+    severity: error
+    applies_to: [odps:legacy, odps:target]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Follow the ODPS v1.1.0 JSON Schema.
+    rationale: Ports and lineage are read from the product.
+  - id: PRD-002
+    title: Ports resolve to contracts
+    severity: error
+    applies_to: [odps:legacy, odps:target]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Point every port at a contract id that exists.
+    rationale: A port without a contract cannot be checked or served.
+  - id: PRD-003
+    title: Input ports cover the inputs of the migration
+    severity: error
+    applies_to: [odps:target, manifest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Add an input port for every contract in `target.inputs`.
+    rationale: Lineage and access reviews start from the input ports.
+  - id: PRD-004
+    title: Legacy products are deprecated or retired
+    severity: error
+    applies_to: [odps:legacy]
+    layer: core
+    params: {allowed: [deprecated, retired]}
+    message: "Legacy product '{product}' has status '{status}'."
+    fix_hint: "Set `status` to one of {allowed}."
+    rationale: Nobody should build new work on an output that is being replaced.

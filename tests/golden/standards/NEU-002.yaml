@@ -1,0 +1,21 @@
+# NEU-002 wraps the canonical SQL check of `harness lint`.
+rule: NEU-002
+fail:
+  - name: function outside the canonical catalog
+    patch:
+      - file: transforms/mart/retail/mart_monthly_net_revenue.sql
+        write: |
+          select
+              format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+              md5(region_code) as region,
+              round(sum(gross_amount / 1.1), 0) as net_revenue,
+              count(*) as order_count
+          from orders
+          where order_status <> 'cancelled'
+            and not is_deleted
+          group by format_year_month(to_local(ordered_at, :business_timezone)), md5(region_code)
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.sql}
+pass:
+  - name: example project
+    patch: []

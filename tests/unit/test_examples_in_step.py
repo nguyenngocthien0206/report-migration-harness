@@ -81,6 +81,7 @@ COPIES = {
         "transforms/staging/sales/stg_salesdb__sales_order.transform.yaml"
     ),
     "typemap.databricks.yaml": "platforms/databricks/typemap.yaml",
+    "standards.yaml": "standards/standards.yaml",
     "waivers.yaml": "standards/waivers.yaml",
     "wave.yaml": "waves/wave-1.yaml",
     "workbook-bundle.yaml": f"{MIGRATION}/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml",

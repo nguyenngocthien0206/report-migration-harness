@@ -1,0 +1,18 @@
+rule: CON-008
+fail:
+  - name: mart without slaProperties
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: slaProperties}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, severity: warning}
+  - name: landing with an SLA but no latency
+    patch:
+      - file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml
+        set: slaProperties
+        value:
+          - {property: frequency, value: 1, unit: h}
+    expect:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, severity: warning}
+pass:
+  - name: example project
+    patch: []

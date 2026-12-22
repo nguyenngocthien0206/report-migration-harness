@@ -1,0 +1,30 @@
+# Core layer of SPEC 14: pack rules.
+version: 1.0.0
+rules:
+  - id: PCK-001
+    title: The pack is valid
+    severity: error
+    applies_to: [pack, metric]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Follow SPEC 15 and docs/en/writing-a-pack.md.
+    rationale: Migrations reuse pack content as truth.
+  - id: PCK-002
+    title: Every metric has at least three fixtures including an edge case
+    severity: error
+    applies_to: [metric]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Add fixtures for a normal case, a boundary and an edge case.
+    rationale: A metric tested on one case is not tested.
+  - id: PCK-003
+    title: A formula change needs a major version bump
+    severity: error
+    applies_to: [metric]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Raise the major version of the metric.
+    rationale: Marts pin metrics by major version.

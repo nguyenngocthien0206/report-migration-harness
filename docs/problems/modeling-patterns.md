@@ -15,6 +15,7 @@ Telco subscriber status, inventory snapshots and month calendars appear in most 
 - Conformed dimension registry `catalog/conformed_dimensions.yaml` and TRF-006
 - Late-arriving data: `unknown_member` and the TRF-007 checks
 - Goldens: TEL-002 SCD2 subscriber status history, RET-003 periodic inventory snapshot
+- Standards plugins for TRF-006, TRF-007 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - Every SPEC 32 pattern passes transform conformance with both bindings

@@ -1,0 +1,11 @@
+# TRF-001 wraps the transform checks of `harness lint`.
+rule: TRF-001
+fail:
+  - name: output contract that does not exist
+    patch:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: output.contract, value: mart.retail.no_such_contract}
+    expect:
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: "output.contract"}
+pass:
+  - name: example project
+    patch: []

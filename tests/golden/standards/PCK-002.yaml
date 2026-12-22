@@ -1,0 +1,11 @@
+# PCK-002 wraps the fixture count check of `harness lint`.
+rule: PCK-002
+fail:
+  - name: metric with two fixtures
+    patch:
+      - {file: packs/retail-ecommerce/metrics/fixtures/orders_count/no_orders.yaml, delete: true}
+    expect:
+      - {file: packs/retail-ecommerce/metrics/orders_count.yaml, at: "fixtures"}
+pass:
+  - name: example project
+    patch: []

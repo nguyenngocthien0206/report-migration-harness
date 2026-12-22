@@ -1,0 +1,21 @@
+# The example project overrides PAR-001 in standards/rules/parity.yaml, so findings carry layer org.
+rule: PAR-001
+fail:
+  - name: absolute tolerance without reason
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, remove: parity.measures.NetRevenueRaw.reason}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, layer: org}
+  - name: relative tolerance without reason
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: parity.measures.OrderCount.rel_tolerance, value: 0.01}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, layer: org}
+  - name: empty reason
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: parity.measures.NetRevenueRaw.reason, value: ""}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, layer: org}
+pass:
+  - name: example project (OrderCount has tolerance 0 and no reason)
+    patch: []

@@ -297,7 +297,7 @@ def check_refdata(project: Project, refdata: Artifact) -> Iterator[Finding]:
 
 
 def check_waivers(project: Project, waivers: Artifact) -> Iterator[Finding]:
-    """Check that each waiver names an artifact, and a column of it after `#`."""
+    """Check that each waiver names an artifact or a file, and a column of it after `#`."""
     known = {
         name: artifact
         for artifact in project.artifacts.values()
@@ -306,11 +306,20 @@ def check_waivers(project: Project, waivers: Artifact) -> Iterator[Finding]:
     }
     for path, value in find(waivers.data, "waivers.*.target"):
         name, _, part = str(value).partition("#")
+        if not part and name not in known and _project_file(project, name):
+            continue  # a file that is no artifact, such as `analysis.md` or `CODEOWNERS`
         yield from among(waivers, path, name, set(known), "artifact")
         target = known.get(name)
         if part and target and target.kind == "contract":
             columns = set(texts(target.data, "schema.*.properties.*.name"))
             yield from among(waivers, path, part, columns, f"column of `{name}` called")
+
+
+def _project_file(project: Project, name: str) -> bool:
+    parts = name.split("/")
+    if not name or name.startswith("/") or ".." in parts or "\\" in name:
+        return False
+    return name in project.files or (project.root / name).is_file()
 
 
 CHECKS: dict[str, Check] = {

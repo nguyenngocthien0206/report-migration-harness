@@ -14,6 +14,7 @@ Privacy mistakes are the costliest kind.
 - Access policy bindings: `sql_grants` on the reference engine plus platform renders; policy conformance
 - Privacy scanner, personal data inventory, erasure plan
 - Parameter sets `vn_pdpl` and `eu_gdpr` (structure with example values, D-039, D-041)
+- Standards plugins for GOV-001, PRV-001 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - Policy conformance is green

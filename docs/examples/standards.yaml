@@ -1,0 +1,3 @@
+# standards/standards.yaml: the org rule set. Rules: standards/rules/*.yaml; core layer: SPEC 14.
+version: 1.0.0
+name: Example organization standards

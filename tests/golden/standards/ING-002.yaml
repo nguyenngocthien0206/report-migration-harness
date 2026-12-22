@@ -1,0 +1,30 @@
+rule: ING-002
+fail:
+  - name: incremental load without cursor
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, remove: load.cursor}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+  - name: merge without primary key
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, remove: load.primary_key}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+  - name: merge with an empty primary key
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: load.primary_key, value: []}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: full replace needs neither cursor nor key
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: load.mode, value: full}
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: load.strategy, value: replace}
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, remove: load.cursor}
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, remove: load.primary_key}
+  - name: incremental file drops need no cursor
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: source.connection, value: adspend_drop}
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, remove: load.cursor}

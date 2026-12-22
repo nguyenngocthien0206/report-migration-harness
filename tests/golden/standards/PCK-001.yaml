@@ -1,0 +1,11 @@
+# PCK-001 wraps the pack checks of `harness lint`.
+rule: PCK-001
+fail:
+  - name: provides names a parity profile that does not exist
+    patch:
+      - {file: packs/retail-ecommerce/pack.yaml, set: provides.parity_profiles, value: [retail_sales, no_such_profile]}
+    expect:
+      - {file: packs/retail-ecommerce/pack.yaml}
+pass:
+  - name: example project
+    patch: []

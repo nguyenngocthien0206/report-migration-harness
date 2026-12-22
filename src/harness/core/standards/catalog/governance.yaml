@@ -1,0 +1,75 @@
+# Core layer of SPEC 14: governance and sign-off rules.
+version: 1.0.0
+rules:
+  - id: GOV-001
+    title: Output ports have access policies and restricted columns have masking
+    severity: error
+    applies_to: [odps:target, odcs:mart]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Add the port to governance/policies/access.yaml and a masking rule for the column.
+    rationale: Access is decided before data is served.
+  - id: GOV-002
+    title: Every contract has a retention class
+    severity: error
+    applies_to: [odcs:sys, odcs:land, odcs:in, odcs:legacy, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "Contract '{contract}' has no `harness.retentionClass`."
+    fix_hint: Set `harness.retentionClass` to a class of governance/policies/retention.yaml.
+    rationale: Data without a retention class is kept forever or purged by accident.
+  - id: GOV-003
+    title: Policies are reviewed on time
+    severity: warning
+    applies_to: [policy]
+    layer: core
+    params: {grace_days: 30}
+    message: "Policy {file} was due for review on {review_date}, {days} days ago."
+    fix_hint: Review the policy with its owner and set a new `review_date`.
+    rationale: Stale policies are applied as if they were current.
+  - id: GOV-004
+    title: CODEOWNERS equals the file generated from roles.yaml
+    severity: error
+    applies_to: [codeowners]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Run `harness governance codeowners` and commit the result.
+    rationale: Review routing must follow the approval matrix.
+  - id: SGN-001
+    title: Sign-off records are valid
+    severity: error
+    applies_to: [signoff]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Record approvals with `harness signoff record`.
+    rationale: Gates move only on valid, current approvals.
+  - id: SGN-002
+    title: Enterprise gates have two distinct human approvers who are not the author
+    severity: error
+    applies_to: [signoff]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Ask a second approver who did not write the change.
+    rationale: Separation of duties.
+  - id: SGN-003
+    title: Break-glass sign-offs get a post-hoc review
+    severity: error
+    applies_to: [signoff]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Get the review of the normal roles within 2 business days.
+    rationale: Emergency approvals are still reviewed.
+  - id: SGN-004
+    title: Profile solo is used only on synthetic data
+    severity: error
+    applies_to: [config]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Use profile enterprise for real connections.
+    rationale: One person may approve only what cannot hurt anyone.

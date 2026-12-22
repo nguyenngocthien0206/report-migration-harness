@@ -1,0 +1,11 @@
+# ING-004 wraps the binding_hints reference check of `harness lint`.
+rule: ING-004
+fail:
+  - name: hints for a binding that is not an ingestion binding
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: binding_hints.no_such_binding, value: {gateway: required}}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+pass:
+  - name: example project
+    patch: []

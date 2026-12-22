@@ -30,7 +30,8 @@ KINDS = {
     "metric", "metric_fixture", "monitor", "pack", "pack_check", "parity_profile", "pipeline",
     "plan", "platform_profile",
     "principals", "product", "purposes_policy", "recon", "refdata", "report", "residency_policy",
-    "resources", "retention_policy", "roles", "rules", "signoff", "transform", "typemap", "waivers",
+    "resources", "retention_policy", "roles", "rules", "signoff", "standards", "transform",
+    "typemap", "waivers",
     "wave", "workbook_bundle",
 }  # fmt: skip
 

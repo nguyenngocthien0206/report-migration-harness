@@ -1,0 +1,11 @@
+# ING-001 wraps the ingestion schema check of `harness lint`.
+rule: ING-001
+fail:
+  - name: unknown load mode
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: load.mode, value: sometimes}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+pass:
+  - name: example project
+    patch: []

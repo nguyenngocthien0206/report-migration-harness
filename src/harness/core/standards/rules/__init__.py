@@ -1,0 +1,25 @@
+"""Built-in rule plugins. Importing this package registers them with `@rule`."""
+
+from __future__ import annotations
+
+from harness.core.standards.rules import (
+    contracts,
+    governance,
+    modeling,
+    naming,
+    pipeline,
+    sql_style,
+    text_rules,
+    wrapped,
+)
+
+__all__ = [
+    "contracts",
+    "governance",
+    "modeling",
+    "naming",
+    "pipeline",
+    "sql_style",
+    "text_rules",
+    "wrapped",
+]

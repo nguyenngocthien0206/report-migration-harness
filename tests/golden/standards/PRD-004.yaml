@@ -1,0 +1,21 @@
+rule: PRD-004
+fail:
+  - name: legacy product still active
+    patch:
+      - {file: catalog/products/legacy/legacy.retail.salesdb-exports.odps.yaml, set: status, value: active}
+    expect:
+      - {file: catalog/products/legacy/legacy.retail.salesdb-exports.odps.yaml, at: "status"}
+  - name: legacy product in draft
+    patch:
+      - {file: catalog/products/legacy/legacy.retail.salesdb-exports.odps.yaml, set: status, value: draft}
+    expect:
+      - {file: catalog/products/legacy/legacy.retail.salesdb-exports.odps.yaml, at: "status"}
+pass:
+  - name: example project (deprecated)
+    patch: []
+  - name: retired legacy product
+    patch:
+      - {file: catalog/products/legacy/legacy.retail.salesdb-exports.odps.yaml, set: status, value: retired}
+  - name: target products may be active
+    patch:
+      - {file: catalog/products/target/target.retail.revenue-reporting.odps.yaml, set: status, value: active}

@@ -66,6 +66,7 @@ FILES = {
     "signoff": f"{MIGRATION}/signoffs/G4.yaml",
     "transform": "transforms/mart/retail/mart_monthly_net_revenue.transform.yaml",
     "typemap": "platforms/databricks/typemap.yaml",
+    "standards": "standards/standards.yaml",
     "waivers": "standards/waivers.yaml",
     "wave": "waves/wave-1.yaml",
     "workbook_bundle": f"{MIGRATION}/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml",

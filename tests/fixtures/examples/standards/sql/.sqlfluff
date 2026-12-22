@@ -1,0 +1,14 @@
+# standards/sql/.sqlfluff: formatting of canonical SQL (SQL-001). Options: docs/REFERENCES.md (sqlfluff).
+[sqlfluff]
+dialect = ansi
+templater = placeholder
+max_line_length = 100
+# Output columns follow the order of the contract, not the wildcard-first order of ST06.
+exclude_rules = ST06
+
+[sqlfluff:indentation]
+implicit_indents = allow
+
+[sqlfluff:templater:placeholder]
+# Canonical SQL parameters are written `:name` (SPEC 5.6).
+param_style = colon

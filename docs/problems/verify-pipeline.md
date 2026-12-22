@@ -12,6 +12,7 @@ Evidence is what sign-off approves.
 
 ## Scope
 - Verify pipeline V1 to V7 plus V5b (binding equivalence); evidence writer
+- V1 calls `check_standards` (`harness.core.standards`); SEC-003 tests: no secret reaches evidence (assigned by `standards`)
 
 ## Solved when
 - `uv run harness verify RET-001 --steps V1-V7` is green with both bindings, and V5b shows identical outputs

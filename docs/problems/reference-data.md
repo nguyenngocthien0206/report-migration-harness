@@ -16,6 +16,7 @@ A one-line mapping change can shift a KPI more than any code change. It needs th
 - RDM-001: unique key, non-overlapping effective ranges, steward approval on change
 - Impact analysis through lineage with before and after totals
 - Demo data: TEL-003 channel map, TEL-001 test SIM list, MKT-001 FX rates, RET-002 gift category list
+- Standards plugins for RDM-001 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - Reference data loads identically with `plain_sql` and `dbt`

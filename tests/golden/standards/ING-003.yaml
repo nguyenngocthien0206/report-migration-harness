@@ -1,0 +1,35 @@
+rule: ING-003
+fail:
+  - name: landing contract lacks a source column
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, remove: "schema[0].properties[7]"}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+  - name: landing contract has a column the source does not have
+    patch:
+      - file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml
+        set: "schema[0].properties[7]"
+        value: {name: loaded_by, logicalType: string, required: true, classification: internal, description: Synthetic extra column.}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+  - name: landing column not renamed by column_case
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, set: "schema[0].properties[4].name", value: amount}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+  - name: excluded source column still in the landing contract
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: load.columns.exclude, value: [CustomerID]}
+    expect:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml}
+pass:
+  - name: example project
+    patch: []
+  - name: excluded source column left out of landing
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: load.columns.exclude, value: [CustomerID]}
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, remove: "schema[0].properties[3]"}
+  - name: included columns only
+    patch:
+      - {file: ingestion/salesdb/sales_order.ingest.yaml, set: load.columns.include, value: [OrderID, OrderDate, RegionCode, AmountVND, Status, ModifiedAt, IsDeleted]}
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, remove: "schema[0].properties[3]"}

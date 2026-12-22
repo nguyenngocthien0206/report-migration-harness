@@ -15,6 +15,8 @@ This is the point of the whole project.
 - MCP server (all tools; masking, `ai_usage` enforcement, audit)
 - Claude Code adapter for runtime (`.claude/skills` exposure, hooks via `harness guard --hook`, `.mcp.json`); changes to `.claude/settings.json` or `.claude/hooks/` are proposed as patches for the human to apply (D-043)
 - Headless runner and batch mode; V10 to V12
+- SEC-003 tests: no secret reaches MCP output or the audit log (assigned by `standards`; only ingestion has SEC-003 tests so far)
+- Standards plugins for SEC-001 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when
 - The MCP tool suite is green, including masking, classification ceiling and write rejection

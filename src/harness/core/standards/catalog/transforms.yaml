@@ -1,0 +1,66 @@
+# Core layer of SPEC 14: transform rules.
+version: 1.0.0
+rules:
+  - id: TRF-001
+    title: The transform spec is valid
+    severity: error
+    applies_to: [transform]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Follow SPEC 5.6; the output contract and every input must exist.
+    rationale: Bindings render only what the spec says.
+  - id: TRF-002
+    title: Marts read only the input contracts of their migration
+    severity: error
+    applies_to: [transform, manifest]
+    layer: core
+    params: {prefix: "in."}
+    message: "Mart transform '{transform}' reads '{input}', {problem}."
+    fix_hint: "Read an `in.*` contract listed in `target.inputs`, or add it there with its input port."
+    rationale: Marts built on landing or other marts hide logic from contracts and lineage.
+  - id: TRF-003
+    title: Layer folder and relation prefix match the layer
+    severity: error
+    applies_to: [transform]
+    layer: core
+    params: {prefixes: {staging: stg_, intermediate: int_, mart: mart_}}
+    message: "{detail}"
+    fix_hint: Move the spec to `transforms/<layer>/` and start `output.name` with the prefix of its layer.
+    rationale: Readers find relations by layer; the prefix tells them where a relation sits.
+  - id: TRF-004
+    title: The grain equals the primary key of the output contract
+    severity: error
+    applies_to: [transform]
+    layer: core
+    params: {}
+    message: "Transform '{transform}': {problem}."
+    fix_hint: Declare `grain` with exactly the primary key columns of the output contract.
+    rationale: A grain that differs from the key produces duplicates that parity reports as wrong totals.
+  - id: TRF-005
+    title: Incremental transforms declare a unique key and a cursor
+    severity: error
+    applies_to: [transform]
+    layer: core
+    params: {}
+    message: "Incremental transform '{transform}' has no {missing}."
+    fix_hint: "Set `incremental.unique_key` and `incremental.cursor`."
+    rationale: Without them a rerun duplicates or drops rows.
+  - id: TRF-006
+    title: Marts use registered conformed dimensions
+    severity: error
+    applies_to: [transform]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Join the conformed dimension from catalog/conformed_dimensions.yaml instead of re-deriving it.
+    rationale: Re-derived dimensions drift apart between reports.
+  - id: TRF-007
+    title: Incremental facts handle late-arriving dimensions
+    severity: error
+    applies_to: [transform]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Declare a lookback and an unknown-member key.
+    rationale: Late dimension rows otherwise drop facts or leave null keys.

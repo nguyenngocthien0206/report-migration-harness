@@ -1,0 +1,26 @@
+# The example project overrides NAM-001 in standards/rules/naming.yaml, so findings carry layer org.
+rule: NAM-001
+fail:
+  - name: mart property in CamelCase
+    patch:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, set: "schema[0].properties[3].name", value: OrderCount}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, at: "schema[0].properties[3]", layer: org}
+  - name: landing property starting with a digit
+    patch:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, set: "schema[0].properties[4].name", value: 2nd_amount_vnd}
+    expect:
+      - {file: catalog/contracts/landing/land.sales.sales_order.odcs.yaml, at: "schema[0].properties[4]", layer: org}
+  - name: schema object name with a hyphen
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, set: "schema[0].name", value: stg-salesdb-sales-order}
+    expect:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, at: "schema[0]", layer: org}
+  - name: transform output name with capitals
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: output.name, value: stg_SalesDB__sales_order}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, at: "output.name", layer: org}
+pass:
+  - name: example project (system and legacy contracts keep source names)
+    patch: []

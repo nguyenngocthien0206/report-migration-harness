@@ -1,0 +1,11 @@
+# PRD-003 wraps the input port coverage check of `harness lint`.
+rule: PRD-003
+fail:
+  - name: target product without the input port of target.inputs
+    patch:
+      - {file: catalog/products/target/target.retail.revenue-reporting.odps.yaml, remove: inputPorts}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, at: "target.inputs[0]"}
+pass:
+  - name: example project
+    patch: []
