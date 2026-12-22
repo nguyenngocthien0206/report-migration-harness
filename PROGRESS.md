@@ -14,7 +14,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `pack-framework` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `legacy-estate` | solved | 2026-12-18 | merged in PR #8 |
 | `legacy-sql-extraction` | solved | 2026-12-20 | merged in PR #10 |
-| `excel-logic-extraction` | open | | |
+| `excel-logic-extraction` | in-progress | | branch `problem/excel-logic-extraction` |
 | `legacy-oracle` | open | | |
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
@@ -243,7 +243,7 @@ From `oracle-protection`, for later problems:
 - Pull requests that change `governance/`, `reference_data/` or metric fixtures already on `main` need the label.
 
 From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
-- SPEC 5.4.1 converts `.xlsb` files if found, but D-040 rejects them. Decide before `excel-logic-extraction`.
+- SPEC 5.4.1 converts `.xlsb` files if found, but D-040 rejects them. Owner decision (2026-12-22): follow D-040 and reject them; the SPEC text waits for a change request (Q-064).
 - `harness.columnMap` holds a column name or a constant, and nothing tells them apart, so lint cannot find a misspelled column. Decided by D-054 (2026-12-22): a constant is `{const: <value>}`, a plain string is always a column of the contract; lint checks the columns (implemented in `pack-framework`).
 - `group:...` names are declared nowhere, so lint only checks their format. Decide before `access-and-privacy`.
 - The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` holds only `version` and `name` (the org rule-set version for evidence, SPEC 5.10).

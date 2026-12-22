@@ -1,6 +1,6 @@
 # `excel-logic-extraction`: Business logic hidden in Excel workbooks is invisible
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`legacy-estate`](legacy-estate.md), [`artifact-validation`](artifact-validation.md)
 - **SPEC:** 5.4.1, 6.4, 39
 
@@ -28,3 +28,4 @@ This is the most common reason a migrated report "does not match".
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-22: plan approved. Owner decisions: `.xlsb` rejected per D-040 (Q-064); LibreOffice installed locally and in a CI part `tests/workbooks`, `.xls` tests skip without `soffice`; LGC-003 reads `covers` in `tests/golden/wrong_transforms/<ID>/*.yaml` (Q-065); `olefile` moves to the `excel` extra. Status in-progress.
