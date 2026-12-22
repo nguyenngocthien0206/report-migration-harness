@@ -141,14 +141,25 @@ def recompute(
     for file in files:
         results = extractor.recompute(file)
         report.append({"file": _shown(Path(file), folder), "pivots": [asdict(r) for r in results]})
-    ok = all(not pivot["mismatches"] for item in report for pivot in item["pivots"])
+    # A pivot that was skipped or compared nothing is not a pass (SPEC 6.4, as Q-061 for verify).
+    ok = all(
+        not pivot["mismatches"] and not pivot["skipped"] and pivot["compared"] > 0
+        for item in report
+        for pivot in item["pivots"]
+    )
     if json_output:
         print_json({"ok": ok, "workbooks": report})
     else:
         for item in report:
             for pivot in item["pivots"]:
-                state = pivot["skipped"] or (
-                    "equal" if not pivot["mismatches"] else f"{len(pivot['mismatches'])} differ"
+                state = (
+                    f"not recomputed: {pivot['skipped']}"
+                    if pivot["skipped"]
+                    else f"{len(pivot['mismatches'])} differ"
+                    if pivot["mismatches"]
+                    else "nothing compared"
+                    if not pivot["compared"]
+                    else "equal"
                 )
                 typer.echo(f"{item['file']} {pivot['name']}: {pivot['compared']} cells, {state}")
                 for mismatch in pivot["mismatches"][:20]:

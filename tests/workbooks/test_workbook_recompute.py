@@ -186,3 +186,27 @@ def test_recompute_never_needs_the_vba_exports(scanned: Path, tmp_path: Path, re
     target = Path(shutil.copy(WORKBOOKS / FILES[report], tmp_path / FILES[report]))
     code, data = recompute(scanned, str(target))
     assert (code, data["ok"]) == (0, True), data
+
+
+def test_a_pivot_that_is_not_recomputed_is_not_a_pass(scanned: Path, tmp_path: Path) -> None:
+    """Shown as a share of the total, the RET-001 values are skipped: exit 1 with the reason."""
+    source = WORKBOOKS / FILES["RET-001"]
+    with zipfile.ZipFile(source) as package:
+        pivot_part = next(
+            n for n in package.namelist() if n.startswith("xl/pivotTables/pivotTable")
+        )
+        assert b"<dataField " in package.read(pivot_part)
+    copy = rewrite(
+        source,
+        tmp_path / FILES["RET-001"],
+        {
+            pivot_part: lambda x: x.replace(
+                b"<dataField ", b'<dataField showDataAs="percentOfTotal" '
+            )
+        },
+    )
+    code, data = recompute(scanned, str(copy))
+    assert (code, data["ok"]) == (1, False)
+    (pivot,) = only_workbook(data)["pivots"]
+    assert (pivot["compared"], pivot["mismatches"]) == (0, [])
+    assert "percent_of_total" in pivot["skipped"] or "percentOfTotal" in pivot["skipped"]

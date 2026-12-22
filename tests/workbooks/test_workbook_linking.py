@@ -14,6 +14,7 @@ system, whose times depend on the checkout. The demo workbooks were saved on 202
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -202,3 +203,27 @@ def test_odd_files_are_warned_about_and_skipped(tmp_path: Path) -> None:
     assert "Bi mat.xlsx" in warnings
     assert "soffice" in warnings
     assert done.data["workbooks"]["unlinked"] == ["drops/ROAS.xls"]
+
+
+def test_a_workbook_without_a_save_date_keeps_its_object(tmp_path: Path) -> None:
+    """Without a save date nothing proves the workbook unused for 180 days (SPEC 6.1)."""
+    root = base_project(tmp_path / "project", workbooks=False)
+    named_like_an_object(root / "drops", "2020-01-01")
+    target = root / "drops" / "Co cau goi cuoc.xlsx"
+    (root / "undated").mkdir()
+    undated = rewrite(
+        target,
+        root / "undated" / target.name,
+        {
+            "docProps/core.xml": lambda xml: re.sub(
+                rb"<dcterms:modified[^>]*>[^<]*</dcterms:modified>", b"", xml
+            )
+        },
+    )
+    shutil.rmtree(root / "drops")
+    scan(root, str(undated.parent.relative_to(root))).ok()
+    (entry,) = inventory(root)["workbooks"]
+    assert entry["modified_on"] is None
+    found = objects(root)["BssDB.dbo.vw_ExportPlanMix_TEST"]
+    assert found["recommendation"] == "migrate"
+    assert target.name in found["reason"]

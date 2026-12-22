@@ -16,6 +16,9 @@ from openpyxl import load_workbook
 from openpyxl.utils.cell import get_column_letter, range_boundaries
 from openpyxl.worksheet.formula import ArrayFormula
 
+from harness.errors import ConfigError
+from harness.extractors.excel_workbook.package import modified_on
+
 type Grid = list[list[Any]]
 
 
@@ -55,12 +58,21 @@ class Cells:
         return sheet.strip("'").replace("''", "'"), address.replace("$", "")
 
 
-def read_cells(path: Path) -> Cells:
-    """Read the workbook. Unknown extensions only give warnings, which are not needed."""
+def read_cells(path: Path, label: str | None = None) -> Cells:
+    """Read the workbook. Unknown extensions only give warnings, which are not needed.
+
+    `label` names the file in errors (the original of a converted copy).
+    """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        formulas = load_workbook(path, data_only=False)
-        saved = load_workbook(path, data_only=True)
+        try:
+            formulas = load_workbook(path, data_only=False)
+            saved = load_workbook(path, data_only=True)
+        except Exception as error:  # openpyxl raises many kinds of error on a damaged part
+            raise ConfigError(
+                f"{label or path.name}: the workbook cannot be read ({error}). "
+                "Open it in Excel, save it, and scan again."
+            ) from error
     names = {name: str(item.attr_text) for name, item in formulas.defined_names.items()}
     tables: dict[str, tuple[str, str]] = {}
     sheets = []
@@ -90,8 +102,7 @@ def read_cells(path: Path) -> Cells:
         target = next((item for item in sheets if item.name == sheet_name), None)
         if target is not None:
             target.named_ranges.append({"name": name, "refers_to": text})
-    modified = formulas.properties.modified
-    return Cells(sheets, modified.date() if modified else None, tables, names)
+    return Cells(sheets, modified_on(path), tables, names)
 
 
 def _formula(value: Any) -> str | None:

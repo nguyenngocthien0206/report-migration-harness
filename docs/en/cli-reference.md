@@ -96,7 +96,7 @@ Both commands take `--root DIR` and `--json`. They need the extra `excel`, and L
 | Command | Does |
 | --- | --- |
 | `harness workbook extract FILE [--out DIR]` | Write the workbook bundle of one file to `DIR/<name>.workbook.yaml` (default `build/workbooks`) and print its presentation items. Exit 2 for a `.xlsb`, a file with a password or a file that is not a workbook; exit 3 for a `.xls` without LibreOffice. |
-| `harness workbook recompute ID\|FILE` | Recompute the pivots of a file, or of every workbook bundle of a migration, and compare with the values Excel saved. Exit 1 when a value differs. |
+| `harness workbook recompute ID\|FILE` | Recompute the pivots of a file, or of every workbook bundle of a migration, and compare with the values Excel saved. Exit 1 when a value differs, or when a pivot is not recomputed or compares nothing. |
 
 Details: [Extractors](extractors.md#workbooks).
 

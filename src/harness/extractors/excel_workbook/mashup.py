@@ -7,7 +7,6 @@ The query is text to read: nothing here evaluates M. Format facts: `docs/REFEREN
 from __future__ import annotations
 
 import base64
-import binascii
 import io
 import re
 import struct
@@ -15,6 +14,7 @@ import zipfile
 from typing import Any
 from xml.etree import ElementTree
 
+from harness.errors import ConfigError
 from harness.extractors.excel_workbook.package import parse_xml, part
 
 MASHUP = "{http://schemas.microsoft.com/DataMashup}DataMashup"
@@ -38,29 +38,41 @@ _KINDS = (
 )
 
 
-def queries_in(archive: zipfile.ZipFile) -> dict[str, str]:
-    """Return the M text of every query in the workbook, by name, from its custom XML part."""
+def queries_in(archive: zipfile.ZipFile, damaged: list[str] | None = None) -> dict[str, str]:
+    """Return the M text of every query in the workbook, by name, from its custom XML part.
+
+    A part that cannot be read is added to `damaged`, so that a person reviews the workbook.
+    """
+    lost = [] if damaged is None else damaged
     for name in sorted(archive.namelist()):
         if not (name.startswith("customXml/") and name.endswith(".xml")):
             continue
         try:
             root = parse_xml(part(archive, name))
-        except ElementTree.ParseError:
+        except (ElementTree.ParseError, ConfigError):
+            lost.append(name)
             continue
         if root.tag == MASHUP and root.text:
-            return members(read_section(root.text))
+            section = read_section(root.text)
+            if section is None:
+                lost.append(name)
+                return {}
+            return members(section)
     return {}
 
 
-def read_section(text: str) -> str:
-    """Return `Section1.m` from the base64 text of a DataMashup element (MS-QDEFF 2.2, 2.3)."""
+def read_section(text: str) -> str | None:
+    """Return `Section1.m` from the base64 text of a DataMashup element (MS-QDEFF 2.2, 2.3).
+
+    None when the package inside cannot be read.
+    """
     try:
         data = base64.b64decode(text.strip())
         _, size = struct.unpack_from("<II", data, 0)
         with zipfile.ZipFile(io.BytesIO(data[8 : 8 + size])) as package:
-            return package.read(SECTION).decode("utf-8-sig")
-    except (binascii.Error, struct.error, zipfile.BadZipFile, KeyError, UnicodeDecodeError):
-        return ""
+            return part(package, SECTION).decode("utf-8-sig")
+    except Exception:  # a damaged inner package raises many kinds of error (zlib, zip, struct)
+        return None
 
 
 def members(section: str) -> dict[str, str]:

@@ -7,7 +7,6 @@ with the defaults. So the test converts a workbook and reads the profile that Li
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -16,16 +15,15 @@ import pytest
 pytest.importorskip("olefile")
 pytest.importorskip("openpyxl")
 
+from workbook_support import needs_soffice
+
 from harness.extractors.excel_workbook.convert import NO_MACROS, convert
 
 ROOT = Path(__file__).resolve().parents[2]
 ROAS = ROOT / "inventory" / "sources" / "workbooks" / "ROAS.xls"
 OOR = "{http://openoffice.org/2001/registry}"
 
-pytestmark = pytest.mark.skipif(
-    shutil.which("soffice") is None and shutil.which("libreoffice") is None,
-    reason="LibreOffice (`soffice`) is not installed; CI installs it for tests/workbooks",
-)
+pytestmark = needs_soffice
 
 
 def _kept(profile: Path) -> dict[tuple[str, str], str]:

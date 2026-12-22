@@ -75,8 +75,16 @@ class Classifier:
         """Return why an unused object stays: a workbook that reads it was modified lately."""
         if self.workbooks is None:
             return None
-        recent = recently_modified(linked_to(self.workbooks, name), self.as_of, PERIOD)
+        linked = linked_to(self.workbooks, name)
+        recent = recently_modified(linked, self.as_of, PERIOD)
         if not recent:
+            unknown = [item for item in linked if not item.get("modified_on")]
+            if unknown:  # SPEC 6.1 needs proof that no workbook changed lately
+                return Advice(
+                    "migrate",
+                    f"No run in {PERIOD} days, but `{unknown[0]['file']}` reads it and does not "
+                    "say when it was saved, so check it first.",
+                )
             return None
         item = recent[0]
         return Advice(

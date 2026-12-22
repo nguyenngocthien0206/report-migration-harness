@@ -81,6 +81,9 @@ SAVED_ON = "2026-07-03"
 HAS_SOFFICE = shutil.which("soffice") is not None
 NO_SOFFICE = "LibreOffice (`soffice`) is not installed; `.xls` needs it (D-040)"
 needs_soffice = pytest.mark.skipif(not HAS_SOFFICE, reason=NO_SOFFICE)
+# CI installs LibreOffice for this folder; there a skip would hide that `.xls` was never read.
+if os.environ.get("HARNESS_REQUIRE_SOFFICE") == "1" and not HAS_SOFFICE:
+    raise RuntimeError(f"HARNESS_REQUIRE_SOFFICE=1, but {NO_SOFFICE}")
 
 HUMAN: dict[str, str | None] = {
     "HARNESS_AGENT": None,

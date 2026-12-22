@@ -22,8 +22,8 @@ Steps 1, 2 and 5 can run again at any time. What people wrote into the fields of
 
 | Recommendation | When |
 | --- | --- |
-| `migrate` | An export in use, an export whose usage nobody knows, or an unused export that a workbook modified in the last 180 days reads. |
-| `retire` | The usage says 0 runs in 180 days, and no linked workbook was modified in that time. Without `--workbooks` the reason says that workbooks were not scanned. |
+| `migrate` | An export in use, an export whose usage nobody knows, or an unused export read by a workbook that was modified in the last 180 days or does not say when it was saved. |
+| `retire` | The usage says 0 runs in 180 days, and every linked workbook says it was last saved before that time. Without `--workbooks` the reason says that workbooks were not scanned. |
 | `absorb` | An ETL procedure or a helper. Its logic moves into the migrations that need it, as `legacy.upstream`. If no export needs it although it runs, the reason says so. |
 | `merge-with:<object>` | More than 80 percent of its tables and columns equal those of another export. |
 
@@ -127,7 +127,7 @@ An item kept as `mart` or `refdata` needs a negative test (LGC-003): a wrong tra
 
 ### Recompute the pivots
 
-`harness workbook recompute <ID or file>` sums the data a pivot reads (formula columns from their saved values), applies its filters and its calculated fields, and compares every value it shows with the value Excel saved. Values are compared at 15 significant digits, the precision Excel keeps for a number. Exit 1 names each cell that differs.
+`harness workbook recompute <ID or file>` sums the data a pivot reads (formula columns from their saved values), applies its filters and its calculated fields, and compares every value it shows with the value Excel saved. Values are compared at 15 significant digits, the precision Excel keeps for a number. Exit 1 names each cell that differs. A pivot that is not recomputed (an aggregation such as `stdDev`, a value shown as a share, data that is not found) is also exit 1, with the reason, so a pass always means values were compared.
 
 ## Other tools
 

@@ -96,7 +96,7 @@ Cả hai lệnh nhận `--root DIR` và `--json`. Chúng cần extra `excel`, v�
 | Lệnh | Việc |
 | --- | --- |
 | `harness workbook extract FILE [--out DIR]` | Ghi workbook bundle của một file vào `DIR/<tên>.workbook.yaml` (mặc định `build/workbooks`) và in các mục trình bày của nó. Mã thoát 2 cho `.xlsb`, file có mật khẩu hoặc file không phải workbook; mã 3 cho `.xls` khi thiếu LibreOffice. |
-| `harness workbook recompute ID\|FILE` | Tính lại các pivot của một file, hoặc của mọi workbook bundle của một migration, rồi so với giá trị Excel đã lưu. Mã thoát 1 khi có giá trị lệch. |
+| `harness workbook recompute ID\|FILE` | Tính lại các pivot của một file, hoặc của mọi workbook bundle của một migration, rồi so với giá trị Excel đã lưu. Mã thoát 1 khi có giá trị lệch, hoặc khi một pivot không được tính lại hay không so được ô nào. |
 
 Chi tiết: [Extractor](extractors.md#workbook).
 

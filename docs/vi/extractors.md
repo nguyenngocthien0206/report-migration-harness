@@ -22,8 +22,8 @@ Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người �
 
 | Đề xuất | Khi nào |
 | --- | --- |
-| `migrate` | Export đang được dùng, export mà không ai biết có được dùng không, hoặc export không còn chạy nhưng có workbook đọc nó được sửa trong 180 ngày qua. |
-| `retire` | Dữ liệu sử dụng ghi 0 lần chạy trong 180 ngày, và không workbook nào nối với nó được sửa trong khoảng đó. Không có `--workbooks` thì lý do ghi rằng workbook chưa được quét. |
+| `migrate` | Export đang được dùng, export mà không ai biết có được dùng không, hoặc export không còn chạy nhưng có workbook đọc nó được sửa trong 180 ngày qua hay không ghi ngày lưu. |
+| `retire` | Dữ liệu sử dụng ghi 0 lần chạy trong 180 ngày, và mọi workbook nối với nó đều ghi ngày lưu trước khoảng đó. Không có `--workbooks` thì lý do ghi rằng workbook chưa được quét. |
 | `absorb` | Procedure ETL hoặc helper. Logic của nó chuyển vào các migration cần nó, ở mục `legacy.upstream`. Nếu nó vẫn chạy mà không export nào cần, lý do sẽ ghi rõ. |
 | `merge-with:<object>` | Trên 80 phần trăm bảng và cột giống một export khác. |
 
@@ -127,7 +127,7 @@ Mục giữ lại dạng `mart` hoặc `refdata` cần một negative test (LGC-
 
 ### Tính lại pivot
 
-`harness workbook recompute <ID hoặc file>` cộng dữ liệu mà pivot đọc (cột công thức lấy giá trị đã lưu), áp filter và calculated field, rồi so mọi giá trị pivot hiển thị với giá trị Excel đã lưu. Giá trị được so ở 15 chữ số có nghĩa, đúng độ chính xác Excel giữ cho một số. Mã thoát 1 kèm tên từng ô bị lệch.
+`harness workbook recompute <ID hoặc file>` cộng dữ liệu mà pivot đọc (cột công thức lấy giá trị đã lưu), áp filter và calculated field, rồi so mọi giá trị pivot hiển thị với giá trị Excel đã lưu. Giá trị được so ở 15 chữ số có nghĩa, đúng độ chính xác Excel giữ cho một số. Mã thoát 1 kèm tên từng ô bị lệch. Pivot không được tính lại (kiểu tổng hợp như `stdDev`, giá trị hiển thị dạng tỷ lệ, không tìm thấy dữ liệu) cũng ra mã 1 kèm lý do, nên pass luôn có nghĩa là đã so giá trị.
 
 ## Công cụ khác
 

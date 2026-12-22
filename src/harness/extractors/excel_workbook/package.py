@@ -145,6 +145,29 @@ def _has_filepass(stream: bytes) -> bool:
     return False
 
 
+CORE = "docProps/core.xml"
+MODIFIED = "{http://purl.org/dc/terms/}modified"
+
+
+def modified_on(path: Path) -> dt.date | None:
+    """Return `dcterms:modified` of an Open XML package, if it says (ECMA-376 Part 2, 11).
+
+    openpyxl puts the time of reading in place of a missing date, so the part is read here.
+    """
+    try:
+        with zipfile.ZipFile(path) as archive:
+            if CORE not in archive.namelist():
+                return None
+            found = parse_xml(part(archive, CORE)).find(MODIFIED)
+    except Exception:  # a damaged part says nothing about the date
+        return None
+    text = (found.text or "").strip() if found is not None else ""
+    try:
+        return dt.datetime.fromisoformat(text.replace("Z", "+00:00")).date() if text else None
+    except ValueError:
+        return None
+
+
 def saved_on(path: Path) -> dt.date | None:
     """Return the day a `.xls` file was last saved, from its summary information, if it says."""
     try:

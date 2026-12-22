@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 
 from openpyxl.styles.numbers import BUILTIN_FORMATS
 
+from harness.errors import ConfigError
 from harness.extractors.excel_workbook.package import parse_xml
 from harness.extractors.excel_workbook.package import part as read_part
 
@@ -85,6 +86,7 @@ class Package:
         self.archive = archive
         self.names = set(archive.namelist())
         self.sheets: dict[str, str] = {}  # sheet name -> part
+        self.damaged: list[str] = []  # parts that could not be read
         workbook = self.xml("xl/workbook.xml")
         targets = self.relations("xl/workbook.xml")
         if workbook is not None:
@@ -99,7 +101,8 @@ class Package:
             return None
         try:
             return parse_xml(read_part(self.archive, part))
-        except ElementTree.ParseError:
+        except (ElementTree.ParseError, ConfigError):
+            self.damaged.append(part)
             return None
 
     def relations(self, part: str, kind: str = "") -> dict[str, str]:
