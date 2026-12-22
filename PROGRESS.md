@@ -159,6 +159,7 @@ From `pack-framework`:
 - PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.
 - PCK-003 counts `parameters` as formula, so adding an optional parameter whose default keeps the result also needs a major version.
 - `semantic-layer`: the keys of `harness.columnMap` are not checked against the columns of the reference entity (D-054); this needs the reference-contract format.
+- For the next `/change-request` (owner, 2026-12-22): SPEC 15.4.1 says group names come from ISIC and NAICS section titles, but "consumer goods" is no section title and "information" is one only in ISIC Rev. 4 and NAICS (Rev. 5 splits it); D-053 repeats the claim. The slugs `financial-services-packs`, `healthcare-packs`, `public-sector-packs` and `consumer-media-packs` no longer match the group names; decide whether to rename them before they are started.
 - `packs.lock`: in a pack that is a Git repository of its own, files that only its own `.gitignore` ignores still count, because the project's Git does not look inside it. When Git cannot run, every non-hidden file counts, without a warning.
 
 From `signoff`:
