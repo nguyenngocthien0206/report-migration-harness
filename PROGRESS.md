@@ -58,9 +58,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- None. `verify-pipeline` is solved (PR pending merge); pick the next problem with `/next-problem`.
+- `legacy-oracle` on branch `problem/legacy-oracle`: built and reviewed; waiting for one green run of the live tests (`live` = `emulated`) and the owner's review of the three `emulation.sql` files in `tests/golden/emulation/`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-22 (`legacy-oracle`): `legacy_filter`, `postfilter` and `legacy_expr` are canonical SQL over the oracle's result columns and run on the reference engine after the answer is collected, in every mode (Q-075). `parity.max_rows` counts before them.
+- 2026-12-22 (`legacy-oracle`): the oracle answer is typed by the result set of the bundle and sorted by every column; `oracle run` writes CSV in the golden text format, without a generated header (Q-077).
+- 2026-12-22 (`legacy-oracle`): the emulation keeps the T-SQL meanings listed in Q-076 and refuses the rest with exit 2 and the hint to write `emulation.sql`. A procedure without one is emulated only when it is DECLARE/SET plus one SELECT; variables are inlined as casts.
+- 2026-12-22 (`legacy-oracle`): a procedure's snapshot answers the first case (Q-078); `live` calls a procedure through the optional connector method `call()` and reads the first result set only (Q-079); LGC-001 does not apply in snapshot modes (Q-081).
+- 2026-12-22 (owner, `legacy-oracle`): the oracle layer takes its dialect from `harness.yaml` (`DIALECTS` registry); only T-SQL has corrections, other dialects run `live` and `snapshot` only. The T-SQL corrections live under `harness.core.sql`, the only place SPEC 4.2 allows sqlglot.
 - 2026-12-22 (`excel-logic-extraction`): pivot recompute compares at 15 significant digits, the precision Excel keeps for a number; nothing else is tolerated. A pivot that is skipped or compares nothing is exit 1.
 - 2026-12-22 (`excel-logic-extraction`): `retire` counts the 180 days back from the newest `last_executed_on` of the usage (Q-074). An unused export stays `migrate` when a linked workbook was saved in that time or does not say when it was saved.
 - 2026-12-22 (`excel-logic-extraction`): `column_set_match` compares the columns of the pasted data only, not the formula columns added next to it; the share must be above 0.8, rounded to 2 decimals, and only the best match links.
@@ -161,13 +166,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-075 (where the oracle filters run), Q-076 (T-SQL meanings the emulation keeps), Q-077 (value types and CSV text), Q-078 (which case a procedure snapshot answers), Q-079 (`call()` for procedures, first result set only), Q-080 (criterion 26 "shared transform", for `modeling-patterns`), Q-081 (LGC-001 in snapshot modes), from `legacy-oracle`, each with a default in use. Q-074 is left to a `/change-request` of SPEC 6.1.
 - Q-064 (`.xlsb`, owner: reject per D-040; SPEC 5.4.1 wording for a change request), Q-065 (LGC-003 `covers`, owner), Q-066 (presentation refs), Q-067 (manual sheets and `reference_data`), Q-068 (file block of a converted `.xls`), Q-069 (macros off and the sandbox reading), Q-070 (Power Query marker), Q-071 (object-bundle items of PRS-001, `report-layer`), Q-072 (example `link` and logic-item count, answered: the example follows the code), Q-073 (encoding of exported VBA), Q-074 (the day `retire` counts from), from `excel-logic-extraction`, each with a default in use.
 - Q-056 (SQL placeholders), Q-057 (Between bounds, answered: exclusive), Q-058 (how library metrics count), Q-059 (pack checks as `custom` rules), Q-060 (what `implemented` needs, answered: a green V1 to V7 run; SPEC 9 wording for the next `/change-request`), Q-061 (V6 and V7 after a failure), Q-062 (evidence folders of G4 to G6), Q-063 (severity default), from `verify-pipeline`, each with a default in use.
 - Q-050 (which fixture is the edge case), Q-051 (mixed-currency sums need a metric currency field, for `industry-packs`), Q-052 (bare version pins refused), Q-053 (NAICS titles and UN terms not read at the source), from `pack-framework`, each with a default in use.
 - Q-044 (SGN-004 "synthetic" by location), Q-045 (merge with a merge commit so solo signatures survive), Q-046 (how `allowed_signers` is protected), Q-047 (which REST review states count), Q-048 (one G2 for `ingestion_ready` and `specified`), Q-049 (a human opens the sign-off pull request), from `signoff`, each with a default in use.
 - Q-040 (meaning of `insert_overwrite` without partitions), Q-041 (cursor on the output, against the SPEC 5.6 example), Q-042 (`append` with `lookback` and `unique_key`), from `transforms`; Q-043 (the period column of a periodic snapshot), to answer in `modeling-patterns`. Each has a default in use and a proposed SPEC sentence.
 - Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
-- Q-036 (SQL Server on ARM machines), to answer in `legacy-oracle`.
+- Q-036 (SQL Server on ARM machines): the default stays. The live tests skip on ARM with a reason, and the `legacy-live` CI job runs them on x86-64.
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
 - Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Q-033 is applied (D-049). Q-032 still needs a `/change-request`:
@@ -178,6 +184,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `legacy-oracle`:
+- `live` = `emulated` (`tests/oracle/test_live.py`) has not run yet: no SQL Server image here, and the `legacy-live` job runs only after a push.
+- The case-insensitive collation and the trailing-space comparison of SQL Server are not emulated, and division by zero gives null instead of error 8134 (Q-076).
+- `parity.max_rows` bounds the answer before `legacy_filter` runs, so a view larger than that cannot be filtered down; pushing the filter into the legacy SQL is left to `parity` (Q-075).
+- A procedure's snapshot answers only its first case (Q-078), and `live`/`emulated` read only the first result set (Q-079).
+- The 8 migrations at the root stay `inventoried` with no `legacy.oracle` or `parity.cases`; the tests build their own project. WVR-0002 (CON-010 on the root mart) and the dropped `evals` references are still open.
+- The TEL-002 upstream transform itself is built by `modeling-patterns` (Q-080).
+
 From `excel-logic-extraction`:
 - The example fixture `evidence/summary.json` of RET-001 keeps the `specified` oracle hash it was verified with; the manifest records the new one after the owner's Q-072 change. G3 binds the summary by hash, so it is not rewritten.
 - PRS-001 enumerates workbook items only; result-set columns, sorting and totals of the object bundle wait for `report-layer` (Q-071).
@@ -238,9 +252,9 @@ From `ingestion`:
 
 From `legacy-sql-extraction`:
 - `excel-logic-extraction`: `retire` does not look at workbooks yet, so its reason says so. `--workbooks`, the link from a workbook to its object, and `workbook_logic_items` in the complexity are missing. (Solved by `excel-logic-extraction`.)
-- `legacy-oracle`: CI has no SQL Server, so `tests/extraction/test_live_scan.py` is skipped there. It uses the `sqlcmd` of the container. The `sqlalchemy` connector itself ran once by hand against SQL Server 2019 with ODBC driver 18.5 (see the problem log).
+- `legacy-oracle`: CI has no SQL Server, so `tests/extraction/test_live_scan.py` is skipped there. It uses the `sqlcmd` of the container. (`legacy-oracle` runs it in the `legacy-live` job, where it fails instead of skipping.) The `sqlalchemy` connector itself ran once by hand against SQL Server 2019 with ODBC driver 18.5 (see the problem log).
 - `pack-framework`: the id prefixes RET, TEL and MKT are in `core/inventory/plan.py`; they belong to the packs. (D-053 adds `id_prefix` to `pack.yaml`; implemented in `pack-framework`.)
-- `legacy-oracle`: `core/connect.py` always opens a legacy server with the `sqlalchemy` connector. `harness.yaml` chooses connectors per target platform only, so there is no setting for the legacy side yet.
+- `legacy-oracle`: `core/connect.py` always opens a legacy server with the `sqlalchemy` connector. `harness.yaml` chooses connectors per target platform only, so there is no setting for the legacy side yet. (Still so: `harness oracle run --connection` picks another connection, not another connector.)
 - SQL Server 2017 was not tried, only 2019.
 - Triggers and synonyms are only warned about. A synonym is not resolved to its table, and the effects of a trigger are not part of the lineage.
 - `harness extract` removes only files that the last bundle names. A helper that only an ETL procedure used may stay in `legacy/` after a change, and so may the copy of an object that was dropped from the source.
@@ -248,7 +262,7 @@ From `legacy-sql-extraction`:
 - The approaches that the stub extractors print are plans. Nobody checked them against the documentation of those tools.
 
 From `legacy-estate`:
-- `legacy-oracle`: no CI job runs SQL Server yet. `tests/estate/test_sqlserver.py` is skipped, with a reason, when the image is not there. So a green CI does not prove what the T-SQL computes; the static tests only check its structure.
+- `legacy-oracle`: no CI job runs SQL Server yet. `tests/estate/test_sqlserver.py` is skipped, with a reason, when the image is not there. So a green CI does not prove what the T-SQL computes; the static tests only check its structure. (`legacy-oracle` adds the `legacy-live` job; it has not run yet.)
 - No test opens a workbook in LibreOffice or Excel. LibreOffice was used by hand.
 
 From `canonical-sql`:
@@ -287,11 +301,12 @@ From `skeleton`:
 
 From the kickoff review (2026-12-17), still open:
 - Before `signoff`: commits are SSH-signed by default on this machine, so agent commits may carry the owner's signature; a solo sign-off needs a separate key. Evidence hashes need normalized content.
-- Before `legacy-oracle`: a postfilter predicate cannot express TEL-003 (time shift before grouping), MKT-002 (dedupe) or MKT-001 (FX lookup). RET-003 is snapshot-only, yet `live` = `emulated` is required for all 8. DuckDB returns DOUBLE for decimal division.
+- Before `legacy-oracle`: a postfilter predicate cannot express TEL-003 (time shift before grouping), MKT-002 (dedupe) or MKT-001 (FX lookup). RET-003 is snapshot-only, yet `live` = `emulated` is required for all 8. DuckDB returns DOUBLE for decimal division. (Settled by the owner: the oracle tests filter rows only and leave the rest to `parity` and `report-layer`; RET-003 also has an emulation; values are typed by the bundle.)
 - Problem graph: cycles `industry-packs` / `agent-runtime` (V10 to V12) and `signoff` / `agent-runtime` (criterion 17); `ingestion` and everything after it do not reach `artifact-validation`; connectors and their conformance suite have no owner.
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Full suite green before the fixes (7268 passed, 54 skipped). Next: one green live run, the owner reviews the emulations and marks it solved.
 - 2026-12-22, `excel-logic-extraction`: `excel_workbook` extractor, workbook linking in `inventory scan --workbooks`, workbook bundles in `harness extract`, `harness workbook extract|recompute`, PRS-001 and LGC-003; goldens for the 8 workbooks; CI part `tests/workbooks` with LibreOffice. spec-guardian passed with follow-ups; majors and minors fixed with tests or recorded as Q-067 to Q-074. Full suite 7087 passed, 37 skipped. The owner had the example aligned with the code (Q-072, new `oracle_hash` in the example manifests) and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `verify-pipeline`: `harness verify` V1 to V7 and V5b in a sandbox per migration, with `summary.json` evidence; pack checks as ODCS `custom` rules with lint; `implemented` needs a green V1 to V7 run on the current inputs; G3 to G6 review their own evidence. spec-guardian blocked once (unbuilt mart passed V5, SQL errors ended in exit 3) plus majors (what `implemented` needs, the inputs hash, G3 at an older commit, `text` rules, null keys); all fixed with tests and Q-056 to Q-063. The re-review passed with follow-ups (a crash on a hidden landing failure, engine errors versus infrastructure, versions checked first), fixed. The owner kept exclusive Between bounds (Q-057) and a green V1 to V7 run for `implemented` (Q-060), and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `pack-framework`: resolver, `packs.lock` and `harness packs list|lock`; harness formats for glossary, checks and parity profiles; PCK-001 and PCK-002 in lint, PCK-003 in the guard and `packs.yml`; `packs/core` 1.0.0 stable, reviewed by the owner; the example project trimmed to the slice it ships. Owner's change request: D-053 (25 functional and industry packs in 8 groups, clean-room sources, `id_prefix`, eight new problems) and D-054 (`columnMap` constants), implemented. spec-guardian passed with follow-ups twice; all code findings fixed with tests, Q-050 to Q-053. Full suite 6238 passed, 37 skipped. Marked solved by the owner. Next: `/next-problem`.
