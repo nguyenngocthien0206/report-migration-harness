@@ -1,0 +1,15 @@
+# standards/waivers.yaml
+version: 1.0.0
+waivers:
+  - id: WVR-0001
+    rule: NAM-003
+    target: "land.sales.sales_order#order_date"
+    reason: Landing keeps the source column name, so a timestamp ends in _date. Staging renames it to ordered_at.
+    approved_by: nguyenngocthien0206@users.noreply.github.com
+    expires: "2027-03-31"
+  - id: WVR-0002
+    rule: CON-010
+    target: mart.retail.monthly_net_revenue
+    reason: The legacy contract that harness.migratedFrom names is written by the problem legacy-oracle; transforms dropped the key until then.
+    approved_by: nguyenngocthien0206@users.noreply.github.com
+    expires: "2027-03-31"

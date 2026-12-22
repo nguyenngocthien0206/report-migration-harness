@@ -31,9 +31,9 @@ jobs:
         run: >
           uv run harness standards check tests/fixtures/examples --today 2026-12-22
           --format sarif --output standards.sarif
-      # Waivers of this repository are judged on the real day: an expired waiver fails.
-      - name: Waivers of this repository expire
-        run: uv run harness standards check standards
+      # This repository is judged on the real day: an expired waiver fails (SPEC 24 criterion 6).
+      - name: Standards of this repository
+        run: uv run harness standards check .
       # Code scanning reads results, not `suppressions`; waived findings are notes.
       - name: Upload SARIF
         if: always() && hashFiles('standards.sarif') != '' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)

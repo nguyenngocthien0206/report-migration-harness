@@ -55,7 +55,7 @@ A waiver holds through its `expires` day. While it holds, the finding is still r
 
 ## SARIF and code scanning
 
-`--format sarif` writes a SARIF 2.1.0 log. Paths are relative to the top of the Git repository. GitHub code scanning ignores `suppressions`, so a waived finding is written as a `note`. The workflow `standards.yml` checks the example project on a fixed day, checks the waivers of this repository on the real day, and uploads the SARIF file.
+`--format sarif` writes a SARIF 2.1.0 log. Paths are relative to the top of the Git repository. GitHub code scanning ignores `suppressions`, so a waived finding is written as a `note`. The workflow `standards.yml` checks the example project on a fixed day, checks this whole repository on the real day (an expired waiver fails), and uploads the SARIF file.
 
 ## Rules and their meaning
 

@@ -55,7 +55,7 @@ Waiver có hiệu lực tới hết ngày `expires`. Trong thời gian đó find
 
 ## SARIF và code scanning
 
-`--format sarif` ghi một log SARIF 2.1.0. Đường dẫn tính từ gốc repo Git. GitHub code scanning bỏ qua `suppressions`, nên finding đã có waiver được ghi ở mức `note`. Workflow `standards.yml` kiểm project mẫu ở một ngày cố định, kiểm waiver của repo này theo ngày thật, rồi upload file SARIF.
+`--format sarif` ghi một log SARIF 2.1.0. Đường dẫn tính từ gốc repo Git. GitHub code scanning bỏ qua `suppressions`, nên finding đã có waiver được ghi ở mức `note`. Workflow `standards.yml` kiểm project mẫu ở một ngày cố định, kiểm cả repo này theo ngày thật (waiver hết hạn thì fail), rồi upload file SARIF.
 
 ## Rule và ý nghĩa
 
