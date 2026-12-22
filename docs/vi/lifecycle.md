@@ -76,14 +76,15 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V1 standards | `harness standards check` trên các file của migration. Finding đã có waiver thì không tính. |
 | V2 integrity | Lint, các field manifest mà trạng thái hiện tại cần, oracle hash đã ghi, và postfilter cho pivot filter (từ `extracted`). |
 | V3 canonical SQL | `harness sql check` trên SQL của mọi transform. |
-| V4 ingestion | Mọi bảng mà lineage legacy đọc đều có ingestion spec (từ `extracted`). Mọi ingestion binding loại full đổ nguồn vào sandbox, L0 đạt, và các binding đổ ra cùng các dòng. |
-| V5 build | Render và build mọi transform bằng binding được chọn. |
-| V5b equivalence | Build bằng transform binding full còn lại rồi so từng relation theo từng dòng. |
+| V4 ingestion | Mọi bảng mà lineage legacy đọc đều có ingestion spec (từ `extracted`). Mọi ingestion binding loại full đổ nguồn vào sandbox, L0 đạt, và các binding đổ ra cùng các dòng. Nếu chỉ có một binding full thì có một cảnh báo rằng không có gì được so. |
+| V5 build | Render và build mọi transform bằng binding được chọn. Transform nào không được build thì bước này fail: kèm thông báo của engine khi nó từ chối câu SELECT (cột không tồn tại, cast lỗi), hoặc chỉ sang V6 khi cột khác với contract. |
+| V5b equivalence | Build bằng transform binding full còn lại rồi so từng relation theo từng dòng. Nếu chỉ có một binding full thì có một cảnh báo rằng không có gì được so. |
 | V6 schema | Mọi relation so với contract của nó: cột, kiểu, required, grain. Thiếu cột thì finding chỉ ra file SQL cần sửa. |
 | V7 quality | Các quality rule ODCS của contract và các pack check mà chúng gọi. Chỉ finding có severity `error` mới làm bước này fail. |
 | V8 tới V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
 
-- V1 tới V5 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V6 và V7 chạy mỗi khi có thứ đã được build.
+- V1 tới V5 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061).
+- Khi V4 hoặc V5 không được chọn, nó vẫn chạy cho các bước cần nó, và lỗi của nó được báo ở bước đầu tiên trong các bước đó.
 - `--steps` nhận `V1-V7`, `V3,V6` hoặc `V5b`. Một khoảng đi theo thứ tự ở bảng trên, nên `V1-V7` có cả V5b.
 - `--binding transform=<b>` chọn binding cho V5; V5b dùng binding full còn lại đã được cài.
 - Hiện chỉ chạy `duckdb`. Các nền tảng khác sẽ có ở [`platform-rendering`](../problems/platform-rendering.md).
@@ -112,7 +113,7 @@ Verify ghi `migrations/<thư mục>/evidence/summary.json`, được kiểm theo
 
 Không secret nào được ghi ra (SEC-003): giá trị của mọi biến mà một `*_secret_ref` trong `harness.yaml` trỏ tới đều bị che.
 
-`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại. Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. `verified` còn chờ V8 tới V14.
+`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại, và trong đó V1 tới V7 cùng V5b đều đã chạy và đạt (Q-060). Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. Bản ghi sign-off và `status`, `history` của manifest không nằm trong hash, nên việc yêu cầu ký duyệt hay chuyển trạng thái không làm evidence cũ đi. `verified` còn chờ V8 tới V14.
 
 ## Ký duyệt
 
@@ -134,7 +135,7 @@ Bản ghi hợp lệ khi đủ các điều sau:
 - Điều kiện của các cổng trước đã đóng. Ai đặt điều kiện thì người đó đóng: `harness signoff close RET-001 G1 G1-C1`. Đóng điều kiện là sửa bản ghi, nên bản ghi phải được tính lại: với solo, commit nó có ký bằng khóa sign-off. Trên một branch, guard chỉ chấp nhận việc sửa bản ghi của cổng mà base đã qua khi việc sửa đó chỉ đóng điều kiện. Với enterprise, `close` chỉ kiểm tên (`--by` hoặc `user.email` của Git), không kiểm review trên forge.
 - Phần kiểm theo profile đạt (bên dưới).
 
-Mặc định mỗi cổng xem những gì: G1 và G2 xem các file mà trạng thái của chúng bảo vệ, G1 xem thêm `analysis.md`. G3 xem `evidence/summary.json` và các file mà các bước của nó liệt kê. G4, G5 và G6 xem `evidence/uat/`, `evidence/shadow/` và `evidence/decommission/`. Vì vậy file mới của một cổng không làm bản ghi của các cổng khác mất hiệu lực.
+Mặc định mỗi cổng xem những gì: G1 và G2 xem các file mà trạng thái của chúng bảo vệ, G1 xem thêm `analysis.md`. G3 xem `evidence/summary.json` và các file mà các bước của nó liệt kê. G4, G5 và G6 xem `evidence/uat/`, `evidence/shadow/` và `evidence/decommission/` (Q-062). Vì vậy file mới của một cổng không làm bản ghi của các cổng khác mất hiệu lực.
 
 `ingestion_ready` không có bản ghi riêng: chỉ con người được chuyển vào, và bản ghi G2 bao luôn các file của nó (Q-048). `retire_without_migration` cần G6 do riêng `data_owner` ký.
 

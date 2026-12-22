@@ -24,3 +24,13 @@ Evidence is what sign-off approves.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-22: built `harness verify <ID> [--steps] [--binding transform=B] [--platform duckdb] [--json]` (`src/harness/core/verify/`, `src/harness/cli_verify.py`).
+  - Steps: V1 to V7 and V5b on DuckDB; V1 to V5 fail fast; V6 and V7 run on whatever was built (Q-061). V8 to V14 are `skipped` with their owners from the problem files: V8 `semantic-layer`, V9 and V13 `parity`, V10 to V12 `agent-runtime`, V14 `report-layer`.
+  - Sandbox per migration (owner decision): `sbx_<id>_*`, dropped before each run, never `dev_*`. The preferred ingestion binding lands in `sbx_<id>_<landing schema>`, others in `sbx_<id>_<binding>_<landing schema>`; transform bindings build in `sbx_<id>_<binding>_<schema>`.
+  - Evidence `evidence/summary.json`, validated by the `Evidence` model, secrets masked through the secrets binding (SEC-003). `implemented` opens only when V1 to V7 and V5b passed on the current inputs (Q-060). The inputs hash leaves out sign-off records and the manifest's `status` and `history`.
+  - Pack checks run as ODCS `custom` quality rules with engine `harness` (owner decision, Q-059), and lint checks them. Library and SQL rules follow Q-056 to Q-058; a rule without severity is an error (Q-063); `text` rules are noted.
+  - Gates G3 to G6 review their own evidence: G3 `summary.json` and the files its steps list, G4 `uat/`, G5 `shadow/`, G6 `decommission/` (Q-062).
+  - RET-001 at the root lists `ingestion`, `transforms` and `target` (owner decision) and stays `inventoried`.
+  - Minimal interfaces added elsewhere: a `prefix` for ingestion and transform `compile_job` and `run_ingestion`, `type_problems` in `transform/run.py`, `render_text` in `sql/files.py`, per-gate subsets in `governance/evidence.py`, `lint/quality.py`.
+  - spec-guardian blocked once (an unbuilt mart passed V5; a SQL error the engine refuses ended in exit 3), plus majors on `implemented`, the inputs hash, G3 at an older commit, `text` rules and null keys. All fixed with tests.
+  - Left: no shipped contract uses a pack-check rule (the fixture and `evals/reference` mart contracts are oracle-hashed); `hashes.rendered` covers transform renders only, not ingestion renders; no step lists artifacts yet, so G3 reviews `summary.json` only until `parity` and `reconciliation` add theirs; whether a new file in a passed gate's folder steps back is for `uat-and-environments` and `operations`.

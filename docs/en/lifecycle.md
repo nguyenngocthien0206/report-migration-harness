@@ -76,14 +76,15 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V1 standards | `harness standards check` on the files of the migration. Waived findings do not count. |
 | V2 integrity | Lint, the manifest fields of the current state, the recorded oracle hash, and a postfilter for pivot filters (from `extracted`). |
 | V3 canonical SQL | `harness sql check` on the SQL of every transform. |
-| V4 ingestion | Every table that the legacy lineage reads has an ingestion spec (from `extracted`). Every full ingestion binding lands the source in the sandbox, L0 passes, and all bindings land the same rows. |
-| V5 build | Render and build every transform with the chosen binding. |
-| V5b equivalence | Build with the other full transform binding and compare every relation row by row. |
+| V4 ingestion | Every table that the legacy lineage reads has an ingestion spec (from `extracted`). Every full ingestion binding lands the source in the sandbox, L0 passes, and all bindings land the same rows. With one full binding only, a warning says that nothing was compared. |
+| V5 build | Render and build every transform with the chosen binding. A transform that is not built fails the step: the engine's message for a SELECT it refuses (an unknown column, a failing cast), or a pointer to V6 for columns that differ from the contract. |
+| V5b equivalence | Build with the other full transform binding and compare every relation row by row. With one full binding only, a warning says that nothing was compared. |
 | V6 schema | Every relation against its contract: columns, types, required, grain. A missing column names the SQL file to fix. |
 | V7 quality | The ODCS quality rules of the contracts and the pack checks they name. Only findings of severity `error` fail the step. |
 | V8 to V14 | `skipped` for now. The note names the problem that adds the step. |
 
-- V1 to V5 stop at the first failing step; the steps after it are `skipped` with a note. V6 and V7 run whenever something was built.
+- V1 to V5 stop at the first failing step; the steps after it are `skipped` with a note. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061).
+- When V4 or V5 is not selected, it still runs for the steps that need it, and its failures are reported by the first of those steps.
 - `--steps` takes `V1-V7`, `V3,V6` or `V5b`. A range follows the order above, so `V1-V7` includes V5b.
 - `--binding transform=<b>` chooses the binding of V5; V5b uses the other full binding that is installed.
 - Only `duckdb` runs for now. Other platforms come with [`platform-rendering`](../problems/platform-rendering.md).
@@ -112,7 +113,7 @@ Verify writes `migrations/<folder>/evidence/summary.json`, checked against `evid
 
 No secret is written (SEC-003): the value of every variable that a `*_secret_ref` of `harness.yaml` names is masked.
 
-`implemented` needs a `summary.json` whose `inputs` hash matches the current files. Change a contract, a spec or a SQL file and verify must run again. `verified` waits for V8 to V14.
+`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `verified` waits for V8 to V14.
 
 ## Sign-offs
 
@@ -134,7 +135,7 @@ A record is valid when all of these hold:
 - Conditions of earlier gates are closed. The approver who set a condition closes it: `harness signoff close RET-001 G1 G1-C1`. Closing changes the record, so the record must count again: in solo, commit it signed with the sign-off key. On a branch, the guard accepts a change to the record of a gate the base passed only when it closes conditions. In enterprise, `close` checks only the name (`--by` or Git `user.email`), not a review on the forge.
 - The profile check passes (below).
 
-What a gate reviews by default: G1 and G2 review the files that their states protect, and G1 also `analysis.md`. G3 reviews `evidence/summary.json` and the files its steps list. G4, G5 and G6 review `evidence/uat/`, `evidence/shadow/` and `evidence/decommission/`. So a new file of one gate leaves the records of the other gates valid.
+What a gate reviews by default: G1 and G2 review the files that their states protect, and G1 also `analysis.md`. G3 reviews `evidence/summary.json` and the files its steps list. G4, G5 and G6 review `evidence/uat/`, `evidence/shadow/` and `evidence/decommission/` (Q-062). So a new file of one gate leaves the records of the other gates valid.
 
 `ingestion_ready` needs no record of its own: only a human enters it, and the G2 record covers its files (Q-048). `retire_without_migration` needs G6 signed by `data_owner` only.
 
