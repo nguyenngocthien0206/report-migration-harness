@@ -10,7 +10,7 @@ from typing import Any
 
 from harness.core.inventory.classify import Classifier, complexity_of
 from harness.core.inventory.estate import PERIOD, Estate
-from harness.core.inventory.plan import read_inventory, read_overrides
+from harness.core.inventory.plan import read_overrides, scanned_workbooks
 from harness.core.inventory.workbooks import linked_to
 from harness.core.loading import DocumentError, load_document
 from harness.core.oracle import text_digest
@@ -67,11 +67,7 @@ class SqlServerExtractor:
 
     @cached_property
     def _classifier(self) -> Classifier:
-        try:
-            scanned = read_inventory(self.context.root).get("workbooks")
-        except CheckFailedError:
-            scanned = None
-        workbooks = scanned if isinstance(scanned, list) else None
+        workbooks = scanned_workbooks(self.context.root)
         return Classifier(self.estate, read_overrides(self.context.root), workbooks)
 
     def scan(self) -> Estate:

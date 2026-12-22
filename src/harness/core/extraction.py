@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from harness.core.inventory.plan import FIRST_STATE, read_inventory
+from harness.core.inventory.plan import FIRST_STATE, scanned_workbooks
 from harness.core.inventory.workbooks import linked_to
 from harness.core.lint import check_artifact
 from harness.core.loading import read_text
@@ -18,7 +18,7 @@ from harness.core.project import Artifact, Project
 from harness.core.protection import main_state
 from harness.core.workbook.names import FOLDER, bundle_path
 from harness.core.writing import parsed, write_bytes
-from harness.errors import CheckFailedError, ConfigError
+from harness.errors import CheckFailedError
 from harness.interfaces import Extractor
 
 BUNDLE = "legacy/bundle.yaml"
@@ -105,11 +105,8 @@ class _Books:
 
 def _workbooks(root: Path, name: str, reader: Any, work: Path) -> _Books:
     """Write the bundle of every scanned workbook that reads the object (SPEC 6.1, 6.4)."""
-    try:
-        scanned = read_inventory(root).get("workbooks")
-    except ConfigError:
-        scanned = None
-    if reader is None or not isinstance(scanned, list):
+    scanned = scanned_workbooks(root)
+    if reader is None or scanned is None:
         return _Books([], None, [], [])
     folder = work / FOLDER.removeprefix("legacy/")
     before = {path.name for path in folder.glob("*.workbook.yaml") if _generated(path)}

@@ -110,3 +110,37 @@ def test_without_a_workbook_scan_no_workbook_bundle_is_written(tmp_path: Path) -
     assert not load(folder / "migration.yaml")["legacy"].get("workbooks")
     data = load(folder / "legacy" / "bundle.yaml")
     assert (data["workbooks"], data["complexity"]["workbook_logic_items"]) == ([], 0)
+
+
+def test_extract_without_workbooks_needs_no_excel_extra(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only a scanned workbook that reads the object needs the `excel` extra (SPEC 22)."""
+    from harness import cli_inventory
+    from harness.errors import BindingNotInstalledError
+
+    def missing(root: Path) -> Any:
+        raise BindingNotInstalledError("extractors", "excel_workbook", "excel")
+
+    root = base_project(tmp_path / "project")
+    harness(root, "inventory", "scan", "--source", "sqlserver").ok()
+    scaffold(root)
+    monkeypatch.setattr(cli_inventory, "workbook_reader", missing)
+    harness(root, "extract", "RET-001").ok()
+
+
+def test_extract_without_an_inventory_file(tmp_path: Path) -> None:
+    root = base_project(tmp_path / "project", workbooks=False)
+    harness(root, "inventory", "scan", "--source", "sqlserver").ok()
+    scaffold(root)
+    (root / "inventory" / "inventory.yaml").unlink()
+    harness(root, "extract", "RET-001").ok()
+
+
+def test_workbook_extract_of_a_file_without_an_inventory(tmp_path: Path) -> None:
+    root = base_project(tmp_path / "project")
+    done = harness(root, "workbook", "extract", f"inventory/sources/workbooks/{FILES['RET-001']}")
+    data = done.ok()
+    assert data["bundle"].endswith(f"{SLUGS['RET-001']}.workbook.yaml")
+    written = load(root / data["bundle"])  # an absolute path stays absolute
+    assert all(source.get("linked_object") is None for source in written["data_sources"])

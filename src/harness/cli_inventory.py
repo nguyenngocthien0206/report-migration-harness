@@ -27,9 +27,11 @@ from harness.core.inventory.plan import (
     read_inventory,
     read_overrides,
     read_plan,
+    scanned_workbooks,
     write_plan,
 )
 from harness.core.inventory.scaffold import create as create_migrations
+from harness.core.inventory.workbooks import linked_to
 from harness.core.oracle import find_migration
 from harness.core.project import Project, find_root
 from harness.core.registry import load
@@ -199,7 +201,10 @@ def extract(
         check_connection(_config(folder), connection)
     system = str(legacy.get("system") or "")
     extractor = _extractor(str(legacy["tool"]), folder, connection, name=system)
-    result = extract_bundle(project, manifest, extractor, workbook_reader(folder))
+    scanned = scanned_workbooks(folder)
+    # The `excel` extra is needed only when a scanned workbook reads the object.
+    books = workbook_reader(folder) if linked_to(scanned or [], str(legacy["object"])) else None
+    result = extract_bundle(project, manifest, extractor, books)
     if json_output:
         print_json(asdict(result))
         return

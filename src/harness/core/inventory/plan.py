@@ -46,6 +46,17 @@ def read_inventory(root: Path) -> dict[str, Any]:
     return _read(root, INVENTORY, Inventory)
 
 
+def scanned_workbooks(root: Path) -> list[dict[str, Any]] | None:
+    """Return the workbooks of the inventory; None without an inventory or a workbook scan.
+
+    An inventory that does not fit its model still fails.
+    """
+    if not (root / INVENTORY).is_file():
+        return None
+    found = read_inventory(root).get("workbooks")
+    return found if isinstance(found, list) else None
+
+
 def read_plan(root: Path) -> dict[str, Any]:
     """Return `inventory/plan.yaml`, or an empty plan."""
     if not (root / PLAN).is_file():

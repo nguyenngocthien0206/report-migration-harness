@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from harness.core.artifacts.legacy import WorkbookBundle
-from harness.core.inventory.plan import read_inventory
+from harness.core.inventory.plan import scanned_workbooks
 from harness.core.inventory.workbooks import WorkbookFacts
 from harness.core.oracle import file_digest
 from harness.core.workbook.items import items_of, logic_items
@@ -100,13 +100,7 @@ class WorkbookExtractor:
     def links_of(self, ref: str) -> list[Link]:
         """Return the export objects that the inventory links to the workbook."""
         name = self._name(self._path(ref))
-        try:
-            entries = read_inventory(self.context.root).get("workbooks")
-        except CheckFailedError:
-            return []
-        if not isinstance(entries, list):
-            return []
-        for entry in entries:
+        for entry in scanned_workbooks(self.context.root) or []:
             if entry.get("file") == name:
                 return [
                     Link(item["object"], item["method"], float(item["confidence"]))
@@ -171,7 +165,7 @@ class WorkbookExtractor:
         open_package(path)
         with tempfile.TemporaryDirectory() as work:
             readable = convert(path, Path(work)).path if path.suffix.lower() == ".xls" else path
-            cells = read_cells(readable)
+            cells = read_cells(readable, path.name)
             with zipfile.ZipFile(readable) as archive:
                 found = read_pivots(Package(archive))
         results = []
@@ -202,7 +196,7 @@ class WorkbookExtractor:
                     "converter": copy.converter,
                     "converter_version": copy.converter_version,
                 }
-            cells = read_cells(readable)
+            cells = read_cells(readable, path.name)
             if package.format == "xls":  # the copy was saved now; the original says when it was
                 cells.modified = saved_on(path)
             with zipfile.ZipFile(readable) as archive:
@@ -211,9 +205,14 @@ class WorkbookExtractor:
                 charts = read_charts(parts)
                 connections = read_connections(parts)
                 loaded = query_tables(parts)
-                queries = queries_in(archive)
+                damaged = parts.damaged
+                queries = queries_in(archive, damaged)
         shape = assemble.layout(cells, pivots, loaded)
         review = [] if not vba.detected else [f"{name}: {vba.reason}; macros are never run."]
+        review += [
+            f"{name}: the part `{lost}` cannot be read, so what it holds is not in the bundle."
+            for lost in sorted(set(damaged))
+        ]
         sources = assemble.data_sources(connections, queries, loaded, shape, cells, links)
         bundle: dict[str, Any] = {
             "file": file,
