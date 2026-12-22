@@ -47,7 +47,22 @@ A check is canonical SQL that returns the rows breaking a rule. `checks/<id>.yam
 | `sql` | canonical SQL over the aliases; only functions of the catalog |
 | `examples` | at least two: one with `violations: 0` and one with more, each with `inputs` rows and optional `params` |
 
-The tests run every example on DuckDB and compare the number of rows with `violations`. A migration maps the aliases onto its own columns; running checks in `harness verify` comes with `verify-pipeline`.
+The tests run every example on DuckDB and compare the number of rows with `violations`.
+
+A contract runs a check through a quality rule of type `custom` with engine `harness` (Q-059), on the schema object or on one of its properties. `columns` maps every column the check reads to a column of the same object; `params` sets parameters the check declares. `harness verify` runs it in V7, and any row it returns is a finding with the rule's severity:
+
+```yaml
+quality:
+  - id: mart_rev_not_negative
+    type: custom
+    engine: harness
+    implementation:
+      check: core/non_negative
+      columns: {value: net_revenue}
+    severity: error
+```
+
+`harness lint` reports a check that does not exist, a `columns` map that differs from the check's inputs, a column of another object, and a parameter the check does not declare. A check used this way reads one input.
 
 `packs/core` ships `non_negative`, `expected_currency`, `expected_timezone` and `date_continuity`.
 

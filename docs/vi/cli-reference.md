@@ -81,6 +81,14 @@ Chi tiết: [Transforms](transforms.md).
 
 Chi tiết: [Canonical SQL](canonical-sql.md).
 
+## harness verify
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V8 tới V14 ghi `skipped`. V1 tới V5 dừng ở lỗi đầu tiên. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, hoặc nền tảng khác `duckdb`. |
+
+Chi tiết: [Vòng đời](lifecycle.md#verify).
+
 ## harness packs
 
 Cả hai lệnh nhận `--root DIR` và `--json`.

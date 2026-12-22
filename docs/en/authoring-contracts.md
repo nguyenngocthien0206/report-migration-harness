@@ -52,6 +52,9 @@ Complete examples of every kind are in [`docs/examples/contracts/`](../examples/
 - `harness.*` properties come from a fixed list (SPEC, Appendix A). Each one has its own place and type, and an unknown one is an error.
 - The physical layout of a landing contract (partitions, clustering, file format) goes into the custom property `harness.physical`. Do not use the ODCS fields `partitioned` and `partitionKeyPosition` there. Example: [`land.sales.sales_order`](../examples/contracts/land.sales.sales_order.odcs.yaml).
 - No tool syntax: no `{{ }}`, no `ref()`, no tool names as keys.
+- `harness verify` runs `quality` rules in V7. A `sql` rule names its relation `${table}` (also `{table}` or `{object}`) and its column `${column}` (also `{column}` or `{property}`) (Q-056).
+- Library metrics: `nullValues`, `missingValues`, `invalidValues`, `duplicateValues` and `rowCount`. `mustBeBetween: [a, b]` excludes both bounds, and `mustNotBeBetween` is its opposite (Q-057). `unit: percent` is 100 × count / rows of the object; `duplicateValues` counts every row of a value that occurs more than once; nulls count only for `nullValues`, and for `missingValues` when `null` is listed (Q-058).
+- A failing rule fails V7 only with `severity: error`. A `custom` rule of engine `harness` runs a pack check ([Writing a pack](writing-a-pack.md#checks)); other engines are reported as not run.
 
 ## Check your work
 
