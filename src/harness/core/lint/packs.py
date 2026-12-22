@@ -32,9 +32,10 @@ PROVIDED = {
 def check_pack(project: Project, pack: Artifact) -> Iterator[Finding]:
     """Compare `provides` with the files of the pack, both ways."""
     folder = pack.folder
-    provides: dict[str, Any] = pack.data.get("provides") or {}
+    provides = _mapping(pack.data.get("provides"))
     for key, (sub, suffix) in PROVIDED.items():
-        listed = provides.get(key) or []
+        value = provides.get(key)
+        listed: list[Any] = value if isinstance(value, list) else []
         prefix = f"{folder}/{sub}"
         present = {
             path.removeprefix(prefix).removesuffix(suffix)
@@ -42,7 +43,7 @@ def check_pack(project: Project, pack: Artifact) -> Iterator[Finding]:
             if path.startswith(prefix) and path.endswith(suffix) and "/" not in path[len(prefix) :]
         }
         for index, name in enumerate(listed):
-            if name not in present:
+            if isinstance(name, str) and name not in present:
                 yield finding(
                     pack,
                     ("provides", key, index),
@@ -51,7 +52,7 @@ def check_pack(project: Project, pack: Artifact) -> Iterator[Finding]:
                     "does not exist.",
                     "Add the file or remove the name.",
                 )
-        for name in sorted(present - set(listed)):
+        for name in sorted(present - {name for name in listed if isinstance(name, str)}):
             yield finding(
                 pack,
                 ("provides", key),
@@ -102,8 +103,9 @@ def check_pack_check(project: Project, check: Artifact) -> Iterator[Finding]:
         yield finding(
             check, ("id",), VALID, f"The id `{data.get('id')}` is not the file name `{name}`."
         )
-    aliases = set(data.get("inputs") or {})
-    yield from _sql(project, check, aliases, set(data.get("params") or {}))
+    aliases = set(_mapping(data.get("inputs")))
+    params = set(_mapping(data.get("params")))
+    yield from _sql(project, check, aliases, params)
     counts = [
         item.get("violations") for item in data.get("examples") or [] if isinstance(item, dict)
     ]
@@ -115,11 +117,10 @@ def check_pack_check(project: Project, check: Artifact) -> Iterator[Finding]:
             "The examples need one case without violations and one with violations.",
         )
     for path, value in find(data, "examples.*.inputs"):
-        for alias in sorted(set(value or {}) - aliases):
+        for alias in sorted(set(_mapping(value)) - aliases):
             yield finding(check, (*path, alias), VALID, f"`{alias}` is no input of the check.")
-    params = set(data.get("params") or {})
     for path, value in find(data, "examples.*.params"):
-        for param in sorted(set(value or {}) - params):
+        for param in sorted(set(_mapping(value)) - params):
             yield finding(check, (*path, param), VALID, f"`{param}` is no parameter of the check.")
 
 
@@ -187,6 +188,11 @@ def check_metric_fixtures(project: Project, metric: Artifact) -> Iterator[Findin
                 FIXTURES,
                 f"Fixture `{relative}` is not listed in `fixtures`.",
             )
+
+
+def _mapping(value: object) -> dict[str, Any]:
+    """Return a mapping, or an empty one when the schema check already reports a wrong type."""
+    return value if isinstance(value, dict) else {}
 
 
 PACK_CHECKS: dict[str, Callable[[Project, Artifact], Iterator[Finding]]] = {
