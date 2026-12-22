@@ -83,19 +83,30 @@ class Signature:
     status: str  # one letter of `%G?`
     signer: str  # `%GS`: for SSH, the principal of the allowed signers file
     key: str  # `%GF`: fingerprint of the key
+    ssh: bool = False  # the commit object carries an SSH signature, whatever Git reports
+
+
+SSH_SIGNATURE = b"-----BEGIN SSH SIGNATURE-----"
+# Every verifier Git can call is pinned, so the repository cannot name a program that fakes one.
+VERIFIERS = (
+    "gpg.ssh.program=ssh-keygen",
+    "gpg.program=gpg",
+    "gpg.openpgp.program=gpg",
+    "gpg.x509.program=gpgsm",
+)
 
 
 def signature(root: Path, commit: str, allowed_signers: Path) -> Signature:
     """Check the signature of a commit against an allowed signers file, not the user's setup.
 
     Replacement refs cannot swap the commit, and the repository cannot name another program to
-    verify SSH signatures.
+    verify signatures. `ssh` is read from the commit object itself.
     """
+    pinned = [option for item in VERIFIERS for option in ("-c", item)]
     output = _git(
         root,
         "--no-replace-objects",
-        "-c",
-        "gpg.ssh.program=ssh-keygen",
+        *pinned,
         "-c",
         f"gpg.ssh.allowedSignersFile={allowed_signers}",
         "log",
@@ -105,7 +116,14 @@ def signature(root: Path, commit: str, allowed_signers: Path) -> Signature:
         commit,
     ).decode("utf-8", "replace")
     status, signer, key = [*output.rstrip("\n").split("\0"), "", "", ""][:3]
-    return Signature(status=status, signer=signer, key=key)
+    raw = _git(root, "--no-replace-objects", "cat-file", "commit", commit)
+    header = raw.split(b"\n\n", 1)[0]
+    ssh = any(
+        line.split(b" ", 1)[-1] == SSH_SIGNATURE
+        for line in header.split(b"\n")
+        if line.startswith((b"gpgsig ", b"gpgsig-sha256 "))
+    )
+    return Signature(status=status, signer=signer, key=key, ssh=ssh)
 
 
 def commits_since(root: Path, base: str, path: str) -> list[str]:
@@ -119,7 +137,7 @@ def commits_since(root: Path, base: str, path: str) -> list[str]:
 def show_file(root: Path, commit: str, path: str) -> bytes | None:
     """Return a file as a commit holds it, None when the commit has no such file."""
     try:
-        return _git(root, "show", f"{commit}:{path}")
+        return _git(root, "--no-replace-objects", "show", f"{commit}:{path}")
     except ConfigError:
         return None
 

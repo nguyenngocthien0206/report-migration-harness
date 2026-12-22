@@ -16,6 +16,11 @@ ALLOWED_SIGNERS = "governance/allowed_signers"
 SSH_FINGERPRINT = "SHA256:"  # `%GF` of an SSH key; GPG fingerprints are hex (REFERENCES)
 
 
+def is_trusted(checked: Signature) -> bool:
+    """Tell whether Git verified an SSH signature by a trusted key on the commit object."""
+    return checked.status == "G" and checked.ssh and checked.key.startswith(SSH_FINGERPRINT)
+
+
 def solo_problems(
     project: Project,
     governance: Governance,
@@ -53,7 +58,7 @@ def solo_problems(
         return [*found, f"Git cannot check `{path}`: {error}"]
     if checked is None:
         return [*found, f"`{ALLOWED_SIGNERS}` is not committed: no key can sign a sign-off."]
-    if checked.status != "G" or not checked.key.startswith(SSH_FINGERPRINT):
+    if not is_trusted(checked):
         return [
             *found,
             f"Commit {commit[:12]} that last changed `{path}` is not signed by a key of "

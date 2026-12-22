@@ -13,6 +13,7 @@ from pydantic import ValidationError
 
 from harness.core.artifacts.governance import Signoff
 from harness.core.artifacts.migration import STATES
+from harness.core.git import show_file
 from harness.core.governance.evidence import GATE_STATE, digest
 from harness.core.governance.forge import ForgeReader, forge_problems, regulatory_problems
 from harness.core.governance.model import Governance
@@ -153,6 +154,7 @@ class Judge:
             now=self.now,
             path=path,
             min_humans=1 if self.urgent_need(record) else None,
+            snapshot=lambda commit, name: show_file(self.project.root, commit, name),
         )
         if manifest.data.get("regulatory") is True:
             found.extend(regulatory_problems(self.governance, gate, record, self._other(manifest)))

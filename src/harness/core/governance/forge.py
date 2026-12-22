@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
@@ -15,12 +16,18 @@ from harness.core.governance.rules import (
     separation_problems,
     shared_approvers,
 )
+from harness.core.loading import decode, parse_yaml
+from harness.core.oracle import content_digest
 from harness.errors import HarnessError
 from harness.interfaces import ApprovalsBinding, PullRequest, Review
 
 # Reviews that change whether a reviewer approves. `COMMENTED` and `PENDING` do not (Q-047).
 DECIDING = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
 LISTED_FILES = 3000  # GitHub lists at most this many files of a pull request (REFERENCES)
+COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+
+# A file as a commit holds it, None when the commit or the file is not there.
+Snapshot = Callable[[str, str], bytes | None]
 
 
 def latest_decision(reviews: Sequence[Review], login: str) -> str | None:
@@ -51,20 +58,23 @@ class ForgeReader:
             self._files[number] = set(self._forge.files(number))
         return self._files[number]
 
-    def approved_at(self, item: Approval) -> datetime | None:
-        """Return when the review behind an approval approved, as the forge says."""
+    def approving_review(self, item: Approval) -> Review | None:
+        """Return the last `APPROVED` review behind an approval, None without one."""
         backed = item.forge_approval
         if backed is None:
             return None
         _, reviews = self.pull(backed.pr)
-        times = [
-            parse_time(review.submitted_at)
+        found = [
+            review
             for review in reviews
-            if review.reviewer == backed.reviewer_login
-            and review.state == "APPROVED"
-            and review.submitted_at
+            if review.reviewer == backed.reviewer_login and review.state == "APPROVED"
         ]
-        return times[-1] if times else None
+        return found[-1] if found else None
+
+    def approved_at(self, item: Approval) -> datetime | None:
+        """Return when the review behind an approval approved, as the forge says."""
+        review = self.approving_review(item)
+        return parse_time(review.submitted_at) if review and review.submitted_at else None
 
     def members(self, team: str) -> set[str]:
         """Return the logins of team `org/team`, in lower case."""
@@ -90,12 +100,14 @@ def forge_problems(
     now: datetime,
     path: str,
     min_humans: int | None = None,
+    snapshot: Snapshot | None = None,
 ) -> list[str]:
     """Return why an `enterprise` record does not count: reviews, teams and separation.
 
     Each approval is backed by an `APPROVED` review on a pull request that changes the record,
     is open or merged, and was reviewed after the sign-off was requested (SPEC 27.2 step 3).
-    Break-glass times are the forge's, not the record's.
+    With `snapshot`, the commit that review saw holds the approved evidence and the same
+    request (Q-047). Break-glass times are the forge's, not the record's.
     """
     if reader is None:
         return ["No forge is configured, so the reviews behind the approvals cannot be checked."]
@@ -104,7 +116,13 @@ def forge_problems(
     for item in approving(record):
         try:
             problems, author = approval_problems(
-                governance, item, domain, reader, path=path, since=parse_time(record.requested_at)
+                governance,
+                item,
+                domain,
+                reader,
+                path=path,
+                since=parse_time(record.requested_at),
+                snapshot=snapshot,
             )
         except HarnessError as error:
             found.append(f"The forge cannot be read for `{item.principal}`: {error}")
@@ -155,10 +173,12 @@ def approval_problems(
     *,
     path: str | None = None,
     since: datetime | None = None,
+    snapshot: Snapshot | None = None,
 ) -> tuple[list[str], str | None]:
     """Check one approval against its review. Return the problems and the pull request author.
 
     `path` is the record the pull request must change, `since` when the sign-off was requested.
+    `snapshot` reads files at the commit the review saw, to check what was approved.
     """
     backed = item.forge_approval
     who = f"`{item.principal}` ({item.role})"
@@ -185,6 +205,9 @@ def approval_problems(
             if len(files) >= LISTED_FILES
             else f"{who}: pull request #{backed.pr} does not change `{path}`."
         )
+    review = reader.approving_review(item) if state == "APPROVED" else None
+    if snapshot is not None and path is not None and review is not None:
+        found.extend(_seen_problems(who, backed.pr, review, item, path, since, snapshot))
     approved = reader.approved_at(item)
     if since is not None and approved is not None and approved < since:
         found.append(
@@ -205,6 +228,49 @@ def approval_problems(
             f"{who}: `{login}` is not in {', '.join(owners) or 'any owner'} of role `{item.role}`."
         )
     return found, pull.author
+
+
+def _seen_problems(
+    who: str,
+    pr: int,
+    review: Review,
+    item: Approval,
+    path: str,
+    since: datetime | None,
+    snapshot: Snapshot,
+) -> list[str]:
+    """The commit a review saw holds the record of the same request and the approved evidence.
+
+    Otherwise an old approval would approve evidence changed after the review (Q-047).
+    """
+    commit = review.commit_id
+    if not COMMIT.fullmatch(commit):
+        return [f"{who}: the review on pull request #{pr} names no commit."]
+    seen = snapshot(commit, path)
+    if seen is None:
+        return [
+            f"{who}: commit {commit[:12]}, which the review on pull request #{pr} saw, is not in "
+            f"this repository or does not hold `{path}`. Fetch the full history."
+        ]
+    try:
+        requested = parse_yaml(decode(seen)).data.get("requested_at")
+        same = since is not None and parse_time(str(requested)) == since
+    except (HarnessError, AttributeError, ValueError):
+        same = False
+    found = []
+    if not same:
+        found.append(
+            f"{who}: at commit {commit[:12]}, which the review saw, `{path}` is not the same "
+            "request."
+        )
+    for evidence in item.evidence:
+        content = snapshot(commit, evidence.path)
+        if content is None or content_digest(content) != evidence.sha256:
+            found.append(
+                f"{who}: `{evidence.path}` at commit {commit[:12]}, which the review saw, is not "
+                "the file the record approves."
+            )
+    return found
 
 
 def regulatory_problems(

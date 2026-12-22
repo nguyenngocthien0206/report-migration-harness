@@ -2,7 +2,8 @@
 
 CI is where these rules hold (SPEC 16.4). What was approved is read from the base branch:
 - a gate the base passed keeps its record and the evidence that record approved, unless the
-  branch steps back below it;
+  branch steps back below it; a change to that record may only close conditions, and the
+  record must still count;
 - a gate the branch passes needs a record that is valid now, with the keys the base trusts.
 """
 
@@ -14,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from harness.core.artifacts.governance import Signoff
 from harness.core.artifacts.migration import STATES
 from harness.core.config import load_config
 from harness.core.git import commits_since, has_local_changes, show_file, signature
@@ -24,8 +26,8 @@ from harness.core.governance.forge import ForgeReader
 from harness.core.governance.gate import open_forge
 from harness.core.governance.judge import DROPPED, GATE_ORDER, Judge, changed_evidence, record_on
 from harness.core.governance.model import Governance, has_governance, load_governance
-from harness.core.governance.records import read_record, record_path
-from harness.core.governance.solo import ALLOWED_SIGNERS, SSH_FINGERPRINT
+from harness.core.governance.records import as_data, read_record, record_path
+from harness.core.governance.solo import ALLOWED_SIGNERS, is_trusted
 from harness.core.governance.synthetic import problems as synthetic_problems
 from harness.core.project import Artifact, Project
 from harness.core.protection import main_state, reached
@@ -125,6 +127,8 @@ def _gates(
         on_base = was is not None and reached(was, state)
         if on_base and not stepped_back:
             yield from _kept(judge.project, before, manifest, gate, changed)
+            if record_path(manifest, gate) in changed:
+                yield from _edited(judge, forge, before, manifest, gate, trusted)
         elif now is not None and reached(now, state):
             yield from _passed(judge, forge, manifest, gate, trusted, lite=False)
     if manifest.data.get("status") == DROPPED and old_data.get("status") != DROPPED:
@@ -168,6 +172,55 @@ def _kept(
         )
 
 
+def _edited(
+    judge: Judge,
+    forge: _Forge,
+    before: Project,
+    manifest: Artifact,
+    gate: str,
+    trusted: bytes | None,
+) -> Iterator[Finding]:
+    """A changed record of a gate the base passed: it only closes conditions, and still counts.
+
+    Otherwise an unsigned edit could drop a condition or rewrite the decisions (SPEC 27.2).
+    """
+    approved = record_on(before, manifest, gate)
+    try:
+        now = read_record(judge.project, manifest, gate)
+    except CheckFailedError:
+        return  # reported by `_kept`
+    if approved is None or now is None:
+        return
+    path, name = record_path(manifest, gate), manifest.data["id"]
+    if not closes_only(approved, now):
+        message = (
+            f"{name} passed {gate} on the base; its record may only close conditions, but other "
+            "fields changed."
+        )
+        yield _error("SGN-001", path, message, "Restore the record from the base branch.")
+    lite = gate == "G6" and manifest.data.get("status") == DROPPED
+    yield from _passed(judge, forge, manifest, gate, trusted, lite=lite)
+
+
+def closes_only(old: Signoff, new: Signoff) -> bool:
+    """Tell whether a record differs from the old one only by closed conditions and status."""
+
+    def without_closing(record: Signoff, closed: dict[str, str]) -> dict[str, Any]:
+        data = as_data(record)
+        data.pop("status", None)
+        for approval in data["approvals"]:
+            for condition in approval["conditions"]:
+                closed.setdefault(condition["id"], condition["closed_at"])
+                condition["closed_at"] = None
+        return data
+
+    was: dict[str, str] = {}
+    is_now: dict[str, str] = {}
+    if without_closing(old, was) != without_closing(new, is_now):
+        return False
+    return all(is_now.get(key) == value for key, value in was.items() if value is not None)
+
+
 def _passed(
     judge: Judge,
     forge: _Forge,
@@ -209,7 +262,7 @@ def _signers_changed(root: Path, base: str, trusted: Path) -> Iterator[Finding]:
         yield _error("SGN-001", ALLOWED_SIGNERS, f"Git cannot check the change: {error}", hint)
         return
     for commit, result in checked:
-        if result.status != "G" or not result.key.startswith(SSH_FINGERPRINT):
+        if not is_trusted(result):
             yield _error(
                 "SGN-001",
                 ALLOWED_SIGNERS,
