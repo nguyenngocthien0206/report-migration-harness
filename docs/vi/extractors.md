@@ -10,6 +10,8 @@ Extractor đọc một object cũ rồi ghi ra một bundle: object trả về g
 4. `harness inventory plan --create` tạo một `migrations/<ID>-<title>/migration.yaml` cho mỗi mục đã điền đủ. Nó không bao giờ sửa migration đã có.
 5. `harness extract <ID>` ghi `legacy/bundle.yaml` và SQL của object, của các procedure ETL và của các helper mà nó cần. Sau một lần quét có `--workbooks`, lệnh còn ghi `legacy/workbooks/<tên>.workbook.yaml` cho mỗi workbook được nối với object, và liệt kê chúng trong `legacy.workbooks`.
 
+Sau khi extract, [oracle](#oracle) chạy object cho từng case của migration.
+
 Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người đã điền vào các trường của kế hoạch được giữ nguyên. Nếu lần quét sau không còn xếp một object vào kế hoạch, các câu trả lời về nó chờ ở mục `parked` và trở lại cùng với nó. Ghi chú (comment) trong file kế hoạch thì không giữ được, vì file được ghi lại từ đầu. Extract lại khi không có gì đổi thì file cũng không đổi. Nếu object không còn dùng một object khác nữa, lệnh extract xóa SQL của object đó và in ra `Removed`. File do người đặt vào thư mục thì được giữ lại.
 
 ## Vai trò và đề xuất
@@ -128,6 +130,71 @@ Mục giữ lại dạng `mart` hoặc `refdata` cần một negative test (LGC-
 ### Tính lại pivot
 
 `harness workbook recompute <ID hoặc file>` cộng dữ liệu mà pivot đọc (cột công thức lấy giá trị đã lưu), áp filter và calculated field, rồi so mọi giá trị pivot hiển thị với giá trị Excel đã lưu. Giá trị được so ở 15 chữ số có nghĩa, đúng độ chính xác Excel giữ cho một số. Mã thoát 1 kèm tên từng ô bị lệch. Pivot không được tính lại (kiểu tổng hợp như `stdDev`, giá trị hiển thị dạng tỷ lệ, không tìm thấy dữ liệu) cũng ra mã 1 kèm lý do, nên pass luôn có nghĩa là đã so giá trị.
+
+## Oracle
+
+Oracle trả lời một câu hỏi: với một case, hệ thống cũ trả về gì? Parity so báo cáo mới với câu trả lời này, nên lần nào chạy cũng phải ra giống nhau.
+
+### Chạy
+
+```
+harness oracle run RET-002 --case q2_2026 --json
+```
+
+- Không có `--case` thì chạy mọi case trong `parity.cases`.
+- Không có `--mode` thì dùng mode trong `legacy.oracle.mode`.
+- Câu trả lời ghi vào `build/oracle/<ID>/<case>.csv` (`--out` đổi thư mục). Lệnh không đổi gì khác.
+- `--connection` chọn một kết nối database khác trong `harness.yaml` cho mode `live` và `emulated`.
+- Mã thoát 1 khi snapshot không còn đúng hash đã ghi. Mã 2 khi case không tồn tại, thiếu khối hoặc file, hoặc filter không phải canonical SQL. Mã 3 khi không kết nối được server cũ.
+
+### Các mode
+
+| Mode | Câu trả lời lấy từ đâu |
+| --- | --- |
+| `live` | View (`select * from ...`) hoặc procedure (`exec ...` với tham số của case) trên kết nối chỉ-đọc tới hệ thống cũ. Procedure chạy trong một transaction rồi rollback. |
+| `emulated` | Định nghĩa của object, dịch sang engine tham chiếu, chạy trên bản demo của database cũ (`default_url` của kết nối). Procedure có temp table, vòng lặp hay ghi dữ liệu thì cần một `legacy/emulation.sql` đã được duyệt (LGC-001). |
+| `snapshot` | File xuất từ hệ thống cũ, `legacy.oracle.snapshot`, hash phải bằng `legacy.oracle.sha256`. Snapshot của một procedure chỉ trả lời case đầu tiên. |
+| `workbook_snapshot` | Dữ liệu dán trong workbook của người dùng, `{sheet, range, as_of}`. Nguồn có thể đã đổi từ ngày `as_of`, nên kết quả không chặn (gating) trừ khi owner đặt `gating: true`. |
+
+Mọi mode đều trả giá trị theo kiểu của result set trong bundle, nên `live` và `emulated` so được từng giá trị. CI kiểm hai mode này bằng nhau cho mọi case demo.
+
+### Filter và logic Excel
+
+- `parity.cases[].legacy_filter` chọn các dòng của một case cho view, ví dụ `ReportMonth between '2026-01' and '2026-06'`.
+- `legacy.oracle.postfilter` tái hiện những gì Excel ẩn đi, ví dụ một pivot filter: `CategoryCode <> 'GIFT'`.
+- `parity.measures.<cột>.legacy_expr` tái hiện một giá trị Excel tính ra, ví dụ `round(NetRevenueRaw, 0)`.
+
+Cả ba đều là canonical SQL: chỉ dùng hàm trong catalog, `:Param` cho tham số của case. Chúng gọi các cột kết quả của oracle đúng như bundle ghi. Chúng chạy sau khi đã lấy câu trả lời, nên dùng được cả cho procedure và snapshot. Ngày tháng cần cast: `cast('2026-01-01' as date)`.
+
+### Giả lập
+
+Dialect của hệ thống cũ lấy từ kết nối (`dialect: tsql`). Mỗi dialect có bộ sửa riêng. Hiện chỉ T-SQL có bộ sửa. Dialect khác vẫn chạy được `live` và `snapshot`; còn `emulated` thì từ chối với mã thoát 2.
+
+Bản dịch giữ lại những nghĩa T-SQL mà một bản dịch thường làm mất:
+
+- cast sang `char(n)` và `varchar(n)` cắt chuỗi, và `char` thêm khoảng trắng cho đủ độ dài;
+- các style ngày 20, 23, 112, 120 và 126 của CONVERT ra đúng như SQL Server viết;
+- chia decimal là chia chính xác, cắt bỏ các chữ số sau scale;
+- chia số nguyên vẫn ra số nguyên;
+- `+` giữa hai chuỗi là nối chuỗi;
+- `AVG` của int hay decimal theo đúng SQL Server;
+- `DATEADD` trên `date` vẫn ra date;
+- `CROSS APPLY` và `OUTER APPLY` thành lateral join.
+
+Chỗ nào không giữ được nghĩa thì dừng với mã thoát 2 và yêu cầu một `emulation.sql`.
+
+`emulation.sql` là đúng một câu SELECT T-SQL mang nghĩa của procedure:
+
+- temp table thành CTE;
+- biến thành cột của một CTE, hoặc viết thẳng vào chỗ dùng;
+- tham số vẫn là `@Name`.
+
+DBA đọc được nó đặt cạnh procedure. File này nằm trong oracle hash từ `analyzed` (D-046), nên G1 duyệt nó.
+
+### Chuẩn
+
+- LGC-001: object có procedural feature ở mode `emulated` phải trỏ tới một emulation đã duyệt, và file đó là đúng một SELECT, không temp table, không `INTO`. Mode `live` thì đạt.
+- LGC-002: mọi procedure trong `lineage.upstream_chain` của bundle phải có quyết định trong `legacy.upstream` (`transform`, `ingest_output` hoặc `drop`).
 
 ## Công cụ khác
 
