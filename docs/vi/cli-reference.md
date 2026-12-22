@@ -22,7 +22,7 @@ Chi tiết: [Bắt đầu](getting-started.md#dựng-demo).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness inventory scan --source sqlserver [--connection NAME] [--usage FILE] [--root DIR] [--json]` | Liệt kê mọi object cũ kèm vai trò, mức sử dụng, lineage và đề xuất vào `inventory/inventory.yaml`. Đọc file script, hoặc đọc server khi có tên kết nối. |
+| `harness inventory scan --source sqlserver [--connection NAME] [--usage FILE] [--workbooks DIR] [--root DIR] [--json]` | Liệt kê mọi object cũ kèm vai trò, mức sử dụng, lineage và đề xuất vào `inventory/inventory.yaml`. Đọc file script, hoặc đọc server khi có tên kết nối. `--workbooks` còn nối mỗi workbook trong thư mục với các export mà nó đọc. |
 | `harness inventory plan [--root DIR] [--json]` | Xếp hạng các export trong `inventory/plan.yaml`. Những gì người đã điền được giữ nguyên. |
 | `harness inventory plan --create` | Tạo migration cho mỗi mục đã điền đủ. Mục còn thiếu bị bỏ qua, kèm tên trường thiếu. |
 | `harness inventory plan --treat-as-export OBJECT --note TEXT [--by EMAIL]` | Sửa vai trò của một object. Agent gọi thì bị từ chối. |
@@ -33,7 +33,7 @@ Chi tiết: [Extractor](extractors.md).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness extract <ID> [--connection NAME] [--root DIR] [--json]` | Ghi bundle của một migration đang ở trạng thái `inventoried`. Ở trạng thái sau đó thì bundle đã được duyệt, nên lệnh từ chối. |
+| `harness extract <ID> [--connection NAME] [--root DIR] [--json]` | Ghi bundle của một migration đang ở trạng thái `inventoried`, và bundle của các workbook mà lệnh quét đã nối với object của nó. Ở trạng thái sau đó thì bundle đã được duyệt, nên lệnh từ chối. |
 
 Chi tiết: [Extractor](extractors.md).
 
@@ -88,6 +88,17 @@ Chi tiết: [Canonical SQL](canonical-sql.md).
 | `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V8 tới V14 ghi `skipped`. V1 tới V5 dừng ở lỗi đầu tiên. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, hoặc nền tảng khác `duckdb`. |
 
 Chi tiết: [Vòng đời](lifecycle.md#verify).
+
+## harness workbook
+
+Cả hai lệnh nhận `--root DIR` và `--json`. Chúng cần extra `excel`, và LibreOffice cho file `.xls`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness workbook extract FILE [--out DIR]` | Ghi workbook bundle của một file vào `DIR/<tên>.workbook.yaml` (mặc định `build/workbooks`) và in các mục trình bày của nó. Mã thoát 2 cho `.xlsb`, file có mật khẩu hoặc file không phải workbook; mã 3 cho `.xls` khi thiếu LibreOffice. |
+| `harness workbook recompute ID\|FILE` | Tính lại các pivot của một file, hoặc của mọi workbook bundle của một migration, rồi so với giá trị Excel đã lưu. Mã thoát 1 khi có giá trị lệch. |
+
+Chi tiết: [Extractor](extractors.md#workbook).
 
 ## harness packs
 

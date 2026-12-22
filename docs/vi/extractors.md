@@ -4,11 +4,11 @@ Extractor đọc một object cũ rồi ghi ra một bundle: object trả về g
 
 ## Từ server đến migration
 
-1. `harness inventory scan --source sqlserver` liệt kê mọi view, procedure và function kèm vai trò và đề xuất vào `inventory/inventory.yaml`.
+1. `harness inventory scan --source sqlserver --workbooks inventory/sources/workbooks` liệt kê mọi view, procedure và function kèm vai trò và đề xuất vào `inventory/inventory.yaml`, và nối mỗi workbook trong thư mục với các export mà nó đọc. Không có `--workbooks` thì file vẫn ghi `workbooks: not_scanned`.
 2. `harness inventory plan` xếp hạng các export trong `inventory/plan.yaml`.
 3. Người điền các trường còn trống của kế hoạch: `title`, `pack`, `owner`, `reviewers`, `priority`, `regulatory`.
 4. `harness inventory plan --create` tạo một `migrations/<ID>-<title>/migration.yaml` cho mỗi mục đã điền đủ. Nó không bao giờ sửa migration đã có.
-5. `harness extract <ID>` ghi `legacy/bundle.yaml` và SQL của object, của các procedure ETL và của các helper mà nó cần.
+5. `harness extract <ID>` ghi `legacy/bundle.yaml` và SQL của object, của các procedure ETL và của các helper mà nó cần. Sau một lần quét có `--workbooks`, lệnh còn ghi `legacy/workbooks/<tên>.workbook.yaml` cho mỗi workbook được nối với object, và liệt kê chúng trong `legacy.workbooks`.
 
 Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người đã điền vào các trường của kế hoạch được giữ nguyên. Nếu lần quét sau không còn xếp một object vào kế hoạch, các câu trả lời về nó chờ ở mục `parked` và trở lại cùng với nó. Ghi chú (comment) trong file kế hoạch thì không giữ được, vì file được ghi lại từ đầu. Extract lại khi không có gì đổi thì file cũng không đổi. Nếu object không còn dùng một object khác nữa, lệnh extract xóa SQL của object đó và in ra `Removed`. File do người đặt vào thư mục thì được giữ lại.
 
@@ -22,8 +22,8 @@ Bước 1, 2 và 5 chạy lại lúc nào cũng được. Những gì người �
 
 | Đề xuất | Khi nào |
 | --- | --- |
-| `migrate` | Export đang được dùng, hoặc export mà không ai biết có được dùng không. |
-| `retire` | Dữ liệu sử dụng ghi 0 lần chạy trong 180 ngày. Workbook chưa được quét, nên hãy tìm xem có workbook nào dùng nó trước đã. |
+| `migrate` | Export đang được dùng, export mà không ai biết có được dùng không, hoặc export không còn chạy nhưng có workbook đọc nó được sửa trong 180 ngày qua. |
+| `retire` | Dữ liệu sử dụng ghi 0 lần chạy trong 180 ngày, và không workbook nào nối với nó được sửa trong khoảng đó. Không có `--workbooks` thì lý do ghi rằng workbook chưa được quét. |
 | `absorb` | Procedure ETL hoặc helper. Logic của nó chuyển vào các migration cần nó, ở mục `legacy.upstream`. Nếu nó vẫn chạy mà không export nào cần, lý do sẽ ghi rõ. |
 | `merge-with:<object>` | Trên 80 phần trăm bảng và cột giống một export khác. |
 
@@ -89,6 +89,46 @@ Bundle ghi `parse_status: partial` hoặc `needs_human_review: true`, và lệnh
 
 SQL được chép nguyên văn, trừ ký tự xuống dòng và dòng trống ở hai đầu. Hãy tìm mật khẩu trong đó trước khi commit: `OPENROWSET` và `OPENDATASOURCE` có thể chứa mật khẩu, và harness báo chỗ có chúng.
 
+## Workbook
+
+Extractor `excel_workbook` đọc file `.xlsx`, `.xlsm` và `.xls`. Nó không bao giờ chạy macro, không tính lại công thức và không làm mới query. Cài extra: `uv sync --extra excel`.
+
+- **`.xls`** được đọc qua một bản sao mà LibreOffice headless chuyển sang `.xlsx`, trong một profile mới ở thư mục tạm, với macro bị tắt và VBA không được nạp cũng không chạy được. Cài LibreOffice trước (Ubuntu: `sudo apt install libreoffice-calc-nogui`). Không có nó thì đọc `.xls` thoát với mã 3, còn lệnh quét vẫn liệt kê file nhưng không nối và kèm cảnh báo. Bundle ghi file gốc: `file.path` và `file.sha256` là file được giao, `file.format` là `xlsx`, và `converted_from` ghi thêm công cụ chuyển và phiên bản của nó. Bản sao không được giữ lại (Q-068).
+- **`.xlsb` và file có mật khẩu** bị từ chối (mã thoát 2, D-040, Q-064). Hãy lưu file thành `.xlsx` hoặc `.xlsm`, hoặc xin chủ file một bản không mật khẩu.
+- **VBA** được phát hiện trên file gốc và không bao giờ được đọc. `vba.detected` là true khi file có VBA project, macro sheet, file nhúng, hoặc bất cứ gì không loại trừ được. Một người export các module ra text từ VBA editor vào `inventory/sources/workbooks/<tên file>.vba/` (`.bas`, `.cls`, `.frm`). Bundle liệt kê mỗi file export kèm hash, và `modules` chỉ lấy từ text đó: các procedure, các lệnh làm đổi dữ liệu (`Delete`, `RemoveDuplicates`, `Clear`, `Copy`, `Sort`, ghi vào `.Value`...) kèm dòng và điều kiện `If` mà chúng chạy trong đó, và các kết nối ra ngoài. PRS-001 báo lỗi khi một file export bị thiếu hoặc bị sửa sau khi bundle được ghi.
+
+Bundle chứa gì (SPEC 5.4.1):
+
+| Phần | Đọc từ |
+| --- | --- |
+| `data_sources` | Kết nối, query Power Query (text M) và sheet chứa dữ liệu export được dán vào, mỗi cái được lệnh quét nối với một export object. |
+| `sheets` | Vùng đang dùng, table và named range. `manual: true` đánh dấu sheet được nhập tay: chỉ có hằng số, không công thức, không phải dữ liệu export hay bản sao của nó, không có pivot (Q-067). |
+| `formulas` | Công thức gom theo pattern R1C1, kèm các ô, các vùng chúng đọc và các hàm chúng gọi. Công thức tính từ các ô là `business_logic_candidate`; lookup vào sheet nhập tay là `hidden_reference_data`. |
+| `pivots` | Rows, columns, values kèm cách tổng hợp, page filter kèm các item được chọn, calculated field và item, grand total. `filters[].reference_data` chỉ ra danh sách nhập tay chứa các item mà filter ẩn đi, ví dụ danh sách SIM test. |
+| `power_query` | Các bước của mỗi query. Bước đọc nguồn không có transformation; các bước khác là `filter`, `type_change`, `added_column`, `merge`, `timezone_shift` hoặc `other`. |
+| `charts` | Loại, tiêu đề, và pivot hoặc vùng của series đầu tiên. |
+| `snapshot` | Dữ liệu export trong workbook kèm gợi ý về ngày của nó (ngày lưu file, tháng hoặc ngày mới nhất trong dữ liệu). |
+
+### Mục trình bày
+
+Từ `analyzed` trở đi, mỗi mục của workbook bundle cần một disposition trong `presentation` của manifest (PRS-001, SPEC 39). Tham chiếu của một mục là `workbook:<tên bundle>/<mục>` (Q-066):
+
+| Mục | Tham chiếu |
+| --- | --- |
+| Pattern công thức | `formulas[i]` |
+| Value, filter, calculated field hoặc item của pivot | `pivots/<tên>/values[i]`, `filters[i]`, `calculated_fields[i]`, `calculated_items[i]` |
+| Bố cục pivot | `pivots/<tên>/layout` |
+| Bước Power Query có transformation | `power_query/<tên>/steps[i]` |
+| Thao tác VBA | `vba/modules/<module>/operations[i]` |
+| VBA chưa có text export | `vba` |
+| Biểu đồ | `charts[i]` |
+
+Mục giữ lại dạng `mart` hoặc `refdata` cần một negative test (LGC-003): một wrong transform `tests/golden/wrong_transforms/<ID>/<tên>.yaml` có `migration: <ID>` và tham chiếu đó trong `covers` (Q-065). Việc chạy wrong transform thuộc về [`parity`](../problems/parity.md).
+
+### Tính lại pivot
+
+`harness workbook recompute <ID hoặc file>` cộng dữ liệu mà pivot đọc (cột công thức lấy giá trị đã lưu), áp filter và calculated field, rồi so mọi giá trị pivot hiển thị với giá trị Excel đã lưu. Giá trị được so ở 15 chữ số có nghĩa, đúng độ chính xác Excel giữ cho một số. Mã thoát 1 kèm tên từng ô bị lệch.
+
 ## Công cụ khác
 
 `legacy.tool` trong `migration.yaml` chọn extractor.
@@ -97,5 +137,5 @@ SQL được chép nguyên văn, trừ ký tự xuống dòng và dòng trống 
 | --- | --- | --- |
 | `sqlserver_object` | đầy đủ | Trang này. |
 | `manual` | đầy đủ | Bạn tự viết `legacy/bundle.yaml` và định nghĩa, rồi `harness extract <ID>` kiểm cả hai. |
-| `excel_workbook` | dự kiến | Xem [`excel-logic-extraction`](../problems/excel-logic-extraction.md). |
+| `excel_workbook` | đầy đủ | [Workbook](#workbook). Nó đọc các workbook của một export; `legacy.tool` vẫn là công cụ của export object. |
 | `ssrs`, `crystal`, `oracle_reports`, `bo`, `cognos`, `microstrategy`, `access` | stub | `harness extract` dừng với mã thoát 2 và in ra cách làm dự kiến. Trong lúc chờ, dùng `manual`. |
