@@ -83,12 +83,12 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V7 quality | The ODCS quality rules of the contracts and the pack checks they name. Only findings of severity `error` fail the step. |
 | V8 to V14 | `skipped` for now. The note names the problem that adds the step. |
 
-- V1 to V5 stop at the first failing step; the steps after it are `skipped` with a note. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061).
+- V1 to V4 stop at the first failing step; the steps after it are `skipped` with a note. V5 stops V5b only when the build itself failed; a transform left out fails V5 but V5b still compares the rest. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061).
 - When V4 or V5 is not selected, it still runs for the steps that need it, and its failures are reported by the first of those steps.
 - `--steps` takes `V1-V7`, `V3,V6` or `V5b`. A range follows the order above, so `V1-V7` includes V5b.
 - `--binding transform=<b>` chooses the binding of V5; V5b uses the other full binding that is installed.
 - Only `duckdb` runs for now. Other platforms come with [`platform-rendering`](../problems/platform-rendering.md).
-- Exit 0 when every step that ran passed, 1 when a step failed, 2 for a usage or spec error, 3 when a tool is missing.
+- Exit 0 when every step that ran passed, 1 when a step failed, 2 for a usage or spec error, 3 when a tool is missing or the engine cannot run (a locked or missing file). A SQL statement the engine refuses is a finding, not exit 3.
 
 ### Sandbox
 

@@ -187,6 +187,12 @@ def _contracts(project: Project, manifest: Artifact) -> dict[str, str]:
     return dict(sorted(found.items()))
 
 
+def check_versions(project: Project) -> None:
+    """Fail before any step runs when the evidence could not record a version."""
+    _standards_version(project)
+    _profile_version(project)
+
+
 def _standards_version(project: Project) -> str:
     path = "standards/standards.yaml"
     artifact = project.artifacts.get(path)

@@ -22,7 +22,7 @@ from harness.core.transform.models import TransformJob
 from harness.core.transform.plan import as_artifact, plan_transform, reasons_against
 from harness.core.transform.run import TypeProblem, check_output, type_problems
 from harness.core.verify.evidence import tree_hash
-from harness.core.verify.sandbox import PLATFORM, columns_of, differences, relation
+from harness.core.verify.sandbox import PLATFORM, columns_of, differences, refused, relation
 from harness.core.verify.steps import StepResult
 from harness.errors import InfrastructureError
 from harness.interfaces import ExecContext, Finding
@@ -98,6 +98,8 @@ def build(
             try:
                 found = type_problems(project, job, root)
             except InfrastructureError as error:
+                if not refused(error):
+                    raise
                 done.errors[name] = str(error)
                 done.left_out[name] = "the engine refuses its SELECT"
                 continue
@@ -114,6 +116,8 @@ def build(
         try:
             result = tool.execute(out, context)
         except InfrastructureError as error:
+            if not refused(error):
+                raise
             done.failure = f"{', '.join(batch)}: `{binding}` failed: {error}"
             return done
         if not result.success:

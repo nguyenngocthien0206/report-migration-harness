@@ -16,7 +16,7 @@ from harness.core.sql.files import render_text
 from harness.core.transform.models import TransformJob
 from harness.core.verify.build import Built
 from harness.core.verify.quality import check_rule
-from harness.core.verify.sandbox import PLATFORM, open_target, quote, relation
+from harness.core.verify.sandbox import PLATFORM, open_target, quote, refused, relation
 from harness.core.verify.steps import StepResult
 from harness.errors import ConfigError, InfrastructureError
 from harness.interfaces import Finding
@@ -56,6 +56,8 @@ def quality_step(project: Project, built: Built, checks_schema: str) -> StepResu
                         continue
                     result = check_rule(query, rule, table, column)
                 except InfrastructureError as error:
+                    if not refused(error):
+                        raise
                     step.add(
                         Finding(
                             rule="V7/quality",

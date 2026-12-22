@@ -75,3 +75,23 @@ def quote(name: str) -> str:
 def relation(schema: str, name: str) -> str:
     """Return `schema.name`, both quoted."""
     return f"{quote(schema)}.{quote(name)}"
+
+
+# DuckDB errors that come from the statement, not from the file or the machine: the SQL or the
+# data is wrong, so verify reports a finding instead of an infrastructure error (exit 3).
+SQL_ERRORS = (
+    "Binder Error",
+    "Catalog Error",
+    "Conversion Error",
+    "Invalid Input Error",
+    "Mismatch Type Error",
+    "Not implemented Error",
+    "Out of Range Error",
+    "Parser Error",
+)
+
+
+def refused(error: Exception) -> bool:
+    """Tell whether the engine refused a statement, as opposed to failing to run it."""
+    text = str(error)
+    return any(kind in text for kind in SQL_ERRORS)

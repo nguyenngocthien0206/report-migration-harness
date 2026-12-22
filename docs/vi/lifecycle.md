@@ -83,12 +83,12 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V7 quality | Các quality rule ODCS của contract và các pack check mà chúng gọi. Chỉ finding có severity `error` mới làm bước này fail. |
 | V8 tới V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
 
-- V1 tới V5 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061).
+- V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061).
 - Khi V4 hoặc V5 không được chọn, nó vẫn chạy cho các bước cần nó, và lỗi của nó được báo ở bước đầu tiên trong các bước đó.
 - `--steps` nhận `V1-V7`, `V3,V6` hoặc `V5b`. Một khoảng đi theo thứ tự ở bảng trên, nên `V1-V7` có cả V5b.
 - `--binding transform=<b>` chọn binding cho V5; V5b dùng binding full còn lại đã được cài.
 - Hiện chỉ chạy `duckdb`. Các nền tảng khác sẽ có ở [`platform-rendering`](../problems/platform-rendering.md).
-- Mã thoát 0 khi mọi bước đã chạy đều đạt, 1 khi có bước fail, 2 khi gọi sai hoặc spec sai, 3 khi thiếu tool.
+- Mã thoát 0 khi mọi bước đã chạy đều đạt, 1 khi có bước fail, 2 khi gọi sai hoặc spec sai, 3 khi thiếu tool hoặc engine không chạy được (file bị khóa hoặc không có). Câu SQL mà engine từ chối là một finding, không phải mã thoát 3.
 
 ### Sandbox
 

@@ -24,7 +24,7 @@ from harness.core.registry import discover_bindings, is_installed
 from harness.core.transform.job import Prefixes, compile_job
 from harness.core.verify.build import Built, build, build_step, equivalence_step, schema_step
 from harness.core.verify.checks import quality_step
-from harness.core.verify.evidence import compose, secret_values, write
+from harness.core.verify.evidence import check_versions, compose, secret_values, write
 from harness.core.verify.landing import ENV, Landed, ingest
 from harness.core.verify.sandbox import PLATFORM, clear
 from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform_ids
@@ -70,6 +70,7 @@ def run_verify(
     project = Project.load(root)
     config = load_config(project.root, environ)
     manifest = find_migration(project, migration)
+    check_versions(project)
     first, second = _transform_bindings(config, transform_binding)
     run = _Run(project, config, manifest, set(steps), environ, today or started.date())
     run.static()
@@ -180,7 +181,11 @@ class _Run:
             silent = build_step(self.project, self.made["first"])
             if silent.status == "fail":
                 self.pending += silent.findings
-        self.step("V5", build_first, stops=lambda: self.made["first"].failure is not None)
+        self.step(
+            "V5",
+            build_first,
+            stops=lambda: "first" not in self.made or self.made["first"].failure is not None,
+        )
         if "first" in self.made and self.made["first"].failure:
             self.stopped = self.stopped or "V5"
 

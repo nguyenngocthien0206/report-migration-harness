@@ -75,6 +75,8 @@ def _show(outcome: Outcome) -> None:
             _finding(finding)
         if step.get("note") and step["status"] != "skipped":
             typer.echo(f"     note: {step['note']}")
+    if all(step["status"] == "skipped" for step in outcome.evidence["steps"]):
+        typer.echo("Nothing ran: every step was skipped. Choose steps with --steps V1-V7.")
     typer.echo(f"{outcome.evidence['status']}: evidence in {outcome.path}")
 
 
