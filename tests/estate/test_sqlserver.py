@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import os
 import re
 import shutil
 import subprocess
@@ -58,6 +59,9 @@ def missing() -> str | None:
 @pytest.fixture(scope="module")
 def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SqlServer]:
     if reason := missing():
+        # The CI job `legacy-live` sets it: there a skip would hide that live was never run.
+        if os.environ.get("HARNESS_REQUIRE_SQLSERVER") == "1":
+            pytest.fail(f"HARNESS_REQUIRE_SQLSERVER=1, but SQL Server cannot run: {reason}")
         pytest.skip(reason)
     root = tmp_path_factory.mktemp("sqlserver")
     shutil.copytree(ROOT / "inventory", root / "inventory")

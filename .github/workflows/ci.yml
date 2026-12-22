@@ -41,7 +41,8 @@ jobs:
           - >-
             --ignore=tests/conformance/ingestion --ignore=tests/conformance/transform
             --ignore=tests/conformance/verify --ignore=tests/integration
-            --ignore=tests/workbooks
+            --ignore=tests/workbooks --ignore=tests/oracle/test_live.py
+            --ignore=tests/estate/test_sqlserver.py --ignore=tests/extraction/test_live_scan.py
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -58,11 +59,31 @@ jobs:
           # The workbook tests fail instead of skipping `.xls` when LibreOffice is missing.
           HARNESS_REQUIRE_SOFFICE: ${{ matrix.part == 'tests/workbooks' && '1' || '' }}
 
+  # SPEC 22.1: the live oracle (SQL Server in Docker, pinned image) equals the emulated one.
+  legacy-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --extra dev-all
+      - run: docker pull "$(awk '$1 == "sqlserver" {print $2 "@" $NF}' demo/images.lock)"
+      - run: >-
+          uv run pytest tests/oracle/test_live.py tests/estate/test_sqlserver.py
+          tests/extraction/test_live_scan.py
+        env:
+          # The live tests fail instead of skipping when SQL Server cannot run.
+          HARNESS_REQUIRE_SQLSERVER: "1"
+
   # The ruleset of `main` requires a check with this name.
   checks:
     if: always()
-    needs: [static, tests]
+    needs: [static, tests, legacy-live]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.static.result }} ${{ needs.tests.result }}" = "success success"
+      - run: >-
+          test "${{ needs.static.result }} ${{ needs.tests.result }} ${{ needs.legacy-live.result }}"
+          = "success success success"

@@ -176,9 +176,14 @@ def test_ci_runs_every_test_file_once(repo_root: Path) -> None:
             file
             for file in files
             if any(file.startswith(f"{folder}/") for folder in folders)
-            and not any(file.startswith(f"{folder}/") for folder in ignored)
+            and not any(file == path or file.startswith(f"{path}/") for path in ignored)
             and not any(fnmatch(file, glob) for glob in globs)
         ]
+    # The job with SQL Server names its files (SPEC 22.1).
+    for step in jobs["legacy-live"]["steps"]:
+        words = str(step.get("run", "")).split()
+        if words[:3] == ["uv", "run", "pytest"]:
+            seen += [word for word in words[3:] if word in files]
     assert sorted(seen) == sorted(files)
     # The ruleset of `main` requires `checks`, so it has to wait for all the others.
     assert sorted(jobs["checks"]["needs"]) == sorted(jobs.keys() - {"checks"})
