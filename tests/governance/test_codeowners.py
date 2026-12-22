@@ -92,11 +92,16 @@ def test_every_line_is_valid_codeowners_syntax(project: Path) -> None:
         assert all(OWNER.match(owner) for owner in owners), owners
 
 
-# Appendix C rows with CODEOWNERS in their enforcement column: path -> roles that own it.
+# Appendix C rows with CODEOWNERS in their enforcement column, plus the code and workflows that
+# enforce the rules (D-048 follow-up): path -> roles that own it. The last matching line wins.
 APPENDIX_C = {
     "docs/SPEC.md": ("harness_maintainer",),
     "docs/DECISIONS.md": ("harness_maintainer",),
     "evals/reference/RET-001/answer.yaml": ("harness_maintainer",),
+    ".github/workflows/ci.yml": ("harness_maintainer",),
+    ".github/CODEOWNERS": ("governance_board",),
+    "src/harness/core/guard.py": ("harness_maintainer",),
+    "src/harness/core/governance/solo.py": ("harness_maintainer",),
     "migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml": ("data_owner",),
     "catalog/contracts/legacy/legacy.retail.x.odcs.yaml": ("data_owner",),
     "catalog/contracts/target/mart.retail.x.odcs.yaml": ("data_owner",),

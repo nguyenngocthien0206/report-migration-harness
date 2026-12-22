@@ -339,3 +339,12 @@ def test_status_of_an_unknown_migration_exits_2(root: Path) -> None:
 
 def test_check_without_changes_exits_0(root: Path) -> None:
     assert harness(root, "signoff", "check").data == {"regressions": []}
+
+
+def test_close_by_somebody_else_is_refused(root: Path) -> None:
+    request(root)
+    decide(root, "data_owner", "approve_with_conditions", "--condition", "Check totals|2027-01-15")
+    before = record_file(root, "G1").read_bytes()
+    args = ("signoff", "close", "RET-001", "G1", "G1-C1", "--by", "other.person@example.com")
+    harness(root, *args, code=1)
+    assert record_file(root, "G1").read_bytes() == before

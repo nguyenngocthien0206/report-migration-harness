@@ -377,8 +377,8 @@ class FakeForge:
         self.asked.append(team)
         return ["Member-A", "member-b"] if team == "example-org/retail-sme" else []
 
-    def open_pull_request(self, *, title: str, head: str, base: str, body: str) -> PullRequest:
-        raise AssertionError("not used")
+    def files(self, number: int) -> Sequence[str]:
+        return []
 
 
 def test_holding_a_role_through_a_team_or_a_login() -> None:

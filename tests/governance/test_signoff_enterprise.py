@@ -298,6 +298,97 @@ def test_a_borrowed_review_of_another_login_does_not_count(root: Path, mock: Moc
     assert "retail-sme-d" in problems(root, mock)
 
 
+# --- the review belongs to the record's pull request, after the request --------------------------
+
+RECORD_G1 = "migrations/RET-001-monthly-net-revenue/signoffs/G1.yaml"
+
+
+def g1_on(root: Path, mock: MockGitHub, pr: int) -> None:
+    """Record G1 with approvals backed by pull request `pr`, which both people approved."""
+    request(root, mock)
+    for login in ("retail-lead-a", "retail-sme-c"):
+        mock.review(pr, login, "APPROVED")
+    decide(root, mock, "G1", "data_owner", "retail-lead-a", pr=pr)
+    decide(root, mock, "G1", "sme", "retail-sme-c", pr=pr)
+
+
+def test_a_review_on_another_pull_request_does_not_count(root: Path, mock: MockGitHub) -> None:
+    """The approvers approved pull request 9, which does not change the record."""
+    mock.pull(9, AUTHOR, files=["transforms/mart/retail/mart_monthly_net_revenue.sql"])
+    g1_on(root, mock, 9)
+    found = problems(root, mock)
+    assert "#9" in found
+    assert RECORD_G1 in found
+    enter(root, mock, code=1)
+
+
+def test_a_closed_unmerged_pull_request_does_not_count(root: Path, mock: MockGitHub) -> None:
+    mock.pull(9, AUTHOR, state="closed", merged=False)
+    g1_on(root, mock, 9)
+    assert "#9" in problems(root, mock)
+    enter(root, mock, code=1)
+
+
+def test_a_merged_pull_request_counts(root: Path, mock: MockGitHub) -> None:
+    mock.pull(9, AUTHOR, state="closed", merged=True)
+    g1_on(root, mock, 9)
+    assert g1_status(root, mock)["valid"] is True
+    enter(root, mock)
+
+
+def test_a_review_before_the_request_does_not_count(root: Path, mock: MockGitHub) -> None:
+    """An old approval on a reused pull request is no approval of this sign-off."""
+    request(root, mock)
+    mock.review(PR, "retail-lead-a", "APPROVED")
+    mock.review(PR, "retail-sme-c", "APPROVED", at="2026-12-01T09:00:00Z")
+    decide(root, mock, "G1", "data_owner", "retail-lead-a")
+    decide(root, mock, "G1", "sme", "retail-sme-c")
+    found = problems(root, mock)
+    assert "retail-sme-c" in found
+    enter(root, mock, code=1)
+
+
+def test_too_many_files_to_find_the_record_does_not_count(root: Path, mock: MockGitHub) -> None:
+    """GitHub lists at most 3000 files of a pull request (REFERENCES)."""
+    many = [f"inventory/sources/generated/file-{n:04d}.csv" for n in range(3000)]
+    mock.pull(9, AUTHOR, files=many)
+    g1_on(root, mock, 9)
+    assert "too many files" in problems(root, mock)
+
+
+def test_an_approval_dated_in_the_future_does_not_count(root: Path, mock: MockGitHub) -> None:
+    g1(root, mock)
+    rewrite_record(root, "G1", lambda data: data["approvals"][1].update(at="2099-01-01T00:00:00Z"))
+    assert "future" in problems(root, mock)
+    enter(root, mock, code=1)
+
+
+def test_only_the_approver_who_set_a_condition_closes_it(root: Path, mock: MockGitHub) -> None:
+    request(root, mock)
+    mock.review(PR, "retail-lead-a", "APPROVED")
+    args = (
+        "--role",
+        "data_owner",
+        "--decision",
+        "approve_with_conditions",
+        "--condition",
+        "Finance confirms pending orders|2027-01-15",
+        "--by",
+        PEOPLE["retail-lead-a"],
+        "--pr",
+        str(PR),
+    )
+    run(root, mock, "signoff", "record", "RET-001", "G1", *args)
+    path = root / RECORD_G1
+    before = path.read_bytes()
+    close = ("signoff", "close", "RET-001", "G1", "G1-C1", "--by")
+    for other in ("retail-sme-c", "board-chair-g"):
+        run(root, mock, *close, PEOPLE[other], code=1)
+    assert path.read_bytes() == before
+    run(root, mock, *close, PEOPLE["retail-lead-a"])
+    assert record(root, "G1")["approvals"][0]["conditions"][0]["closed_at"] is not None
+
+
 def test_an_unknown_principal_cannot_record(root: Path, mock: MockGitHub) -> None:
     request(root, mock)
     args = ("--role", "sme", "--decision", "approve", "--by", "stranger@example.com", "--pr", "7")
@@ -313,22 +404,31 @@ def test_enterprise_record_needs_the_pull_request(root: Path, mock: MockGitHub) 
 # --- break-glass (SGN-003), with fixed times ------------------------------------------------------
 
 FRIDAY = "2026-12-18T10:00:00Z"
+REQUESTED = "2026-12-17T10:00:00Z"
 
 
-def glass(root: Path, mock: MockGitHub, reviews: dict[str, str]) -> None:
-    """A break-glass G1: the board alone on Friday, then the normal roles at the given times."""
+def glass(
+    root: Path, mock: MockGitHub, reviews: dict[str, str], recorded: dict[str, str] | None = None
+) -> None:
+    """A break-glass G1: the board alone on Friday, then the normal roles at the given times.
+
+    `reviews` are the times of the forge's APPROVED reviews, which decide (SGN-003). `recorded`
+    are the `at` values written into the record, the same as the reviews unless given.
+    """
     request(root, mock)
-    mock.review(PR, "board-chair-g", "APPROVED")
+    mock.review(PR, "board-chair-g", "APPROVED", at=FRIDAY)
     decide(root, mock, "G1", "governance_board", "board-chair-g")
     for role, login in (("data_owner", "retail-lead-a"), ("sme", "retail-sme-c")):
         if role in reviews:
-            mock.review(PR, login, "APPROVED")
+            mock.review(PR, login, "APPROVED", at=reviews[role])
             decide(root, mock, "G1", role, login)
+    written = {"governance_board": FRIDAY, **reviews, **(recorded or {})}
 
     def times(data: Any) -> None:
         data["break_glass"] = True
+        data["requested_at"] = REQUESTED
         for item in data["approvals"]:
-            item["at"] = reviews.get(str(item["role"]), FRIDAY)
+            item["at"] = written[str(item["role"])]
 
     rewrite_record(root, "G1", times)
 
@@ -371,6 +471,27 @@ def test_break_glass_reviewed_too_late_fails(root: Path, mock: MockGitHub) -> No
     assert any("SGN-003" in problem for problem in verdict.problems)
 
 
+def test_break_glass_uses_the_forge_times_not_the_record(root: Path, mock: MockGitHub) -> None:
+    """The record says the SME approved on Monday; the forge says Wednesday: too late."""
+    glass(
+        root,
+        mock,
+        {"data_owner": "2026-12-21T09:00:00Z", "sme": "2026-12-23T09:00:00Z"},
+        recorded={"sme": "2026-12-21T10:00:00Z"},
+    )
+    verdict = judge(root, mock, datetime(2026, 12, 23, 12, 0, tzinfo=UTC))
+    assert any("SGN-003" in problem for problem in verdict.problems)
+
+
+def test_break_glass_start_is_the_forge_review_of_the_board(root: Path, mock: MockGitHub) -> None:
+    """A board approval backdated in the record does not move the deadline: the forge's does."""
+    glass(root, mock, {}, recorded={"governance_board": "2026-12-21T12:00:00Z"})
+    # The record says Monday (deadline Wednesday); the forge says Friday (deadline Tuesday).
+    verdict = judge(root, mock, datetime(2026, 12, 22, 12, 0, tzinfo=UTC))
+    assert not verdict.valid
+    assert any("SGN-003" in problem for problem in verdict.problems)
+
+
 # --- regulatory: G3 and G4 approvers differ -------------------------------------------------------
 
 
@@ -382,12 +503,12 @@ def later_gates(root: Path, mock: MockGitHub, uat_tester: str) -> dict[str, dict
         "regulatory: true",
     )
     mock.teams["example-org/retail-uat"].append("platform-lead-e")
+    request(root, mock, "G3")
+    request(root, mock, "G4")
     for login in ("platform-lead-e", "platform-arch-f", "retail-lead-a", uat_tester):
         mock.review(PR, login, "APPROVED")
-    request(root, mock, "G3")
     decide(root, mock, "G3", "migration_lead", "platform-lead-e")
     decide(root, mock, "G3", "migration_lead", "platform-arch-f")
-    request(root, mock, "G4")
     decide(root, mock, "G4", "data_owner", "retail-lead-a")
     decide(root, mock, "G4", "uat_tester", uat_tester)
     (row,) = run(root, mock, "signoff", "status", "RET-001").data["migrations"]
@@ -470,6 +591,33 @@ def test_audit_finds_a_principal_in_no_team(audited: Path, mock: MockGitHub) -> 
     )
     found = audit_findings(audited, mock, 1)
     assert any("leaver-y" in message for message in found)
+
+
+def test_audit_minimum_is_two_even_when_roles_ask_for_less(audited: Path, mock: MockGitHub) -> None:
+    """SPEC 26.1: each approval team has at least two members."""
+    replace_text(audited, "governance/roles.yaml", "min_team_members: 2\n", "min_team_members: 1\n")
+    mock.teams["example-org/retail-sme"] = ["retail-sme-c"]
+    found = audit_findings(audited, mock, 1)
+    assert any("retail-sme" in message for message in found)
+
+
+def test_audit_minimum_defaults_to_two(audited: Path, mock: MockGitHub) -> None:
+    replace_text(audited, "governance/roles.yaml", "min_team_members: 2\n", "")
+    mock.teams["example-org/data-platform-owners"] = ["platform-lead-e"]
+    found = audit_findings(audited, mock, 1)
+    assert any("data-platform-owners" in message for message in found)
+
+
+def test_audit_finds_a_person_as_owner(audited: Path, mock: MockGitHub) -> None:
+    """Roles go to teams in `enterprise`, never to one person (SPEC 26.1)."""
+    replace_text(
+        audited,
+        "governance/roles.yaml",
+        'sme: ["@example-org/retail-sme"]',
+        'sme: ["@example-org/retail-sme", "@retail-sme-c"]',
+    )
+    found = audit_findings(audited, mock, 1)
+    assert any("@retail-sme-c" in message for message in found)
 
 
 def test_audit_with_a_refused_token_is_a_configuration_error(

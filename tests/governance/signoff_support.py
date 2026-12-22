@@ -14,6 +14,7 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -282,6 +283,7 @@ def copy_repo(base: Path, target: Path) -> Path:
 # --- mock GitHub ----------------------------------------------------------------------------------
 
 REPOSITORY = "example-org/report-migration"
+GATE_RECORDS = tuple(f"{SIGNOFFS}/G{n}.yaml" for n in range(1, 7))
 TOKEN = "test-token-not-a-secret"  # noqa: S105 - a value for the mock only
 
 
@@ -301,12 +303,15 @@ class MockGitHub:
     """The GitHub REST endpoints that `docs/REFERENCES.md` names, and nothing else.
 
     `page_size` caps `per_page`, so that lists come in several pages with a `link` header.
-    `status` makes a path answer with an HTTP error.
+    `status` makes a path answer with an HTTP error. A pull request changes the records of every
+    gate of RET-001 unless `files` says otherwise. Reviews are submitted at the moment they are
+    added unless a time is given, so they come after the sign-off was requested.
     """
 
     url: str = ""
     pulls: dict[int, dict[str, Any]] = field(default_factory=dict)
     reviews: dict[int, list[dict[str, Any]]] = field(default_factory=dict)
+    files: dict[int, list[str]] = field(default_factory=dict)
     teams: dict[str, list[str]] = field(default_factory=dict)
     seen: list[Seen] = field(default_factory=list)
     unknown: list[str] = field(default_factory=list)
@@ -314,12 +319,22 @@ class MockGitHub:
     page_size: int | None = None
     next_url: str | None = None
 
-    def pull(self, number: int, author: str) -> None:
-        """Add an open pull request."""
+    def pull(
+        self,
+        number: int,
+        author: str,
+        *,
+        state: str = "open",
+        merged: bool = False,
+        files: list[str] | None = None,
+    ) -> None:
+        """Add a pull request."""
+        self.files[number] = list(GATE_RECORDS if files is None else files)
         self.pulls[number] = {
             "number": number,
-            "state": "open",
-            "merged": False,
+            "state": state,
+            "merged": merged,
+            "merged_at": "2026-12-21T12:00:00Z" if merged else None,
             "draft": False,
             "user": {"login": author},
             "head": {"sha": f"{number:040x}", "ref": f"signoff-{number}"},
@@ -328,16 +343,17 @@ class MockGitHub:
         }
         self.reviews.setdefault(number, [])
 
-    def review(self, number: int, login: str, state: str) -> None:
+    def review(self, number: int, login: str, state: str, at: str | None = None) -> None:
         """Add a review, the newest last as GitHub lists them."""
         items = self.reviews.setdefault(number, [])
+        when = at or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         items.append(
             {
                 "id": 1000 + len(items),
                 "user": {"login": login},
                 "body": "",
                 "state": state,
-                "submitted_at": f"2026-12-21T0{min(len(items), 9)}:00:00Z",
+                "submitted_at": when,
                 "commit_id": "f" * 40,
                 "author_association": "MEMBER",
             }
@@ -368,6 +384,14 @@ class MockGitHub:
                 if int(segments[4]) not in self.pulls:
                     return 404, {"message": "Not Found"}, ""
                 return self._page(parts.path, query, self.reviews.get(int(segments[4]), []))
+            if len(segments) == 6 and segments[3] == "pulls" and segments[5] == "files":
+                if int(segments[4]) not in self.pulls:
+                    return 404, {"message": "Not Found"}, ""
+                entries = [
+                    {"sha": "e" * 40, "filename": name, "status": "modified", "changes": 1}
+                    for name in self.files.get(int(segments[4]), [])
+                ]
+                return self._page(parts.path, query, entries)
         if (
             method == "GET"
             and segments[0] == "orgs"
@@ -383,15 +407,6 @@ class MockGitHub:
                 for index, login in enumerate(self.teams[team], start=1)
             ]
             return self._page(parts.path, query, members)
-        if (
-            method == "POST"
-            and segments[0] == "repos"
-            and repo == REPOSITORY
-            and segments[3:] == ["pulls"]
-        ):
-            number = max(self.pulls, default=0) + 1
-            self.pull(number, "harness-bot")
-            return 201, self.pulls[number], ""
         self.unknown.append(f"{method} {target}")
         return 404, {"message": "Not Found"}, ""
 
@@ -437,9 +452,6 @@ def mock_github() -> Iterator[MockGitHub]:
 
         def do_GET(self) -> None:
             self._reply("GET")
-
-        def do_POST(self) -> None:
-            self._reply("POST")
 
         def log_message(self, format: str, *args: Any) -> None:
             return

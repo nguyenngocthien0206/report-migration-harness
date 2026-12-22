@@ -33,8 +33,8 @@ def test_every_request_carries_the_documented_headers(mock: MockGitHub) -> None:
     binding = forge(mock)
     binding.pull_request(7)
     binding.reviews(7)
+    binding.files(7)
     binding.team_members("example-org/retail-sme")
-    binding.open_pull_request(title="Sign-off", head="signoff-g1", base="main", body="Review")
     assert len(mock.seen) == 4
     for seen in mock.seen:
         assert seen.headers["accept"] == "application/vnd.github+json"
@@ -49,29 +49,43 @@ def test_only_documented_endpoints_are_used(mock: MockGitHub) -> None:
     binding = forge(mock)
     binding.pull_request(7)
     binding.reviews(7)
+    binding.files(7)
     binding.team_members("example-org/retail-sme")
-    binding.open_pull_request(title="Sign-off", head="signoff-g1", base="main", body="Review")
     assert [(seen.method, seen.path) for seen in mock.seen] == [
         ("GET", f"/repos/{OWNER}/{NAME}/pulls/7"),
         ("GET", f"/repos/{OWNER}/{NAME}/pulls/7/reviews"),
+        ("GET", f"/repos/{OWNER}/{NAME}/pulls/7/files"),
         ("GET", "/orgs/example-org/teams/retail-sme/members"),
-        ("POST", f"/repos/{OWNER}/{NAME}/pulls"),
     ]
-    assert mock.seen[1].query["per_page"] == ["100"]
-    assert mock.seen[2].query["per_page"] == ["100"]
-    assert mock.seen[3].body == {
-        "title": "Sign-off",
-        "head": "signoff-g1",
-        "base": "main",
-        "body": "Review",
-    }
+    for seen in mock.seen[1:]:
+        assert seen.query["per_page"] == ["100"]
+
+
+def test_the_binding_opens_no_pull_request() -> None:
+    """Q-049: the harness never pushes, so a human opens the pull request."""
+    assert not hasattr(GitHubForge, "open_pull_request")
 
 
 def test_pull_request_fields(mock: MockGitHub) -> None:
     mock.pull(7, "author-h")
     pull = forge(mock).pull_request(7)
-    assert (pull.number, pull.author, pull.state) == (7, "author-h", "open")
+    assert (pull.number, pull.author, pull.state, pull.merged) == (7, "author-h", "open", False)
     assert pull.head_sha == f"{7:040x}"
+
+
+@pytest.mark.parametrize(("state", "merged"), [("closed", True), ("closed", False)])
+def test_merged_is_read_from_the_pull_request(mock: MockGitHub, state: str, merged: bool) -> None:
+    mock.pull(7, "author-h", state=state, merged=merged)
+    pull = forge(mock).pull_request(7)
+    assert (pull.state, pull.merged) == (state, merged)
+
+
+def test_files_follow_every_page(mock: MockGitHub) -> None:
+    names = [f"migrations/RET-001-monthly-net-revenue/file-{n:03d}.yaml" for n in range(7)]
+    mock.pull(7, "author-h", files=names)
+    mock.page_size = 3
+    assert list(forge(mock).files(7)) == names
+    assert [seen.query.get("page", ["1"])[0] for seen in mock.seen] == ["1", "2", "3"]
 
 
 def test_reviews_follow_every_page_in_order(mock: MockGitHub) -> None:

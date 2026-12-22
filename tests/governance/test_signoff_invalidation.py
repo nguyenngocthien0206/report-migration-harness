@@ -326,3 +326,14 @@ def test_a_removed_evidence_file_invalidates(specified: Path) -> None:
     (specified / f"{FOLDER}/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml").unlink()
     (row,) = harness(specified, "signoff", "check", code=1).data["regressions"]
     assert row["gate"] == "G1"
+
+
+def test_request_is_refused_until_the_step_back_is_written(repo: Path) -> None:
+    """A passed gate with changed evidence moves back first (`check --apply`), then asks again."""
+    append(repo, ANALYSIS)
+    before = (repo / RECORD).read_bytes()
+    harness(repo, "signoff", "request", "RET-001", "G1", "--by", SOLO_EMAIL, code=1)
+    assert (repo / RECORD).read_bytes() == before
+    harness(repo, "signoff", "check", "--apply", "--by", SOLO_EMAIL)
+    harness(repo, "signoff", "request", "RET-001", "G1", "--by", SOLO_EMAIL)
+    assert record(repo, "G1")["approvals"] == []

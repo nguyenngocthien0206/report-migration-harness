@@ -63,16 +63,33 @@ def failed(report: GuardReport) -> set[tuple[str, str]]:
     }
 
 
+def unsigned(folder: str, *gates: str) -> set[tuple[str, str]]:
+    """SGN-001 for gates that the branch passes without a valid record (signoff)."""
+    return {("SGN-001", f"{folder}/signoffs/{gate}.yaml") for gate in gates}
+
+
 # --- a step back opens approved files, so it needs the label --------------------------------------
 
 
-@pytest.mark.parametrize("steps", [["extracted"], ["specified"], ["extracted", "approved"]])
+@pytest.mark.parametrize("steps", [["extracted"], ["specified"]])
 def test_step_back_alone_needs_the_label(repo: GitRepo, steps: list[str]) -> None:
     """Otherwise one change moves back and the next one edits the oracle."""
     for step in steps:
         append_history(repo.root, step, ", note: start again")
     assert failed(guard(repo)) == {("guard/history", MANIFEST)}
     assert guard(repo, LABEL).passed
+
+
+def test_step_back_and_forth_needs_the_label_and_new_signoffs(repo: GitRepo) -> None:
+    """Back to `extracted` and on to `approved` again in one change: the step back needs the
+    label, and G1 to G4 are passed again on the branch, which needs records that count now. The
+    example's `enterprise` records cannot be checked without a forge, and the label never
+    approves a sign-off."""
+    for step in ("extracted", "approved"):
+        append_history(repo.root, step, ", note: start again")
+    expected = unsigned(FOLDER, "G1", "G2", "G3", "G4")
+    assert failed(guard(repo)) == {("guard/history", MANIFEST), *expected}
+    assert failed(guard(repo, LABEL)) == expected
 
 
 def test_false_start_of_a_block_is_a_step_back(repo: GitRepo) -> None:
@@ -82,10 +99,17 @@ def test_false_start_of_a_block_is_a_step_back(repo: GitRepo) -> None:
     assert failed(guard(repo)) == {("guard/history", MANIFEST)}
 
 
-@pytest.mark.parametrize("to", ["shadow", "blocked", "retire_without_migration"])
+@pytest.mark.parametrize("to", ["shadow", "blocked"])
 def test_other_steps_need_no_label(repo: GitRepo, to: str) -> None:
     append_history(repo.root, to, ", note: because")
     assert guard(repo).passed
+
+
+def test_retire_without_migration_needs_no_label_but_g6_lite(repo: GitRepo) -> None:
+    """No oracle opens, so no label; the branch passes G6-lite, which needs its record."""
+    append_history(repo.root, "retire_without_migration", ", note: because")
+    assert failed(guard(repo)) == unsigned(FOLDER, "G6")
+    assert failed(guard(repo, LABEL)) == unsigned(FOLDER, "G6")
 
 
 def test_end_of_a_block_needs_no_label(repo: GitRepo) -> None:
@@ -116,8 +140,12 @@ def copy(repo: GitRepo, source: str, target: str) -> None:
 )
 def test_copy_of_an_approved_file_is_blocked(repo: GitRepo, source: str, target: str) -> None:
     copy(repo, source, target)
-    assert failed(guard(repo)) == {("guard/oracle", target)}
-    assert guard(repo, LABEL).passed
+    # A copied manifest is a new migration that has passed G1 to G4 without any record.
+    records = (
+        unsigned(target.rpartition("/")[0], "G1", "G2", "G3", "G4") if source == MANIFEST else set()
+    )
+    assert failed(guard(repo)) == {("guard/oracle", target), *records}
+    assert failed(guard(repo, LABEL)) == records
 
 
 def test_copy_that_is_merged_does_not_open_the_original(repo: GitRepo) -> None:
