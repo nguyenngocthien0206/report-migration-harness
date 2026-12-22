@@ -13,7 +13,7 @@ A migration moves forward one state at a time. Some states are behind a gate, wh
 | `analyzed` | the analysis is done | G1 | legacy contract, manifest block `legacy`, emulation, snapshots |
 | `ingestion_ready` | ingestion and staging are ready | G2 | ingestion specs, `sys`, `land` and `in` contracts, staging transforms |
 | `specified` | the target is specified | G2 | target contract, parity, accepted differences, reconciliations |
-| `implemented` | the mart is built | | |
+| `implemented` | verify ran on the current files | | |
 | `verified` | all checks are green | G3 | |
 | `uat` | the business is testing | | |
 | `approved` | the business accepted | G4 | |
@@ -59,7 +59,61 @@ uv run harness state set RET-001 blocked --note "Waiting for the owner."
 
 A state written by hand is only partly detected: CI sees a step back, and lint sees a missing `oracle_hash`. `harness signoff status` shows a gate passed without a valid record.
 
-Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today `extracted`, `analyzed` (with a valid G1 record), `blocked`, `retire_without_migration` and moving back work.
+Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today `extracted`, `analyzed` (with a valid G1 record), `implemented` (after `harness verify` ran on the current files), `blocked`, `retire_without_migration` and moving back work.
+
+## Verify
+
+`harness verify` runs the checks of SPEC 11 on one migration, in a sandbox of its own, and writes its evidence. The manifest names what it checks: `ingestion`, `transforms` and `target`. You may fill them in before `ingestion_ready`.
+
+```bash
+uv run harness demo setup
+uv run harness verify RET-001 --steps V1-V7
+uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
+```
+
+| Step | Checks |
+| --- | --- |
+| V1 standards | `harness standards check` on the files of the migration. Waived findings do not count. |
+| V2 integrity | Lint, the manifest fields of the current state, the recorded oracle hash, and a postfilter for pivot filters (from `extracted`). |
+| V3 canonical SQL | `harness sql check` on the SQL of every transform. |
+| V4 ingestion | Every table that the legacy lineage reads has an ingestion spec (from `extracted`). Every full ingestion binding lands the source in the sandbox, L0 passes, and all bindings land the same rows. With one full binding only, a warning says that nothing was compared. |
+| V5 build | Render and build every transform with the chosen binding. A transform that is not built fails the step: the engine's message for a SELECT it refuses (an unknown column, a failing cast), or a pointer to V6 for columns that differ from the contract. |
+| V5b equivalence | Build with the other full transform binding and compare every relation row by row. With one full binding only, a warning says that nothing was compared. |
+| V6 schema | Every relation against its contract: columns, types, required, grain. A missing column names the SQL file to fix. |
+| V7 quality | The ODCS quality rules of the contracts and the pack checks they name. Only findings of severity `error` fail the step. |
+| V8 to V14 | `skipped` for now. The note names the problem that adds the step. |
+
+- V1 to V4 stop at the first failing step; the steps after it are `skipped` with a note. V5 stops V5b only when the build itself failed; a transform left out fails V5 but V5b still compares the rest. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061).
+- When V4 or V5 is not selected, it still runs for the steps that need it, and its failures are reported by the first of those steps.
+- `--steps` takes `V1-V7`, `V3,V6` or `V5b`. A range follows the order above, so `V1-V7` includes V5b.
+- `--binding transform=<b>` chooses the binding of V5; V5b uses the other full binding that is installed.
+- Only `duckdb` runs for now. Other platforms come with [`platform-rendering`](../problems/platform-rendering.md).
+- Exit 0 when every step that ran passed, 1 when a step failed, 2 for a usage or spec error, 3 when a tool is missing or the engine cannot run (a locked or missing file). A SQL statement the engine refuses is a finding, not exit 3.
+
+### Sandbox
+
+Verify never touches `dev_*`. It works in schemas named after the migration, from `sandbox` in `harness.yaml` (`sbx_ret_001_` for RET-001), and drops them before each run:
+
+- The preferred ingestion binding lands in `sbx_ret_001_<landing schema>`. Other ingestion bindings land in `sbx_ret_001_<binding>_<landing schema>`.
+- Each transform binding builds in `sbx_ret_001_<binding>_<schema>` and reads the landing of the preferred ingestion binding.
+- Pack checks read views in `sbx_ret_001_checks`.
+- Renders go to `build/verify/<ID>/<binding>/`.
+
+### Evidence
+
+Verify writes `migrations/<folder>/evidence/summary.json`, checked against `evidence.schema.json`. Only the harness writes it.
+
+| Field | Holds |
+| --- | --- |
+| `run_id`, `git_sha`, `status` | The run. `git_sha` is `0000000` outside a Git repository. |
+| `versions` | Standards, packs from `packs.lock`, the contracts of the migration, the platform profile, and each binding with its tool versions. |
+| `hashes` | `oracle` (the recorded oracle hash), `inputs` (the neutral files the migration uses) and `rendered` (the renders of the transform bindings). |
+| `steps` | Status, findings, duration, artifacts and notes of each step. |
+| `parity` | `{cases: []}` until [`parity`](../problems/parity.md). |
+
+No secret is written (SEC-003): the value of every variable that a `*_secret_ref` of `harness.yaml` names is masked.
+
+`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `verified` waits for V8 to V14.
 
 ## Sign-offs
 
@@ -80,6 +134,8 @@ A record is valid when all of these hold:
 - Every evidence file still has the sha256 recorded with the approval, and every approval covers the files the gate reviews by default, so none can be left out.
 - Conditions of earlier gates are closed. The approver who set a condition closes it: `harness signoff close RET-001 G1 G1-C1`. Closing changes the record, so the record must count again: in solo, commit it signed with the sign-off key. On a branch, the guard accepts a change to the record of a gate the base passed only when it closes conditions. In enterprise, `close` checks only the name (`--by` or Git `user.email`), not a review on the forge.
 - The profile check passes (below).
+
+What a gate reviews by default: G1 and G2 review the files that their states protect, and G1 also `analysis.md`. G3 reviews `evidence/summary.json` and the files its steps list. G4, G5 and G6 review `evidence/uat/`, `evidence/shadow/` and `evidence/decommission/` (Q-062). So a new file of one gate leaves the records of the other gates valid.
 
 `ingestion_ready` needs no record of its own: only a human enters it, and the G2 record covers its files (Q-048). `retire_without_migration` needs G6 signed by `data_owner` only.
 

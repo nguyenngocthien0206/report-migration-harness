@@ -127,6 +127,45 @@ Added 2026-12-22 for the `standards` problem. Read in the vendored schema `src/h
 - `team.members[].role` (`$defs/TeamMember.role`, line 3156): **free text**, `"type": "string"`, "The user's job role; Examples might be owner, data steward. There is no limit on the role." No enum; team.md examples use "Data Scientist" and "Owner". Only `username` is required on a member (line 3188). Not to be confused with top-level `roles[].role` (`$defs/Role`, line 3234), the name of an IAM role, required there. https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/team.md
 - Sources: https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/data-quality.md , https://github.com/bitol-io/open-data-contract-standard/blob/v3.2.0/docs/service-level-agreement.md
 
+Added 2026-12-22 for the `verify-pipeline` problem (executing quality rules in V7). Read in the vendored schema (line numbers below) and in https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/v3.2.0/docs/data-quality.md. `main` was read only to check for changes after the tag: its data-quality.md says the same on every point below.
+- Where rules go: `quality` (`$defs/DataQualityChecks`) exists only on schema objects (line 2190) and on properties (`SchemaBaseProperty`, line 2313). The contract has no top-level `quality`.
+- Rule object (`$defs/DataQuality`, line 2762): `unevaluatedProperties: false` (line 2883). Common optional fields are `id`, `name`, `description`, `type`, `unit`, `dimension`, `severity`, `businessImpact`, `method`, `schedule`, `scheduler`, `tags`, `authoritativeDefinitions` and `customProperties`. The type-specific fields (`metric`, `arguments`, `query`, `engine`, `implementation`, the operators) are allowed only through the matching branch. So `query` on a library rule, or `mustBe` on a custom rule, fails validation.
+- `type` (line 2818): enum `text`, `library`, `sql`, `custom`, with `"default": "library"`. The library branch applies when `type: library` **or** `metric` is present (line 2830). The docs say: "The type for library metrics is `library`, which can be omitted, if a `metric` property is defined."
+- Library metrics: the enum is exactly `nullValues`, `missingValues`, `invalidValues`, `duplicateValues`, `rowCount` (line 2991), and nothing else. `rule` is deprecated ("Use metric instead", line 2993). Level, description and arguments per metric are in the bullets above. Docs: "These metrics return a numeric value come with an operator to compare if the metric is valid and in the expected range." Official argument examples:
+  - `arguments.missingValues: [null, '', 'N/A', 'n/a']`. Null is listed explicitly.
+  - `arguments.validValues: ['pounds', 'kg']`.
+  - `arguments.pattern: '^[A-Z]{2}...'`. In the example it is mis-indented as a sibling of `arguments` (see above).
+- **Silent in the docs:**
+  - Whether `duplicateValues` counts all rows in duplicate groups, the extra rows only, or the distinct duplicated values. The schema-level wording is "Checks for duplicate rows based on a combination of properties".
+  - Whether `missingValues` counts nulls when `null` is not in the list.
+  - Whether `invalidValues` counts nulls.
+  - Whether both `validValues` and `pattern` may be given.
+- `unit` (line 2824): free string with no schema default. Its description is "popular values are `rows` or `percent`, but any value is allowed". The default is stated only in a docs YAML comment in the `missingValues` example: `unit: rows # rows (default) or percent`.
+  - Percent is on a 0 to 100 scale. In the official example, `metric: nullValues`, `mustBeLessThan: 1`, `unit: percent` is described as "There must be less than 1% null values in the column".
+  - **What the percentage is of is not stated** in the docs or the schema.
+- Operators (`$defs/DataQualityOperators`, line 2892): `mustBe`, `mustNotBe`, `mustBeGreaterThan`, `mustBeGreaterOrEqualTo`, `mustBeLessThan`, `mustBeLessOrEqualTo`, `mustBeBetween`, `mustNotBeBetween`. They are spelled exactly like this, and there is no `mustBeGreaterThanOrEqualTo`.
+  - Types in the schema: the four ordered comparisons are `number`. `mustBe` and `mustNotBe` have **no type**, so any JSON value validates; the docs table says `number`. The two Between operators are arrays of exactly 2 unique numbers, "Smallest number first in the array" (not enforced).
+  - Both library rules (line 2984) and sql rules (line 3009) apply the operators via `allOf`. Under `oneOf`, a rule needs exactly one operator; zero or two fail.
+  - Docs math symbols: `=`, `≠`, `>`, `≥`, `<`, `≤`, `∈`, `∉`.
+  - **Between bounds:** the schema says only "Must be between the two numbers". The docs say "`mustBeBetween` is the equivalent to `mustBeGreaterThan` and `mustBeLessThan`", and illustrate `mustBeBetween: [0, 100]` as `mustBeGreaterThan: 0` plus `mustBeLessThan: 100` in one rule. That reads as exclusive bounds, but no sentence says "inclusive" or "exclusive". The illustrated two-operator rule is itself invalid against the pinned `oneOf` (valid on `main` after PR #360). For `mustNotBeBetween` the docs say nothing beyond `∉`. Q-057.
+- `sql` (`$defs/DataQualitySql`, line 3005): `query` (string) is required. Schema description: "Query string that adheres to the dialect of the provided server". Docs: "A single SQL query that returns either a numeric or boolean value for comparison". Neither says "one row, one column", nor how a boolean compares with an operator.
+  - **Placeholders are inconsistent across official sources:**
+    - The docs SQL section: "`{object}` and `{property}` are automatically replaced by the current object" (example `SELECT COUNT(*) FROM {object} WHERE {property} IS NOT NULL`).
+    - The docs operator section: `{table}` and `{column}`.
+    - The schema `examples`: `SELECT COUNT(*) FROM ${table} WHERE ${column} IS NOT NULL` (line 3016).
+  - No source says at which level each placeholder is allowed. All docs SQL examples are standalone `quality:` snippets. Q-056.
+- `custom` (`$defs/DataQualityCustom`, line 3021): `engine` and `implementation` are both required (line 3040).
+  - `engine`: free string. Schema examples: `soda`, `great-expectations`, `monte-carlo`, `dbt`. The docs say "Any value is authorized here but common values are `soda`, `greatExpectations`, `montecarlo`", so the spellings differ between schema and docs.
+  - `implementation`: `oneOf` string or object in the schema. The docs say type `string`, "A text (non-parsed) block of code required for the third-party DQ engine to run", and both official examples (Soda, Great Expectations) use a YAML block scalar `implementation: |`.
+  - Custom rules have no operators.
+- `dimension` (line 2787): closed enum `accuracy`, `completeness`, `conformity`, `consistency`, `coverage`, `timeliness`, `uniqueness`. The docs list a synonym for each (`ac`, `cp`, `cf`, `cs`, `cv`, `tm`, `uq`), but the schema enum rejects the synonyms.
+- `severity` (line 2810): free string, schema `examples` `info`, `warning`, `error`. Docs: "The severity of the DQ rule.", with no values.
+- `businessImpact` (line 2771): free string, schema `examples` `operational`, `regulatory`. Docs: "Consequences of the rule failure."
+- Implementer context, not ODCS: the Data Contract CLI SQL rule page (https://cli.datacontract.com/quality-rules/sql, unversioned, retrieved 2026-12-22) treats the placeholders as synonyms.
+  - For the object: `${model}`, `${table}`, `${object}`. For the property, at property level only: `${field}`, `${column}`, `${property}`.
+  - "The `$` is optional". "The query must return a single value".
+  - It describes Between as a "[min, max] range" without saying whether the bounds are inclusive.
+
 ### Confirmed ODPS 1.1.0 facts
 Read in the pinned schema and in the docs at tag `v1.1.0`, 2026-12-17.
 - `status`: the docs say valid values are `proposed`, `draft`, `active`, `deprecated`, `retired`. The schema lists them only as `examples`, so it accepts any string. https://github.com/bitol-io/open-data-product-standard/blob/v1.1.0/docs/fundamentals.md

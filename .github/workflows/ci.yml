@@ -35,10 +35,11 @@ jobs:
           - "tests/conformance/ingestion --ignore-glob=*/test_[a-l]*"
           - "tests/conformance/transform --ignore-glob=*/test_[j-z]*"
           - "tests/conformance/transform --ignore-glob=*/test_[a-i]*"
+          - "tests/conformance/verify"
           - "tests/integration"
           - >-
             --ignore=tests/conformance/ingestion --ignore=tests/conformance/transform
-            --ignore=tests/integration
+            --ignore=tests/conformance/verify --ignore=tests/integration
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

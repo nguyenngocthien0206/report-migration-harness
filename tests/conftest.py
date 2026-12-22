@@ -36,8 +36,12 @@ def run_tool() -> Callable[..., subprocess.CompletedProcess[str]]:
         # The script next to the interpreter, never another installation found on PATH.
         script = Path(sys.executable).parent / name
         assert script.exists(), f"console script '{name}' is not installed in {script.parent}"
-        # A fixed wide terminal: rich would otherwise cut names in text tables.
-        full_env = {**os.environ, "COLUMNS": "240", "NO_COLOR": "1", **(env or {})}
+        # A fixed wide terminal: rich would otherwise cut names in text tables. Typer forces a
+        # styled terminal when it sees these variables (GitHub Actions sets the first), and
+        # NO_COLOR keeps bold, which splits `--steps` in help text; output must not depend on CI.
+        forcing = ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS")
+        inherited = {key: value for key, value in os.environ.items() if key not in forcing}
+        full_env = {**inherited, "COLUMNS": "240", "NO_COLOR": "1", **(env or {})}
         return subprocess.run(
             [str(script), *args],
             cwd=cwd,

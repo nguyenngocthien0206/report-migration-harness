@@ -178,6 +178,20 @@ def append(root: Path, file: str, data: str = "\nOne more synthetic line.\n") ->
     path.write_bytes(path.read_bytes() + data.encode("utf-8"))
 
 
+GATE_FOLDERS = {"G4": "uat", "G5": "shadow", "G6": "decommission"}
+
+
+def gate_evidence(root: Path, gate: str) -> str:
+    """Write a synthetic file in the evidence folder of a later gate and return its path.
+
+    G4, G5 and G6 review only `evidence/uat/`, `evidence/shadow/` and `evidence/decommission/`.
+    """
+    path = f"{FOLDER}/evidence/{GATE_FOLDERS[gate]}/checklist.md"
+    (root / path).parent.mkdir(parents=True, exist_ok=True)
+    (root / path).write_text(f"# {gate} evidence\n\nSynthetic.\n", encoding="utf-8")
+    return path
+
+
 def replace_text(root: Path, file: str, old: str, new: str) -> None:
     """Replace a text that occurs once."""
     path = root / file

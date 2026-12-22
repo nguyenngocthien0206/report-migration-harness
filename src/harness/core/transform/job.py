@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
@@ -31,6 +32,14 @@ def read_transform(project: Project, transform_id: str) -> TransformSpec:
         return TransformSpec.model_validate(found.data)
     except ValidationError as error:
         raise ConfigError(f"{found.path} is not valid. Run: harness lint") from error
+
+
+@dataclass(frozen=True, slots=True)
+class Prefixes:
+    """Schema prefixes of a sandbox: what transforms write, and the tables they read."""
+
+    outputs: str
+    tables: str
 
 
 def default_binding(config: ProjectConfig, platform: str) -> str:
@@ -63,10 +72,12 @@ def compile_job(
     env: str = "dev",
     binding: str | None = None,
     platform: str | None = None,
+    prefix: Prefixes | None = None,
 ) -> TransformJob:
     """Join a spec with its contracts and the relations of its inputs.
 
-    `platform` replaces the one of the environment, for planning.
+    `platform` replaces the one of the environment, for planning. `prefix` replaces the schema
+    prefixes of outputs and of the tables read, for the sandbox of a migration (`harness verify`).
     """
     spec = read_transform(project, transform_id)
     environment = getattr(config.environments, env, None)
@@ -77,9 +88,9 @@ def compile_job(
     if spec.output.contract is None:
         raise ConfigError(f"{spec.id}: name the output contract, so the result can be checked.")
     contract = _contract(project, spec.output.contract)
-    schema, name = compile_relation(project, config, spec.id, env, binding, platform)
+    schema, name = compile_relation(project, config, spec.id, env, binding, platform, prefix)
     inputs = tuple(
-        _input(project, config, env, binding, platform, alias, str(target))
+        _input(project, config, env, binding, platform, alias, str(target), prefix)
         for alias, target in sorted(spec.inputs.items())
     )
     sql, query = _sql(project, spec, contract, platform, {i.alias: i.relation for i in inputs})
@@ -260,11 +271,12 @@ def _input(
     platform: str,
     alias: str,
     target: str,
+    prefix: Prefixes | None = None,
 ) -> Input:
     """Find the relation an alias reads: a transform's output, or a table with a server."""
     builder = builder_of(project, target)
     if builder is not None:
-        upstream = compile_relation(project, config, builder, env, binding, platform)
+        upstream = compile_relation(project, config, builder, env, binding, platform, prefix)
         return Input(
             alias=alias,
             relation=f"{upstream[0]}.{upstream[1]}",
@@ -283,7 +295,8 @@ def _input(
     environment = getattr(config.environments, env)
     tables = contract.get("schema") or [{}]
     name = str(tables[0].get("physicalName") or tables[0].get("name") or target)
-    schema = f"{environment.schema_prefix}{server['schema']}"
+    tables_prefix = prefix.tables if prefix is not None else environment.schema_prefix
+    schema = f"{tables_prefix}{server['schema']}"
     return Input(alias=alias, relation=f"{schema}.{name}", schema_name=schema, name=name)
 
 
@@ -305,6 +318,7 @@ def compile_relation(
     env: str,
     binding: str,
     platform: str,
+    prefix: Prefixes | None = None,
 ) -> tuple[str, str]:
     """Return the schema and the name a transform writes to, without compiling its SQL.
 
@@ -314,7 +328,10 @@ def compile_relation(
     contract = _contract(project, spec.output.contract) if spec.output.contract else {}
     server = _server(contract, platform)
     schema = str(server.get("schema") or spec.layer) if server else spec.layer
-    return f"{schema_prefix(config, env, binding, platform)}{schema}", spec.output.name
+    written = (
+        prefix.outputs if prefix is not None else schema_prefix(config, env, binding, platform)
+    )
+    return f"{written}{schema}", spec.output.name
 
 
 def _contract(project: Project, name: str) -> Mapping[str, Any]:

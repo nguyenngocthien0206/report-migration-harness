@@ -47,7 +47,22 @@ Check là canonical SQL trả về các dòng vi phạm một quy tắc. `checks
 | `sql` | canonical SQL trên các alias; chỉ dùng hàm có trong catalog |
 | `examples` | ít nhất hai: một cái có `violations: 0` và một cái lớn hơn 0, mỗi cái có các dòng `inputs` và tùy chọn `params` |
 
-Test chạy từng example trên DuckDB và so số dòng với `violations`. Migration map các alias vào cột của chính nó; chạy check trong `harness verify` sẽ có ở `verify-pipeline`.
+Test chạy từng example trên DuckDB và so số dòng với `violations`.
+
+Contract chạy một check qua quality rule loại `custom` với engine `harness` (Q-059), đặt ở schema object hoặc ở một property của nó. `columns` map mọi cột mà check đọc vào một cột của cùng object; `params` đặt các tham số mà check khai báo. `harness verify` chạy rule này ở V7, và mỗi dòng check trả về là một finding với severity của rule:
+
+```yaml
+quality:
+  - id: mart_rev_not_negative
+    type: custom
+    engine: harness
+    implementation:
+      check: core/non_negative
+      columns: {value: net_revenue}
+    severity: error
+```
+
+`harness lint` báo lỗi khi check không tồn tại, khi map `columns` khác với input của check, khi trỏ tới cột của object khác, và khi đặt tham số mà check không khai báo. Check dùng theo cách này đọc một input.
 
 `packs/core` có `non_negative`, `expected_currency`, `expected_timezone` và `date_continuity`.
 

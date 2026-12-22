@@ -68,11 +68,13 @@ def compile_job(
     env: str = "dev",
     binding: str | None = None,
     platform: str | None = None,
+    prefix: str | None = None,
 ) -> Job:
     """Join a spec with its contracts and connection.
 
     `binding` names a binding that runs only to be compared. It lands in a sandbox schema of its
-    own. `platform` replaces the one of the environment, for planning.
+    own. `platform` replaces the one of the environment, for planning. `prefix` replaces the
+    schema prefix, for the sandbox of a migration (`harness verify`).
     """
     spec = read_spec(project, name)
     environment = getattr(config.environments, env, None)
@@ -87,6 +89,8 @@ def compile_job(
     if binding is not None:
         sandbox = config.sandbox.pattern.format(id_lower=binding)
         schema = f"{sandbox}_{spec.landing.naming.schema_name}"
+    if prefix is not None:
+        schema = f"{prefix}{spec.landing.naming.schema_name}"
     names = {column.source: column.name for column in columns}
     cursor, initial = _cursor(spec), spec.load.cursor.initial_value if spec.load.cursor else None
     job = Job(

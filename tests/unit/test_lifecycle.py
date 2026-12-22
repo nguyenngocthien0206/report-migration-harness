@@ -249,11 +249,11 @@ def test_analyzed_needs_its_documents(project: Path, file: str, word: str) -> No
     assert word in refused(project, "analyzed", gates=Gates())
 
 
-# SPEC 9 criteria that a later problem checks. The message says which one.
+# SPEC 9 criteria that a later problem checks. The message says which one. `implemented` is
+# checked since `verify-pipeline` (tests/unit/test_lifecycle_verify.py).
 NOT_YET = {
     "ingestion_ready": ("analyzed", ("ingestion", "reconciliation")),
-    "implemented": ("specified", ("verify-pipeline",)),
-    "verified": ("implemented", ("verify-pipeline",)),
+    "verified": ("implemented", ("semantic-layer", "parity", "agent-runtime", "report-layer")),
     "uat": ("verified", ("uat-and-environments",)),
     "approved": ("uat", ("uat-and-environments",)),
     "shadow": ("approved", ("uat-and-environments",)),

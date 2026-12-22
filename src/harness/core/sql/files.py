@@ -143,6 +143,26 @@ def render_with(
     )
 
 
+def render_text(
+    project: Project,
+    text: str,
+    platform: str,
+    relations: Mapping[str, str],
+    business_timezone: str | None,
+    parameters: Mapping[str, tuple[str, Any]],
+) -> str:
+    """Render canonical SQL that is not a transform's file, such as a pack check."""
+    return render_sql(
+        text,
+        _profile(project, platform).sql_dialect,
+        relations=relations,
+        business_timezone=business_timezone,
+        overrides=_overrides(project, platform),
+        typemap=_typemap(project, platform),
+        parameters=parameters,
+    )
+
+
 def _text(project: Project, path: str) -> str:
     artifact = project.artifacts.get(os.path.normpath(path))
     if artifact is None or artifact.kind != "canonical_sql":

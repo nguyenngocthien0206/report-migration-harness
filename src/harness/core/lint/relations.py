@@ -15,6 +15,7 @@ from harness.core.lint.contracts import (
 from harness.core.lint.findings import finding
 from harness.core.lint.manifest import check_manifest
 from harness.core.lint.names import names_of
+from harness.core.lint.quality import check_quality
 from harness.core.lint.references import RULE, among, missing, missing_file
 from harness.core.loading import DataPath
 from harness.core.oracle import file_digest
@@ -83,6 +84,7 @@ def _properties(project: Project, artifact: Artifact) -> Iterator[Finding]:
 def check_contract(project: Project, contract: Artifact) -> Iterator[Finding]:
     """Check platforms, classifications and the specs that produce the contract."""
     yield from _properties(project, contract)
+    yield from check_quality(project, contract)
     if contract_kind(contract) in PLATFORM_KINDS:
         for path, server in find(contract.data, "servers.*"):
             platform = server_platform(server)

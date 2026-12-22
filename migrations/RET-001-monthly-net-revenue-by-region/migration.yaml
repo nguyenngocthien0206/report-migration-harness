@@ -19,3 +19,15 @@ legacy:
   tool: sqlserver_object
   object: SalesDB.dbo.vw_ExportMonthlyRevenue
   dataset: 0
+ingestion:
+- ingestion/salesdb/sales_order.ingest.yaml
+transforms:
+- transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+- transforms/mart/retail/mart_monthly_net_revenue.transform.yaml
+target:
+  contract: mart.retail.monthly_net_revenue
+  transform: tr.mart.retail.monthly_net_revenue
+  inputs:
+  - in.sales.orders
+  platforms:
+  - duckdb

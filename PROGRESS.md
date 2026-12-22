@@ -21,7 +21,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |
 | `modeling-patterns` | open | | split from `transforms` |
 | `reference-data` | open | | split from `transforms` |
-| `verify-pipeline` | open | | |
+| `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
 | `parity` | open | | |
 | `semantic-layer` | open | | |
@@ -48,9 +48,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `docs-and-ci` | open | | |
 
 ## Current focus
-- None. `standards` is solved (PR pending merge); pick the next problem with `/next-problem`.
+- None. `verify-pipeline` is solved (PR pending merge); pick the next problem with `/next-problem`.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-22 (owner, `verify-pipeline`): verify works in a sandbox per migration (`sbx_<id>_*`, from `sandbox` in `harness.yaml`), dropped before each run; `dev_*` is never touched. Pack checks run as ODCS quality rules `{type: custom, engine: harness, implementation: {check, columns, params}}` (Q-059). RET-001 at the root lists `ingestion`, `transforms` and `target` while it stays `inventoried`.
+- 2026-12-22 (`verify-pipeline`): V1 to V5 fail fast; V5 fails for every transform not built, with the engine's message when it refuses the SQL (no exit 3); V6 and V7 run on whatever was built (Q-061); a V4 or V5 that runs without being selected passes its failures to the first selected step that needs it. One full binding is a warning in V4 and V5b. Only `error` findings fail V7; a rule without severity is an error (Q-063); `text` rules are noted. V8 to V14 are `skipped` with the owners the problem files give.
+- 2026-12-22 (`verify-pipeline`): `implemented` needs `summary.json` with the current inputs hash and V1 to V7 plus V5b passing (Q-060). The inputs hash leaves out sign-off records and the manifest's `status` and `history`. `git_sha` is `0000000` outside Git; a missing version is an error, never made up. G3 reviews `summary.json` and the files its steps list, read from the project being judged; G4, G5 and G6 review `evidence/uat/`, `evidence/shadow/` and `evidence/decommission/` (Q-062). Docs live in `lifecycle.md` (SPEC 23 fixes the page list).
 - 2026-12-22 (`standards`): the core catalog lives in the package (`src/harness/core/standards/catalog/`), layer `core`; a project rule file overrides a rule by id in layer `org` or `pack:<name>` (org > pack > core). A project rule with no plugin and no core entry is a configuration error. Rules checked elsewhere (guard, `signoff check`, `lint-imports`, pytest) or owned by a later problem are listed with `checked_by`; NAM-002 is reserved (Q-054). An approved manifest override is not supported; use a waiver (Q-055).
 - 2026-12-22 (`standards`): a waiver covers its rule on the same target (artifact id, or `<contract id>#<column>`; a waiver without `#` covers the whole artifact) through its `expires` day. An expired waiver is an error at its line in `waivers.yaml` and hides nothing; an unused one is a warning when the whole project is checked. A finding in a file that is no artifact is waived by its path; DOC-001 by the migration id. A `pack:<name>` layer needs the pack pinned. Waived findings stay in the output with `waived_by`, and in SARIF as level `note` with an accepted external suppression, because GitHub ignores suppressions.
 - 2026-12-22 (`standards`): CON-004 asks for a description on every property, not on schema objects. CON-007 asks for `rowCount` plus a key check that allows no duplicate (`mustBe: 0`, `mustBeLessOrEqualTo: 0` or `mustBeLessThan: 1`): `duplicateValues` on the object (`arguments.properties` naming exactly the key) or on the property of a one-column key, or a `type: sql` check that groups by exactly the key columns with `having count(*) > 1`, as in the SPEC 5.1 example. CON-006 asks every mart property for `semanticType`. CON-003 compares roles without case. DOC-001 applies from state `analyzed`. GOV-003 warns after `review_date` and fails 30 days later. NAM-003 accepts a three-letter currency code or the word "currency" in the description.
@@ -142,6 +145,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-056 (SQL placeholders), Q-057 (Between bounds, answered: exclusive), Q-058 (how library metrics count), Q-059 (pack checks as `custom` rules), Q-060 (what `implemented` needs, answered: a green V1 to V7 run; SPEC 9 wording for the next `/change-request`), Q-061 (V6 and V7 after a failure), Q-062 (evidence folders of G4 to G6), Q-063 (severity default), from `verify-pipeline`, each with a default in use.
 - Q-050 (which fixture is the edge case), Q-051 (mixed-currency sums need a metric currency field, for `industry-packs`), Q-052 (bare version pins refused), Q-053 (NAICS titles and UN terms not read at the source), from `pack-framework`, each with a default in use.
 - Q-044 (SGN-004 "synthetic" by location), Q-045 (merge with a merge commit so solo signatures survive), Q-046 (how `allowed_signers` is protected), Q-047 (which REST review states count), Q-048 (one G2 for `ingestion_ready` and `specified`), Q-049 (a human opens the sign-off pull request), from `signoff`, each with a default in use.
 - Q-040 (meaning of `insert_overwrite` without partitions), Q-041 (cursor on the output, against the SPEC 5.6 example), Q-042 (`append` with `lookback` and `unique_key`), from `transforms`; Q-043 (the period column of a periodic snapshot), to answer in `modeling-patterns`. Each has a default in use and a proposed SPEC sentence.
@@ -156,10 +160,18 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `verify-pipeline`:
+- No shipped contract uses a pack-check rule: the fixture and `evals/reference` mart contracts are oracle-hashed, and the root contracts must equal them. The format is shown in the docs and the tests.
+- `hashes.rendered` covers the transform renders only; ingestion renders are not hashed yet.
+- No step lists `artifacts` yet, so G3 reviews `summary.json` only; `parity` and `reconciliation` must list their `evidence/...` files.
+- The root `migrations/RET-001-…/evidence/summary.json` is not committed: it changes with every run and RET-001 is still `inventoried`.
+- SPEC ties persona tests (V10) to access policies and V13 to reconciliation, but the problem files give V10 to V12 to `agent-runtime` and V13 to `parity`; verify follows the problem files. Worth a look at the next `/change-request`.
+- The full verify of RET-001 takes about 30 s (plain_sql) and the heavy verify tests about 4 minutes; they run in their own CI part.
+
 From `pack-framework`:
 - 2026-12-22: the owner reviewed the 10 files of `packs/core` (README EN/VI, glossary, 4 checks, 3 profiles); the draft headers are removed and `packs.lock` is regenerated.
 - `semantic-layer`: reference contracts of packs are listed as `not_checked`; they need a format and a check that metric fixtures and `harness.columnMap` match their columns. Running fixtures through both semantic bindings in `packs.yml` also comes there.
-- `verify-pipeline`: running pack checks (V7). `parity`: applying parity profiles to the parity spec of a manifest.
+- `parity`: applying parity profiles to the parity spec of a manifest. (V7 runs pack checks since `verify-pipeline`.)
 - PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.
 - PCK-003 counts `parameters` as formula, so adding an optional parameter whose default keeps the result also needs a major version.
 - `semantic-layer`: the keys of `harness.columnMap` are not checked against the columns of the reference entity (D-054); this needs the reference-contract format.
@@ -168,7 +180,7 @@ From `pack-framework`:
 
 From `standards`:
 - The repository root passes `harness standards check .` with two owner-approved waivers that expire on 2027-03-31: WVR-0002 for CON-010 on the root mart (`legacy-oracle` adds `harness.migratedFrom`) and WVR-0001 for NAM-003 on `land.sales.sales_order.order_date`. `standards.yml` checks the root on the real day, so CI fails from 2027-04-01 unless they are fixed or renewed.
-- `verify-pipeline` must call `check_standards` for V1; `agent-runtime` adds the MCP tools `get_standards` and `check_standards`.
+- `agent-runtime` adds the MCP tools `get_standards` and `check_standards`. (V1 calls `check_standards` since `verify-pipeline`.)
 - Rules assigned to later problems (catalog `checked_by`): REC-001, REC-003, SEC-001, NEU-004, PHY-001, GOV-001, PRV-001, TRF-006, TRF-007, RDM-001, DLV-001, PRS-001, LGC-001..003, RPT-002, PAR-004. NAM-002 waits for Q-054.
 - SQL-001 needs the `sqlfluff` extra; the canonical SQL style allows implicit indents and excludes ST06.
 - The SARIF test checks the structure verified in `docs/REFERENCES.md`, not the OASIS JSON Schema, which is not vendored.
@@ -177,7 +189,7 @@ From `standards`:
 From `signoff`:
 - The owner must add a static rule for `governance/allowed_signers` to the project's shell hooks, before their build-mode exit (Q-046). Agents cannot edit hooks; until then `harness guard --hook` and the CI guard block it.
 - `monitoring-and-alerting`: notify owners of `signoff_invalidated` and `state_regressed`. `access-and-privacy`: assign retention classes to evidence, records and the audit log.
-- G3 to G6 records are written and judged, but those gates still stop at `PENDING` (`verify-pipeline`, `uat-and-environments`, `operations`). Their default evidence is the whole `evidence/` folder, so later evidence would invalidate earlier gates without a step back; those problems give each gate its own subset.
+- G3 to G6 records are written and judged, but those gates still stop at `PENDING` (`parity` and the other owners of V8 to V14, `uat-and-environments`, `operations`). Each gate has its own evidence subset since `verify-pipeline` (Q-062); whether a new file in a passed gate's folder steps back is still open.
 - `enterprise` needs `GITHUB_TOKEN` and the full history in the guard job; closing a condition is not tied to a forge review (`close` checks only the name).
 - Signatures: only SSH sign-off keys count; every Git verifier is pinned and the commit object must carry an SSH signature. Local verdicts still find `ssh-keygen` through the user's `PATH`; CI, whose `PATH` does not come from the branch, is the authority.
 
@@ -185,7 +197,7 @@ From `transforms`:
 - `platform-rendering`: only DuckDB is rendered. Neither binding reads `physical`, so the conformance proof that it keeps the rows is trivial on DuckDB. Landing contracts have no server for Snowflake, BigQuery and ClickHouse.
 - `harness plan <transform>` plans that transform only, not the transforms it reads; a mart can plan on a platform where its staging cannot.
 - `core/transform/run.py` checks types and outputs with DuckDB SQL (`describe`, `filter`, `date_trunc`) through the connector, because the build runs only on the reference engine. Another engine needs these checks behind the connector.
-- `verify-pipeline`: the preferred binding writes to `dev_*`, not to a per-migration sandbox, and `ExecContext.sandbox` is not used by the bindings. The profile's `cleanup: drop schema sbx_{id_lower}` does not remove `sbx_<binding>_*` schemas.
+- `harness transform build` still writes the preferred binding to `dev_*`; `harness verify` uses `sbx_<id>_*` through job prefixes and drops them itself. `ExecContext.sandbox` is not used by the bindings, and the profile's `cleanup: drop schema sbx_{id_lower}` does not remove `sbx_<id>_<binding>_*` schemas.
 - `evals`: the RET-001 reference has identical copies at the project root until worktrees hide `evals/`; `semantic-layer`, `legacy-oracle` and `access-and-privacy` must add the dropped references to both copies through a human-approved change.
 - `harness export --layer transform`, `sqlmesh` and `mode: streaming` are not built.
 - dbt needs about 8 s per run; the transform conformance suite takes about 90 s on 16 cores, and runs in two CI parts.
@@ -255,6 +267,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-22, `verify-pipeline`: `harness verify` V1 to V7 and V5b in a sandbox per migration, with `summary.json` evidence; pack checks as ODCS `custom` rules with lint; `implemented` needs a green V1 to V7 run on the current inputs; G3 to G6 review their own evidence. spec-guardian blocked once (unbuilt mart passed V5, SQL errors ended in exit 3) plus majors (what `implemented` needs, the inputs hash, G3 at an older commit, `text` rules, null keys); all fixed with tests and Q-056 to Q-063. The re-review passed with follow-ups (a crash on a hidden landing failure, engine errors versus infrastructure, versions checked first), fixed. The owner kept exclusive Between bounds (Q-057) and a green V1 to V7 run for `implemented` (Q-060), and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `pack-framework`: resolver, `packs.lock` and `harness packs list|lock`; harness formats for glossary, checks and parity profiles; PCK-001 and PCK-002 in lint, PCK-003 in the guard and `packs.yml`; `packs/core` 1.0.0 stable, reviewed by the owner; the example project trimmed to the slice it ships. Owner's change request: D-053 (25 functional and industry packs in 8 groups, clean-room sources, `id_prefix`, eight new problems) and D-054 (`columnMap` constants), implemented. spec-guardian passed with follow-ups twice; all code findings fixed with tests, Q-050 to Q-053. Full suite 6238 passed, 37 skipped. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-22, `signoff`: sign-off records, the `solo` sign-off key and the `enterprise` GitHub binding; `state set` opens G1 and G2 with a valid record; the CI guard judges records against the base; CODEOWNERS generated from `roles.yaml`; root governance declared `solo` with the owner's sign-off key. spec-guardian blocked four times (records not judged in CI, reviews not tied to the record's pull request and commit, edits to kept records, faked verifiers, dropped or deleted evidence) and then passed with follow-ups (a solo record brought back by a merge, fixed; per-gate evidence handed to `verify-pipeline` and `uat-and-environments`); all fixed with tests and Q-044 to Q-049. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-21, `transforms`: problem split (new `modeling-patterns` and `reference-data`); `harness transform build` and `harness plan <transform>`; `plain_sql` and `dbt` bindings on DuckDB with contract checks, three incremental strategies and level-by-level builds; RET-001 contracts, transforms and the reference in `evals/reference/RET-001/`; 224 transform tests. spec-guardian blocked on missing records, the cursor, `append` and pattern semantics; fixed with tests, Q-041 to Q-043 and the entries above; the fixes were not reviewed again. Marked solved by the owner. Next: `/coverage-check`, then `/next-problem`.

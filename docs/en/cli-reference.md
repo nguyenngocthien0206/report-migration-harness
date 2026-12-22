@@ -81,6 +81,14 @@ Details: [Transforms](transforms.md).
 
 Details: [Canonical SQL](canonical-sql.md).
 
+## harness verify
+
+| Command | Does |
+| --- | --- |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V8 to V14 `skipped`. V1 to V5 stop at the first failure. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, or a platform other than `duckdb`. |
+
+Details: [Lifecycle](lifecycle.md#verify).
+
 ## harness packs
 
 Both commands take `--root DIR` and `--json`.

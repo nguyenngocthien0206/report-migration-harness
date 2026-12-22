@@ -1,0 +1,411 @@
+"""Helpers of the verify suite (`verify-pipeline`, SPEC 11 and 5.10).
+
+A workspace is a copy of this repository (the artifacts, not `src/` or `tests/`) with the demo
+estate loaded, landing ingested into `dev_` and the RET-001 mart built into `dev_`, committed to a
+Git repository of its own. `harness verify` must leave all of that alone and work in its sandbox.
+
+Relations are read straight from `.local/target.duckdb`, so nothing here trusts what verify says
+about itself. Every quality rule that a test adds lives in one constant here, so a change of the
+ODCS shape after the docs research is made in one place.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import duckdb
+import jsonschema
+import pytest
+from estate_project import FOLDERS, Done, Project, create
+from estate_support import ROOT
+
+from harness.core.artifacts.evidence import Evidence
+
+MIGRATION = "RET-001"
+FOLDER = "migrations/RET-001-monthly-net-revenue-by-region"
+EVIDENCE = f"{FOLDER}/evidence/summary.json"
+MART_CONTRACT = "catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml"
+MART_SQL = "transforms/mart/retail/mart_monthly_net_revenue.sql"
+MART_SQL_NAME = "mart_monthly_net_revenue.sql"
+MART = "tr.mart.retail.monthly_net_revenue"
+SALES = "ing.salesdb.sales_order"
+TARGET = ".local/target.duckdb"
+
+SANDBOX = "sbx_ret_001_"  # `sbx_{id_lower}` of harness.yaml, then `_`
+# The preferred ingestion binding lands without its name; every other one carries it.
+LANDING = f"{SANDBOX}landing_salesdb.sales_order"
+DLT_LANDING = f"{SANDBOX}dlt_landing_salesdb.sales_order"
+DEV_LANDING = "dev_landing_salesdb.sales_order"
+DEV_MART = "dev_marts.mart_monthly_net_revenue"
+LANDING_COLUMNS = (
+    "order_id",
+    "order_date",
+    "region_code",
+    "customer_id",
+    "amount_vnd",
+    "status",
+    "modified_at",
+    "is_deleted",
+)
+TRANSFORM_BINDINGS = ("plain_sql", "dbt")
+INGESTION_BINDINGS = ("sql_copy", "dlt")
+
+
+def mart_in(binding: str) -> str:
+    """Where verify builds the RET-001 mart with one transform binding."""
+    return f"{SANDBOX}{binding}_marts.mart_monthly_net_revenue"
+
+
+def staging_in(binding: str) -> str:
+    """Where verify builds the RET-001 staging relation with one transform binding."""
+    return f"{SANDBOX}{binding}_staging.stg_salesdb__sales_order"
+
+
+CANONICAL = (
+    "V1",
+    "V2",
+    "V3",
+    "V4",
+    "V5",
+    "V5b",
+    "V6",
+    "V7",
+    "V8",
+    "V9",
+    "V10",
+    "V11",
+    "V12",
+    "V13",
+    "V14",
+)
+SELECTED = CANONICAL[: CANONICAL.index("V7") + 1]  # what `--steps V1-V7` runs
+LATER = CANONICAL[len(SELECTED) :]
+# Owners of the steps that this problem does not run, as the problem files name them: V8 in
+# `semantic-layer`, V9 and V13 in `parity`, V10 to V12 in `agent-runtime`, V14 in `report-layer`.
+OWNERS = {
+    "V8": "semantic-layer",
+    "V9": "parity",
+    "V10": "agent-runtime",
+    "V11": "agent-runtime",
+    "V12": "agent-runtime",
+    "V13": "parity",
+    "V14": "report-layer",
+}
+
+# A pack check written as an ODCS `custom` quality rule (owner decision 2 of the plan, Q-056).
+# The shape of `implementation` follows the docs research: an object is valid in ODCS 3.2.0.
+PACK_CHECK: dict[str, Any] = {
+    "id": "mart_rev_non_negative",
+    "type": "custom",
+    "engine": "harness",
+    "implementation": {"check": "core/non_negative", "columns": {"value": "net_revenue"}},
+    "severity": "error",
+}
+# A `sql` rule that fails on any mart with rows.
+FAILING_SQL_RULE: dict[str, Any] = {
+    "id": "mart_rev_sql_probe",
+    "type": "sql",
+    "query": "select count(*) from ${table}",
+    "mustBe": 0,
+    "severity": "error",
+}
+# A `library` rule that fails, but only as a warning.
+WARNING_RULE: dict[str, Any] = {
+    "id": "mart_rev_warn_probe",
+    "type": "library",
+    "metric": "rowCount",
+    "mustBeGreaterThan": 1000000,
+    "severity": "warning",
+}
+
+# Settings of this machine that must not reach a run.
+PRIVATE = ("DLT", "RUNTIME__", "DESTINATION__", "SOURCES__", "HARNESS_", "CLAUDE", "GIT_")
+SKIPPED_PARTS = {"src", "tests", ".github", ".claude", ".git"}
+TIMEOUT = 600  # one verify runs dlt and dbt; several run side by side
+
+
+# --- workspace ----------------------------------------------------------------------------------
+
+
+def git(root: Path, *args: str) -> str:
+    """Run Git without the settings of this machine."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env |= {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"}
+    env |= {"GIT_AUTHOR_DATE": "2026-12-22T00:00:00+00:00"}
+    env |= {"GIT_COMMITTER_DATE": "2026-12-22T00:00:00+00:00"}
+    options = ("commit.gpgsign=false", "user.name=Test", "user.email=test@example.com")
+    config = [part for option in options for part in ("-c", option)]
+    done = subprocess.run(
+        ["git", *config, *args],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, f"git {' '.join(args)}: {done.stderr}"
+    return done.stdout
+
+
+def copy_the_rest(target: Path) -> None:
+    """Copy every file of the repository that `create` leaves out: migrations, packs.lock, ..."""
+    listed = git(ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    for name in sorted(set(listed.split("\0")) - {""}):
+        parts = Path(name).parts
+        if parts[0] in FOLDERS or parts[0] in SKIPPED_PARTS or "__pycache__" in parts:
+            continue
+        if parts[0] == "migrations" and "evidence" in parts:
+            continue  # what a verify at the root left there is no part of the repository
+        source = ROOT / name
+        if not source.is_file():
+            continue  # deleted in the working tree
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target / name)
+
+
+def setup(target: Path) -> Project:
+    """A repository copy as `harness demo setup` leaves it, with `dev_` landing and mart built."""
+    project = create(target)
+    copy_the_rest(target)
+    assert (target / FOLDER / "migration.yaml").is_file()
+    assert (target / "packs.lock").is_file()
+    harness(project, "ingest", "run", SALES).ok()
+    harness(project, "transform", "build", MART).ok()
+    git(target, "init", "-q", "-b", "main", "--template=")
+    git(target, "add", "-A")
+    git(target, "commit", "-q", "-m", "workspace")
+    return project
+
+
+def workspace(factory: pytest.TempPathFactory, name: str) -> Iterator[Project]:
+    """A loaded project for one module; its folder, copies included, goes when the module ends."""
+    folder = factory.mktemp(name)
+    try:
+        yield setup(folder / "pristine")
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def copy(project: Project, name: str) -> Project:
+    """A copy next to the pristine project."""
+    return project.copy(project.root.with_name(name))
+
+
+# --- running ------------------------------------------------------------------------------------
+
+
+def harness(
+    project: Project, *args: str, env: Mapping[str, str] | None = None, json_output: bool = True
+) -> Done:
+    """Run `harness` as a process of its own, like `Project.run`, with a longer timeout."""
+    project.home.mkdir(exist_ok=True)
+    full = {k: v for k, v in os.environ.items() if not k.startswith(PRIVATE) and "_URL" not in k}
+    full.pop("WEB_ANALYTICS_TOKEN", None)
+    full |= {"HOME": str(project.home), "COLUMNS": "240", "NO_COLOR": "1"}
+    full |= {"NO_PROXY": "127.0.0.1,localhost"}
+    full |= {"WEB_ANALYTICS_TOKEN": project.token} if project.token else {}
+    command = [str(Path(sys.executable).parent / "harness"), *args, "--root", str(project.root)]
+    done = subprocess.run(
+        [*command, *(["--json"] if json_output else [])],
+        cwd=project.root,
+        env=full | dict(env or {}),
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT,
+        check=False,
+    )
+    return Done(done.returncode, done.stdout, done.stderr)
+
+
+def verify(project: Project, *args: str, env: Mapping[str, str] | None = None) -> Done:
+    """Run `harness verify RET-001 ... --json`."""
+    return harness(project, "verify", MIGRATION, *args, env=env)
+
+
+# --- the evidence document ----------------------------------------------------------------------
+
+
+def steps(data: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """Steps of an evidence document by id."""
+    return {step["id"]: step for step in data["steps"]}
+
+
+def findings(data: Mapping[str, Any], step: str, rule: str | None = None) -> list[dict[str, Any]]:
+    """Findings of one step, of one rule when given."""
+    found: list[dict[str, Any]] = steps(data)[step]["findings"]
+    return [item for item in found if rule is None or item["rule"] == rule]
+
+
+def evidence(project: Project, done: Done) -> dict[str, Any]:
+    """The document of a finished verify, checked for what every run must hold.
+
+    - the exit code says the status: 0 pass, 1 fail;
+    - `--json` printed exactly what `summary.json` holds;
+    - it validates against the pydantic model and the generated JSON Schema;
+    - every step is there once, in canonical order, and a skipped step says why;
+    - the run fails when a step fails, and a failed step has an error finding.
+    """
+    assert "Traceback" not in done.text, done.text
+    assert done.code in (0, 1), f"exit {done.code}: {done.text}"
+    data = done.data
+    path = project.root / EVIDENCE
+    assert path.is_file(), f"{EVIDENCE} was not written: {done.text}"
+    assert json.loads(path.read_text(encoding="utf-8")) == data, "--json differs from the file"
+    Evidence.model_validate(data)
+    jsonschema.validate(data, schema())
+    assert data["migration"] == MIGRATION
+    assert [step["id"] for step in data["steps"]] == list(CANONICAL)
+    for step in data["steps"]:
+        if step["status"] == "skipped":
+            assert step.get("note"), f"{step['id']} is skipped without a note"
+        if step["status"] == "fail":
+            assert [f for f in step["findings"] if f["severity"] == "error"], step
+        for finding in step["findings"]:
+            assert set(finding) >= {"rule", "severity", "message", "hint", "location"}
+            assert finding["message"]
+    failed = [step["id"] for step in data["steps"] if step["status"] == "fail"]
+    assert data["status"] == ("fail" if failed else "pass"), failed
+    assert done.code == (1 if failed else 0), done.text
+    return data
+
+
+def schema() -> dict[str, Any]:
+    """The generated JSON Schema of the evidence document."""
+    path = ROOT / "src/harness/core/schemas/evidence.schema.json"
+    found: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return found
+
+
+def statuses(data: Mapping[str, Any]) -> dict[str, str]:
+    """Status of every step by id."""
+    return {step["id"]: step["status"] for step in data["steps"]}
+
+
+# --- the target file ----------------------------------------------------------------------------
+
+
+def schemas(project: Project) -> set[str]:
+    """Every schema of the target."""
+    path = project.root / TARGET
+    if not path.exists():
+        return set()
+    with duckdb.connect(str(path), read_only=True) as connection:
+        found = connection.execute("select schema_name from information_schema.schemata").fetchall()
+    return {str(row[0]) for row in found}
+
+
+def tables(project: Project, prefix: str) -> list[str]:
+    """`schema.table` of every relation whose schema starts with a prefix, sorted."""
+    with duckdb.connect(str(project.root / TARGET), read_only=True) as connection:
+        found = connection.execute(
+            "select table_schema, table_name from information_schema.tables"
+            " where starts_with(table_schema, ?) order by 1, 2",
+            [prefix],
+        ).fetchall()
+    return [f"{schema}.{table}" for schema, table in found]
+
+
+def row_hashes(project: Project, name: str, names: Sequence[str] | None = None) -> list[str] | None:
+    """One hash per row over all values (or some columns), sorted; None without the relation.
+
+    Decimals compare by value, so `1.50` and `1.5` are the same.
+    """
+    schema, _, table = name.partition(".")
+    with duckdb.connect(str(project.root / TARGET), read_only=True) as connection:
+        known = connection.execute(
+            "select count(*) from information_schema.tables"
+            " where table_schema = ? and table_name = ?",
+            [schema, table],
+        ).fetchone()
+        if not known or not known[0]:
+            return None
+        picked = ", ".join(f'"{column}"' for column in names) if names else "*"
+        rows = connection.execute(
+            f'select {picked} from "{schema}"."{table}"'  # noqa: S608
+        ).fetchall()
+    return sorted(row_hash(row) for row in rows)
+
+
+def row_hash(row: Sequence[Any]) -> str:
+    """Hash of the values of one row."""
+
+    def plain(value: Any) -> str:
+        if isinstance(value, Decimal):
+            return format(value.normalize(), "f") if value else "0"
+        return repr(value)
+
+    return hashlib.sha256(json.dumps([plain(value) for value in row]).encode()).hexdigest()
+
+
+def columns(project: Project, name: str) -> list[str]:
+    """Column names of a relation in order."""
+    schema, _, table = name.partition(".")
+    with duckdb.connect(str(project.root / TARGET), read_only=True) as connection:
+        found = connection.execute(
+            "select column_name from information_schema.columns"
+            " where table_schema = ? and table_name = ? order by ordinal_position",
+            [schema, table],
+        ).fetchall()
+    return [str(row[0]) for row in found]
+
+
+def dev_state(project: Project) -> dict[str, list[str] | None]:
+    """Row hashes of every relation of the `dev_` schemas."""
+    return {name: row_hashes(project, name) for name in tables(project, "dev_")}
+
+
+def execute(project: Project, *statements: str) -> None:
+    """Run statements on the target file."""
+    with duckdb.connect(str(project.root / TARGET)) as connection:
+        for statement in statements:
+            connection.execute(statement)
+
+
+# --- changes of the neutral files ---------------------------------------------------------------
+
+
+def replace_in(project: Project, file: str, old: str, new: str) -> None:
+    """Replace a text that occurs exactly once."""
+    path = project.root / file
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1, f"{old!r} occurs {text.count(old)} times in {file}"
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def mart_object(data: Any) -> Any:
+    """The only schema object of the mart contract."""
+    (found,) = data["schema"]
+    return found
+
+
+def mart_property(data: Any, name: str) -> Any:
+    """One property of the mart contract."""
+    return next(item for item in mart_object(data)["properties"] if item["name"] == name)
+
+
+def add_rule(project: Project, rule: Mapping[str, Any], prop: str | None = None) -> None:
+    """Add a quality rule to the mart object, or to one property; replace one of the same id."""
+
+    def change(data: Any) -> None:
+        owner = mart_object(data) if prop is None else mart_property(data, prop)
+        rules = owner.setdefault("quality", [])
+        kept = [item for item in rules if item.get("id") != rule["id"]]
+        rules.clear()
+        rules.extend([*kept, dict(rule)])
+
+    project.edit(MART_CONTRACT, change)
+
+
+def edit_contract(project: Project, change: Callable[[Any], None]) -> None:
+    """Change the mart contract."""
+    project.edit(MART_CONTRACT, change)
