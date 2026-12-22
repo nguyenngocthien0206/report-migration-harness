@@ -64,6 +64,7 @@ class Requested:
     path: str
     roles: tuple[str, ...]
     evidence: tuple[dict[str, str], ...]
+    extra: tuple[str, ...] = ()
 
 
 def request(
@@ -95,6 +96,7 @@ def request(
         path=path,
         roles=judge.need(manifest, gate).roles,
         evidence=tuple(hashes(project, files)),
+        extra=tuple(sorted(set(files) - set(default_evidence(project, manifest, gate)))),
     )
 
 
@@ -113,6 +115,13 @@ def write_bundle(project: Project, folder: str, title: str, items: Sequence[Requ
             *(f"| `{e['path']}` | `{e['sha256']}` |" for e in item.evidence),
             "",
         ]
+        if item.extra:
+            lines += [
+                "Files beyond the gate's default evidence count only once an approver adds them: "
+                f"`harness signoff record ... {' '.join(f'--evidence {p}' for p in item.extra)}`. "
+                "Later approvals then cover them too.",
+                "",
+            ]
     path = f"{folder}/review.md"
     write_text(project.root / path, "\n".join(lines))
     return path

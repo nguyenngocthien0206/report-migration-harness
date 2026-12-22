@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from harness.core.artifacts.governance import Signoff
 from harness.core.artifacts.migration import STATES
 from harness.core.git import show_file
-from harness.core.governance.evidence import GATE_STATE, digest
+from harness.core.governance.evidence import GATE_STATE, default_evidence, digest
 from harness.core.governance.forge import ForgeReader, forge_problems, regulatory_problems
 from harness.core.governance.model import Governance
 from harness.core.governance.records import read_record, record_path
@@ -96,6 +96,7 @@ class Judge:
         ]
         if status not in VALID:
             problems.insert(0, _status_problem(record, need, status, changed))
+        problems.extend(uncovered(record, default_evidence(self.project, manifest, gate)))
         if record.governance_profile != self.governance.profile:
             problems.append(
                 f"The record was made for profile `{record.governance_profile}`, the project is "
@@ -168,6 +169,19 @@ class Judge:
                 return None
 
         return read
+
+
+def uncovered(record: Signoff, wanted: Collection[str]) -> list[str]:
+    """Every approval covers the evidence the gate reviews now, so none can be dropped."""
+    found = []
+    for item in approving(record):
+        missing = sorted(set(wanted) - {evidence.path for evidence in item.evidence})
+        if missing:
+            found.append(
+                f"`{item.principal}` ({item.role}) did not approve evidence the gate needs: "
+                f"{', '.join(missing)}."
+            )
+    return found
 
 
 def changed_evidence(project: Project, record: Signoff) -> list[str]:
