@@ -33,6 +33,7 @@ from signoff_support import (
     build_solo_base,
     commit,
     copy_repo,
+    gate_evidence,
     git,
     harness,
     make_key,
@@ -361,6 +362,7 @@ def test_attack_g_retired_without_a_g6_lite_record(fresh: Path) -> None:
 
 
 def test_retired_with_a_valid_g6_lite_record_passes(fresh: Path, keys: Keys) -> None:
+    gate_evidence(fresh, "G6")
     harness(fresh, "signoff", "request", "RET-001", "G6", "--by", SOLO_EMAIL)
     harness(
         fresh,

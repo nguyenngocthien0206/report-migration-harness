@@ -20,6 +20,7 @@ from signoff_support import (
     build_solo_base,
     commit,
     copy_repo,
+    gate_evidence,
     git,
     harness,
     make_key,
@@ -401,6 +402,7 @@ def test_ingestion_ready_needs_no_record_of_its_own(repo: Path, keys: Keys) -> N
 
 def test_g6_lite_needs_only_the_data_owner(repo: Path, keys: Keys) -> None:
     """SPEC 9: `retire_without_migration` needs G6-lite by the data owner."""
+    gate_evidence(repo, "G6")
     request(repo, "G6")
     decide(repo, "G6", "data_owner")
     commit(repo, keys.signoff)
@@ -412,6 +414,7 @@ def test_g6_lite_needs_only_the_data_owner(repo: Path, keys: Keys) -> None:
 
 
 def test_g6_lite_is_refused_without_the_data_owner(repo: Path, keys: Keys) -> None:
+    gate_evidence(repo, "G6")
     request(repo, "G6")
     decide(repo, "G6", "platform_owner")
     commit(repo, keys.signoff)
@@ -421,6 +424,7 @@ def test_g6_lite_is_refused_without_the_data_owner(repo: Path, keys: Keys) -> No
 
 def test_full_retirement_gate_still_needs_every_role(repo: Path) -> None:
     """G6-lite is only for `retire_without_migration`; the record says what the full G6 needs."""
+    gate_evidence(repo, "G6")
     request(repo, "G6")
     assert decide(repo, "G6", "data_owner")["status"] == "pending"
 

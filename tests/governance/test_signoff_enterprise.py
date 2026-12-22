@@ -24,6 +24,7 @@ from signoff_support import (
     commit,
     copy_repo,
     free_port,
+    gate_evidence,
     harness,
     head,
     manifest,
@@ -490,6 +491,7 @@ def later_gates(root: Path, mock: MockGitHub, uat_tester: str) -> dict[str, dict
     )
     mock.teams["example-org/retail-uat"].append("platform-lead-e")
     request(root, mock, "G3")
+    gate_evidence(root, "G4")
     request(root, mock, "G4")
     for login in ("platform-lead-e", "platform-arch-f", "retail-lead-a", uat_tester):
         mock.review(PR, login, "APPROVED")
