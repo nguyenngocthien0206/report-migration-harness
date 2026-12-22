@@ -87,7 +87,7 @@ All commands take `--root DIR` and `--json`. `--by P` names who acts (default: G
 
 | Command | Does |
 | --- | --- |
-| `harness signoff request <ID> <gate> [--evidence PATH]...` | Write a draft record `signoffs/<gate>.yaml` and `build/signoff/<ID>/<gate>/review.md` with every evidence file and its sha256. Exit 1 when a pending or approved record exists. Agents may request. |
+| `harness signoff request <ID> <gate> [--evidence PATH]...` | Write a draft record `signoffs/<gate>.yaml` and `build/signoff/<ID>/<gate>/review.md` with every evidence file and its sha256. A `--evidence` file counts only once an approver adds it with `signoff record --evidence`; later approvals then cover it. Exit 1 when a pending or approved record exists. Agents may request. |
 | `harness signoff request --wave W --gate G` | The same for every migration of wave W, with one bundle `build/signoff/W/G/review.md`. |
 | `harness signoff record <ID> <gate> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--evidence PATH]... [--pr N]` | Add your decision with the current evidence hashes and recompute `status`. `enterprise` needs `--pr`. Refused for agents (exit 1). |
 | `harness signoff close <ID> <gate> <condition>` | Close a condition, such as `G1-C1`. Only the approver who set it; refused for agents. |

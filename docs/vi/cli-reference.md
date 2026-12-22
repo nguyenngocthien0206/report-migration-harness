@@ -87,7 +87,7 @@ Mọi lệnh nhận `--root DIR` và `--json`. `--by P` cho biết ai làm (mặ
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness signoff request <ID> <gate> [--evidence PATH]...` | Ghi bản ghi nháp `signoffs/<gate>.yaml` và `build/signoff/<ID>/<gate>/review.md` liệt kê mọi file evidence kèm sha256. Mã thoát 1 khi đã có bản ghi đang chờ hoặc đã duyệt. Agent được yêu cầu. |
+| `harness signoff request <ID> <gate> [--evidence PATH]...` | Ghi bản ghi nháp `signoffs/<gate>.yaml` và `build/signoff/<ID>/<gate>/review.md` liệt kê mọi file evidence kèm sha256. File đưa vào bằng `--evidence` chỉ được tính khi một người duyệt thêm nó bằng `signoff record --evidence`; các lần duyệt sau sẽ phủ luôn file đó. Mã thoát 1 khi đã có bản ghi đang chờ hoặc đã duyệt. Agent được yêu cầu. |
 | `harness signoff request --wave W --gate G` | Như trên cho mọi migration của wave W, với một bundle `build/signoff/W/G/review.md`. |
 | `harness signoff record <ID> <gate> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--evidence PATH]... [--pr N]` | Thêm quyết định của bạn kèm hash evidence hiện tại, rồi tính lại `status`. `enterprise` cần `--pr`. Agent bị từ chối (mã thoát 1). |
 | `harness signoff close <ID> <gate> <condition>` | Đóng một điều kiện, ví dụ `G1-C1`. Chỉ người đã đặt điều kiện; agent bị từ chối. |

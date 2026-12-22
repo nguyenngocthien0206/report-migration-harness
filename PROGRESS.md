@@ -143,7 +143,7 @@ From `signoff`:
 - `monitoring-and-alerting`: notify owners of `signoff_invalidated` and `state_regressed`. `access-and-privacy`: assign retention classes to evidence, records and the audit log.
 - G3 to G6 records are written and judged, but those gates still stop at `PENDING` (`verify-pipeline`, `uat-and-environments`, `operations`).
 - `enterprise` needs `GITHUB_TOKEN` and the full history in the guard job; closing a condition is not tied to a forge review (`close` checks only the name).
-- Signatures: only SSH sign-off keys count; every Git verifier is pinned and the commit object must carry an SSH signature.
+- Signatures: only SSH sign-off keys count; every Git verifier is pinned and the commit object must carry an SSH signature. Local verdicts still find `ssh-keygen` through the user's `PATH`; CI, whose `PATH` does not come from the branch, is the authority.
 
 From `transforms`:
 - `platform-rendering`: only DuckDB is rendered. Neither binding reads `physical`, so the conformance proof that it keeps the rows is trivial on DuckDB. Landing contracts have no server for Snowflake, BigQuery and ClickHouse.
@@ -222,6 +222,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-22, `signoff`: sign-off records, the `solo` sign-off key and the `enterprise` GitHub binding; `state set` opens G1 and G2 with a valid record; the CI guard judges records against the base; CODEOWNERS generated from `roles.yaml`; root governance declared `solo` with the owner's sign-off key. spec-guardian blocked three times (records not judged in CI, reviews not tied to the record's pull request and commit, edits to kept records, faked verifiers, dropped evidence); all fixed with tests and Q-044 to Q-049. Waiting for the owner to mark it solved.
 - 2026-12-21, `transforms`: problem split (new `modeling-patterns` and `reference-data`); `harness transform build` and `harness plan <transform>`; `plain_sql` and `dbt` bindings on DuckDB with contract checks, three incremental strategies and level-by-level builds; RET-001 contracts, transforms and the reference in `evals/reference/RET-001/`; 224 transform tests. spec-guardian blocked on missing records, the cursor, `append` and pattern semantics; fixed with tests, Q-041 to Q-043 and the entries above; the fixes were not reviewed again. Marked solved by the owner. Next: `/coverage-check`, then `/next-problem`.
 - 2026-12-20, `ingestion`: `harness discover`, `harness plan` and `harness ingest run`; `sql_copy`, `file_copy`, `http_copy` and `dlt` with equal results; L0 of one run; contracts and specs for the three demo sources. spec-guardian: blocked, then pass with follow-ups; findings fixed with a test or recorded above, but the fixes of the second review were not reviewed again. D-052 adds `physical` to the platform profiles and the meaning of `schema_evolution` to SPEC 5.5. Marked solved by the owner. Next: `/next-problem`.
 - 2026-12-20, change request: D-051 puts the physical design of a landing contract into the custom property `harness.physical` (SPEC 31, Appendix A), because ODCS allows no other keys. `harness lint` checks its columns and refuses the ODCS partition fields there. Next: `/solve ingestion`.

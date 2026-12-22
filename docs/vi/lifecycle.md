@@ -77,7 +77,7 @@ Bản ghi hợp lệ khi đủ các điều sau:
 
 - Mọi vai trò trong `governance/approval_matrix.yaml` đã duyệt (thêm các vai trò `add_if_regulatory` khi manifest ghi `regulatory: true`), và không ai từ chối.
 - Không principal nào bắt đầu bằng `agent:` (SGN-001).
-- Mọi file evidence vẫn có đúng sha256 đã ghi lúc duyệt.
+- Mọi file evidence vẫn có đúng sha256 đã ghi lúc duyệt, và mỗi lần duyệt đều phủ các file mà cổng xem theo mặc định, nên không bỏ bớt file nào được.
 - Điều kiện của các cổng trước đã đóng. Ai đặt điều kiện thì người đó đóng: `harness signoff close RET-001 G1 G1-C1`. Đóng điều kiện là sửa bản ghi, nên bản ghi phải được tính lại: với solo, commit nó có ký bằng khóa sign-off. Trên một branch, guard chỉ chấp nhận việc sửa bản ghi của cổng mà base đã qua khi việc sửa đó chỉ đóng điều kiện. Với enterprise, `close` chỉ kiểm tên (`--by` hoặc `user.email` của Git), không kiểm review trên forge.
 - Phần kiểm theo profile đạt (bên dưới).
 
