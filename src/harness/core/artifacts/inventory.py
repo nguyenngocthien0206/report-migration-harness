@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints
 
 from harness.core.artifacts.base import Date, Identifier, Level, MigrationId, Model, Sha256, Text
-from harness.core.artifacts.legacy import Complexity
+from harness.core.artifacts.legacy import Complexity, LinkMethod
 
 type Role = Literal["export", "etl", "helper"]
 type Recommendation = Annotated[
@@ -61,7 +61,7 @@ class WorkbookLink(Model):
     """An export object that a workbook reads, and how the scan knows it (SPEC 6.1)."""
 
     object: Text
-    method: Literal["query_text", "sheet_name", "column_set_match"]
+    method: LinkMethod
     confidence: Annotated[float, Field(ge=0, le=1)]
 
 

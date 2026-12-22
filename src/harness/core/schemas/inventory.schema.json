@@ -324,6 +324,14 @@
       "title": "InventoryWorkbook",
       "type": "object"
     },
+    "LinkMethod": {
+      "enum": [
+        "query_text",
+        "sheet_name",
+        "column_set_match"
+      ],
+      "type": "string"
+    },
     "Recommendation": {
       "pattern": "^(migrate|retire|absorb|merge-with:\\S.*)$",
       "type": "string"
@@ -356,13 +364,7 @@
           "type": "number"
         },
         "method": {
-          "enum": [
-            "query_text",
-            "sheet_name",
-            "column_set_match"
-          ],
-          "title": "Method",
-          "type": "string"
+          "$ref": "#/$defs/LinkMethod"
         },
         "object": {
           "$ref": "#/$defs/Text"

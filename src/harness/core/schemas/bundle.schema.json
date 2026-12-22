@@ -221,6 +221,14 @@
       "title": "LegacyObject",
       "type": "object"
     },
+    "LinkMethod": {
+      "enum": [
+        "query_text",
+        "sheet_name",
+        "column_set_match"
+      ],
+      "type": "string"
+    },
     "LinkedWorkbook": {
       "additionalProperties": false,
       "description": "A workbook that consumes the object.",
@@ -232,7 +240,7 @@
           "$ref": "#/$defs/Confidence"
         },
         "link": {
-          "$ref": "#/$defs/Text"
+          "$ref": "#/$defs/LinkMethod"
         }
       },
       "required": [

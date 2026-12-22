@@ -77,11 +77,15 @@ class BundleLineage(Model):
     upstream_chain: list[Text]
 
 
+# How a workbook was linked to an export object (SPEC 6.1, Q-072).
+type LinkMethod = Literal["query_text", "sheet_name", "column_set_match"]
+
+
 class LinkedWorkbook(Model):
     """A workbook that consumes the object."""
 
     bundle: Text
-    link: Text
+    link: LinkMethod
     confidence: Confidence
 
 
@@ -155,7 +159,7 @@ class DataSource(Model):
     range: Text | None = None
     text: Text | None = None
     linked_object: Text | None = None
-    link_method: Text | None = None
+    link_method: LinkMethod | None = None
     confidence: Confidence | None = None
 
 
