@@ -19,7 +19,7 @@ from harness.core.sql.fragments import renamed as _renamed
 from harness.errors import ConfigError
 
 TABLE = "oracle"
-REFERENCE = "duckdb"  # the platform of the reference engine (D-028)
+REFERENCE = "duckdb"  # the platform of the reference engine (D-024)
 
 
 @dataclass(frozen=True, slots=True)

@@ -146,3 +146,110 @@ def test_a_wrong_address_is_not_repeated(url: str) -> None:
         SqlAlchemyConnector(name="legacy", url=url, dialect="tsql")
     assert SECRET not in str(caught.value)
     assert caught.value.__cause__ is None
+
+
+class FakeResult:
+    def __init__(self, rows: list[tuple[object, ...]] | None) -> None:
+        self.returns_rows = rows is not None
+        self._rows = rows or []
+
+    def fetchmany(self, size: int) -> list[tuple[object, ...]]:
+        return self._rows[:size]
+
+    def keys(self) -> list[str]:
+        return ["Region", "Total"]
+
+
+class FakeConnection:
+    def __init__(self, engine: FakeEngine) -> None:
+        self.engine = engine
+
+    def __enter__(self) -> FakeConnection:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def execute(self, statement: object, params: dict[str, object]) -> FakeResult:
+        if self.engine.error is not None:
+            raise self.engine.error
+        self.engine.sent.append((str(statement), params))
+        return FakeResult(self.engine.rows)
+
+    def rollback(self) -> None:
+        self.engine.rolled_back += 1
+
+
+class FakeEngine:
+    """Stands in for SQL Server: it records the text and the bound values of a call."""
+
+    def __init__(self, rows: list[tuple[object, ...]] | None) -> None:
+        self.rows = rows
+        self.sent: list[tuple[str, dict[str, object]]] = []
+        self.rolled_back = 0
+        self.error: Exception | None = None
+
+    def connect(self) -> FakeConnection:
+        return FakeConnection(self)
+
+
+def server(rows: list[tuple[object, ...]] | None) -> tuple[SqlAlchemyConnector, FakeEngine]:
+    connector = SqlAlchemyConnector(name="legacy", url="sqlite://", dialect="tsql")
+    engine = FakeEngine(rows)
+    connector._engine = engine  # type: ignore[assignment]
+    return connector, engine
+
+
+def test_call_binds_the_values_and_rolls_back() -> None:
+    connector, engine = server([("North", 10), ("South", 20), ("West", 30)])
+    value = "x'; drop table sales; --"
+    result = connector.call("dbo.usp_Sales", {"FromDate": "2026-03-01", "Note": value}, max_rows=2)
+    assert result.columns == ("Region", "Total")
+    assert result.rows == (("North", 10), ("South", 20))
+    assert result.truncated
+    [(text, params)] = engine.sent
+    assert text == "SET NOCOUNT ON; EXEC dbo.usp_Sales @FromDate = :FromDate, @Note = :Note"
+    assert params == {"FromDate": "2026-03-01", "Note": value}
+    assert value not in text
+    assert engine.rolled_back == 1
+
+
+def test_call_without_parameters_or_rows() -> None:
+    connector, engine = server(None)
+    result = connector.call("usp_Refresh", {}, max_rows=5)
+    assert (result.columns, result.rows, result.truncated) == ((), (), False)
+    assert engine.sent == [("SET NOCOUNT ON; EXEC usp_Refresh", {})]
+
+
+def test_call_runs_on_sql_server_only(connector: SqlAlchemyConnector) -> None:
+    with pytest.raises(ConfigError, match="SQL Server only"):
+        connector.call("dbo.usp_Sales", {}, max_rows=5)
+
+
+@pytest.mark.parametrize(
+    ("procedure", "params"),
+    [
+        ("dbo.usp_Sales; drop table x", {}),
+        ("a.b.c.d", {}),
+        ("[dbo].[usp_Sales]", {}),
+        ("dbo.usp_Sales", {"From = 1; --": 1}),
+        ("dbo.usp_Sales", {"@FromDate": 1}),
+    ],
+)
+def test_call_refuses_names_that_could_change_the_text(
+    procedure: str, params: dict[str, object]
+) -> None:
+    connector, engine = server([])
+    with pytest.raises(ConfigError, match="cannot be called"):
+        connector.call(procedure, params, max_rows=5)
+    assert engine.sent == []
+
+
+def test_a_failed_call_shows_the_cause_but_not_the_statement() -> None:
+    connector, engine = server([])
+    cause = Exception("Could not find stored procedure 'dbo.usp_Sales'.")
+    engine.error = DBAPIError("SET NOCOUNT ON; EXEC dbo.usp_Sales @A = :A", {"A": 1}, cause)
+    with pytest.raises(InfrastructureError) as raised:
+        connector.call("dbo.usp_Sales", {"A": 1}, max_rows=5)
+    assert "Could not find stored procedure" in str(raised.value)
+    assert "NOCOUNT" not in str(raised.value)

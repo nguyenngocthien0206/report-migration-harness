@@ -56,6 +56,7 @@ def live(
     env: Mapping[str, str],
 ) -> Answer:
     """Run the view or procedure on the read-only legacy connection."""
+    _first_result_set(context, "live")
     server = connector or open_server(context.config, context.manifest.legacy.system, env)
     if context.is_procedure:
         if not isinstance(server, ProcedureConnector):
@@ -69,12 +70,22 @@ def live(
     return Answer(tuple(found.columns), tuple(map(tuple, found.rows)), found.truncated)
 
 
+def _first_result_set(context: Context, mode: str) -> None:
+    """Refuse a later result set: modes `live` and `emulated` read the first one only (Q-079)."""
+    if context.result_set.index != 0:
+        raise ConfigError(
+            f"{context.label}: `legacy.dataset` is result set {context.result_set.index}, but "
+            f"mode `{mode}` reads the first result set only (Q-079). Use a `snapshot`."
+        )
+
+
 def emulated(
     context: Context,
     parameters: Mapping[str, tuple[str, Any]],
     connector: Connector | None,
 ) -> Answer:
     """Run the translated definition, or the reviewed emulation, on the reference engine."""
+    _first_result_set(context, "emulated")
     if not context.config.legacy.emulation:
         raise ConfigError(
             "`legacy.emulation` is false in harness.yaml, so nothing is emulated (D-009)."

@@ -17,7 +17,7 @@ from harness.core.sql.tsql.types import INTEGERS, MONEY, TEXTS, SqlType, read_ty
 from harness.errors import ConfigError
 
 DATETIMES = ("datetime", "datetime2", "smalldatetime")
-# Reference engine (DuckDB, D-028) type of each T-SQL type that has no size to carry over.
+# Reference engine (DuckDB, D-024) type of each T-SQL type that has no size to carry over.
 ENGINE = {
     "bigint": "BIGINT",
     "int": "INTEGER",

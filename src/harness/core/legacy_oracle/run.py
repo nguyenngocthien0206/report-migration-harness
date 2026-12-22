@@ -76,7 +76,9 @@ def run_oracle(
     if answer.truncated:
         raise CheckFailedError(
             f"{context.label}: the legacy returned more than {context.max_rows} rows "
-            "(`parity.max_rows`). Narrow the case."
+            "(`parity.max_rows`), counted before `legacy_filter` and `postfilter` (Q-075). "
+            "Raise `parity.max_rows`, give a procedure narrower `legacy_params`, or use a "
+            "`snapshot`."
         )
     columns, rows = _typed(context, answer)
     shaping = _shaping(context, selected, chosen, typed)

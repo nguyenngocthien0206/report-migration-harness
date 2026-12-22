@@ -19,6 +19,7 @@ Sources of the expected values (Microsoft Learn):
 - [ms-precision] https://learn.microsoft.com/en-us/sql/t-sql/data-types/precision-scale-and-length-transact-sql
 - [ms-concat] https://learn.microsoft.com/en-us/sql/t-sql/language-elements/string-concatenation-transact-sql
 - [ms-datefromparts] https://learn.microsoft.com/en-us/sql/t-sql/functions/datefromparts-transact-sql
+- [ms-avg] https://learn.microsoft.com/en-us/sql/t-sql/functions/avg-transact-sql
 """
 
 from __future__ import annotations
@@ -133,7 +134,29 @@ TABLES = (
     " (21, 2, 'AFFILIATE', '2026-01-05 08:00:00')",
 )
 
+# Whole numbers of two groups; `g` sorts the rows.
+INTS = (
+    "(SELECT CAST(1 AS int) AS x, 'a' AS g UNION ALL SELECT CAST(2 AS int), 'a'"
+    " UNION ALL SELECT CAST(4 AS int), 'b') AS t"
+)
+DECIMALS = (
+    "(SELECT CAST(1.00 AS decimal(9,2)) AS x, 'a' AS g UNION ALL"
+    " SELECT CAST(2.00 AS decimal(9,2)), 'a') AS t"
+)
+
 ROW_VECTORS: list[tuple[str, str, list[tuple[Any, ...]]]] = [
+    # [ms-avg]: AVG of an int is an int, also over a window: (1 + 2) / 2 = 1.
+    (
+        "avg_int_over_window",
+        f"SELECT g, AVG(x) OVER (PARTITION BY g) AS a FROM {INTS} ORDER BY g, x",
+        [("a", 1), ("a", 1), ("b", 4)],
+    ),
+    # [ms-avg]: AVG of decimal(9,2) has scale 6.
+    (
+        "avg_decimal_over_window",
+        f"SELECT AVG(x) OVER (PARTITION BY g) AS a FROM {DECIMALS}",
+        [(Decimal("1.500000"),), (Decimal("1.500000"),)],
+    ),
     # [ms-from]: CROSS APPLY drops outer rows without a match; TOP 1 ... DESC takes the latest.
     (
         "cross_apply_latest",
@@ -245,3 +268,40 @@ def test_unknown_dialect_is_a_configuration_error(dialect: str) -> None:
     with pytest.raises(ConfigError) as error:
         transpile("SELECT 1 AS v", dialect)
     assert dialect in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ("DECLARE @n int; SELECT @n = COUNT(*) FROM dbo.Visitor; SELECT @n AS v;", "from a query"),
+        ("IF 1 = 1 SELECT 1 AS v ELSE SELECT 2 AS v;", "`IF`"),
+        ("SELECT 1 AS v; SELECT 2 AS w;", "after the result"),
+    ],
+)
+def test_procedure_bodies_that_are_not_emulated(body: str, message: str) -> None:
+    from harness.core.sql.tsql.emulation.procedure import query_of
+
+    text = f"CREATE PROCEDURE dbo.usp_Probe AS\nBEGIN\nSET NOCOUNT ON;\n{body}\nEND"
+    with pytest.raises(ConfigError, match=message) as error:
+        query_of(text, "procedure", {}, "usp_Probe.sql")
+    assert "emulation.sql" in str(error.value)
+
+
+def test_a_variable_set_by_a_plain_select_is_inlined(engine: duckdb.DuckDBPyConnection) -> None:
+    from harness.core.sql.tsql.emulation.procedure import query_of
+
+    text = (
+        "CREATE PROCEDURE dbo.usp_Probe AS\nBEGIN\nDECLARE @n int; SELECT @n = 7 / 2;\n"
+        "SELECT @n AS v;\nEND"
+    )
+    tree = query_of(text, "procedure", {}, "usp_Probe.sql")
+    rendered = _transpiled(tree.sql(dialect="tsql"))
+    assert engine.execute(rendered).fetchall() == [(3,)]
+
+
+def _transpiled(sql: str) -> str:
+    from harness.core.legacy_oracle import transpile
+
+    rendered = transpile(sql, "tsql")
+    assert isinstance(rendered, str)
+    return rendered

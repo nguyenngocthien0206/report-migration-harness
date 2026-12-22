@@ -139,6 +139,7 @@ def test_etl_procedure_is_absorbed_into_tel_002(planned: Path) -> None:
 
 
 def test_tel_002_manifest_decides_transform_for_the_etl_procedure(extracted: Path) -> None:
+    """Extraction side of "becomes a shared transform": `modeling-patterns` builds it (Q-080)."""
     manifest = load(migration(extracted, "TEL-002") / "migration.yaml")
     assert {"object": ETL, "decision": "transform"} in [
         {key: item[key] for key in ("object", "decision")}

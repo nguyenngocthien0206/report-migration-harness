@@ -95,6 +95,11 @@ pass:
     patch:
       - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
       - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.mode, value: live}
+  # Q-081: nothing is emulated in a snapshot, so the rule does not apply.
+  - name: procedural features in snapshot mode
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)"]}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.oracle.mode, value: snapshot}
   - name: procedural features with an emulation of one SELECT
     patch:
       - {file: migrations/RET-001-monthly-net-revenue/legacy/bundle.yaml, set: procedural_features.temp_tables, value: ["#Sales (line 22)", "#Returns (line 36)"]}

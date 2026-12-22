@@ -116,6 +116,10 @@ def _procedure(
         elif statement.kind == "SET" and isinstance(tree, exp.Set):
             _set(tree, known, declared, label, statement.line)
         elif statement.kind == "SELECT" and isinstance(tree, exp.Select) and _assigns(tree):
+            if tree.args.get("from_") is not None:
+                raise ConfigError(
+                    f"{label}, line {statement.line}: a variable is set from a query. {HELP}"
+                )
             for item in tree.expressions:
                 _assign(item, known, declared, label, statement.line)
         elif statement.kind == "SELECT" and isinstance(tree, exp.Select | exp.SetOperation):
@@ -130,13 +134,9 @@ def _procedure(
 
 
 def _assigns(tree: exp.Select) -> bool:
-    return (
-        bool(tree.expressions)
-        and all(
-            isinstance(item, exp.EQ) and isinstance(item.this, exp.Parameter)
-            for item in tree.expressions
-        )
-        and tree.args.get("from_") is None
+    return bool(tree.expressions) and all(
+        isinstance(item, exp.EQ) and isinstance(item.this, exp.Parameter)
+        for item in tree.expressions
     )
 
 

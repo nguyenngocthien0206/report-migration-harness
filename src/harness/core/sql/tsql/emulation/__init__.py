@@ -17,7 +17,7 @@ from harness.core.sql.tsql.parser import Legacy, parse
 from harness.core.sql.tsql.types import SqlType
 from harness.errors import ConfigError
 
-ENGINE = "duckdb"  # the reference engine (D-028)
+ENGINE = "duckdb"  # the reference engine (D-024)
 
 
 class TsqlDialect:

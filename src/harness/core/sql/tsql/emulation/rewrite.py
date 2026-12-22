@@ -78,11 +78,29 @@ def mark(tree: exp.Expr, types: Types) -> exp.Expr:
             return _convert(node, kind)
         if isinstance(node, exp.Anonymous):
             return _function(node, kind)
+        if isinstance(node, exp.Window):
+            return _window(node)
         if isinstance(node, exp.Select):
             _check_top(node)
         return node
 
     return _bottom_up(tree, visit, types)
+
+
+def _window(node: exp.Window) -> exp.Expr:
+    """Give the window of an `AVG` that became SUM / COUNT to both of them."""
+    inner = node.this
+    if not isinstance(inner, exp.Anonymous) or inner.name not in (
+        f"{PREFIX}intdiv",
+        f"{PREFIX}div",
+    ):
+        return node  # a division cannot carry OVER: only a rewritten AVG gets here
+    args = list(inner.expressions)
+    for position in (0, 1):
+        windowed = node.copy()
+        windowed.set("this", args[position])
+        args[position] = windowed
+    return _call(inner.name.removeprefix(PREFIX), *args)
 
 
 def _bottom_up(

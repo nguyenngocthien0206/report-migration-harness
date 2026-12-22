@@ -15,6 +15,14 @@ from harness.core.connect import check_connection, database_address, open_databa
 from harness.core.legacy_oracle import OracleResult, csv_text, run_oracle
 from harness.core.legacy_oracle.context import MODES, load_context
 from harness.core.project import Project, find_root
+from harness.core.protection import (
+    AGENT_READ_ONLY,
+    APPROVED_ON_BASE,
+    HARNESS_ONLY,
+    ORACLE_FOLDERS,
+    OWNER_ONLY,
+    matching,
+)
 from harness.core.writing import write_text
 from harness.errors import ConfigError
 from harness.interfaces import Connector
@@ -62,6 +70,7 @@ def run(
             raise ConfigError(f"{context.label} has no `parity.cases`.")
     target = out if out is not None else Path(DEFAULT_OUT) / context.label
     place = target if target.is_absolute() else folder / target
+    _check_out(place, folder)
     connector = _connector(folder, connection, chosen) if connection else None
     written = []
     try:
@@ -80,6 +89,20 @@ def run(
         return
     for item in cases:
         typer.echo(f"{item['file']}: {item['rows']} rows ({used}).")
+
+
+def _check_out(place: Path, root: Path) -> None:
+    """Refuse a folder of protected files: an answer must not pass for an oracle or evidence."""
+    try:
+        inside = place.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return  # outside the project
+    if inside == "build" or inside.startswith("build/"):
+        return
+    rules = {**APPROVED_ON_BASE, **OWNER_ONLY, **AGENT_READ_ONLY, **HARNESS_ONLY, **ORACLE_FOLDERS}
+    why = matching(f"{inside}/answer.csv", rules)
+    if why is not None:
+        raise ConfigError(f"`--out {inside}` is a protected folder: {why} Use a folder in build/.")
 
 
 def _connector(root: Path, name: str, mode: str | None) -> Connector:

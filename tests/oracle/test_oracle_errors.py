@@ -6,7 +6,7 @@ Exit codes (SPEC 6.6, `harness.errors`):
   corrections, a filter or `legacy_expr` with a function outside the canonical catalog or a column
   that the oracle does not return, a procedure with procedural features but no emulation, a
   parameter that the procedure does not have or a missing one, a snapshot asked for another case
-  than the first one;
+  than the first one, a later result set in mode `live` or `emulated`;
 - 3: `live` mode when the legacy server cannot be reached.
 
 The messages are checked loosely: they name what is wrong.
@@ -14,6 +14,7 @@ The messages are checked loosely: they name what is wrong.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -153,6 +154,34 @@ def test_legacy_expr_with_a_column_the_oracle_does_not_return(root: Path) -> Non
 
     edit_yaml(migration(root, "RET-001") / "migration.yaml", change)
     refused(oracle(root, "RET-001", "--case", "h1_2026"), 2, "NetRevenue")
+
+
+@pytest.mark.parametrize(
+    "out",
+    ["migrations/RET-002-x/legacy", "migrations/RET-002-x/evidence/g1", "evals/reference/RET-002"],
+)
+def test_answers_are_not_written_into_protected_folders(root: Path, out: str) -> None:
+    before = tree_digest(root)
+    refused(oracle(root, "RET-002", "--case", "mar_2026", "--out", out), 2, "protected")
+    assert tree_digest(root) == before
+
+
+@pytest.mark.parametrize("mode", ["emulated", "live"])
+def test_a_later_result_set_is_refused_in_live_and_emulated_mode(root: Path, mode: str) -> None:
+    """Both modes read the first result set of the object only (Q-079)."""
+
+    def second_result_set(data: Any) -> None:
+        later = copy.deepcopy(data["result_sets"][0])
+        later["index"] = 1
+        data["result_sets"].append(later)
+
+    def second_dataset(data: Any) -> None:
+        data["legacy"]["dataset"] = 1
+
+    folder = migration(root, "RET-001")
+    edit_yaml(folder / "legacy" / "bundle.yaml", second_result_set)
+    edit_yaml(folder / "migration.yaml", second_dataset)
+    refused(oracle(root, "RET-001", "--case", "h1_2026", "--mode", mode), 2, "result set 1")
 
 
 @pytest.mark.parametrize("report", ["RET-002", "TEL-002"])
