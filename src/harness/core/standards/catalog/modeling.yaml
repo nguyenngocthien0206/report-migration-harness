@@ -1,0 +1,30 @@
+# Core layer of SPEC 14: modeling and SQL style rules.
+version: 1.0.0
+rules:
+  - id: MOD-004
+    title: No non-deterministic functions in marts
+    severity: error
+    applies_to: [canonical_sql]
+    layer: core
+    params: {functions: [current_date, current_time, current_timestamp, getdate, localtimestamp, now, rand, random, sysdate, today, uuid]}
+    message: "Mart SQL calls '{function}', which gives a different result on every run."
+    fix_hint: Pass the date as a parameter, such as `:as_of_date`.
+    rationale: Marts must give the same output for the same input, or parity and reruns cannot be trusted.
+  - id: MOD-005
+    title: Generated files are unchanged by hand
+    severity: error
+    applies_to: [generated]
+    layer: core
+    params: {}
+    message: "{file} differs from what `{command}` generates."
+    fix_hint: "Run `{command}` and commit the result; never edit generated files."
+    rationale: A hand edit is lost at the next generation and hides a wrong source.
+  - id: SQL-001
+    title: Canonical SQL is formatted
+    severity: error
+    applies_to: [canonical_sql]
+    layer: core
+    params: {dialect: ansi, config: standards/sql/.sqlfluff}
+    message: "{code}: {description}"
+    fix_hint: "Run `sqlfluff fix` with standards/sql/.sqlfluff, or follow the message."
+    rationale: One format makes reviews about logic, not layout.

@@ -1,0 +1,111 @@
+# Core layer of SPEC 14: contract rules. Organizations override params and severity in standards/rules/.
+version: 1.0.0
+rules:
+  - id: CON-001
+    title: The contract is valid ODCS
+    severity: error
+    applies_to: [odcs:sys, odcs:land, odcs:in, odcs:legacy, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Follow the ODCS v3.2.0 JSON Schema and the harness extensions of Appendix A.
+    rationale: Every other check and every binding reads the contract; an invalid one breaks them all.
+  - id: CON-002
+    title: The contract states its purpose
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:legacy, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "Contract '{contract}' has no `description.purpose`."
+    fix_hint: Write one or two sentences in `description.purpose` saying what the data is for.
+    rationale: Readers and agents decide whether to use a dataset from its purpose.
+  - id: CON-003
+    title: The contract has exactly one owner
+    severity: error
+    applies_to: [odcs:sys, odcs:land, odcs:in, odcs:legacy, odcs:mart, odcs:ref]
+    layer: core
+    params: {role: owner}
+    message: "Contract '{contract}' has {count} team members with role '{role}'; it needs exactly one."
+    fix_hint: "List one member with `role: owner` in `team.members`."
+    rationale: Approvals and incidents need one accountable person.
+  - id: CON-004
+    title: Properties are described
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:legacy, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "'{name}' in contract '{contract}' has no description."
+    fix_hint: Add a `description` that says what the value means, with its unit or currency.
+    rationale: A column without a description gets guessed, and guesses break parity.
+  - id: CON-005
+    title: Every property has a known classification
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "Property '{name}' in contract '{contract}' {problem}."
+    fix_hint: Set `classification` to a level of governance/policies/classification.yaml.
+    rationale: Masking, access and the AI usage ceiling are decided from the classification.
+  - id: CON-006
+    title: Mart properties have a semantic type, and measures have EN and VI synonyms
+    severity: error
+    applies_to: [odcs:mart]
+    layer: core
+    params: {locales: [en, vi]}
+    message: "Property '{name}' in contract '{contract}' {problem}."
+    fix_hint: "Set `semanticType` (dimension, measure or column); give each measure at least one synonym per locale."
+    rationale: The semantic layer and glossary search find measures through their type and synonyms in both languages.
+  - id: CON-007
+    title: Objects have a row count check and a primary key uniqueness check
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "Object '{name}' in contract '{contract}' has no {check} quality rule."
+    fix_hint: "Add `{type: library, metric: rowCount}` to the object, and `duplicateValues` on its primary key."
+    rationale: An empty load and a broken grain are the two most common silent failures.
+  - id: CON-008
+    title: The contract declares a latency SLA
+    severity: warning
+    applies_to: [odcs:land, odcs:mart]
+    layer: core
+    params: {property: latency}
+    message: "Contract '{contract}' has no `{property}` in `slaProperties`."
+    fix_hint: "Add `{property: latency, value: <n>, unit: d}` to `slaProperties`."
+    rationale: Monitoring and SLO reports measure freshness against the declared latency.
+  - id: CON-009
+    title: The contract declares its harness kind
+    severity: error
+    applies_to: [odcs:sys, odcs:land, odcs:in, odcs:legacy, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Set `harness.kind` to the kind of the folder the contract lives in.
+    rationale: Layer rules, protection and lineage all depend on the kind.
+  - id: CON-010
+    title: Mart contracts name the legacy output they replace
+    severity: error
+    applies_to: [odcs:mart]
+    layer: core
+    params: {}
+    message: "Contract '{contract}' has no `harness.migratedFrom`."
+    fix_hint: "Set `harness.migratedFrom` to `legacy.<domain>.<name>@<version>`."
+    rationale: Parity, decommission and lineage need the link from the new output to the old one.
+  - id: CON-011
+    title: The contract id follows the pattern of its kind
+    severity: error
+    applies_to: [odcs:sys, odcs:land, odcs:in, odcs:legacy, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: "Use `<kind>.<domain>.<name>` as in SPEC 5.1."
+    rationale: Ids are references; a fixed shape keeps them unique and readable.
+  - id: CON-012
+    title: A breaking change needs a major version bump
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Raise the major version, or keep the change backward compatible.
+    rationale: Consumers pin major versions; a silent breaking change breaks them.

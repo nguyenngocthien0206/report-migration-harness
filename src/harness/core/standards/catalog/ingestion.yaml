@@ -1,0 +1,39 @@
+# Core layer of SPEC 14: ingestion rules. Numbering follows Q-054.
+version: 1.0.0
+rules:
+  - id: ING-001
+    title: The ingestion spec is valid
+    severity: error
+    applies_to: [ingest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Follow SPEC 5.5 and the ingest schema.
+    rationale: Bindings render only what the spec says.
+  - id: ING-002
+    title: Incremental loads declare a cursor, merges declare a key
+    severity: error
+    applies_to: [ingest]
+    layer: core
+    params: {}
+    message: "Ingestion spec '{spec}': {problem}."
+    fix_hint: "Set `load.cursor` for `mode: incremental` and `load.primary_key` for `strategy: merge`."
+    rationale: Without them a load repeats or loses rows.
+  - id: ING-003
+    title: Landing columns equal the source columns
+    severity: error
+    applies_to: [ingest]
+    layer: core
+    params: {}
+    message: "Ingestion spec '{spec}': {problem}."
+    fix_hint: Make the landing contract list the source columns, renamed by `landing.naming.column_case` and filtered by `load.columns`.
+    rationale: Landing is a faithful copy; recon L0 compares it with the source column by column.
+  - id: ING-004
+    title: Binding hints use only keys the binding declares
+    severity: error
+    applies_to: [ingest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Remove the key, or use a binding that declares it.
+    rationale: An unknown hint is silently ignored by the binding.

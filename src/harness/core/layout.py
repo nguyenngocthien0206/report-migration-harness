@@ -30,6 +30,7 @@ SUFFIXES = (".json", ".sql", ".yaml", ".yml")
 
 PATTERNS: tuple[tuple[str, str], ...] = (
     ("harness.yaml", "config"),
+    ("standards/standards.yaml", "standards"),
     ("standards/rules/*.yaml", "rules"),
     ("standards/waivers.yaml", "waivers"),
     ("packs/*/pack.yaml", "pack"),
@@ -82,7 +83,6 @@ PATTERNS: tuple[tuple[str, str], ...] = (
 
 # Known files without a check yet. The problem that owns each one adds its schema.
 UNCHECKED = (
-    "standards/standards.yaml",  # standards
     "ops/**",  # operations
     "packs/*/reference-contracts/**",  # semantic-layer: maps fixtures through columnMap
     "packs/*/source-systems/**",  # industry-packs, down to `seeds`

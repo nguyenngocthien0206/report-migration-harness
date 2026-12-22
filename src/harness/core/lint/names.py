@@ -46,12 +46,19 @@ NAMES: dict[str, Callable[[Project], set[str]]] = {
     "reconciliation": lambda project: project.recons,
     "report": lambda project: project.ids("report"),
     "retention class": lambda project: project.values("retention_policy", "classes.*.class"),
-    "rule": lambda project: project.values("rules", "rules.*.id"),
+    "rule": lambda project: project.values("rules", "rules.*.id") | _core_rules(),
     "transform": lambda project: project.ids("transform"),
 }
 CONTRACT_KINDS = {
     f"{kind} contract": kind for kind in ("sys", "land", "in", "legacy", "mart", "ref")
 }
+
+
+def _core_rules() -> set[str]:
+    """Rule ids of the core layer, shipped with the harness (SPEC 14)."""
+    from harness.core.standards.catalog import core_rules
+
+    return set(core_rules())
 
 
 def names_of(project: Project, target: str) -> set[str]:

@@ -1,0 +1,48 @@
+# Core layer of SPEC 14: legacy and report rules.
+version: 1.0.0
+rules:
+  - id: LGC-001
+    title: Procedural objects have a reviewed emulation or run live
+    severity: error
+    applies_to: [manifest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Write and review emulation.sql, or use oracle mode live.
+    rationale: The oracle must reproduce the legacy logic exactly.
+  - id: LGC-002
+    title: Every upstream ETL procedure has a migration decision
+    severity: error
+    applies_to: [manifest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Record whether the procedure becomes a transform or is retired.
+    rationale: Logic upstream of the report is still logic of the report.
+  - id: LGC-003
+    title: Business logic found in workbooks has a negative test
+    severity: error
+    applies_to: [manifest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Add a negative test that fails when the logic is missing.
+    rationale: Workbook logic is the easiest to forget.
+  - id: RPT-001
+    title: Reports read output ports and metrics only
+    severity: error
+    applies_to: [report]
+    layer: core
+    params: {}
+    message: "Report '{report}', dataset '{dataset}': {problem}."
+    fix_hint: Read an output port of a target product, or a pack or project metric.
+    rationale: Reports on landing or staging relations bypass contracts and access policies.
+  - id: RPT-002
+    title: Every replaced workbook is listed in a report spec or retired
+    severity: error
+    applies_to: [report]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: List the workbook in `replaces`, or record an approved retirement.
+    rationale: A workbook nobody replaces keeps being used.

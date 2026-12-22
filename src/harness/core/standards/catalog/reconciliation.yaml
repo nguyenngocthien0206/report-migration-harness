@@ -1,0 +1,30 @@
+# Core layer of SPEC 14: reconciliation rules.
+version: 1.0.0
+rules:
+  - id: REC-001
+    title: Every ingestion, staging transform and metric mart has its auto recon
+    severity: error
+    applies_to: [ingest, transform]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Generate the recon, or get an override approved.
+    rationale: Every hop of the data is tied out.
+  - id: REC-002
+    title: Recon tolerances have reasons and bridges are canonical SQL
+    severity: error
+    applies_to: [recon]
+    layer: core
+    params: {}
+    message: "Recon '{recon}': {problem}."
+    fix_hint: Give a reason for every tolerance above 0; write filters and bridge predicates in canonical SQL.
+    rationale: A bridge that cannot run on every platform explains nothing.
+  - id: REC-003
+    title: Control figures are signed and hashed
+    severity: error
+    applies_to: [control_figure]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Record the figures with their sign-off and hash.
+    rationale: Control figures are the truth the recon is graded against.

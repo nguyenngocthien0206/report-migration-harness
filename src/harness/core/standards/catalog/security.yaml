@@ -1,0 +1,51 @@
+# Core layer of SPEC 14: security and documentation rules.
+version: 1.0.0
+rules:
+  - id: SEC-001
+    title: MCP output is masked
+    severity: error
+    applies_to: [project]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Route data through the masking of the MCP server.
+    rationale: Agents never see values above their classification ceiling.
+  - id: SEC-002
+    title: No secrets in artifacts
+    severity: error
+    applies_to: [config, ingest, delivery, pipeline, monitor, resources, platform_profile]
+    layer: core
+    params:
+      secret_keys: [api_key, passwd, password, private_key, secret, token]
+      ref_pattern: "^[A-Z][A-Z0-9_]*$"
+    message: "{where}: {problem}."
+    fix_hint: "Name the secret with a `*_secret_ref` and let the secrets binding resolve it."
+    rationale: A secret in Git is leaked for good.
+  - id: SEC-003
+    title: Secrets never appear in outputs
+    severity: error
+    applies_to: [project]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Hide the value with the secret type of harness.interfaces.
+    rationale: Evidence, logs, audit and MCP output are shared widely.
+  - id: DOC-001
+    title: The analysis has every required section
+    severity: error
+    applies_to: [analysis]
+    layer: core
+    params:
+      sections: [Purpose, Business rules, Workbook logic, Column mapping, Lineage, Distribution, Security, Risks and open questions, Parity diagnosis log]
+    message: "{file} has no section '{section}'."
+    fix_hint: "Add `## {section}`, even if it only says 'none found'."
+    rationale: Reviewers check the same things in every migration.
+  - id: DOC-002
+    title: English and Vietnamese docs mirror each other
+    severity: error
+    applies_to: [docs]
+    layer: core
+    params: {english: docs/en, vietnamese: docs/vi}
+    message: "{file}: {problem}."
+    fix_hint: Keep the same files and the same heading levels in both folders.
+    rationale: Both audiences read the same guide.

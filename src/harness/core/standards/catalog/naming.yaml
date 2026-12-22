@@ -1,0 +1,36 @@
+# Core layer of SPEC 14: naming rules. NAM-002 is reserved (Q-054).
+version: 1.0.0
+rules:
+  - id: NAM-001
+    title: Target identifiers are snake_case
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref, transform]
+    layer: core
+    params: {pattern: "^[a-z][a-z0-9_]*$"}
+    message: "Identifier '{name}' is not snake_case."
+    fix_hint: "Rename to '{suggestion}' in the contract and the model."
+    rationale: Consistent naming across platforms with different case rules.
+  - id: NAM-003
+    title: Suffix conventions
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref]
+    layer: core
+    params:
+      suffixes:
+        _id: {logical_types: [integer, string]}
+        _at: {logical_types: [timestamp]}
+        _date: {logical_types: [date]}
+        _amount: {logical_types: [number], description_must_mention: currency}
+    message: "Column '{name}' uses suffix '{suffix}' but {problem}."
+    fix_hint: Change the type, the suffix or the description.
+    rationale: Readers infer types from names.
+  - id: NAM-004
+    title: No banned abbreviations
+    severity: warning
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref, transform]
+    layer: core
+    params:
+      banned: {amt: amount, cnt: count, cust: customer, nbr: number, qty: quantity, txn: transaction}
+    message: "Identifier '{name}' uses the abbreviation '{part}'."
+    fix_hint: "Write '{word}' instead."
+    rationale: Abbreviations are read differently by different people.

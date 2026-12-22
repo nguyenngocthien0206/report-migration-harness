@@ -33,6 +33,7 @@ from harness.core.protection import (
     reached,
     reserved_ids,
 )
+from harness.core.standards.breaking import breaking_findings
 from harness.errors import ConfigError
 from harness.interfaces import Finding
 
@@ -68,7 +69,7 @@ def check_changes(
     """Check every change since the base. What is protected is decided by the base alone.
 
     The label approves oracle changes. It never approves a sign-off finding or a formula change
-    without a major version (PCK-003).
+    without a major version (PCK-003), or a breaking contract change without one (CON-012).
     """
     root = Path(os.path.realpath(root))
     commit = merge_base(root, base)
@@ -94,6 +95,7 @@ def check_changes(
             message = f"Rendered file is committed. {HARNESS_ONLY['build/**']}"
             findings.append(_finding("guard/generated", path, message, "Remove it from Git."))
     findings.extend(formula_findings(before, after, changed))
+    findings.extend(breaking_findings(before, after, changed))
     variables = os.environ if env is None else env
     findings.extend(signoff_findings(root, commit, before, after, changed, variables))
     return GuardReport(commit, approved, tuple(changed), tuple(findings))

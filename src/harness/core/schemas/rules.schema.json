@@ -22,7 +22,20 @@
         "report",
         "refdata",
         "metric",
-        "pack"
+        "pack",
+        "config",
+        "policy",
+        "platform_profile",
+        "resources",
+        "control_figure",
+        "signoff",
+        "bundle",
+        "workbook_bundle",
+        "codeowners",
+        "analysis",
+        "docs",
+        "generated",
+        "project"
       ],
       "type": "string"
     },

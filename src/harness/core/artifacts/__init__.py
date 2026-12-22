@@ -33,6 +33,7 @@ from harness.core.artifacts.knowledge import (
     MetricFixture,
     Pack,
     RuleFile,
+    StandardsFile,
     WaiverFile,
 )
 from harness.core.artifacts.legacy import Bundle, WorkbookBundle
@@ -91,6 +92,7 @@ MODELS: Mapping[str, type[Model]] = {
     "roles": Roles,
     "rules": RuleFile,
     "signoff": Signoff,
+    "standards": StandardsFile,
     "transform": TransformSpec,
     "typemap": Typemap,
     "waivers": WaiverFile,

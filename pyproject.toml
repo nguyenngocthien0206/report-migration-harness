@@ -39,8 +39,10 @@ bigquery = ["sqlalchemy-bigquery>=1.15"]
 clickhouse = ["clickhouse-connect[sqlalchemy]>=1.0"]
 datahub = ["acryl-datahub>=1.9"]
 mcp = ["mcp>=2.3,<3"]
+# SQL-001 runs its CLI as a subprocess; core never imports it.
+sqlfluff = ["sqlfluff>=4.6,<5"]
 dev-all = [
-    "report-migration-harness[airflow,bigquery,clickhouse,databricks,datahub,dbt,dlt,duckdb,excel,fabric,mcp,metricflow,mssql,snowflake,sqlalchemy]",
+    "report-migration-harness[airflow,bigquery,clickhouse,databricks,datahub,dbt,dlt,duckdb,excel,fabric,mcp,metricflow,mssql,snowflake,sqlalchemy,sqlfluff]",
 ]
 
 [dependency-groups]

@@ -185,6 +185,19 @@ type AppliesTo = Literal[
     "refdata",
     "metric",
     "pack",
+    "config",
+    "policy",
+    "platform_profile",
+    "resources",
+    "control_figure",
+    "signoff",
+    "bundle",
+    "workbook_bundle",
+    "codeowners",
+    "analysis",
+    "docs",
+    "generated",
+    "project",
 ]
 type RuleId = Annotated[str, Field(pattern=r"^[A-Z]{3}-\d{3}$")]
 
@@ -226,6 +239,13 @@ class WaiverFile(Model):
 
     version: Version
     waivers: list[Waiver]
+
+
+class StandardsFile(Model):
+    """`standards/standards.yaml`: the version of the org rule set, kept in evidence (SPEC 5.10)."""
+
+    version: Version
+    name: Text
 
 
 class ConformedDimension(Model):

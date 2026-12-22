@@ -1,0 +1,39 @@
+# Core layer of SPEC 14: neutrality rules.
+version: 1.0.0
+rules:
+  - id: NEU-001
+    title: No tool syntax in neutral artifacts
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref, ingest, transform, pipeline, recon, monitor, delivery, report, refdata, metric, manifest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Write neutral intent; put tool-specific keys under `binding_hints`.
+    rationale: Neutral artifacts must render with any binding.
+  - id: NEU-002
+    title: Canonical SQL uses whitelisted functions and input aliases
+    severity: error
+    applies_to: [canonical_sql]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Use functions of platforms/_canonical/functions.yaml and the aliases of `inputs`.
+    rationale: Only canonical SQL can be translated to every platform.
+  - id: NEU-003
+    title: Core imports no binding or tool package
+    severity: error
+    applies_to: [project]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Move the import into a binding package.
+    rationale: Neutrality is enforced by the import graph, not by good intentions.
+  - id: NEU-004
+    title: Each layer has two full bindings passing conformance
+    severity: error
+    applies_to: [project]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Register and pass conformance for a second full binding.
+    rationale: One binding proves nothing about neutrality.

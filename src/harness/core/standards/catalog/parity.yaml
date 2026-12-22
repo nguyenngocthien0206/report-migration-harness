@@ -1,0 +1,39 @@
+# Core layer of SPEC 14: parity rules.
+version: 1.0.0
+rules:
+  - id: PAR-001
+    title: A tolerance above zero has a reason
+    severity: error
+    applies_to: [manifest]
+    layer: core
+    params: {}
+    message: "Measure '{measure}' has a tolerance above 0 without a reason."
+    fix_hint: "Add `reason:` explaining the source of the difference, or set the tolerance to 0."
+    rationale: Tolerances are the easiest way to hide a wrong model.
+  - id: PAR-002
+    title: Regulatory migrations have zero tolerance
+    severity: error
+    applies_to: [manifest]
+    layer: core
+    params: {}
+    message: "Regulatory migration '{migration}': measure '{measure}' has a tolerance above 0."
+    fix_hint: Set every tolerance to 0; explain each difference as an accepted difference instead.
+    rationale: Regulators accept explained differences, not tolerances.
+  - id: PAR-003
+    title: At least two parity cases including a boundary
+    severity: error
+    applies_to: [manifest]
+    layer: core
+    params: {min_cases: 2, boundary_markers: [boundary, month_end, year_end, leap, dst]}
+    message: "Migration '{migration}' needs {min_cases} parity cases including one boundary period."
+    fix_hint: "Add a case named like '*_boundary' covering a month or year edge."
+    rationale: Most date bugs live on boundaries.
+  - id: PAR-004
+    title: Accepted differences stay under a cap
+    severity: warning
+    applies_to: [manifest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Fix the model instead of accepting more differences.
+    rationale: Many accepted differences mean the model is wrong.

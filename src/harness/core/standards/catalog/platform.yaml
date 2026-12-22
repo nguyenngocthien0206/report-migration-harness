@@ -1,0 +1,57 @@
+# Core layer of SPEC 14: physical design, reference data, deliveries, privacy and presentation rules.
+version: 1.0.0
+rules:
+  - id: PHY-001
+    title: Physical items unsupported on a target platform are optional
+    severity: warning
+    applies_to: [odcs:land, transform]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: "Mark the item `optional: true`."
+    rationale: A platform without the feature must still render the spec.
+  - id: RDM-001
+    title: Reference data has a unique key, non-overlapping ranges and steward approval
+    severity: error
+    applies_to: [refdata]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Fix the data file and get the steward's approval.
+    rationale: Mappings drive reports; a duplicate or overlap changes totals.
+  - id: DLV-001
+    title: Every distribution entry has a delivery or an approved retirement
+    severity: error
+    applies_to: [manifest]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Add a delivery, or record the retirement decision.
+    rationale: People who received the old file must not silently stop getting it.
+  - id: DLV-002
+    title: Delivery recipients are governance groups
+    severity: error
+    applies_to: [delivery]
+    layer: core
+    params: {prefix: "group:"}
+    message: "Delivery '{delivery}' sends to '{recipient}', which is not a group."
+    fix_hint: "Name a governance group such as `group:retail-analysts`."
+    rationale: Groups are reviewed when people join or leave; addresses are not.
+  - id: PRV-001
+    title: Personal data has a purpose and a masking rule
+    severity: error
+    applies_to: [odcs:land, odcs:in, odcs:mart, odcs:ref]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Add a purpose from purposes.yaml and a masking rule.
+    rationale: Privacy law asks for a purpose for every use of personal data.
+  - id: PRS-001
+    title: Every presentation item has a disposition
+    severity: error
+    applies_to: [manifest, bundle, workbook_bundle]
+    layer: core
+    params: {}
+    message: "{detail}"
+    fix_hint: Add the item to `presentation` with its disposition.
+    rationale: Logic left in a workbook is lost at cutover.

@@ -30,6 +30,7 @@ from harness.cli_ingestion import discover_source, ingest_app, plan
 from harness.cli_inventory import extract, inventory_app
 from harness.cli_packs import packs_app
 from harness.cli_sql import sql_app
+from harness.cli_standards import standards_app
 from harness.cli_transform import transform_app
 from harness.core.doctor import overall_status, run_checks
 from harness.core.guard import check_changes, check_path
@@ -297,6 +298,7 @@ app.add_typer(transform_app, name="transform")
 app.add_typer(signoff_app, name="signoff")
 app.add_typer(governance_app, name="governance")
 app.add_typer(packs_app, name="packs")
+app.add_typer(standards_app, name="standards")
 
 
 if __name__ == "__main__":
