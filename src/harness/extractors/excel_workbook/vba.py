@@ -12,12 +12,10 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from xml.etree import ElementTree
 
 import olefile
 
 from harness.core.oracle import file_digest
-from harness.errors import HarnessError
 from harness.extractors.excel_workbook.package import CFB, ZIP, content_types, parse_xml, part
 
 VBA_TYPES = (
@@ -75,7 +73,7 @@ def _in_package(path: Path) -> Detection:
                 for relation in parse_xml(part(archive, name)).iter(f"{RELATIONS}Relationship")
                 if relation.get("Type") == VBA_RELATION
             ]
-    except (zipfile.BadZipFile, ElementTree.ParseError, KeyError, OSError, HarnessError):
+    except Exception:  # a damaged archive raises many kinds of error
         return Detection(True, "the package is damaged, so VBA cannot be ruled out")
     if any(kind in VBA_TYPES for kind in types.values()) or targets:
         return Detection(True, "the package has a VBA project part")
@@ -93,7 +91,7 @@ def _in_compound_file(path: Path) -> Detection:
         with olefile.OleFileIO(str(path)) as ole:
             entries = ole.listdir(streams=True, storages=True)
             stream = ole.openstream("Workbook").read() if ole.exists("Workbook") else b""
-    except OSError:
+    except Exception:  # olefile raises many kinds of error on a damaged file
         return Detection(True, "the compound file is damaged, so VBA cannot be ruled out")
     names = {part.upper() for entry in entries for part in entry}
     if "_VBA_PROJECT_CUR" in names:

@@ -116,7 +116,9 @@ def _compound_format(path: Path) -> str:
                     "(older Excel versions are not read)."
                 )
             stream = ole.openstream("Workbook").read()
-    except OSError as error:
+    except ConfigError:
+        raise
+    except Exception as error:  # olefile raises many kinds of error on a damaged file
         raise ConfigError(f"{path.name}: the compound file is damaged ({error}).") from error
     if _has_filepass(stream):
         raise ConfigError(_protected(path))
@@ -148,6 +150,6 @@ def saved_on(path: Path) -> dt.date | None:
     try:
         with olefile.OleFileIO(str(path)) as ole:
             saved = ole.get_metadata().last_saved_time
-    except OSError:
+    except Exception:  # olefile raises many kinds of error on a damaged file
         return None
     return saved.date() if isinstance(saved, dt.datetime) else None
