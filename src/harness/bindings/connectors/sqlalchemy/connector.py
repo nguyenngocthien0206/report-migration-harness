@@ -31,6 +31,10 @@ WRITES = re.compile(
 # Texts, quoted names and comments: a word in there does nothing.
 QUOTED = re.compile(r"'(?:[^']|'')*'|\"[^\"]*\"|\[(?:[^\]]|\]\])*\]|--[^\n]*|/\*.*?\*/", re.DOTALL)
 
+# A procedure name of up to three parts, and a parameter name: nothing else reaches the text.
+PROCEDURE = re.compile(r"[A-Za-z_][\w$#]*(?:\.[A-Za-z_][\w$#]*){0,2}\Z")
+PARAMETER = re.compile(r"[A-Za-z_]\w*\Z")
+
 # Options of an address that may hold an `@` of their own.
 WITH_AT = ("odbc_connect", "uid")
 # A value in braces may hold a semicolon.
@@ -86,6 +90,28 @@ class SqlAlchemyConnector:
                 result = self._run(connection, sql, params)
                 rows = result.fetchmany(max_rows + 1)
                 columns = tuple(result.keys())
+                connection.rollback()
+        except SQLAlchemyError as error:
+            raise InfrastructureError(self._message(error)) from None
+        return QueryResult(columns, tuple(map(tuple, rows[:max_rows])), len(rows) > max_rows)
+
+    def call(self, procedure: str, params: Mapping[str, Any], *, max_rows: int) -> QueryResult:
+        """Run a stored procedure and return its first result set (SPEC 6.6, `live` oracle).
+
+        The values are bound, never written into the text, and the transaction is rolled back,
+        so nothing the procedure writes is kept. Only SQL Server (`tsql`) is supported.
+        """
+        if self.dialect != "tsql":
+            raise ConfigError(f"Connection `{self._label}`: procedures are run on SQL Server only.")
+        if not PROCEDURE.match(procedure) or not all(map(PARAMETER.match, params)):
+            raise ConfigError(f"`{procedure}` or one of its parameter names cannot be called.")
+        given = ", ".join(f"@{name} = :{name}" for name in params)
+        sql = f"SET NOCOUNT ON; EXEC {procedure} {given}".rstrip()
+        try:
+            with self._engine.connect() as connection:
+                result = connection.execute(sa.text(sql), dict(params))
+                rows = result.fetchmany(max_rows + 1) if result.returns_rows else []
+                columns = tuple(result.keys()) if result.returns_rows else ()
                 connection.rollback()
         except SQLAlchemyError as error:
             raise InfrastructureError(self._message(error)) from None

@@ -6,6 +6,7 @@ definitions come from scripts or from the server. Skipped without Docker or with
 
 from __future__ import annotations
 
+import os
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -46,6 +47,9 @@ WEAK = "create login harness_weak with password = 'Aa1-only-for-tests';"
 @pytest.fixture(scope="module")
 def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SqlServer]:
     if reason := missing():
+        # The CI job `legacy-live` sets it: there a skip would hide that live was never run.
+        if os.environ.get("HARNESS_REQUIRE_SQLSERVER") == "1":
+            pytest.fail(f"HARNESS_REQUIRE_SQLSERVER=1, but SQL Server cannot run: {reason}")
         pytest.skip(reason)
     root = tmp_path_factory.mktemp("live")
     shutil.copytree(ROOT / "inventory", root / "inventory")

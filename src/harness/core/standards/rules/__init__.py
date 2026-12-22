@@ -5,6 +5,7 @@ from __future__ import annotations
 from harness.core.standards.rules import (
     contracts,
     governance,
+    legacy,
     modeling,
     naming,
     pipeline,
@@ -17,6 +18,7 @@ from harness.core.standards.rules import (
 __all__ = [
     "contracts",
     "governance",
+    "legacy",
     "modeling",
     "naming",
     "pipeline",

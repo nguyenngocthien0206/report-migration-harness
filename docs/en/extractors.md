@@ -10,6 +10,8 @@ An extractor reads one legacy object and writes a bundle: what the object return
 4. `harness inventory plan --create` makes one `migrations/<ID>-<title>/migration.yaml` for every complete entry. It never changes a migration that exists.
 5. `harness extract <ID>` writes `legacy/bundle.yaml` and the SQL of the object, of its ETL procedures and of its helpers. After a scan with `--workbooks` it also writes `legacy/workbooks/<name>.workbook.yaml` for every workbook linked to the object, and lists them in `legacy.workbooks`.
 
+After the extract, [the oracle](#oracle) runs the object for every case of the migration.
+
 Steps 1, 2 and 5 can run again at any time. What people wrote into the fields of the plan stays. If a later scan no longer plans an object, its answers wait under `parked` and come back with it. Comments in the plan do not stay, because the file is written anew. An extract without changes leaves the files as they are. If the object no longer uses another object, the extract removes the SQL of that one and prints `Removed`. Files that you put into the folder stay.
 
 ## Roles and recommendations
@@ -128,6 +130,71 @@ An item kept as `mart` or `refdata` needs a negative test (LGC-003): a wrong tra
 ### Recompute the pivots
 
 `harness workbook recompute <ID or file>` sums the data a pivot reads (formula columns from their saved values), applies its filters and its calculated fields, and compares every value it shows with the value Excel saved. Values are compared at 15 significant digits, the precision Excel keeps for a number. Exit 1 names each cell that differs. A pivot that is not recomputed (an aggregation such as `stdDev`, a value shown as a share, data that is not found) is also exit 1, with the reason, so a pass always means values were compared.
+
+## Oracle
+
+The oracle answers one question: what does the legacy return for a case? Parity compares the new report with this answer, so it must come out the same every time.
+
+### Run it
+
+```
+harness oracle run RET-002 --case q2_2026 --json
+```
+
+- Without `--case`, every case of `parity.cases` runs.
+- Without `--mode`, the mode of `legacy.oracle.mode` is used.
+- The answer goes to `build/oracle/<ID>/<case>.csv` (`--out` changes the folder, but never to a protected folder such as `legacy/` or `evidence/`). The command changes nothing else. The CSV has no generated header line, because it must equal the golden text byte for byte (Q-077).
+- `--connection` names another database connection of `harness.yaml` for the modes `live` and `emulated`.
+- Exit 1 when a snapshot no longer has its recorded hash, when the columns differ from the result set of the bundle, or when the legacy returns more than `parity.max_rows` rows (counted before the filters). Exit 2 for an unknown case, a missing block or file, a filter that is not canonical SQL, a protected `--out`, or a later result set in mode `live` or `emulated`. Exit 3 when the legacy server cannot be reached.
+
+### Modes
+
+| Mode | Where the answer comes from |
+| --- | --- |
+| `live` | The view (`select * from ...`) or the procedure (`exec ...` with the case parameters) on the read-only legacy connection. A procedure runs in a transaction that is rolled back. |
+| `emulated` | The definition of the object, translated for the reference engine, on the demo copy of the legacy database (`default_url` of the connection). A procedure with temp tables, loops or writes needs a reviewed `legacy/emulation.sql` (LGC-001). |
+| `snapshot` | A file exported from the legacy system, `legacy.oracle.snapshot`, whose hash must equal `legacy.oracle.sha256`. A procedure's snapshot answers its first case only. |
+| `workbook_snapshot` | The data pasted into a user's workbook, `{sheet, range, as_of}`. The source may have changed since `as_of`, so the result is not gating unless the owner sets `gating: true`. |
+
+All modes give values of the types of the bundle's result set, so `live` and `emulated` compare value by value. CI checks that they are equal for every demo case.
+
+### Filters and Excel logic
+
+- `parity.cases[].legacy_filter` selects the rows of a case of a view, for example `ReportMonth between '2026-01' and '2026-06'`.
+- `legacy.oracle.postfilter` reproduces what Excel hides, for example a pivot filter: `CategoryCode <> 'GIFT'`.
+- `parity.measures.<column>.legacy_expr` reproduces a value that Excel computes, for example `round(NetRevenueRaw, 0)`.
+
+All three are canonical SQL: functions of the catalog only, `:Param` for a parameter of the case. They name the result columns of the oracle as the bundle writes them, and they run after the answer is collected, so they also work for procedures and snapshots. Dates need a cast: `cast('2026-01-01' as date)`.
+
+### Emulation
+
+The legacy dialect comes from the connection (`dialect: tsql`). Each dialect brings its own corrections. Today only T-SQL has them; another dialect can run `live` and `snapshot`, and `emulated` refuses it with exit 2.
+
+The translation keeps the T-SQL meaning that a plain translation loses:
+
+- casts to `char(n)` and `varchar(n)` cut the text, and `char` pads it;
+- CONVERT date styles 20, 23, 112, 120 and 126 are written as SQL Server writes them;
+- decimal division is exact and cuts the digits after the scale;
+- int division stays whole;
+- `+` of two texts joins them;
+- `AVG` of int or decimal follows SQL Server;
+- `DATEADD` of a `date` stays a date;
+- `CROSS APPLY` and `OUTER APPLY` become lateral joins.
+
+What the translation cannot keep stops with exit 2 and asks for an `emulation.sql`.
+
+An `emulation.sql` is exactly one T-SQL SELECT with the meaning of the procedure:
+
+- temp tables become CTEs;
+- variables become columns of a CTE or are written where they are used;
+- the parameters stay `@Name`.
+
+A DBA can read it next to the procedure. It is part of the oracle hash from `analyzed` (D-046), so G1 reviews it.
+
+### Standards
+
+- LGC-001: an object with procedural features in mode `emulated` names a reviewed emulation, and that file is exactly one SELECT, without temp tables or `INTO`. Mode `live` passes.
+- LGC-002: every procedure in the bundle's `lineage.upstream_chain` has a decision in `legacy.upstream` (`transform`, `ingest_output` or `drop`).
 
 ## Other tools
 

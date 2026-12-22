@@ -36,8 +36,6 @@ ELSEWHERE: Mapping[str, str] = {
 OWNED_BY: Mapping[str, str] = {
     "DLV-001": "deliveries",
     "GOV-001": "access-and-privacy",
-    "LGC-001": "legacy-oracle",
-    "LGC-002": "legacy-oracle",
     "NEU-004": "docs-and-ci",
     "PAR-004": "parity",
     "PHY-001": "platform-rendering",
