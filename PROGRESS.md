@@ -59,6 +59,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Current focus
 - None. `legacy-oracle` is solved (PR pending merge); pick the next problem with `/next-problem`.
+- Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-22 (`legacy-oracle`): `legacy_filter`, `postfilter` and `legacy_expr` are canonical SQL over the oracle's result columns and run on the reference engine after the answer is collected, in every mode (Q-075). `parity.max_rows` counts before them.
