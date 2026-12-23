@@ -68,7 +68,7 @@ Details: [Ingestion](ingestion.md).
 
 | Command | Does |
 | --- | --- |
-| `harness transform build [<transform>...] [--binding B] [--env dev] [--full-refresh] [--root DIR] [--json]` | Build transforms and the ones they read, in order, into `.local/target.duckdb`, then check each result against its contract. No transform: all of them. `--binding` builds with another binding in its sandbox schemas. Exit 1 when a check fails, 2 when the spec cannot be built. |
+| `harness transform build [<transform>...] [--binding B] [--env dev] [--run-at TIME] [--full-refresh] [--root DIR] [--json]` | Build transforms and the ones they read, in order, into `.local/target.duckdb`, then check each result against its contract. No transform: all of them. `--binding` builds with another binding in its sandbox schemas. `--run-at` is the time of the run (ISO 8601, UTC without an offset, default now), at which histories start and end versions. `--full-refresh` builds everything from empty and drops histories. Exit 1 when a check fails, 2 when the spec cannot be built. |
 
 Details: [Transforms](transforms.md).
 

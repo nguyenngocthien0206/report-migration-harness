@@ -53,7 +53,8 @@ Rendering for Databricks, Fabric, Snowflake, BigQuery and ClickHouse is part of 
 | The SQL passes `harness sql check` | Column names and order equal the contract |
 | The SELECT gives exactly the contract's columns | Types equal the contract's types (see below) |
 | Each column comes out as a type the typemap accepts for its logical type, such as `DECIMAL` or `DOUBLE` for `number`. A VARCHAR where the contract says integer stops the build: cast it in the SQL | Required columns hold no null |
-| | The grain has no duplicates |
+| The keys of a pattern that keeps rows are there and unique | The grain has no duplicates |
+| | What the pattern promises: periods, versions that do not overlap, weights, no missing day |
 
 A column's type is the typemap's `render` type of its logical type. For a number, precision and scale come from the property's `physicalType` (for example `decimal(18,2)`), else the typemap default (`DECIMAL(38,6)` on DuckDB). Both bindings cast every column to that type, so their results compare.
 
@@ -77,20 +78,66 @@ The `physical` block (SPEC 31) only shapes storage. `harness plan` checks it aga
 
 ## Patterns
 
-| Built now | Comes with [`modeling-patterns`](../problems/modeling-patterns.md) |
-| --- | --- |
-| `select`, `fact_transaction`, `fact_periodic_snapshot` | `dimension_scd0/1/2`, `snapshot`, `fact_accumulating_snapshot`, `bridge`, `calendar`, conformed dimensions, unknown members |
+`pattern` says what one row is and what a run changes. Write the SELECT for the business columns, and leave the rest to the pattern (SPEC 32).
 
-What the built facts must hold (SPEC 32):
+| Pattern | What a run does | Fields |
+| --- | --- | --- |
+| `select` | Builds the SELECT, as `materialization` says | |
+| `fact_transaction` | One row per event. `keys` are required output columns | `keys` |
+| `fact_periodic_snapshot` | One row per entity and period | `snapshot_period` |
+| `fact_accumulating_snapshot` | Adds new rows and updates the ones that are there. A null milestone never erases a date (Q-093) | `milestones` |
+| `dimension_scd0` | Adds new keys. The first values stay | `natural_key` |
+| `dimension_scd1` | Adds new keys and overwrites the ones that are there | `natural_key` |
+| `dimension_scd2` | Closes the version of a key when a tracked column changes, and opens a new one | `natural_key`, `tracked_columns`, `valid_from`, `valid_to`, `is_current`, `hard_deletes` |
+| `snapshot` | The history of a source without a change log. Always writes `valid_from` and `valid_to` (Q-092) | `unique_key`, `strategy`, and `updated_at` or `check_columns` |
+| `bridge` | Many-to-many. The weights of each value of the first key add up to 1 (Q-094) | `keys`, `weight` |
+| `calendar` | One row per day. The harness writes the SQL | `start`, `end`, `fiscal_year_start_month`, `week_start`, `holidays_ref` |
 
-- `fact_transaction`: `keys` name required output columns. A missing dimension member gets the unknown member key, so a key is never null.
-- `fact_periodic_snapshot`: never appended. When the grain holds exactly one date column, that column is the period: each value is the first day of its `snapshot_period` (weeks start on Monday), checked on every build, and an incremental snapshot keeps it in `unique_key`. A period held as text, like RET-001's `report_month`, is not checked (Q-043).
+The date column in the grain of a `fact_periodic_snapshot` is its period: each value is the first day of its `snapshot_period`, checked on every build. Weeks start on Monday, or on the `week_start` of the calendar the transform reads. An incremental snapshot keeps the period in `unique_key` and is never appended. A period held as text, like RET-001's `report_month`, is not checked (Q-043).
 
-Both bindings refuse the other patterns and name that problem. Reference data (mappings, FX rates, exclusion lists) comes with [`reference-data`](../problems/reference-data.md).
+### Patterns that keep rows
+
+The accumulating snapshot, the three dimensions and `snapshot` take `materialization: table` and no `incremental` block (Q-091). Rows that leave the source stay. The key must be there and be unique in every run: if not, the build stops before it writes anything.
+
+### Histories and the run time
+
+`dimension_scd2` and `snapshot` keep versions. The contract declares the validity columns, the SQL does not give them, and the grain is the key plus `valid_from`. An open version has a null `valid_to`.
+
+```
+uv run harness transform build tr.intermediate.telco.dim_subscriber --run-at 2026-02-01T00:00:00Z
+```
+
+- Every build has one run time, `--run-at`, by default now, in UTC. New versions start at it and closed ones end at it (Q-097). `strategy: timestamp` uses the `updated_at` of the source instead.
+- A change in a column that is not tracked writes nothing.
+- `hard_deletes: close` closes a key that left the source, and opens a new version when it comes back. `ignore` leaves it open.
+- The same run time again changes nothing. An earlier one is refused.
+- `--full-refresh` drops the versions, and they cannot be built again. The build warns about it.
+- To point a fact at one version, compute `surrogate_key(<natural key>, valid_from)` in the transform that joins the dimension.
+
+With `dbt`, a history is a dbt snapshot, `<name>__history`, and a table with the columns of the contract.
+
+### Calendar
+
+A calendar has no `sql` and no `inputs`. Copy the contracts `ref.core.calendar` and `ref.core.holidays` from the core pack; the output may have fewer columns, as long as `calendar_date` is there. A fiscal year is named by the calendar year in which it ends (Q-098).
+
+### Conformed dimensions and late data
+
+Register a dimension that several products share in `catalog/conformed_dimensions.yaml`:
+
+```yaml
+dimensions:
+  - {dimension: subscriber, product: target.telco.subscribers, contract: in.telco.dim_subscriber}
+```
+
+Marts then read that contract. A transform that builds the same dimension again breaks TRF-006 (Q-096).
+
+An incremental fact declares `lookback` and `unknown_member` (TRF-007). In the SQL, `:unknown_member` holds that value: `coalesce(d.customer_key, :unknown_member)` (Q-095). Once the member arrives, a run whose lookback still covers the fact gives it the real key.
+
+Loading reference data (mappings, FX rates, holidays) comes with [`reference-data`](../problems/reference-data.md).
 
 ## Parameters
 
-`:business_timezone` is the `harness.businessTimezone` of the output contract (D-047). Other parameters are written as literals from their `default`. A parameter without a default stops the build.
+`:business_timezone` is the `harness.businessTimezone` of the output contract (D-047). `:unknown_member` is the `unknown_member` of the spec. Other parameters are written as literals from their `default`. A parameter without a default stops the build.
 
 ## The RET-001 reference
 

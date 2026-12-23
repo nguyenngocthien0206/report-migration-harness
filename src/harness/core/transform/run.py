@@ -38,7 +38,6 @@ from harness.errors import CheckFailedError, ConfigError
 from harness.interfaces import ExecContext, ExecResult
 
 LOCAL = ".local/"
-DROPPED = "--full-refresh dropped the versions it held"
 
 
 @dataclass(frozen=True, slots=True)
