@@ -79,8 +79,13 @@ class OrchestrationBinding(Binding, Protocol):
     """Turns pipeline specs into scheduler artifacts."""
 
 
+@runtime_checkable
 class SemanticBinding(Binding, Protocol):
     """Exposes pack metrics through a semantic tool."""
+
+    def query(self, out: Path, ctx: ExecContext, metric: str) -> QueryResult:
+        """Read one rendered metric by period from the database at `ctx.sandbox`, in a sandbox."""
+        ...
 
 
 # The next layers act at run time. Their own problems add the methods they need.
