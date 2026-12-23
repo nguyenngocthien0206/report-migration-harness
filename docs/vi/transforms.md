@@ -28,6 +28,7 @@ Lần build đầu ghi `dev_staging.stg_salesdb__sales_order` và `dev_marts.mar
 | --- | --- |
 | Output | `<prefix><schema>.<output.name>`. Schema lấy từ server DuckDB của contract output, nếu không có thì là tên layer |
 | Prefix | Binding transform đầu tiên của `harness.yaml` dùng prefix của môi trường (`dev_`). Binding khác dùng sandbox riêng `sbx_<binding>_`, để build và so cả hai |
+| Input: một bảng tham chiếu | Nạp từ CSV vào schema của chính binding đó, ví dụ `dev_ref.recharge_channel_map`. Xem [Dữ liệu tham chiếu](reference-data.md) |
 | Input là landing contract | Bảng landing của môi trường, ví dụ `dev_landing_salesdb.sales_order`, cho mọi binding |
 | Input là một transform, hoặc contract mà một transform build ra | Output của transform đó, trong schema của cùng binding |
 
@@ -133,7 +134,7 @@ Sau đó các mart đọc contract đó. Transform nào build lại cùng dimens
 
 Fact incremental phải khai báo `lookback` và `unknown_member` (TRF-007). Trong SQL, `:unknown_member` chứa giá trị đó: `coalesce(d.customer_key, :unknown_member)` (Q-095). Khi thành viên dimension đã về, lần chạy nào có lookback còn phủ tới fact đó sẽ gán lại khóa thật.
 
-Việc nạp dữ liệu tham chiếu (mapping, tỷ giá, ngày lễ) làm trong [`reference-data`](../problems/reference-data.md).
+Mapping, tỷ giá và ngày lễ là [dữ liệu tham chiếu](reference-data.md): khi build, harness nạp các bảng mà transform đọc.
 
 ## Tham số
 

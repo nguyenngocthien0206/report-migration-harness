@@ -12,7 +12,7 @@ uv run harness standards check catalog/contracts --format sarif --output standar
 uv run harness standards list
 ```
 
-Một số rule so sánh branch với base nên chạy trong `harness guard`: PCK-003 (công thức metric) và CON-012 (đổi contract làm vỡ người dùng). Các rule sign-off SGN-001 tới SGN-004 chạy trong `harness signoff check`. NEU-003 là `lint-imports`, còn SEC-003 là một bộ test. Rule nào cần engine của một problem sau thì vẫn có định nghĩa trong catalog và ghi tên problem đó; `harness standards list` cho biết rule nào như vậy.
+Một số rule so sánh branch với base nên chạy trong `harness guard`: PCK-003 (công thức metric) và CON-012 (đổi contract làm vỡ người dùng). RDM-001 chạy ở cả hai nơi: `standards check` kiểm các dòng của dữ liệu tham chiếu, còn guard đòi steward duyệt thay đổi. Các rule sign-off SGN-001 tới SGN-004 chạy trong `harness signoff check`. NEU-003 là `lint-imports`, còn SEC-003 là một bộ test. Rule nào cần engine của một problem sau thì vẫn có định nghĩa trong catalog và ghi tên problem đó; `harness standards list` cho biết rule nào như vậy.
 
 ## File
 

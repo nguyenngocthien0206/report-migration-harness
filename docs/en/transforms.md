@@ -28,6 +28,7 @@ The first build writes `dev_staging.stg_salesdb__sales_order` and `dev_marts.mar
 | --- | --- |
 | Output | `<prefix><schema>.<output.name>`. The schema is the one of the output contract's DuckDB server, else the layer name |
 | Prefix | The first transform binding of `harness.yaml` uses the prefix of the environment (`dev_`). Any other binding uses its sandbox, `sbx_<binding>_`, so both can be built and compared |
+| Input: a reference table | Loaded from its CSV into the schemas of the same binding, such as `dev_ref.recharge_channel_map`. See [Reference data](reference-data.md) |
 | Input: a landing contract | The landing table of the environment, such as `dev_landing_salesdb.sales_order`, for every binding |
 | Input: a transform, or a contract that a transform builds | That transform's output, in the schemas of the same binding |
 
@@ -133,7 +134,7 @@ Marts then read that contract. A transform that builds the same dimension again 
 
 An incremental fact declares `lookback` and `unknown_member` (TRF-007). In the SQL, `:unknown_member` holds that value: `coalesce(d.customer_key, :unknown_member)` (Q-095). Once the member arrives, a run whose lookback still covers the fact gives it the real key.
 
-Loading reference data (mappings, FX rates, holidays) comes with [`reference-data`](../problems/reference-data.md).
+Mappings, FX rates and holidays are [reference data](reference-data.md): the build loads the tables that the transforms read.
 
 ## Parameters
 

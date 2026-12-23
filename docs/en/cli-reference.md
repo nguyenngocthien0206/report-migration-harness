@@ -141,6 +141,19 @@ Both commands take `--root DIR` and `--json`.
 
 Details: [Standards](standards.md).
 
+## harness refdata
+
+All commands take `--root DIR` and `--json`. `--base REF` names the branch or commit to compare with (default: `HARNESS_BASE_REF`, else `main`).
+
+| Command | Does |
+| --- | --- |
+| `harness refdata impact <id> [--base REF]` | Build every affected mart with the old and the new rows and write `build/refdata/<id>/impact.md` and `impact.json`. Exit 1 when the data is wrong or a mart breaks with it, 2 when a landing table or the base is missing. |
+| `harness refdata request <id> [--base REF] [--by P]` | The same, then write the draft record `<name>.approval.yaml`. Exit 1 when nothing changed. Agents may request. |
+| `harness refdata approve <id> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--by P] [--pr N]` | Add your decision. Exit 1 when the role is not needed or the data changed since the request. `enterprise` needs `--pr`. Refused for agents (exit 1). |
+| `harness refdata status [<id>]...` | Show whether the version of each table is approved, and why not. Exit 1 when one is not. |
+
+Details: [Reference data](reference-data.md).
+
 ## harness signoff
 
 All commands take `--root DIR` and `--json`. `--by P` names who acts (default: Git `user.email`); an agent is refused where marked.

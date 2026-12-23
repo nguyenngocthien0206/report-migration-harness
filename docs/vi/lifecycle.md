@@ -252,6 +252,8 @@ Có ba lớp bảo vệ:
 
 CI xét theo nhánh gốc. Pull request có hạ trạng thái, đổi chỗ thư mục hay trỏ sang đầu vào khác với bản đã duyệt thì vẫn bị chặn. File mới lấy trùng id của một file đã duyệt, hoặc của một đối soát tự sinh, cũng vậy.
 
+Dữ liệu tham chiếu có bản duyệt riêng, label không thay được. Xem [Dữ liệu tham chiếu](reference-data.md#duyệt).
+
 Hook so với `main`. Nếu nhánh đã duyệt có tên khác thì đặt `HARNESS_BASE_REF`.
 
 Ở chế độ build, do con người bật, hook cho phép sửa oracle của demo. CI không xét chế độ này.
