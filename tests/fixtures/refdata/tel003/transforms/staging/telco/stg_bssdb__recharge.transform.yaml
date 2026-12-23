@@ -1,0 +1,14 @@
+# Test project of `reference-data`.
+id: tr.staging.telco.stg_bssdb__recharge
+layer: staging
+pattern: select
+description: One row per recharge, with its day in Vietnam.
+output:
+  contract: in.telco.recharges
+  name: stg_bssdb__recharge
+inputs:
+  recharge: land.telco.recharge
+sql: stg_bssdb__recharge.sql
+materialization: view
+grain: [recharge_id]
+owner: telco-owner@example.com

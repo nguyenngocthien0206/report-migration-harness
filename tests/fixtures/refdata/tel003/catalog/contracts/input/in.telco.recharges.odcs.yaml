@@ -1,0 +1,34 @@
+# Test project of `reference-data`: recharges with their local day.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.recharges
+name: stg_bssdb__recharge
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: One row per recharge, with its day in Vietnam.
+  usage: Read by the transforms that add the channel.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: stg_bssdb__recharge
+    physicalName: stg_bssdb__recharge
+    physicalType: view
+    quality:
+      - {id: stg_recharge_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: stg_recharge_pk, type: library, metric: duplicateValues, arguments: {properties: [recharge_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: recharge_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Recharge identifier."}
+      - {name: subscriber_id, logicalType: integer, required: true, classification: internal, description: "Subscriber identifier."}
+      - {name: recharged_at, logicalType: timestamp, required: true, classification: internal, description: "Time of the recharge in UTC."}
+      - {name: recharge_date, logicalType: date, required: true, classification: internal, description: "Day of the recharge in Vietnam."}
+      - {name: source_code, logicalType: string, required: true, classification: internal, description: "Raw code from the billing system."}
+      - {name: amount_vnd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount in VND."}
+customProperties:
+  - {property: harness.kind, value: in}
+  - {property: harness.transform, value: tr.staging.telco.stg_bssdb__recharge}
+  - {property: harness.retentionClass, value: standard_3y}

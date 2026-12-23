@@ -1,0 +1,15 @@
+# Test project of `reference-data`.
+# It reads the reference table itself, against TRF-002, so that both ways to use one are tested.
+id: tr.mart.telco.channel_directory
+layer: mart
+pattern: select
+description: The source code behind each open channel.
+output:
+  contract: mart.telco.channel_directory
+  name: mart_channel_directory
+inputs:
+  channels: ref.telco.recharge_channel_map
+sql: mart_channel_directory.sql
+materialization: table
+grain: [channel]
+owner: telco-owner@example.com

@@ -1,0 +1,193 @@
+# RDM-001, the data part: unique key, ranges that do not overlap, cells that fit the contract (SPEC 33.2).
+# The steward's approval of a change is checked by `harness guard` (tests/governance/test_refdata_approval.py).
+# Both ends of a range belong to it, an empty end means still valid, and an empty cell is null. The
+# finding is at the spec, and its message names the line of the CSV.
+rule: RDM-001
+fail:
+  - name: duplicate key
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,2026-01-31\nUSSD,USSD,2026-01-01,\nAPP,OTHER_APP,2026-01-01,2026-01-31\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:4"}
+  - name: duplicate key without effective dating
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, set: effective_dating, value: null}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,\nAPP,MOBILE_APP,2026-02-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: overlapping ranges
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,2026-03-31\nAPP,SUPER_APP,2026-03-01,2026-06-30\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: a range inside another one, not next to it in the file
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,2026-12-31\nUSSD,USSD,2026-01-01,\nAPP,SUPER_APP,2026-03-01,2026-03-31\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:4"}
+  - name: a long range that also covers a later one
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,A,2026-01-01,2026-12-31\nAPP,B,2027-01-01,2027-01-31\nAPP,C,2026-12-31,2026-12-31\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:4"}
+  - name: overlap on exactly one shared day
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,2026-02-28\nAPP,SUPER_APP,2026-02-28,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: two open ranges
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,\nAPP,SUPER_APP,2026-03-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: the older of two open ranges comes last
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,SUPER_APP,2026-03-01,\nAPP,MOBILE_APP,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: recharge_channel_map.csv}
+  - name: range that ends before it starts
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-03-01,2026-02-28\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: not a date
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,01/02/2026,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: a day that does not exist
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nUSSD,USSD,2026-01-01,\nAPP,MOBILE_APP,2026-02-30,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: not an integer
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: integer, required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,12,2026-01-01,\nUSSD,12.0,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: more digits than the contract allows
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: number, physicalType: "decimal(5,2)", required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,999.99,2026-01-01,\nUSSD,1000.00,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: more decimals than the contract allows
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: number, physicalType: "decimal(5,2)", required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,1.005,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: number with a thousands separator
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,\"1,000.00\",2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: number with an exponent
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,1e3,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: boolean that is not true or false
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: boolean, required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,true,2026-01-01,\nUSSD,yes,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: time with an offset
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: timestamp, required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,2026-01-01T00:00:00Z,2026-01-01,\nUSSD,2026-01-01T00:00:00+07:00,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: column missing in the header
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,valid_from,valid_to\nAPP,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: recharge_channel_map.csv}
+  - name: column that the contract does not have
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to,note\nAPP,MOBILE_APP,2026-01-01,,x\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: recharge_channel_map.csv}
+  - name: columns in another order
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "channel,source_code,valid_from,valid_to\nMOBILE_APP,APP,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: recharge_channel_map.csv}
+  - name: no header
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "APP,MOBILE_APP,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: recharge_channel_map.csv}
+  - name: a row with too few cells
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: required column without a value
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: key column without a value, although the contract allows it
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[0].required", value: false}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,\n,OTHER_APP,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+  - name: start of a range without a value
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: the word null
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,null\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:2"}
+  - name: the word NULL in a text column
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,\nNONE,NULL,2026-01-01,\n"}
+    expect:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, message: "csv:3"}
+pass:
+  - name: example project
+    patch: []
+  - name: ranges that touch without sharing a day
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,2026-02-28\nAPP,SUPER_APP,2026-03-01,\n"}
+  - name: open range after closed ones, in any order of the file
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,C,2026-03-01,\nAPP,A,2026-01-01,2026-01-31\nAPP,B,2026-02-01,2026-02-28\n"}
+  - name: a gap between two ranges
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,A,2026-01-01,2026-01-31\nAPP,B,2026-06-01,\n"}
+  - name: a range of one day
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,A,2026-01-01,2026-01-01\nAPP,B,2026-01-02,\n"}
+  - name: the same dates for other codes
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,A,2026-01-01,\nUSSD,B,2026-01-01,\n"}
+  - name: two codes with one channel
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,DIGITAL,2026-01-01,\nWEB,DIGITAL,2026-01-01,\n"}
+  - name: no effective dating
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.refdata.yaml, set: effective_dating, value: null}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,MOBILE_APP,2026-01-01,2026-06-30\nUSSD,USSD,2026-01-01,2026-06-30\n"}
+  - name: codes that differ only in zeros, case or spaces
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\n007,A,2026-01-01,\n7,B,2026-01-01,\nApp,C,2026-01-01,\nAPP,D,2026-01-01,\n\"APP \",E,2026-01-01,\n"}
+  - name: comma, quotes and a new line inside cells
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nA,\"one, two\",2026-01-01,\nB,\"say \"\"x\"\"\",2026-01-01,\nC,\"line one\nline two\",2026-01-01,\n"}
+  - name: nullable word that only contains null
+    patch:
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,nullable,2026-01-01,\nNULLS,null and void,2026-01-01,\n"}
+  - name: largest value that fits the contract
+    patch:
+      - {file: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, set: "schema[0].properties[1]", value: {name: channel, logicalType: number, physicalType: "decimal(5,2)", required: true, classification: internal, description: Reporting channel.}}
+      - {file: reference_data/telco/recharge_channel_map.csv, write: "source_code,channel,valid_from,valid_to\nAPP,-999.99,2026-01-01,\nUSSD,0,2026-01-01,\n"}

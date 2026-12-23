@@ -1,0 +1,59 @@
+# Test project of `reference-data`: a mart that changes with the channel map.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.telco.recharge_daily
+name: mart_recharge_daily
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: Recharge amount and count by local day and channel (TEL-003).
+  usage: Add amounts over days and channels.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+schema:
+  - name: mart_recharge_daily
+    physicalName: mart_recharge_daily
+    physicalType: table
+    quality:
+      - {id: mart_recharge_daily_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: mart_recharge_daily_pk, type: library, metric: duplicateValues, arguments: {properties: [recharge_date, channel]}, mustBe: 0, severity: error}
+    properties:
+      - {name: recharge_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, semanticType: dimension, classification: internal, description: "Day of the recharge in Vietnam."}
+      - {name: channel, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, semanticType: dimension, classification: internal, description: "Reporting channel, OTHER without a mapping."}
+      - name: amount_vnd
+        logicalType: number
+        physicalType: decimal(38,2)
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: recharge amount, locale: en}
+          - {synonym: top-up amount, locale: en}
+          - {synonym: tiền nạp, locale: vi}
+        classification: internal
+        description: Recharge amount in VND.
+        customProperties:
+          - {property: harness.metricRef, value: core/gross_sales_amount@1}
+      - name: recharge_count
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: recharges, locale: en}
+          - {synonym: number of recharges, locale: en}
+          - {synonym: số lần nạp, locale: vi}
+        classification: internal
+        description: Number of recharges.
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - {property: harness.kind, value: mart}
+  - {property: harness.businessTimezone, value: Asia/Ho_Chi_Minh}
+  - {property: harness.regulatory, value: false}
+  - {property: harness.transform, value: tr.mart.telco.recharge_daily}
+  - {property: harness.retentionClass, value: standard_7y}

@@ -1,0 +1,15 @@
+# Test project of `reference-data`.
+id: tr.mart.telco.recharge_monthly
+layer: mart
+pattern: fact_periodic_snapshot
+snapshot_period: month
+description: Recharge amount and count by month and channel.
+output:
+  contract: mart.telco.recharge_monthly
+  name: mart_recharge_monthly
+inputs:
+  recharges: in.telco.recharge_channels
+sql: mart_recharge_monthly.sql
+materialization: table
+grain: [report_month, channel]
+owner: telco-owner@example.com

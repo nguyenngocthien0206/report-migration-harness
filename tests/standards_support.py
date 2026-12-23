@@ -12,6 +12,7 @@ Data paths are dotted keys with `[n]` indexes, such as `schema[0].properties[2].
 An expected finding names its place by `location` (`path:line`, exact), by `file` and `at` (a data
 path whose line is read from the patched file, so edits of the examples do not break it), or by
 `file` alone (the location starts with it; a folder ending in `/` matches every file in it).
+An optional `message` is a text that the message must contain, such as the line of a CSV.
 YAML is patched with ruamel.yaml round-trip, wide lines and the indentation of the examples, so
 comments stay and the lines of untouched values do not move.
 """
@@ -169,6 +170,7 @@ def finding_matches(item: Any, expected: Mapping[str, Any], severity: str) -> bo
         and item.layer == expected.get("layer", "core")
         and item.waived_by == expected.get("waived_by")
         and finding.severity == expected.get("severity", severity)
+        and str(expected.get("message", "")) in finding.message
     )
 
 

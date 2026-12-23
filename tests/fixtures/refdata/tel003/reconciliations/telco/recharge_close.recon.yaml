@@ -1,0 +1,12 @@
+# Test project of `reference-data`: a control figure stands behind the daily mart, and behind no other.
+id: rec.l4.telco.recharge_close
+level: L4
+description: Recharges of June by channel equal the figures of the finance close.
+owner: telco-owner@example.com
+severity: critical
+left:  {ref: mart.telco.recharge_daily, filter: "format_year_month(recharge_date) = '2026-06'"}
+right: {ref: reconciliations/control_figures/telco_recharge/2026-06.yaml}
+grain: [channel]
+counts: false
+measures:
+  - {name: amount_vnd, left_expr: "sum(amount_vnd)", right_expr: "sum(value)", abs_tolerance: 0, rel_tolerance: 0}
