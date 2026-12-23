@@ -57,6 +57,7 @@ FILES = {
     "purposes_policy": "governance/policies/purposes.yaml",
     "recon": "reconciliations/retail/finance_close.recon.yaml",
     "refdata": "reference_data/telco/recharge_channel_map.refdata.yaml",
+    "refdata_approval": "reference_data/telco/recharge_channel_map.approval.yaml",
     "report": "reports/retail/monthly_net_revenue.report.yaml",
     "residency_policy": "governance/policies/residency.yaml",
     "resources": "infrastructure/dev/retail.resources.yaml",
