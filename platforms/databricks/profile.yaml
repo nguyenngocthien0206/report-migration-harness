@@ -39,7 +39,7 @@ bindings:                                # what each layer can use on this platf
     airflow: {}
   semantic:
     sql_views: {}
-    metricflow: {maturity: unknown, question: Q-005}
+    metricflow: {}                     # MetricFlow 0.214 has a Databricks engine (Q-005)
 query:
   connector: sqlalchemy
   exposes_bytes_scanned: true
