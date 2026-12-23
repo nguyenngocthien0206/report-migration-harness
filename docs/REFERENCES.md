@@ -75,7 +75,7 @@ Every distribution below accepts Python 3.12 according to its `requires_python`,
 | `excel` extra (`excel_workbook`) | olefile 0.47 (2023-12-01) | `olefile` | BSD-2-Clause plus the permissive PIL licence (https://raw.githubusercontent.com/decalage2/olefile/master/LICENSE.txt) | Retrieved 2026-12-18. No runtime dependencies; `requires_python` >=2.7, not 3.0 to 3.4; classifiers up to 3.12. Reads compound files. Writing only overwrites an existing stream with data of **exactly the same size**; creating a new file is not documented (https://olefile.readthedocs.io/en/latest/Howto.html) |
 | `dlt` | dlt 1.33.0 | `dlt` | Apache-2.0 | Own extras include `duckdb` and `sql_database` |
 | `dbt` | dbt-core 1.12.8, dbt-duckdb 1.12.0 | `dbt` (`dbt.cli.main`, `dbt.adapters.duckdb`) | Apache-2.0 | dbt-core now depends on metricflow |
-| `metricflow` | metricflow 0.214.0, dbt-metricflow 0.16.0 | `metricflow`, `dbt_metricflow` | Apache-2.0 | dbt-metricflow pins `metricflow==0.214.0` and `dbt-core>=1.11,<1.13` |
+| `metricflow` | metricflow 0.214.0, dbt-core 1.12.8, dbt-duckdb 1.12.0 | `metricflow`, `dbt.adapters.duckdb` | Apache-2.0 | dbt-core 1.12.8 requires `metricflow<1.0,>=0.213.0`. dbt-metricflow is not used: its `mf` CLI checks for updates over the network (corrected 2026-12-23, see "Semantic layer") |
 | `soda` | soda-duckdb 4.35.0 (pins soda-core 4.35.0) | `soda_duckdb`, `soda_core` | **Elastic License 2.0** in the repository; PyPI says "Proprietary" | On public PyPI. v4 replaces SodaCL with data contracts (https://docs.soda.io/reference/migrate-from-v3-to-v4). v3 (soda-core-duckdb 3.5.6) has an Apache-2.0 licence file but needs `duckdb<1.1.0` |
 | `airflow` | apache-airflow 3.4.1 | `airflow`, `airflow.sdk` | Apache-2.0 | `apache-airflow-task-sdk` 1.4.1 also pulls in apache-airflow-core |
 | `databricks` | databricks-sqlalchemy 2.0.10, databricks-sql-connector 4.11.0 | `databricks.sqlalchemy`, `databricks.sql` | Apache-2.0 | Published by Databricks; `databricks://` |
@@ -99,6 +99,7 @@ Constraints that shape the lock. The `soda` extra is outside `dev-all`, but uv l
 | --- | --- | --- | --- | --- | --- |
 | ODCS 3.2.0 | https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/v3.2.0/schema/odcs-json-schema-v3.2.0.json | `v3.2.0` (published 2026-09-08, not a pre-release) | `edb41f33ec46e84780e99872ab2bd67f074959d2bf3e9c9fc54e61f8982b0d93` | Apache-2.0, https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/v3.2.0/LICENSE | 2026-12-17 |
 | ODPS 1.1.0 | https://raw.githubusercontent.com/bitol-io/open-data-product-standard/v1.1.0/schema/odps-json-schema-v1.1.0.json | `v1.1.0` (published 2026-09-08, not a pre-release) | `b7eae1af15b3c6b18e5dffaa2119212acb38ec73286933c76d16c8712e0d90d1` | Apache-2.0, https://raw.githubusercontent.com/bitol-io/open-data-product-standard/v1.1.0/LICENSE | 2026-12-17 |
+| Ossie 0.1.1 (`semantic/ossie` binding) | https://raw.githubusercontent.com/apache/ossie/osi-0.1.1-rc1/core-spec/osi-schema.json | `osi-0.1.1-rc1` (the only tag; `version.txt` 0.1.1) | `c1e9adec39562786aa78809665fba568797b15f4c53a0847d9cbcf2dead1bc94` | Apache-2.0 (code) / CC BY 4.0 (spec); the schema file's licence is not stated, both allow vendoring with attribution. https://raw.githubusercontent.com/apache/ossie/osi-0.1.1-rc1/README.md | 2026-12-23 |
 
 The tag is the pin, not `main` (D-001). After the release, commit https://github.com/bitol-io/open-data-contract-standard/commit/448f7b9 (PR #360, 2026-10-29) changed `oneOf` to `anyOf` in `DataQualityOperators` in the same ODCS file on `main`. It is the only commit to that file since the tag. With the pinned file, a `library` or `sql` quality rule must have exactly one operator (`mustBe`, `mustBeGreaterThan`, ...); on `main` it may combine several.
 
@@ -2173,3 +2174,155 @@ Parse side (`parsers/tsql.py`) and generate side (`generators/duckdb.py`, `gener
 [lo-duck-fmt]: https://duckdb.org/docs/1.5/sql/functions/dateformat.html
 [lo-duck-date]: https://duckdb.org/docs/1.5/sql/functions/date.html
 [lo-gh-runners]: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+
+## Semantic layer: MetricFlow 0.214 and Apache Ossie 0.1.1 (retrieved 2026-12-23)
+
+All facts retrieved 2026-12-23 for the `semantic-layer` problem.
+
+Installed (dist-info in `.venv`): metricflow 0.214.0 (Apache-2.0), dbt-core 1.12.8, dbt-duckdb 1.12.0 and duckdb 1.5.6. The metricflow wheel also ships the packages `metricflow_semantic_interfaces` and `metricflow_semantics` and the module `msi_pydantic_shim` (its `RECORD`). There is no separate `dbt-semantic-interfaces`. dbt-core 1.12.8 requires `metricflow<1.0,>=0.213.0` (`dbt_core-1.12.8.dist-info/METADATA` L37) and imports `metricflow_semantic_interfaces` directly.
+
+**dbt-metricflow is not installed.** There is no dist-info, no `dbt_metricflow` package and no `mf` script in `.venv/bin`. `pyproject.toml` declares only `metricflow = ["metricflow>=0.214"]`, and `uv.lock` has no `dbt-metricflow`. The `metricflow` row of "Binding extras" above is therefore wrong about dbt-metricflow.
+
+Paths are relative to `.venv/lib/python3.12/site-packages/`. The source was **read, not run**. "Inference" marks a conclusion no source states.
+
+### MetricFlow YAML as dbt 1.12 parses it (Q-015)
+dbt-core 1.12.8 parses two syntaxes (`dbt/contracts/graph/unparsed.py`, `dbt/parser/schema_yaml_readers.py`).
+
+**v1 (top-level `semantic_models:` and `metrics:`):**
+- `semantic_models[]` (`UnparsedSemanticModel`, L965-975): `name`, `model` (`ref('...')`), `config`, `description`, `label`, `defaults: {agg_time_dimension}`, `entities`, `measures`, `dimensions`, `primary_entity`.
+- Entity (L214-219): `name`, `type` (`primary|unique|foreign|natural`), `role`, `expr`, `description`, `label`, `config`.
+- Dimension (L149-173): `name`, `type` (`categorical|time`), `type_params: {time_granularity, validity_params}`, `expr`, `is_partition`, `description`, `label`, `config`. The MSI schema requires `type_params` on a time dimension. dbt reports a missing granularity as a deprecation (`dbt/contracts/graph/semantic_manifest.py` L127-134).
+- Measure (L951-961): `name`, `agg`, `expr`, `agg_params: {percentile, use_discrete_percentile, use_approximate_percentile}`, `non_additive_dimension: {name, window_choice: min|max, window_groupings}`, `agg_time_dimension`, `create_metric`, `description`, `label`, `config`.
+- A metric **that has `type_params` is v1** (`UnparsedMetric`, L409-417; the dispatch is in `schema_yaml_readers.py` L664-676). Its keys: `name`, `type`, **`label` (required)**, `description`, `filter`, `time_granularity`, `config`, `meta`, `tags` and `type_params` (L316-371). `type_params` holds:
+  - `measure`: a name, or `{name, filter, alias, join_to_timespine, fill_nulls_with}`;
+  - `numerator`, `denominator`: each a **metric** name, or `{name, filter, alias, offset_window, offset_to_grain}`;
+  - `expr`, and `metrics` (a list of metric inputs);
+  - `conversion_type_params`, and `cumulative_type_params: {window, grain_to_date, period_agg: first|last|average}`.
+- Putting `window` or `grain_to_date` directly under `type_params` is an error by default. The flag `require_nested_cumulative_type_params` defaults to true (`dbt/contracts/project.py` L378), checked in `semantic_manifest.py` L81-105.
+
+**v2 ("prefer UnparsedMetricV2 instead as of late 2025", `unparsed.py` L410):**
+- On a model entry in `models:` (`UnparsedModelUpdate`, L569-585): `semantic_model: true | {name, enabled, group, config}`, `primary_entity`, `agg_time_dimension`, `metrics: [...]`, `derived_semantics: {entities, dimensions}`. Columns gain `entity`, `dimension` and `granularity` (L238-249).
+- Metric (`UnparsedMetricV2`, L428-460):
+  - common: `name`, `type`, `label` (optional), `description`, `filter`, `time_granularity`, `config`, `hidden`;
+  - simple: `agg`, `percentile`, `percentile_type: discrete|continuous`, `join_to_timespine`, `fill_nulls_with`, `expr`, `non_additive_dimension: {name, window_agg, group_by}`, `agg_time_dimension`;
+  - cumulative: `window`, `grain_to_date`, `period_agg`, `input_metric`;
+  - ratio: `numerator`, `denominator`;
+  - derived: `input_metrics` (with `expr`);
+  - conversion: `entity`, `calculation`, `base_metric`, `conversion_metric`, `constant_properties`.
+- A simple v2 metric needs `agg` (L466-467) and must sit under a model with `semantic_model`. Otherwise parsing fails with "simple metrics in v2 YAML must be attached to semantic_model" (`schema_yaml_readers.py` L477-484). A top-level `metrics:` entry without `type_params` is parsed as v2.
+- MSI calls measures legacy: a rule "will be irrelevant once measures are no longer supported" (`metricflow_semantic_interfaces/transformations/convert_count.py` L75-79). MetricFlow turns every measure into a simple metric before planning (`.../transformations/pydantic_rule_set.py` L76-95).
+
+**Enums:**
+- `agg` (`metricflow_semantic_interfaces/type_enums/aggregation_type.py`): `sum`, `min`, `max`, `count_distinct`, `sum_boolean`, `average`, `percentile`, `median`, `count`.
+- `count` needs an `expr` (`expr: 1` counts rows). It becomes `SUM(CASE WHEN <expr> IS NOT NULL THEN 1 ELSE 0 END)` (`convert_count.py` L57-72, L85-96).
+- Metric types (`type_enums/metric_type.py`): `simple`, `ratio`, `cumulative`, `derived`, `conversion`.
+- Granularities: `nanosecond` to `year`. DuckDB cannot use `nanosecond` (`metricflow/protocols/sql_client.py` L47-48).
+
+**Filters:**
+- `filter` is a string or a list of strings, using Jinja: `{{ Dimension('entity__dim') }}`, `{{ TimeDimension('entity__dim', 'month') }}`, `{{ Entity('entity') }}`, `{{ Metric('metric', group_by=['entity']) }}`. Builder methods: `.grain('day')`, `.date_part('month')`, `.descending(...)` (`metricflow_semantic_interfaces/parsing/text_input/rendering_helper.py` L25-197).
+- A filter becomes a WHERE on the rows **before aggregation** (`metricflow/dataflow/builder/dataflow_plan_builder.py` L2111, L2135-2136).
+
+**Shipped JSON Schema:**
+- File: `metricflow_semantic_interfaces/parsing/generated_json_schemas/default_explicit_schema.json` (draft-07, title "MetricFlow file schema"), Apache-2.0 like the wheel.
+- It describes **MetricFlow's own YAML files**: singular top-level keys `semantic_model`, `metric`, `project_configuration`, and `node_relation: {alias, schema_name, database, relation_name}` instead of `model: ref()`. It does **not** validate dbt YAML.
+- Names must match `(?!.*__).*^[a-z][a-z0-9_]*[a-z0-9]$`.
+
+**Time spine:**
+- dbt fails to parse a project that has semantic models but no time spine at day grain or finer: "The semantic layer requires a time spine model with granularity DAY or smaller" (`dbt/contracts/graph/semantic_manifest.py` L265-275).
+- One way is a model with `time_spine: {standard_granularity_column: <col>, custom_granularities: [...]}` whose column has `granularity: day` (`dbt/artifacts/resources/v1/model.py` L138-146; `semantic_manifest.py` L186-224).
+- The other way is the legacy model named `metricflow_time_spine` with a column `date_day` (`dbt/constants.py` L23-25; `semantic_manifest.py` L252-286).
+- `MetricFlowEngine` also raises when the manifest has no time spine (`metricflow_semantics/time/time_spine_source.py` L68-69).
+
+### Running MetricFlow in process on DuckDB
+1. **Parse.** `dbtRunner().invoke(["parse", ...])` writes `<target>/semantic_manifest.json` and `<target>/osi_document.json` (`dbt/parser/manifest.py` L2633-2656; file names in `dbt/constants.py` L19-20). Parsing validates the semantic manifest (L541-543).
+2. **Load.** Use `metricflow_semantics.model.dbt_manifest_parser.parse_manifest_from_dbt_generated_manifest(json_text)`, which returns a `PydanticSemanticManifest`. It applies transforms that dbt does not: "The serialized object in the dbt project does not have all transformations applied" (L23-46). `PydanticSemanticManifest.parse_raw` alone (pydantic v1 API through `msi_pydantic_shim`) skips them.
+3. **Engine.** Build `metricflow_semantics.model.semantic_manifest_lookup.SemanticManifestLookup(semantic_manifest)` (L28), then `metricflow.engine.metricflow_engine.MetricFlowEngine(semantic_manifest_lookup, sql_client)` (L441-449). The other arguments are for tests.
+4. **SQL client.** metricflow 0.214 ships only the protocol `metricflow.protocols.sql_client.SqlClient` (L66-123), and the wheel has no DuckDB or SQLAlchemy client (`RECORD`). A client must provide:
+   - properties `sql_engine_type` (`SqlEngine`) and `sql_plan_renderer` (`SqlPlanRenderer`);
+   - methods `query(stmt, sql_bind_parameter_set) -> MetricFlowDataTable`, `execute`, `dry_run`, `close`, `render_bind_parameter_key`.
+
+   For DuckDB use `SqlEngine.DUCKDB` and `metricflow.sql.render.duckdb_renderer.DuckDbSqlPlanRenderer()`, and build rows with `MetricFlowDataTable.create_from_rows(column_names, rows)` (`metricflow/data_table/mf_table.py` L186-193). dbt-metricflow's `AdapterBackedSqlClient(adapter: BaseAdapter)` does this over a dbt adapter, but it is not installed [sl-abc].
+5. **Query.**
+   - Build the request with `MetricFlowQueryRequest.create(metric_names=[...], group_by_names=["metric_time__month"], where_constraints=[...], order_by_names=[...], limit=..., time_constraint_start=..., time_constraint_end=...)` (L183-229).
+   - `engine.query(request)` returns `MetricFlowQueryResult(query_spec, dataflow_plan, sql, result_df: Optional[MetricFlowDataTable], result_table)` (L254-262).
+   - `engine.explain(request).sql_statement` gives the SQL without running it (L265-295).
+   - Group-by names join `metric_time`, `__` and the grain (`metricflow_semantic_interfaces/naming/keywords.py`).
+6. **Results lose precision.** `MetricFlowDataTable` turns `Decimal` into `float` and `date` into `datetime`, and drops time zones (`mf_table.py` L252-279). Inference: fixtures compared through `result_df` need a tolerance; to keep decimals, run the SQL from explain on DuckDB directly.
+7. **Telemetry.** `TelemetryReporter` has only a Python-logger handler (`metricflow/telemetry/reporter.py`; `metricflow_engine.py` L90-91). No network call was found in the metricflow package.
+
+**Arithmetic:**
+- Ratio SQL is `CAST(num AS DOUBLE) / CAST(NULLIF(den, 0) AS DOUBLE)` (`metricflow/sql/render/expr_renderer.py` L351-370). There is no integer division, a zero or NULL denominator gives NULL, and the result is a double.
+- A derived `expr` is pasted in as raw SQL (`metricflow/plan_conversion/to_sql_plan/dataflow_to_subquery.py` L661-666), so integer division in it follows the engine (see "Division" above).
+- `fill_nulls_with` becomes a COALESCE on simple and cumulative metrics (L646-660).
+
+**CLI alternative: dbt-metricflow 0.16.0.**
+- PyPI upload 2026-11-16, Apache-2.0. It requires `metricflow==0.214.0`, `dbt-core<1.13,>=1.11` and `update-checker`, and has an extra `dbt-duckdb` [sl-pypi].
+- None of the 40 newest tags of `dbt-labs/metricflow` is a dbt-metricflow tag, so dbt-metricflow was read at tag `v0.214.0`, which matches its `metricflow==0.214.0` pin. Script: `mf = 'dbt_metricflow.cli.main:cli'` [sl-mfpy].
+- Command: `mf query --metrics a,b --group-by metric_time__month --where "<sql>" --order metric_time__month --limit N --start-time <iso8601> --end-time <iso8601> --csv <path> --explain --decimals N --quiet`. `--metrics`, `--group-by` and `--order` are comma-separated; `--where` repeats [sl-mfutil], [sl-mfmain].
+- It reads `<project>/target/semantic_manifest.json`, a fixed path, so a custom target path is not found. It never runs `dbt parse`; it runs `dbt debug --quiet` [sl-mfdca].
+- The project and profiles directories come from `DBT_PROJECT_DIR` / `DBT_PROFILES_DIR`, or else the working directory [sl-mfcfg].
+- Every invocation runs `UpdateChecker().check(...)` [sl-mfmain]. Inference: that is a network call, so not usable in unit tests.
+
+### SQL engines (Q-005)
+- `SqlEngine` (`metricflow/protocols/sql_client.py` L15-30) has 10 members: BigQuery, DuckDB, Redshift, Postgres, Snowflake, Databricks, Trino, Vertica, Athena, ClickHouse.
+- Renderers in `metricflow/sql/render/`: `athena.py`, `big_query.py`, `clickhouse.py`, `databricks.py`, `duckdb_renderer.py`, `postgres.py`, `redshift.py`, `snowflake.py`, `trino.py`, `vertica.py` (`RECORD` L131-143).
+- **No Microsoft Fabric, SQL Server or Synapse** engine or renderer exists. dbt-metricflow's `SupportedAdapterTypes` lists the same ten, and any other adapter type raises `ValueError` [sl-abc]. dbt-metricflow has an extra `dbt-clickhouse<2,>=1.8` [sl-pypi].
+
+### Apache Ossie 0.1.1 (Q-004)
+**Release and format:**
+- `apache/ossie` has one tag, `osi-0.1.1-rc1`, and no GitHub releases [os-tags]. At that tag, `version.txt` is `0.1.1`, and the Version History of `spec.md` says "0.1.1 | 2025-12-11 | Initial release" [os-spec].
+- The site calls it "a declarative YAML standard"; its example is `version: "0.3.0.dev0"`, which is main [os-site]. Every example in the spec is YAML.
+- Schema: `core-spec/osi-schema.json` (JSON Schema 2020-12, `$id` `https://github.com/open-semantic-interchange/OSI/core-spec/osi-schema.json`), next to `core-spec/spec.yaml` [os-schema]. The newer name `ossie-schema.json` exists on main only.
+
+**Field names** (`*` = required; every object has `additionalProperties: false` except AIContext) [os-schema]:
+- Root: `version`* (const `"0.1.1"`), `dialects` (`ANSI_SQL`, `SNOWFLAKE`, `MDX`, `TABLEAU`, `DATABRICKS`, `MAQL`), `vendors` (`COMMON`, `SNOWFLAKE`, `SALESFORCE`, `DBT`, `DATABRICKS`, `GOODDATA`), `semantic_model[]`*.
+- SemanticModel: `name`*, `description`, `ai_context`, `datasets[]`* (at least 1), `relationships[]`, `metrics[]`, `custom_extensions[]`.
+- Dataset: `name`*, `source`*, `primary_key[]`, `unique_keys[[]]`, `description`, `ai_context`, `fields[]`, `custom_extensions[]`.
+- Field: `name`*, `expression`*, `dimension: {is_time}`, `label`, `description`, `ai_context`, `custom_extensions[]`. Fields use "scalar SQL expressions (no aggregations)" [os-spec].
+- Expression: `{dialects: [{dialect*, expression*}]}`, at least 1.
+- Relationship: `name`*, `from`*, `to`*, `from_columns[]`*, `to_columns[]`*.
+- Metric: `name`*, `expression`*, `description`, `ai_context`, `custom_extensions[]`. Metrics are "aggregate expessions [sic] on fields" that "can span multiple datasets" [os-spec].
+- CustomExtension: `{vendor_name*, data*}`, where `data` is a JSON string. AIContext: a string, or an open object `{instructions, synonyms[], examples[]}`.
+
+**What 0.1.1 cannot express:** neither the schema nor the spec has a metric that references another metric, a metric type, cumulative windows or grain-to-date, filters as a construct, parameters, rounding, a time grain (only `is_time`), units, currency, or datatypes. A ratio or derived metric can exist only as one aggregate SQL string [os-schema], [os-spec].
+
+**Licence:**
+- `LICENSE` is Apache-2.0. The README says "All code in this repository is licensed under the Apache 2.0 license" and "The specification and documentation is licensed under the Creative Commons Attribution license (CC BY)". `LICENSE-Docs` is CC BY 4.0 [os-readme].
+- Which licence covers `osi-schema.json` is not stated. Both allow vendoring with attribution (plus the NOTICE for Apache-2.0).
+
+**Converters:**
+- The tag has `converters/gooddata`, `polaris`, `salesforce` and `snowflake` [os-conv]. There is none for dbt or MetricFlow, Databricks or Fabric.
+- The installed metricflow 0.214 has `metricflow.converters.msi_to_osi.MSIToOSIConverter` and `metricflow.converters.osi_to_msi.OSIToMSIConverter`, and dbt-core 1.12 uses both:
+  - dbt writes `target/osi_document.json` on every manifest write (`dbt/parser/manifest.py` L2638; `dbt/contracts/graph/semantic_manifest.py` L152-175).
+  - dbt loads OSI `*.json` files from `osi-paths` (default `["osi", "OSI"]`, `dbt/config/project.py` L491-492) for versions `0.1.0` and `0.1.1` (`dbt/constants.py` L22; `dbt/parser/osi.py`). Each dataset must match a dbt model by alias, schema and database.
+- What MSI to OSI produces (`msi_to_osi.py`):
+  - version `"0.1.1"`, one semantic model named `semantic_model`, and dataset `source` set to the relation name;
+  - entities, dimensions and measures become fields, and relationships come from entities;
+  - **ratio** becomes `(num) / (den)` with no NULLIF and no cast (L298-329), unlike the engine's SQL;
+  - **derived** becomes `expr` with the inputs substituted (L331-351);
+  - **cumulative** becomes its base aggregation only, with issue `CUMULATIVE_SEMANTICS_LOSS`;
+  - conversion metrics, hidden metrics and natural entities are dropped (L84-108; `metricflow/converters/converter_issues.py`);
+  - metric filters become a `CASE WHEN` inside the aggregate (L431-453).
+- **The output is not valid 0.1.1 when datatypes are set.** `OSIField` and `OSIMetric` carry a `datatype` ("see apache/ossie core-spec/ossie-schema.json", `metricflow/converters/models.py` L34-46, L85-136), written whenever the MSI datatype is set (`msi_to_osi.py` L105, L154). 0.1.1 has no `datatype` and forbids extra properties. metricflow's dialect and vendor enums also lack `MAQL` and `GOODDATA` (`models.py` L10-17, L49-56).
+
+**main (`0.3.0.dev0`, not used):** the root object is the model itself (no `semantic_model` array). It adds `datatype`, `display_name`, `extended_metadata`, `nonportable_extensions`, a Relationship `cardinality`, Expression `sql` / `nonportable_dialects`, and `TableSource`. It still has no parameters and no filters [os-main].
+
+### Contradictions with the repository (not changed here)
+- `docs/examples/binding-template.metricflow.orders.yml`: the metric `net_revenue` has `type_params` and no `label`. dbt 1.12 therefore parses it as v1 `UnparsedMetric`, where `label` is required (`unparsed.py` L409-414), so parsing fails. Inference: the rest of the template is valid v1, but it uses the legacy measures.
+- SPEC 10 says the `metricflow` binding is "queried for fixtures". That needs either dbt-metricflow (not installed, and it calls an update checker over the network) or a harness `SqlClient` for DuckDB.
+- SPEC 10 and 15.2 export `ossie` "pinned 0.1.1". The built-in dbt/MetricFlow export carries that label but can include `datatype`. Cumulative metrics lose their window, and ratios lose `NULLIF`.
+
+[sl-pypi]: https://pypi.org/pypi/dbt-metricflow/0.16.0/json
+[sl-mfpy]: https://raw.githubusercontent.com/dbt-labs/metricflow/v0.214.0/dbt-metricflow/pyproject.toml
+[sl-mfmain]: https://raw.githubusercontent.com/dbt-labs/metricflow/v0.214.0/dbt-metricflow/dbt_metricflow/cli/main.py
+[sl-mfutil]: https://raw.githubusercontent.com/dbt-labs/metricflow/v0.214.0/dbt-metricflow/dbt_metricflow/cli/utils.py
+[sl-mfcfg]: https://raw.githubusercontent.com/dbt-labs/metricflow/v0.214.0/dbt-metricflow/dbt_metricflow/cli/cli_configuration.py
+[sl-mfdca]: https://raw.githubusercontent.com/dbt-labs/metricflow/v0.214.0/dbt-metricflow/dbt_metricflow/cli/dbt_connectors/dbt_config_accessor.py
+[sl-abc]: https://raw.githubusercontent.com/dbt-labs/metricflow/v0.214.0/dbt-metricflow/dbt_metricflow/cli/dbt_connectors/adapter_backed_client.py
+[os-site]: https://ossie.apache.org/
+[os-tags]: https://api.github.com/repos/apache/ossie/tags
+[os-schema]: https://raw.githubusercontent.com/apache/ossie/osi-0.1.1-rc1/core-spec/osi-schema.json
+[os-spec]: https://raw.githubusercontent.com/apache/ossie/osi-0.1.1-rc1/core-spec/spec.md
+[os-readme]: https://raw.githubusercontent.com/apache/ossie/osi-0.1.1-rc1/README.md "also LICENSE and LICENSE-Docs at the same tag"
+[os-conv]: https://github.com/apache/ossie/tree/osi-0.1.1-rc1/converters
+[os-main]: https://raw.githubusercontent.com/apache/ossie/main/core-spec/ossie-schema.json

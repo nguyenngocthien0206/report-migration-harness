@@ -85,7 +85,7 @@ Chi tiết: [Canonical SQL](canonical-sql.md).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V8 và V10 tới V14 ghi `skipped`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V10 tới V14 ghi `skipped`; V8 ghi `skipped` khi không cột mart nào có `harness.metricRef`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
 
 Chi tiết: [Vòng đời](lifecycle.md#verify).
 
@@ -118,6 +118,17 @@ Cả hai lệnh nhận `--root DIR` và `--json`.
 | `harness packs lock [--check]` | Giải các pin trong `harness.yaml` và `depends_on` của từng pack, rồi ghi `packs.lock` với tên, version và sha256 của mọi pack. Chạy lại trên cùng các file thì ghi ra đúng từng byte như cũ. `--check` không ghi gì và cho mã thoát 1 khi lock thiếu hoặc đã cũ. Thiếu pack, pin không khớp, vòng phụ thuộc, hoặc `requires.harness` mà harness này không đáp ứng thì cho mã thoát 2. |
 
 Chi tiết: [Viết một pack](writing-a-pack.md).
+
+## harness metrics
+
+Cả hai lệnh nhận `--root DIR` và `--json`. Binding `metricflow` cần extra `metricflow`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness metrics test [<pack>/<id>[@<major>]...] [--all] [--binding B]...` | Chạy mọi fixture của các metric qua từng semantic binding (mặc định là `bindings.semantic.default`, tức `sql_views` và `metricflow`), trong các file DuckDB dưới `build/semantic/test`, rồi kiểm các binding cho cùng kết quả. Mã thoát 1 khi một fixture fail hoặc hai binding ra dòng khác nhau; 2 khi vừa nêu metric vừa có `--all` hoặc không có cái nào, metric không tồn tại, metric không phải canonical SQL, hoặc binding không tồn tại, chưa cài hay chỉ render. |
+| `harness metrics render <pack>/<id> --binding B [--out DIR]` | Render một metric cùng các metric con của nó bằng một binding vào `DIR` (mặc định `build/semantic/<binding>/duckdb/<pack>__<id>`) và liệt kê các file. Với `ossie`, in thêm những gì bản export không chứa được, lấy từ `unsupported.yaml`. |
+
+Chi tiết: [Viết một pack](writing-a-pack.md#kiểm-và-render-metric).
 
 ## harness standards
 
