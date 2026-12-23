@@ -39,7 +39,6 @@ OWNED_BY: Mapping[str, str] = {
     "NEU-004": "docs-and-ci",
     "PHY-001": "platform-rendering",
     "PRV-001": "access-and-privacy",
-    "RDM-001": "reference-data",
     "REC-001": "reconciliation",
     "REC-003": "reconciliation",
     "RPT-002": "report-layer",
