@@ -93,7 +93,7 @@ def _where(metric: ResolvedMetric) -> str:
     return f" where {' and '.join(f'({item})' for item in filters)}" if filters else ""
 
 
-def _period(metric: ResolvedMetric) -> str:
+def period_of(metric: ResolvedMetric) -> str:
     """The period start; a date column at day grain is its own period."""
     time = metric.time_dimension
     entity = metric.entity
@@ -115,7 +115,7 @@ def base_sql(metric: ResolvedMetric) -> str:
         raise ConfigError(f"{metric.path}: a `{metric.metric.type}` metric needs a measure.")
     time = metric.time_dimension
     return (
-        f"select {_period(metric)} as {time}, {measure.expr} as {VALUE} "  # noqa: S608
+        f"select {period_of(metric)} as {time}, {measure.expr} as {VALUE} "  # noqa: S608
         f"from {entity.name}{_where(metric)}"
     )
 

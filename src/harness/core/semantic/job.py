@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 from harness.core.ingestion.job import read_typemap
 from harness.core.ingestion.types import ColumnKind, physical_type
 from harness.core.planner import read_profile
 from harness.core.project import Project
-from harness.core.semantic.compile import base_sql, metric_sql, parameters, rendered
+from harness.core.semantic.compile import base_sql, metric_sql, parameters, period_of, rendered
 from harness.core.semantic.metrics import ResolvedMetric
 from harness.core.semantic.models import (
     EntityColumn,
@@ -70,8 +71,18 @@ def _compiled(
     definition = item.metric
     measure = definition.measure
     base = None
-    if definition.type in ("simple", "cumulative"):
+    native: dict[str, Any] = {}
+    if definition.type in ("simple", "cumulative") and measure is not None:
         base = rendered(project, item, base_sql(item), platform, relations)
+
+        def expr(text: str) -> str:
+            return _expression(project, item, platform, text, relations)
+
+        native = {
+            "measure_sql": expr(measure.expr),
+            "filters_sql": tuple(expr(text) for text in definition.filters),
+            "period_sql": expr(period_of(item)),
+        }
     window = definition.window
     return SemanticMetric(
         ref=item.ref,
@@ -92,26 +103,41 @@ def _compiled(
         numerator=definition.numerator,
         denominator=definition.denominator,
         expression=definition.expression,
-        expression_sql=_expression(project, item, platform) if definition.expression else None,
+        expression_sql=(
+            _expression(project, item, platform, definition.expression, {})
+            if definition.expression
+            else None
+        ),
         window=Window(value=window.value, unit=window.unit) if window else None,
         rounding=definition.rounding.decimals if definition.rounding else None,
         unit=definition.unit,
         parameters={name: value for name, (_, value) in sorted(parameters(item).items())},
         parts=tuple(item.parts),
+        **native,
     )
 
 
-def _expression(project: Project, item: ResolvedMetric, platform: str) -> str:
-    """The expression of a derived metric in the platform's SQL, over its parts' ids."""
-    text = render_text(
+def _expression(
+    project: Project,
+    item: ResolvedMetric,
+    platform: str,
+    text: str,
+    relations: Mapping[str, str],
+) -> str:
+    """One canonical expression in the platform's SQL, parameters bound to their defaults.
+
+    It reads the metric's entity, or the parts' ids of a derived metric.
+    """
+    source = f" from {item.entity.name}" if item.entity else ""
+    sql = render_text(
         project,
-        f"select {item.metric.expression} as harness_value",
+        f"select {text} as harness_value{source}",
         platform,
-        {},
+        relations,
         None,
         parameters(item),
     )
-    return first_expression(text, read_profile(project, platform).sql_dialect)
+    return first_expression(sql, read_profile(project, platform).sql_dialect)
 
 
 def _entity(

@@ -44,8 +44,10 @@ class SemanticMetric(Model):
     `sql` is the whole metric query: one row per period with qualifying rows, two columns,
     `time_dimension` and `id`. `base_sql` (simple and cumulative metrics) gives one row per
     qualifying entity row: the period start, named after `time_dimension`, and `value`. Both are
-    canonical SQL rendered for the platform, and so is `expression_sql`, the expression of a
-    derived metric over its parts' ids. `filters` and `expression` stay canonical, for the bindings
+    canonical SQL rendered for the platform, and so are `expression_sql`, the expression of a
+    derived metric over its parts' ids, and, for simple and cumulative metrics, `measure_sql`,
+    `filters_sql` and `period_sql` (the period start of a row), over the entity's columns, with
+    parameters bound to their defaults. `filters` and `expression` stay canonical, for the bindings
     that translate the definition themselves.
     """
 
@@ -68,6 +70,9 @@ class SemanticMetric(Model):
     denominator: str | None = None
     expression: str | None = None
     expression_sql: str | None = None
+    measure_sql: str | None = None
+    filters_sql: tuple[str, ...] = ()
+    period_sql: str | None = None
     window: Window | None = None
     rounding: int | None = None
     unit: str | None = None

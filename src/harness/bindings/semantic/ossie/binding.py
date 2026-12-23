@@ -6,9 +6,10 @@ Ossie 0.1.1 has datasets of fields and metrics that are one aggregate SQL expres
 metric that refers to another, no metric type, window, filter, parameter, rounding, grain or unit.
 
 So each metric is written as one self-contained expression: filters go into a `CASE WHEN` inside
-the aggregate, rounding into `ROUND`, the parts of a ratio or derived metric are inlined, and
-parameters take their defaults. Whatever is lost or changed on the way is listed in
-`unsupported.yaml`, `{metric, construct, detail}` per entry: nothing is dropped silently.
+the aggregate, rounding into `ROUND`, the parts of a ratio or derived metric are inlined (a ratio
+as `num * 1.0 / NULLIF(den, 0)`), and parameters take their defaults. Every construct that is lost
+or folded on the way is listed in `unsupported.yaml`, `{metric, construct, detail}` per entry:
+nothing is dropped silently.
 """
 
 from __future__ import annotations
@@ -20,13 +21,10 @@ from pathlib import Path
 from typing import Any
 
 import jsonschema
-import sqlglot
-from sqlglot import exp
-from sqlglot.errors import ParseError
 
 from harness.core.semantic.export import UNSUPPORTED
 from harness.core.semantic.models import SemanticEntity, SemanticJob, SemanticMetric
-from harness.core.sql.parse import Canonical
+from harness.core.sql.expressions import bind_literals, function_names, inline_columns
 from harness.core.writing import to_yaml, write_text
 from harness.errors import CheckFailedError, ConfigError
 from harness.interfaces import (
@@ -175,16 +173,20 @@ def _expression(item: SemanticMetric, done: dict[str, str], lost: list[dict[str,
             note("cumulative window", f"{window}; the export holds the base aggregate only")
     elif item.type == "ratio":
         numerator, denominator = done[str(item.numerator)], done[str(item.denominator)]
-        text = f"CAST({numerator} AS DOUBLE) / NULLIF({denominator}, 0)"
+        text = f"({numerator}) * 1.0 / NULLIF({denominator}, 0)"
         note("metric reference", "ratio of metrics, inlined as one expression")
     else:
-        text = _inline(str(item.expression), {part: done[part] for part in item.parts})
+        text = inline_columns(str(item.expression), {part: done[part] for part in item.parts})
         note("metric reference", "derived from metrics, inlined as one expression")
+    if item.filters:
+        note("filter", "no filter construct; folded into CASE WHEN inside the aggregate")
     if item.rounding is not None:
         text = f"ROUND({text}, {item.rounding})"
-    text = _ansi(text, item.parameters)
-    for function in _not_ansi(text):
-        note("function", f"`{function}` is a canonical function, not ANSI SQL")
+        note("rounding", f"{item.rounding} decimals after aggregation; folded into ROUND")
+    text = bind_literals(text, item.parameters)
+    for function in function_names(text):
+        if function.upper() not in ANSI:
+            note("function", f"`{function}` is a canonical function, not ANSI SQL")
     return text
 
 
@@ -200,47 +202,3 @@ def _aggregate(item: SemanticMetric) -> str:
         condition = " AND ".join(f"({text})" for text in item.filters)
         value = f"CASE WHEN {condition} THEN {value} END"
     return AGGREGATES[str(item.agg)].format(value)
-
-
-def _inline(expression: str, parts: dict[str, str]) -> str:
-    tree = sqlglot.parse_one(f"SELECT {expression}", dialect=Canonical)
-
-    def swap(node: exp.Expr) -> exp.Expr:
-        if isinstance(node, exp.Column) and node.name in parts:
-            return exp.Paren(this=sqlglot.parse_one(parts[node.name], dialect=Canonical))
-        return node
-
-    select = tree.transform(swap)
-    return ", ".join(e.sql(dialect=Canonical) for e in select.expressions)
-
-
-def _ansi(text: str, parameters: dict[str, Any]) -> str:
-    """Canonical text with parameters replaced by their defaults, written as generic SQL."""
-    try:
-        tree = sqlglot.parse_one(f"SELECT {text}", dialect=Canonical)
-    except ParseError as error:
-        raise ConfigError(f"`{text}` cannot be exported: {error}") from error
-
-    def literal(node: exp.Expr) -> exp.Expr:
-        if isinstance(node, exp.Placeholder) and node.name in parameters:
-            value = parameters[node.name]
-            if isinstance(value, bool):
-                return exp.Boolean(this=value)
-            if isinstance(value, int | float):
-                return exp.Literal.number(value)
-            return exp.Literal.string(str(value))
-        return node
-
-    select = tree.transform(literal)
-    return ", ".join(e.sql() for e in select.expressions)
-
-
-def _not_ansi(text: str) -> list[str]:
-    tree = sqlglot.parse_one(f"SELECT {text}")
-    names = set()
-    for node in tree.find_all(exp.Func):
-        name = node.sql_name() if not isinstance(node, exp.Anonymous) else str(node.this).upper()
-        operator = isinstance(node, exp.Connector | exp.Binary | exp.Unary | exp.Case | exp.If)
-        if name not in ANSI and not operator:
-            names.add(name.lower())
-    return sorted(names)

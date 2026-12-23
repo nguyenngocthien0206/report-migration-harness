@@ -1,18 +1,26 @@
 """Renders MetricFlow semantic models and metrics in a small dbt project, and queries them offline.
 
 The project follows the dbt 1.12 v1 syntax (top-level `semantic_models` and `metrics`, Q-015;
-docs/REFERENCES.md, "Semantic layer", retrieved 2026-12-23). Each simple or cumulative metric gets
-a model of its own, `hsm_base_<id>`: the canonical base query of the job (filters applied, one row
-per entity row with its period and `value`), and a semantic model over it with one measure.
+docs/REFERENCES.md, "Semantic layer", retrieved 2026-12-23). Each reference entity is a semantic
+model over a model `hsm_entity_<entity>` that reads the entity as it is. Every column is a
+dimension, so the project can slice by any of them. Each simple or cumulative metric is a measure
+with the metric's expression, and its filters are MetricFlow filters on those dimensions
+(`{{ Dimension('<entity>__<column>') }}`): MetricFlow filters and aggregates the rows itself, so the
+two semantic bindings share no filter or measure SQL (Q-089). Expressions are the canonical ones
+rendered for the platform, with parameters bound to their defaults.
 
 To query, `dbt parse` writes the semantic manifest in a process of its own (no home, no tracking),
 MetricFlow explains the query in process with a client that runs nothing, and the harness runs the
 SQL on the sandbox database itself, so decimals stay decimals (MetricFlow's result table would make
 them floats). Choices of the binding, never of the metric:
+- the period: each measure is aggregated by a time dimension `<column>_<grain>_start` (the canonical
+  period start of a row), so a cumulative window compares periods as the canonical SQL does;
+- the time spine holds the periods that have qualifying rows (from the canonical base query), so a
+  cumulative metric gives a row only for such a period, as the canonical SQL does;
 - rounding: the measure's metric is `hsm_raw_<id>` and `<id>` is a derived `round(...)` over it;
-- the time spine holds the periods that have rows, so a cumulative metric gives a row only for a
-  period with rows, as the canonical SQL does;
 - names never hold `__`, which MetricFlow refuses.
+- Pack templates in `binding_templates/metricflow/` are not read: the YAML is generated from the
+  canonical definition, which SPEC 15.2 allows ("in packs or in bindings").
 """
 
 from __future__ import annotations
@@ -26,11 +34,9 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-import sqlglot
-from sqlglot import exp
-
 from harness.core.connect import open_database
-from harness.core.semantic.models import SemanticJob, SemanticMetric
+from harness.core.semantic.models import SemanticEntity, SemanticJob, SemanticMetric
+from harness.core.sql.expressions import strip_catalog, template_columns
 from harness.core.writing import to_yaml, write_text
 from harness.errors import ConfigError, InfrastructureError
 from harness.interfaces import (
@@ -61,6 +67,7 @@ AGGREGATIONS = {
     "min": "min",
     "max": "max",
 }
+TIME_TYPES = ("date", "timestamp")
 # SqlEngine members of metricflow 0.214 (Q-005); Fabric and SQL Server have none.
 ENGINES = (
     "athena",
@@ -77,7 +84,7 @@ ENGINES = (
 
 
 class MetricFlowBinding:
-    """dbt semantic models and metrics, one model per base metric."""
+    """dbt semantic models and metrics: a semantic model per entity, a measure per base metric."""
 
     name = "metricflow"
     layer = "semantic"
@@ -100,15 +107,15 @@ class MetricFlowBinding:
             "profiles.yml": to_yaml(_profiles(), YAML_HEADER),
         }
         views = []
-        bases = [item for item in job.metrics if item.base_sql is not None]
-        for item in bases:
-            name = f"hsm_base_{item.id}"
-            files[f"models/{name}.sql"] = HEADER + f"-- {item.ref}: one row per entity row\n"
-            files[f"models/{name}.sql"] += f"{item.base_sql}\n"
+        for entity in job.entities:
+            name = f"hsm_entity_{entity.name}"
+            files[f"models/{name}.sql"] = HEADER + f"-- the reference entity `{entity.name}`\n"
+            files[f"models/{name}.sql"] += f"select * from {entity.relation}\n"  # noqa: S608
             views.append(name)
+        bases = [item for item in job.metrics if item.base_sql is not None]
         files[f"models/{SPINE}.sql"] = HEADER + _spine(bases) + "\n"
         views.append(SPINE)
-        files["models/semantic.yml"] = to_yaml(_semantic(job, bases), YAML_HEADER)
+        files["models/semantic.yml"] = to_yaml(_semantic(job), YAML_HEADER)
         manifest = {
             "generated_by": COMMAND,
             "metric": job.metric,
@@ -142,7 +149,8 @@ class MetricFlowBinding:
         """Parse the project once, explain the metric by period and run the SQL in the sandbox."""
         manifest = json.loads((out / MANIFEST).read_text(encoding="utf-8"))
         shape = manifest["metrics"][metric]
-        sql = _local(_explain(_semantic_manifest(out), metric, shape["grain"]))
+        explained = _explain(_semantic_manifest(out), metric, shape["grain"])
+        sql = strip_catalog(explained, DATABASE, "duckdb")
         time = shape["time_dimension"]
         wrapped = (
             f"select cast(metric_time__{shape['grain']} as date) as {time}, {metric} "  # noqa: S608
@@ -180,17 +188,18 @@ def _profiles() -> dict[str, Any]:
 
 
 def _spine(bases: list[SemanticMetric]) -> str:
-    """The periods that have rows, at day granularity for MetricFlow."""
+    """The periods that have qualifying rows, at day granularity for MetricFlow."""
     if not bases:
         raise ConfigError("A metric without a simple or cumulative part has no periods.")
     return "\nunion\n".join(
-        f"select distinct cast({item.time_dimension} as date) as date_day "  # noqa: S608
-        f"from hsm_base_{item.id}"
+        f"-- periods of {item.ref}\n"
+        f"select distinct cast({item.time_dimension} as date) as date_day "
+        f"from ({item.base_sql}) as hsm_periods"
         for item in bases
     )
 
 
-def _semantic(job: SemanticJob, bases: list[SemanticMetric]) -> dict[str, Any]:
+def _semantic(job: SemanticJob) -> dict[str, Any]:
     models = [
         {
             "name": SPINE,
@@ -198,46 +207,82 @@ def _semantic(job: SemanticJob, bases: list[SemanticMetric]) -> dict[str, Any]:
             "columns": [{"name": "date_day", "granularity": "day"}],
         }
     ]
-    semantic_models = [
-        {
-            "name": f"hsm_base_{item.id}",
-            "description": f"Rows of {item.entity} that count for {item.ref}.",
-            "model": f"ref('hsm_base_{item.id}')",
-            "defaults": {"agg_time_dimension": item.time_dimension},
-            "primary_entity": f"hsm_row_{item.id}",
-            "dimensions": [
-                {
-                    "name": item.time_dimension,
-                    "type": "time",
-                    "type_params": {"time_granularity": "day"},
-                }
-            ],
-            "measures": [
-                {
-                    "name": f"hsm_value_{item.id}",
-                    "agg": AGGREGATIONS[str(item.agg)],
-                    "expr": "value",
-                }
-            ],
-        }
-        for item in bases
-    ]
     metrics: list[dict[str, Any]] = []
     for item in job.metrics:
-        metrics.extend(_metrics(item))
+        metrics.extend(_metrics(item, job.platform))
     return {
         "version": 2,
         "models": models,
-        "semantic_models": semantic_models,
+        "semantic_models": [_semantic_model(entity, job) for entity in job.entities],
         "metrics": metrics,
     }
 
 
-def _metrics(item: SemanticMetric) -> list[dict[str, Any]]:
+def _semantic_model(entity: SemanticEntity, job: SemanticJob) -> dict[str, Any]:
+    """The entity with a dimension per column and a measure per metric that reads it."""
+    dimensions: list[dict[str, Any]] = []
+    for column in entity.columns:
+        if column.logical_type in TIME_TYPES:
+            dimensions.append(
+                {"name": column.name, "type": "time", "type_params": {"time_granularity": "day"}}
+            )
+        else:
+            dimensions.append({"name": column.name, "type": "categorical"})
+    names = {column.name for column in entity.columns}
+    measures = []
+    for item in job.metrics:
+        if item.entity != entity.name or item.measure_sql is None:
+            continue
+        period = _period_name(item)
+        if period not in names:
+            names.add(period)
+            dimensions.append(
+                {
+                    "name": period,
+                    "type": "time",
+                    "expr": item.period_sql,
+                    "type_params": {"time_granularity": "day"},
+                }
+            )
+        measures.append(
+            {
+                "name": f"hsm_value_{item.id}",
+                "agg": AGGREGATIONS[str(item.agg)],
+                "expr": item.measure_sql,
+                "agg_time_dimension": period,
+            }
+        )
+    return {
+        "name": entity.name,
+        "description": f"The reference entity `{entity.name}`.",
+        "model": f"ref('hsm_entity_{entity.name}')",
+        "defaults": {"agg_time_dimension": measures[0]["agg_time_dimension"]} if measures else {},
+        "primary_entity": entity.name,
+        "dimensions": dimensions,
+        "measures": measures,
+    }
+
+
+def _period_name(item: SemanticMetric) -> str:
+    """The time dimension a measure is aggregated by: the column, or its period start."""
+    if item.period_sql == item.time_dimension:
+        return item.time_dimension
+    return f"{item.time_dimension}_{item.grain}_start"
+
+
+def _filters(item: SemanticMetric, dialect: str) -> list[str]:
+    """The metric's filters as MetricFlow filters on the dimensions of its entity."""
+    template = "{{{{ Dimension('" + str(item.entity) + "__{}') }}}}"
+    return [template_columns(text, dialect, template) for text in item.filters_sql]
+
+
+def _metrics(item: SemanticMetric, dialect: str) -> list[dict[str, Any]]:
     """The MetricFlow metrics of one canonical metric: one, or two when it is rounded."""
     name = item.id if item.rounding is None else f"hsm_raw_{item.id}"
     label = item.label if item.rounding is None else f"{item.label} (before rounding)"
     base: dict[str, Any] = {"name": name, "label": label, "description": item.description}
+    if item.filters_sql:
+        base["filter"] = _filters(item, dialect)
     if item.type == "simple":
         base |= {"type": "simple", "type_params": {"measure": f"hsm_value_{item.id}"}}
     elif item.type == "cumulative":
@@ -272,15 +317,6 @@ def _metrics(item: SemanticMetric) -> list[dict[str, Any]]:
         },
     }
     return [base, rounded]
-
-
-def _local(sql: str) -> str:
-    """MetricFlow's SQL without the database name of the parse, to run in any sandbox file."""
-    tree = sqlglot.parse_one(sql, read="duckdb")
-    for table in tree.find_all(exp.Table):
-        if table.catalog == DATABASE:
-            table.set("catalog", None)
-    return tree.sql(dialect="duckdb")
 
 
 def _semantic_manifest(out: Path) -> str:
