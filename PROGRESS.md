@@ -206,7 +206,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Known gaps and follow-ups
 From `reference-data`:
-- **Needs SME review:** `ref.telco.recharge_channel_map`, `ref.telco.test_sim_prefix`, `ref.marketing.fx_rate_monthly` and `ref.retail.gift_category` (spec, CSV, contract). To judge: the `valid_from` dates, which no legacy source holds; one rate per month and currency; a dated gift list. They also need the owner's approval records before the merge.
+- The `valid_from` dates of the four demo tables come from no legacy source; the owner accepted them because they cover all demo data.
 - CI has no landing data, so the guard cannot compute the totals of an approval again. It checks the hashes, the signature or review, the list of marts, and that the record does not deny a move behind a control figure. In `solo`, `approve` computes the impact again; in `enterprise` nothing does, so reviewers run `harness refdata impact` themselves.
 - An approval record holds no values of groups, because they could name customers. Only `build/refdata/<id>/impact.md` has them.
 - No root transform reads a reference table yet; `industry-packs` adds them. The impact is proven on the test project `tests/fixtures/refdata/tel003`.
@@ -215,6 +215,7 @@ From `reference-data`:
 - The `dbt` binding does not quote column names in a model contract, so a column named by a reserved word such as `at` fails there and builds with `plain_sql`. Found here, there since `transforms`.
 
 From `modeling-patterns`:
+- 2026-12-23: the owner reviewed the reference tables `ref.telco.recharge_channel_map`, `ref.telco.test_sim_prefix`, `ref.marketing.fx_rate_monthly` and `ref.retail.gift_category` and accepted them as they are: the `valid_from` dates; one USD rate per month with `rate_type` as a note outside the key; `KIOSK9` and `GW-TEST` without a row, so reports count them as OTHER. The draft markers are removed.
 - 2026-12-23: the owner reviewed the `calendar` and `holidays` reference contracts (core 1.2.0) and accepted the four choices: a fiscal year is named by the year in which it ends; Saturday and Sunday are the weekend, and there is no working-day column; twelve whole fiscal months only (no 4-4-5 weeks); one holiday list per calendar. The draft markers are removed, `packs.lock` and the root RET-001 evidence are regenerated.
 - The root project has no `catalog/conformed_dimensions.yaml` yet, so TRF-006 has nothing to check there; `industry-packs` registers the first dimension.
 - New goldens `tests/golden/modeling/tel002_subscriber_status_history.csv` (6 loads) and `ret003_inventory_snapshot.csv` (stores 3, 6 and 9; the test compares every store), computed by `modeling_goldens.py` from the estate.

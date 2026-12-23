@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # reference_data/telco/recharge_channel_map.refdata.yaml + recharge_channel_map.csv
 id: ref.telco.recharge_channel_map
 description: Maps raw recharge source codes to reporting channels; codes without a row (KIOSK9, GW-TEST) are reported as OTHER.

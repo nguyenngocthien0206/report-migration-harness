@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # reference_data/retail/gift_category.refdata.yaml + gift_category.csv
 id: ref.retail.gift_category
 description: Product categories that count as gifts; the best-selling products report leaves them out.

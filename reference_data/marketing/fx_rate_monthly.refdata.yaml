@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # reference_data/marketing/fx_rate_monthly.refdata.yaml + fx_rate_monthly.csv
 id: ref.marketing.fx_rate_monthly
 description: "One exchange rate to VND per month and currency: the rate of the first day of the month."
