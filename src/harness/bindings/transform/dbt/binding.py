@@ -148,7 +148,8 @@ class DbtBinding:
         if not chosen:
             return ExecResult(success=True)
         database = ctx.root / chosen[0]["database"]
-        _restore_histories(out, database, chosen, ctx.full_refresh)
+        if problem := _restore_histories(out, database, chosen, ctx.full_refresh):
+            return ExecResult(success=False, findings=(Finding("TRF-001", "error", problem),))
         nodes = [name for entry in chosen for name in entry["nodes"]]
         done = _dbt(out, nodes, database, ctx.full_refresh, ctx.run_at)
         if done.returncode != 0:
@@ -162,32 +163,47 @@ class DbtBinding:
 
 def _restore_histories(
     out: Path, database: Path, entries: list[dict[str, Any]], full_refresh: bool
-) -> None:
+) -> str | None:
     """Make each snapshot from the relation it feeds, or drop it when the history starts anew.
 
-    dbt itself never drops a snapshot, not even with `--full-refresh`.
+    dbt itself never drops a snapshot, not even with `--full-refresh`. Return why nothing may run:
+    a snapshot whose relation is gone may be the last copy of the history.
     """
-    if not database.exists() or not any(entry["history"] for entry in entries):
-        return
+    entries = [entry for entry in entries if entry["history"]]
+    if not entries or not database.exists():
+        return None
     target = open_database("duckdb", f"duckdb:///{database}", "duckdb", read_only=False)
     try:
+        there = [entry for entry in entries if _is_table(target, entry["schema"], entry["model"])]
         for entry in entries:
-            if not entry["history"]:
+            if full_refresh or entry in there:
                 continue
-            there = target.query(
-                "select 1 from information_schema.tables where table_schema = :s "
-                "and table_name = :t and table_type = 'BASE TABLE'",
-                {"s": entry["schema"], "t": entry["model"]},
-                max_rows=1,
-            ).rows
-            if there and not full_refresh:
-                script = out / RESTORE / f"{entry['history']}.sql"
-                target.execute(script.read_text(encoding="utf-8"))
-            else:
+            if _is_table(target, entry["schema"], entry["history"]):
+                return (
+                    f"{entry['schema']}.{entry['model']} is gone, but {entry['history']} still "
+                    "holds versions. Bring the table back from it, or start again with "
+                    "--full-refresh."
+                )
+        for entry in entries:
+            if full_refresh:
                 name = relation(entry["schema"], entry["history"])
                 target.execute(f"drop table if exists {name}")
+            elif entry in there:
+                script = out / RESTORE / f"{entry['history']}.sql"
+                target.execute(script.read_text(encoding="utf-8"))
     finally:
         target.close()
+    return None
+
+
+def _is_table(target: Any, schema: str, name: str) -> bool:
+    found = target.query(
+        "select 1 from information_schema.tables where table_schema = :s "
+        "and table_name = :t and table_type = 'BASE TABLE'",
+        {"s": schema, "t": name},
+        max_rows=1,
+    )
+    return bool(found.rows)
 
 
 def _project() -> dict[str, Any]:

@@ -14,13 +14,14 @@ from typing import Any
 import duckdb
 import pytest
 from estate_project import Project, Results, parallel
-from pattern_fixtures import HISTORIES, STATEFUL, pattern_project, write_source
+from pattern_fixtures import HISTORIES, SCD2, STATEFUL, pattern_project, write_source
 from pattern_model import RUNS, in_order, replay
 from pattern_story import STORY, Rows, Step
 from transform_support import (
     TARGET,
     Snapshot,
     build,
+    failed,
     first_choice,
     full_bindings,
     relation,
@@ -144,3 +145,24 @@ def test_a_run_after_one_that_stopped_halfway_gives_the_right_history(
         load_sources(project, step)
         build(project, *HISTORIES, binding=binding, run_at=step.run_at).ok()
         assert problems(snapshot(project, binding, HISTORIES), expected, step) == [], step.name
+
+
+@pytest.mark.skipif("dbt" not in INSTALLED, reason="dbt is not installed")
+def test_dbt_does_not_drop_the_last_copy_of_a_history(pristine: Project) -> None:
+    """The relation is gone, by hand or in a first run that stopped: a person has to decide."""
+    project = pristine.copy(pristine.root.with_name("gone"))
+    load_sources(project, LOAD)
+    build(project, SCD2, binding="dbt", run_at=LOAD.run_at).ok()
+    where = relation(project, SCD2, "dbt")
+    kept = f"{where}__history"
+
+    def versions() -> list[tuple[Any, ...]]:
+        with duckdb.connect(str(project.root / TARGET), read_only=True) as connection:
+            return sorted(connection.execute(f"from {kept}").fetchall(), key=repr)
+
+    before = versions()
+    with duckdb.connect(str(project.root / TARGET)) as connection:
+        connection.execute(f"drop table {where}")
+    failed(build(project, SCD2, binding="dbt", run_at=CHANGE.run_at), 1, "--full-refresh")
+    assert versions() == before
+    build(project, SCD2, binding="dbt", run_at=CHANGE.run_at, full_refresh=True).ok()
