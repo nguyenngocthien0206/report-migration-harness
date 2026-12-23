@@ -1,0 +1,33 @@
+# Input contract of a test project of `modeling-patterns`: the stock snapshots that the mart reads.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.retail.inventory_snapshot
+name: stg_salesdb__inventory_snapshot
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Stock of every store and product on the last day of each month.
+  usage: Read by the monthly inventory mart.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: stg_salesdb__inventory_snapshot
+    physicalName: stg_salesdb__inventory_snapshot
+    physicalType: view
+    quality:
+      - {id: stg_inventory_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: stg_inventory_pk, type: library, metric: duplicateValues, arguments: {properties: [snapshot_date, store_id, product_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: snapshot_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: Last day of the month.}
+      - {name: store_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: Store identifier.}
+      - {name: product_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 3, classification: internal, description: Product identifier.}
+      - {name: quantity_on_hand, logicalType: integer, required: true, classification: internal, description: Units in stock.}
+      - {name: unit_cost_vnd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: Cost of one unit in VND.}
+customProperties:
+  - {property: harness.kind, value: in}
+  - {property: harness.transform, value: tr.staging.retail.stg_salesdb__inventory_snapshot}
+  - {property: harness.retentionClass, value: standard_3y}

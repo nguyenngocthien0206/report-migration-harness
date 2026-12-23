@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import pytest
-from estate_project import Done, Project, create
+from estate_project import Done, Project, create, parallel
+from pattern_fixtures import PATTERN_TRANSFORMS, every_pattern_file
 from transform_fixtures import (
     MART,
     MERGE,
@@ -103,7 +105,20 @@ def test_a_transform_without_physical_design_plans_no_physical_item(planned: Pro
     assert physical(plan(planned, MERGE)) == {}
 
 
-def test_patterns_of_modeling_patterns_are_refused_by_every_binding(changed: Project) -> None:
+def test_every_full_binding_can_build_every_pattern(changed: Project) -> None:
+    """SPEC 32. Before `modeling-patterns` was solved, a test here pinned the refusal of these."""
+    write_files(changed, every_pattern_file())
+    done = parallel({name: partial(plan, changed, name) for name in PATTERN_TRANSFORMS})
+    for name in PATTERN_TRANSFORMS:
+        assert done[name].ok()["passed"] is True, name
+        considered = {i["binding"]: i for i in only_platform(done[name])["considered"]}
+        for binding in BINDINGS:
+            assert considered[binding]["usable"] is True, considered[binding]["reasons"]
+
+
+def test_a_pattern_that_does_not_fit_its_contract_is_refused_by_every_binding(
+    changed: Project,
+) -> None:
     add_scd2(changed)
     done = plan(changed, SCD2)
     assert done.code == 1, done.text
@@ -113,7 +128,7 @@ def test_patterns_of_modeling_patterns_are_refused_by_every_binding(changed: Pro
     considered = {item["binding"]: item for item in chosen["considered"]}
     for binding in BINDINGS:
         assert considered[binding]["usable"] is False
-        assert any("modeling-patterns" in reason for reason in considered[binding]["reasons"])
+        assert any("valid_to" in reason for reason in considered[binding]["reasons"])
 
 
 def test_an_unknown_transform_is_a_usage_error(planned: Project) -> None:

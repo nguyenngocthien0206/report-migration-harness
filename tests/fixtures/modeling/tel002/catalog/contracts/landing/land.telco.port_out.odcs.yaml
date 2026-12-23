@@ -1,0 +1,34 @@
+# Landing contract of a test project of `modeling-patterns`. The test writes the table; nothing ingests it.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.telco.port_out
+name: port_out
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Numbers of dbo.PortOut that moved to another operator up to the load date.
+  usage: Read only by the first transform of the test project.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: landing_bssdb}
+schema:
+  - name: port_out
+    physicalName: port_out
+    physicalType: table
+    quality:
+      - {id: land_port_out_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: land_port_out_pk, type: library, metric: duplicateValues, arguments: {properties: [port_out_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: port_out_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: From PortOutID.}
+      - {name: subscriber_id, logicalType: integer, required: true, classification: internal, description: From SubscriberID.}
+      - {name: port_out_date, logicalType: date, required: true, classification: internal, description: From PortOutDate (local date).}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - {property: harness.kind, value: land}
+  - {property: harness.retentionClass, value: landing_90d}

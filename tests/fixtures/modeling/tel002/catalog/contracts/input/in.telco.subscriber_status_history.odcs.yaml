@@ -1,0 +1,36 @@
+# Input contract of a test project of `modeling-patterns`: the SCD2 history that SPEC 32 asks of TEL-002.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.subscriber_status_history
+name: int_subscriber_status_history
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: Every status that a subscriber had, one row per version, as it was known at each load.
+  usage: Join on subscriber_id and a time between valid_from and valid_to. An open version has no valid_to.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: int_subscriber_status_history
+    physicalName: int_subscriber_status_history
+    physicalType: table
+    quality:
+      - {id: int_subscriber_history_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: int_subscriber_history_pk, type: library, metric: duplicateValues, arguments: {properties: [subscriber_id, valid_from]}, mustBe: 0, severity: error}
+    properties:
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: Subscriber identifier.}
+      - {name: subscription_type, logicalType: string, required: true, classification: internal, description: PREPAID or POSTPAID.}
+      - {name: activation_date, logicalType: date, required: true, classification: internal, description: Local date of the activation.}
+      - {name: is_active, logicalType: boolean, required: true, classification: internal, description: False once the number moved to another operator.}
+      - {name: churn_reason, logicalType: string, required: false, classification: internal, description: "PORT_OUT, or null while the subscriber is active."}
+      - {name: valid_from, logicalType: timestamp, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: Time in UTC of the load that first saw this status.}
+      - {name: valid_to, logicalType: timestamp, required: false, classification: internal, description: Time in UTC of the load that saw another status. Null for the open version.}
+      - {name: is_current, logicalType: boolean, required: true, classification: internal, description: True for the open version.}
+customProperties:
+  - {property: harness.kind, value: in}
+  - {property: harness.transform, value: tr.intermediate.telco.subscriber_status_history}
+  - {property: harness.retentionClass, value: standard_3y}

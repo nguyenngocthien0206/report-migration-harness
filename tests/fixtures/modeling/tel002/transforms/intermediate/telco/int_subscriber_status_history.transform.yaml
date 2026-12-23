@@ -1,0 +1,21 @@
+# Test project of `modeling-patterns`: `dimension_scd2` on the subscribers of TEL-002 (SPEC 32 rule 4).
+id: tr.intermediate.telco.subscriber_status_history
+layer: intermediate
+pattern: dimension_scd2
+description: Status of every subscriber over time, from subscribers and port-outs as known at each load.
+output:
+  contract: in.telco.subscriber_status_history
+  name: int_subscriber_status_history
+inputs:
+  subscriber: land.telco.subscriber
+  port_out: land.telco.port_out
+sql: int_subscriber_status_history.sql
+materialization: table
+grain: [subscriber_id, valid_from]
+natural_key: [subscriber_id]
+tracked_columns: [subscription_type, is_active, churn_reason]
+valid_from: valid_from
+valid_to: valid_to
+is_current: is_current
+hard_deletes: close
+owner: telco-owner@example.com

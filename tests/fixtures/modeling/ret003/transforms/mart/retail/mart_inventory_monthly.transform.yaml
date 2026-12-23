@@ -1,0 +1,16 @@
+# Test project of `modeling-patterns`: `fact_periodic_snapshot` for the inventory of RET-003 (SPEC 32 rule 4).
+# The golden test also builds it as an incremental merge, from a changed copy of this spec.
+id: tr.mart.retail.inventory_monthly
+layer: mart
+pattern: fact_periodic_snapshot
+snapshot_period: month
+description: Stock at the end of each month by store and product.
+output:
+  contract: mart.retail.inventory_monthly
+  name: mart_inventory_monthly
+inputs:
+  inventory: in.retail.inventory_snapshot
+sql: mart_inventory_monthly.sql
+materialization: table
+grain: [snapshot_month_date, store_id, product_id]
+owner: retail-owner@example.com
