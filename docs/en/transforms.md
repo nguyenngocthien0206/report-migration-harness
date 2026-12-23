@@ -101,7 +101,7 @@ The accumulating snapshot, the three dimensions and `snapshot` take `materializa
 
 ### Histories and the run time
 
-`dimension_scd2` and `snapshot` keep versions. The contract declares the validity columns, the SQL does not give them, and the grain is the key plus `valid_from`. An open version has a null `valid_to`.
+`dimension_scd2` and `snapshot` keep versions. The contract declares the validity columns, the SQL does not give them, and the grain is the key plus `valid_from`. An open version has a null `valid_to`. A version holds from `valid_from` up to, but not including, `valid_to`, so join with `t >= valid_from and (valid_to is null or t < valid_to)`, never with `between`.
 
 ```
 uv run harness transform build tr.intermediate.telco.dim_subscriber --run-at 2026-02-01T00:00:00Z
@@ -114,7 +114,7 @@ uv run harness transform build tr.intermediate.telco.dim_subscriber --run-at 202
 - `--full-refresh` drops the versions, and they cannot be built again. The build warns about it.
 - To point a fact at one version, compute `surrogate_key(<natural key>, valid_from)` in the transform that joins the dimension.
 
-With `dbt`, a history is a dbt snapshot, `<name>__history`, and a table with the columns of the contract.
+With `dbt`, a history is a dbt snapshot, `<name>__history`, and a table with the columns of the contract. The table is the record: the snapshot is made again from it before every run, so do not edit or read the snapshot. You can change the preferred binding, and the history goes on.
 
 ### Calendar
 

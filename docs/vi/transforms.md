@@ -101,7 +101,7 @@ Accumulating snapshot, ba loại dimension và `snapshot` dùng `materialization
 
 ### Lịch sử và thời điểm chạy
 
-`dimension_scd2` và `snapshot` giữ các phiên bản. Contract khai báo các cột hiệu lực, SQL không đưa ra các cột đó, và grain là khóa cộng với `valid_from`. Phiên bản đang mở có `valid_to` null.
+`dimension_scd2` và `snapshot` giữ các phiên bản. Contract khai báo các cột hiệu lực, SQL không đưa ra các cột đó, và grain là khóa cộng với `valid_from`. Phiên bản đang mở có `valid_to` null. Một phiên bản có hiệu lực từ `valid_from` tới trước `valid_to` (không tính `valid_to`), nên hãy join bằng `t >= valid_from and (valid_to is null or t < valid_to)`, đừng dùng `between`.
 
 ```
 uv run harness transform build tr.intermediate.telco.dim_subscriber --run-at 2026-02-01T00:00:00Z
@@ -114,7 +114,7 @@ uv run harness transform build tr.intermediate.telco.dim_subscriber --run-at 202
 - `--full-refresh` xóa các phiên bản, và không build lại chúng được. Build có cảnh báo về việc này.
 - Để một fact trỏ tới đúng một phiên bản, tính `surrogate_key(<natural key>, valid_from)` trong transform join với dimension.
 
-Với `dbt`, một lịch sử gồm một dbt snapshot tên `<name>__history` và một bảng có các cột của contract.
+Với `dbt`, một lịch sử gồm một dbt snapshot tên `<name>__history` và một bảng có các cột của contract. Bảng này mới là bản gốc: trước mỗi lần chạy, snapshot được tạo lại từ nó, nên đừng sửa hay đọc snapshot. Bạn đổi binding ưu tiên thì lịch sử vẫn được nối tiếp.
 
 ### Calendar
 
