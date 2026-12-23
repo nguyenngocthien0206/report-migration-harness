@@ -1,0 +1,24 @@
+# written by harness refdata; approvers add to it with `harness refdata approve`
+refdata: ref.retail.gift_category
+governance_profile: solo
+requested_at: '2026-12-23T15:26:13Z'
+change:
+  from: null
+  to: eb83caaaee3358741929aa50630ade4207f6bd6504d45c67b9b874215ab6674e
+impact:
+  control_figures_moved: false
+  marts: []
+approvals:
+- role: data_steward
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-23T15:27:07Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/reference/ref.retail.gift_category.odcs.yaml
+    sha256: b5e62c81128acdf21dfcad6b6d6bb3fe075f3d7ef5d1bc1a38206d737d8f8f3f
+  - path: reference_data/retail/gift_category.csv
+    sha256: 67c35f78296716dfe8f0b107e3c32b2c1244f44d8006deb8f065d0a960fbf919
+  - path: reference_data/retail/gift_category.refdata.yaml
+    sha256: edd6a42cd14c5d06e047ecac629318e684a9568dac3fe9560e50b1d0d0be740b
+status: approved

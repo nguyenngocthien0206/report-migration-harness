@@ -1,0 +1,24 @@
+# written by harness refdata; approvers add to it with `harness refdata approve`
+refdata: ref.telco.recharge_channel_map
+governance_profile: solo
+requested_at: '2026-12-23T15:26:07Z'
+change:
+  from: null
+  to: b140875712d2bb05b87cc1285b5509f0c85134b92eff89c7ab814413fe6e6fcd
+impact:
+  control_figures_moved: false
+  marts: []
+approvals:
+- role: data_steward
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-23T15:27:00Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml
+    sha256: 5ec099028b9e20b60e26a106211f258b99c8d2a0854c045dfe336c07191ecbb9
+  - path: reference_data/telco/recharge_channel_map.csv
+    sha256: dde9d2819e4b07a343f673b986c152d2d2398164950314991bd8903fa377274d
+  - path: reference_data/telco/recharge_channel_map.refdata.yaml
+    sha256: bb889a5caf61ee015cfa33a4f0de92e35910be0d077db83d419ac831071476d1
+status: approved
