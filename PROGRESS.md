@@ -23,7 +23,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `reference-data` | open | | split from `transforms` |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
-| `parity` | in-progress | | branch `problem/parity` |
+| `parity` | solved | 2026-12-23 | marked solved by the owner before the PR was merged |
 | `semantic-layer` | open | | |
 | `industry-packs` | open | | |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
@@ -58,7 +58,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `parity` on branch `problem/parity`: built and reviewed; waiting for the owner's review and `solved` mark.
+- `parity` is solved (2026-12-23); its PR from `problem/parity` waits for the merge. Next: `/next-problem`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -320,7 +320,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). Waiting for the owner's review of the root oracle data and parity block, and the `solved` mark.
+- 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). The owner reviewed the root oracle data and parity block and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Live tests green on this machine (53 passed, `live` = `emulated` for all 16 cases); full suite 7289 passed, 54 skipped. The owner accepted the emulations and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `excel-logic-extraction`: `excel_workbook` extractor, workbook linking in `inventory scan --workbooks`, workbook bundles in `harness extract`, `harness workbook extract|recompute`, PRS-001 and LGC-003; goldens for the 8 workbooks; CI part `tests/workbooks` with LibreOffice. spec-guardian passed with follow-ups; majors and minors fixed with tests or recorded as Q-067 to Q-074. Full suite 7087 passed, 37 skipped. The owner had the example aligned with the code (Q-072, new `oracle_hash` in the example manifests) and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `verify-pipeline`: `harness verify` V1 to V7 and V5b in a sandbox per migration, with `summary.json` evidence; pack checks as ODCS `custom` rules with lint; `implemented` needs a green V1 to V7 run on the current inputs; G3 to G6 review their own evidence. spec-guardian blocked once (unbuilt mart passed V5, SQL errors ended in exit 3) plus majors (what `implemented` needs, the inputs hash, G3 at an older commit, `text` rules, null keys); all fixed with tests and Q-056 to Q-063. The re-review passed with follow-ups (a crash on a hidden landing failure, engine errors versus infrastructure, versions checked first), fixed. The owner kept exclusive Between bounds (Q-057) and a green V1 to V7 run for `implemented` (Q-060), and marked it solved. Next: `/next-problem`.
