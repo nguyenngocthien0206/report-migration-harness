@@ -207,6 +207,7 @@ From `modeling-patterns`:
 - Histories run on DuckDB only; `platform-rendering` brings other platforms. Holidays are loaded by hand until `reference-data`.
 - A run that changes nothing leaves no time in the history, so an earlier `--run-at` after it is accepted; `strategy: timestamp` does not check the order of runs (Q-097).
 - TRF-006 does not see a dimension that is derived inside the SQL of a fact (Q-096).
+- A value that overflows the contract's type in a pattern that keeps rows stops the run with exit 3, not 1, because the connector cannot tell bad data from a broken engine. Nothing is written.
 - Incremental transforms do not check required columns before they write; the check after the build reports them.
 
 From `semantic-layer`:
