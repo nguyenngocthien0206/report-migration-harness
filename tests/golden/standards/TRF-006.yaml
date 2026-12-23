@@ -1,0 +1,260 @@
+rule: TRF-006
+fail:
+  - name: mart derives the registered dimension from orders
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {customer: land.sales.customer}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+      - file: transforms/mart/retail/mart_customer.transform.yaml
+        write: |
+          id: tr.mart.retail.customer
+          layer: mart
+          pattern: select
+          description: One row per customer.
+          output: {contract: mart.retail.customer, name: mart_customer}
+          inputs: {customer: in.sales.orders}
+          sql: mart_customer.sql
+          materialization: table
+          grain: [customer_id]
+          owner: retail-owner@example.com
+    expect:
+      - {file: transforms/mart/retail/mart_customer.transform.yaml, at: output}
+  - name: registered dimension that no transform builds is derived by name
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/mart/retail/mart_customer.transform.yaml
+        write: |
+          id: tr.mart.retail.customer
+          layer: mart
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: mart.retail.dim_customer, name: mart_dim_customer}
+          inputs: {orders: in.sales.orders}
+          sql: mart_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+    expect:
+      - {file: transforms/mart/retail/mart_customer.transform.yaml, at: output}
+  - name: another name but the same natural key
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {customer: land.sales.customer}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+      - file: transforms/mart/retail/mart_customer.transform.yaml
+        write: |
+          id: tr.mart.retail.buyer
+          layer: mart
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: mart.retail.buyer, name: mart_buyer}
+          inputs: {orders: in.sales.orders}
+          sql: mart_buyer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+    expect:
+      - {file: transforms/mart/retail/mart_customer.transform.yaml, at: output}
+  - name: second dimension of the intermediate layer
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {customer: land.sales.customer}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+      - file: transforms/intermediate/retail/int_dim_buyer.transform.yaml
+        write: |
+          id: tr.intermediate.retail.dim_buyer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.retail.dim_buyer, name: int_dim_buyer}
+          inputs: {orders: in.sales.orders}
+          sql: int_dim_buyer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+    expect:
+      - {file: transforms/intermediate/retail/int_dim_buyer.transform.yaml, at: output}
+pass:
+  - name: example project
+    patch: []
+  - name: only the registered transform builds the dimension
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {customer: land.sales.customer}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+  - name: mart joins the registered contract
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {customer: land.sales.customer}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+      - file: transforms/mart/retail/mart_customer.transform.yaml
+        write: |
+          id: tr.mart.retail.customer
+          layer: mart
+          pattern: select
+          description: One row per customer.
+          output: {contract: mart.retail.customer, name: mart_customer}
+          inputs: {customer: in.sales.dim_customer}
+          sql: mart_customer.sql
+          materialization: table
+          grain: [customer_id]
+          owner: retail-owner@example.com
+  - name: mart joins the transform that builds the registered contract
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {customer: land.sales.customer}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+      - file: transforms/mart/retail/mart_customer.transform.yaml
+        write: |
+          id: tr.mart.retail.customer
+          layer: mart
+          pattern: select
+          description: One row per customer.
+          output: {contract: mart.retail.customer, name: mart_customer}
+          inputs: {customer: tr.intermediate.sales.dim_customer}
+          sql: mart_customer.sql
+          materialization: table
+          grain: [customer_id]
+          owner: retail-owner@example.com
+  - name: a dimension that feeds the registered one
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {history: in.sales.customer_history}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+      - file: transforms/intermediate/sales/int_customer_history.transform.yaml
+        write: |
+          id: tr.intermediate.sales.customer_history
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.customer_history, name: int_customer_history}
+          inputs: {customer: land.sales.customer}
+          sql: int_customer_history.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+  - name: a dimension with another key
+    patch:
+      - {file: catalog/conformed_dimensions.yaml, set: dimensions, value: [{dimension: customer, product: target.retail.revenue-reporting, contract: in.sales.dim_customer}]}
+      - file: transforms/intermediate/sales/int_dim_customer.transform.yaml
+        write: |
+          id: tr.intermediate.sales.dim_customer
+          layer: intermediate
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: in.sales.dim_customer, name: int_dim_customer}
+          inputs: {customer: land.sales.customer}
+          sql: int_dim_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
+      - file: transforms/mart/retail/mart_customer.transform.yaml
+        write: |
+          id: tr.mart.retail.store
+          layer: mart
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: mart.retail.store, name: mart_store}
+          inputs: {orders: in.sales.orders}
+          sql: mart_store.sql
+          materialization: table
+          grain: [store_id]
+          natural_key: [store_id]
+          owner: retail-owner@example.com
+  - name: nothing is registered
+    patch:
+      - file: transforms/mart/retail/mart_customer.transform.yaml
+        write: |
+          id: tr.mart.retail.customer
+          layer: mart
+          pattern: dimension_scd1
+          description: One row per customer.
+          output: {contract: mart.retail.customer, name: mart_customer}
+          inputs: {orders: in.sales.orders}
+          sql: mart_customer.sql
+          materialization: table
+          grain: [customer_id]
+          natural_key: [customer_id]
+          owner: retail-owner@example.com
