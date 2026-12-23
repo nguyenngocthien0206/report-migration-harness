@@ -11,6 +11,8 @@ from typing import Any
 import pytest
 from ruamel.yaml import YAML
 
+from harness.core.refdata.versions import digest_of
+
 MIGRATION = "migrations/RET-001-monthly-net-revenue"
 FIXTURES = "packs/retail-ecommerce/metrics/fixtures"
 
@@ -68,6 +70,7 @@ COPIES = {
     ),
     "recon.l2.yaml": "reconciliations/retail/l2_monthly_net_revenue.recon.yaml",
     "recon.l4.yaml": "reconciliations/retail/finance_close.recon.yaml",
+    "refdata-approval.yaml": "reference_data/telco/recharge_channel_map.approval.yaml",
     "refdata.yaml": "reference_data/telco/recharge_channel_map.refdata.yaml",
     "report.yaml": "reports/retail/monthly_net_revenue.report.yaml",
     "resources.dev.yaml": "infrastructure/dev/retail.resources.yaml",
@@ -157,8 +160,17 @@ def test_recorded_hashes_of_existing_files_are_real(examples: Path) -> None:
                 assert recorded == real, f"{path.relative_to(examples)} records an old hash: {name}"
                 checked.add(name)
     assert checked == {
+        "catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml",
         "catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml",
         f"{MIGRATION}/analysis.md",
         f"{MIGRATION}/evidence/summary.json",
         f"{MIGRATION}/legacy/vw_ExportMonthlyRevenue.sql",
+        "reference_data/telco/recharge_channel_map.csv",
+        "reference_data/telco/recharge_channel_map.refdata.yaml",
     }
+
+
+def test_the_approved_version_of_the_reference_table_is_real(examples: Path) -> None:
+    record = YAML(typ="safe", pure=True).load(read(examples / COPIES["refdata-approval.yaml"]))
+    files = {item["path"] for item in record["approvals"][0]["evidence"]}
+    assert record["change"]["to"] == digest_of({f: (examples / f).read_bytes() for f in files})

@@ -149,10 +149,10 @@ All commands take `--root DIR` and `--json`. `--base REF` names the branch or co
 | --- | --- |
 | `harness refdata impact <id> [--base REF]` | Build every affected mart with the old and the new rows and write `build/refdata/<id>/impact.md` and `impact.json`. Exit 1 when the data is wrong or a mart breaks with it, 2 when a landing table or the base is missing. |
 | `harness refdata request <id> [--base REF] [--by P]` | The same, then write the draft record `<name>.approval.yaml`. Exit 1 when nothing changed. Agents may request. |
-| `harness refdata approve <id> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--by P] [--pr N]` | Add your decision. Exit 1 when the role is not needed or the data changed since the request. `enterprise` needs `--pr`. Refused for agents (exit 1). |
+| `harness refdata approve <id> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--base REF] [--by P] [--pr N]` | Add your decision. In `solo` the impact is computed again first. Exit 1 when the role is not needed, the data changed since the request, or the record has other numbers. `enterprise` needs `--pr`. Refused for agents (exit 1). |
 | `harness refdata status [<id>]...` | Show whether the version of each table is approved, and why not. Exit 1 when one is not. |
 
-Details: [Reference data](reference-data.md).
+Details: [Transforms](transforms.md#reference-data).
 
 ## harness signoff
 

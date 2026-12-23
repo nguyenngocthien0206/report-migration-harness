@@ -1,0 +1,24 @@
+# reference_data/telco/recharge_channel_map.approval.yaml
+# written by harness refdata; approvers add to it with `harness refdata approve`
+refdata: ref.telco.recharge_channel_map
+governance_profile: enterprise
+requested_at: "2026-12-22T03:00:00Z"
+change:
+  from: null      # the first version; later the hash of the table on the base branch
+  to: "b4f12ffe6d1f5224a1c492b1e2a99565cf27511a565962af3dbfa695a886dc52"      # spec, CSV and contract together
+impact:
+  control_figures_moved: false      # true asks for the data_owner too
+  marts: []      # no mart reads this table yet
+approvals:
+  - role: data_steward
+    principal: telco-steward@example.com
+    at: "2026-12-23T08:10:00Z"
+    decision: approve
+    conditions: []
+    comment: The codes and channels are those of the recharge report of today.
+    evidence:
+      - {path: catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml, sha256: "043b9a54bf66f50401bcd00c0a4f3ca4b8547c7c983ccd7143434d10c7a706c5"}
+      - {path: reference_data/telco/recharge_channel_map.csv, sha256: "31328a1f12b6199eddb2f00351f6abfa4275dd2d8b1fc27991d54ffa3980e13b"}
+      - {path: reference_data/telco/recharge_channel_map.refdata.yaml, sha256: "a691b93f00980caf1dd1f01e67bf9dcf74c6ce61c63e216f568e30fed33fe9c0"}
+    forge_approval: {provider: github, pr: 143, reviewer_login: telco-steward-a, verified: true}
+status: approved      # computed by harness

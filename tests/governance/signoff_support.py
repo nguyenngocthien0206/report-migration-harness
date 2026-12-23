@@ -204,6 +204,8 @@ def clear_signoffs(root: Path) -> None:
     """Remove the example records, so that each test writes its own."""
     for path in (root / SIGNOFFS).glob("*.yaml"):
         path.unlink()
+    for path in (root / "reference_data").glob("*/*.approval.yaml"):
+        path.unlink()
 
 
 def statuses(root: Path) -> dict[str, dict[str, Any]]:

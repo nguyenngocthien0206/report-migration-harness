@@ -149,10 +149,10 @@ Mọi lệnh nhận `--root DIR` và `--json`. `--base REF` là nhánh hoặc co
 | --- | --- |
 | `harness refdata impact <id> [--base REF]` | Build mọi mart bị ảnh hưởng với dòng cũ và dòng mới, rồi ghi `build/refdata/<id>/impact.md` và `impact.json`. Mã thoát 1 khi dữ liệu sai hoặc có mart bị vỡ, 2 khi thiếu bảng landing hoặc commit gốc. |
 | `harness refdata request <id> [--base REF] [--by P]` | Như trên, rồi ghi bản duyệt nháp `<name>.approval.yaml`. Mã thoát 1 khi không có gì đổi. Agent được yêu cầu. |
-| `harness refdata approve <id> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--by P] [--pr N]` | Thêm quyết định của bạn. Mã thoát 1 khi vai trò không cần thiết hoặc dữ liệu đã đổi sau khi yêu cầu. `enterprise` cần `--pr`. Agent bị từ chối (mã thoát 1). |
+| `harness refdata approve <id> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--base REF] [--by P] [--pr N]` | Thêm quyết định của bạn. Ở `solo`, tác động được tính lại trước. Mã thoát 1 khi vai trò không cần thiết, dữ liệu đã đổi sau khi yêu cầu, hoặc bản duyệt có số khác. `enterprise` cần `--pr`. Agent bị từ chối (mã thoát 1). |
 | `harness refdata status [<id>]...` | Cho biết phiên bản của từng bảng đã được duyệt chưa và vì sao. Mã thoát 1 khi còn bảng chưa được duyệt. |
 
-Chi tiết: [Dữ liệu tham chiếu](reference-data.md).
+Chi tiết: [Transforms](transforms.md#dữ-liệu-tham-chiếu).
 
 ## harness signoff
 
