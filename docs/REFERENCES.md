@@ -2447,3 +2447,108 @@ Adds to "Incremental models in dbt-duckdb 1.12.0" above.
 [mp-ddb-exec]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/execution/operator/persistent/physical_merge_into.cpp
 [mp-ddb-bysource]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.0/test/sql/merge/merge_into_by_source.test
 [mp-ddb-local]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/test/sql/transactions/test_transaction_local_data.test
+
+## Reference data (dbt seeds)
+
+All facts retrieved 2026-12-23 for the `reference-data` problem. Installed: dbt-core 1.12.8, dbt-adapters 1.25.0, dbt-common 1.39.0, dbt-duckdb 1.12.0, agate 1.9.1, duckdb 1.5.6. Paths are relative to `.venv/lib/python3.12/site-packages/`; `seeds/` is short for `dbt/include/global_project/macros/materializations/seeds/`. The source was **read, not run**: no experiment was made. DuckDB's C++ files were read at tag v1.5.6 through a summarizing fetch, so they are cited without line numbers. "Inference" marks a conclusion no source states; "to be tested" marks a point that must be measured before the harness relies on it. The dbt docs pages are not versioned.
+
+### Seed config and properties
+- All seven keys are valid in a properties file under `seeds[].config`, and in `dbt_project.yml` with a `+` prefix; seeds cannot be configured from the CSV ([rd-cfg]). In source: `delimiter` (default `,`) and `quote_columns` (default none) in `dbt/artifacts/resources/v1/seed.py` L14-18; `enabled`, `alias`, `schema` in `config.py` L47-59 of the same directory; `column_types` L109-112; `full_refresh` L113.
+- `column_types`: a map of column name to database type. The names are **case-sensitive** ([rd-types]) and must equal the header cell exactly. A name that is not in the header gives only a warning and is ignored (`dbt/context/providers.py` L1311-1329).
+- `quote_columns`: when unset, dbt quotes the column names (`dbt/adapters/base/impl.py` L1207-1220; no override found in the duckdb adapter's `impl.py`). The docs recommend setting it explicitly ([rd-quote]).
+- `schema` and `alias` go through `generate_schema_name` and `generate_alias_name` like every other node (see "Sources, schemas, aliases, databases" above).
+- `full_refresh` in the config wins over the `--full-refresh` flag (`dbt/include/global_project/macros/materializations/configs.sql` L6-12).
+- `fast` is a key of dbt-duckdb only (next section). dbt's check for unknown config keys runs only for BigQuery, Databricks, Redshift and Snowflake (`dbt/jsonschemas/jsonschemas.py` L19-24, L183-193). Inference: `fast` in the YAML raises no deprecation warning on DuckDB. It is not in the dbt-duckdb README ([rd-dd-readme]).
+- **`seed-paths` is not needed** when the CSV files are in `seeds/`: the default is `["seeds"]` (`dbt/config/project.py` L484-486; [rd-paths]). Custom paths must be relative to `dbt_project.yml` ([rd-paths]). Only `.csv` files are read (`dbt/parser/read_files.py` L466-470). YAML files are read from every source path, `seeds/` and `models/` included (`project.py` L495-503).
+- **Data tests can be attached to seed columns** with `seeds[].columns[].data_tests` ([rd-seeds]; `dbt/parser/schemas.py` L240-243).
+- Model contracts do not cover seeds (see "Model contracts" above).
+
+### `dbt build` with seeds
+- `build` runs seeds: the runner map has `NodeType.Seed` (`dbt/task/build.py` L45-54), and the docs say resources run "in DAG order" ([rd-build]). A selected seed runs before the selected models that `ref()` it.
+- Data tests on a seed run before the models downstream of it, and a failing test with severity `error` skips them (`build.py` L38-43, L255-260 adds the test edges; [rd-build]).
+- **A seed that is only named by `ref()` and not selected is not built.** The queue holds the selected nodes only (`dbt/graph/selector.py` L378-389), and "Whichever resources are selected, those are the ones that `build` will run/test/snapshot/seed" ([rd-build]). Inference: the model then reads the table left by an earlier run, or fails when there is none. Select the seed by name, or use `+<model>` to include all ancestors.
+
+### Loading in dbt-duckdb 1.12.0
+- `duckdb__create_csv_table` (`dbt/include/duckdb/macros/seed.sql` L58-84): `create table <this> (<column> <type>, ...)` in header order. The type is the `column_types` entry, otherwise the type agate inferred. No constraints are written.
+- `duckdb__seed_column_type` (`dbt/include/duckdb/macros/utils/data_types.sql` L12-20) returns the declared type unchanged, except a bare `float`, which becomes `DOUBLE` when the flag `duckdb_float_as_double` is on.
+- `duckdb__load_csv_rows` (`seed.sql` L10-56) has two paths:
+  - **`fast` (default true)**: DuckDB reads the CSV file itself, not the agate table (L11-19):
+
+    ```sql
+    COPY <this> FROM '<path>' (FORMAT CSV, HEADER TRUE, DELIMITER '<delimiter>', NULLSTR ['', 'null', 'NULL', 'Null'])
+    ```
+
+    There is no config to change these options or to add others.
+  - `fast: false`: `insert into <this> (<columns>) values (?, ...)` in batches of 10,000 rows, with the values parsed by agate (L22-52).
+- **Quoted nulls are read as NULL.** The COPY does not set `allow_quoted_nulls`, whose default is `true`: "Allow the conversion of quoted values to `NULL` values" ([rd-ddb-csv]; also in [rd-ddb-opts]).
+  - DuckDB's own tests show it: `42,""` gives NULL by default and an empty string with `allow_quoted_nulls=False` ([rd-ddb-qn]), and a `COPY` into an existing table gives NULL for a column whose quoted values are kept with `allow_quoted_nulls=False` ([rd-ddb-esq]).
+  - So `""`, `"null"`, `"NULL"` and `"Null"` all become NULL, quoted or not. The comparison is exact, byte by byte ([rd-ddb-scan]): `nUll` and a cell with only spaces stay text.
+  - Consequence: **a seed cannot hold an empty string or the text `null`** in a VARCHAR column. The `plain_sql` binding must turn the same four spellings into NULL, or the file check must refuse them.
+- The two paths differ. Agate compares after `strip().lower()` (`agate/data_types/text.py` L26-32), so with `fast: false` a cell with only spaces, ` null ` and `nUll` become NULL too.
+
+### What the COPY sniffs
+- `auto_detect` is `true` by default ([rd-ddb-opts]) and the dbt-duckdb COPY does not turn it off. The sniffer runs for a COPY as well, even though the columns come from the table ([rd-ddb-mfi]).
+  - **Fixed:** delimiter, header, null strings, column names and types. For `COPY` "the types of the table that we are copying into will be used instead" of detected types ([rd-ddb-auto]).
+  - **Sniffed:** quote, escape, comment character and line ending, from a sample of 20,480 rows ([rd-ddb-auto], [rd-ddb-dialect]).
+- Quote and escape candidates: none, `"` or `'` as the quote, with none, `"`, `'` or `\` as the escape ([rd-ddb-dialect]). **Risk, to be tested:** a file where values begin and end with `'` may be read with `'` as the quote character.
+- Comment candidates: none or `#`. `#` is accepted only when at least one `#` line has another number of columns and at least 60% of the detected comment lines qualify ([rd-ddb-dialect]). Inference: data rows that start with `#` and have all columns are kept. To be tested.
+- Date and timestamp formats: the docs say the type step is skipped for `COPY`, but the sniffer source calls `DetectTypes()` in every full sniff ([rd-ddb-sniff]). **Not settled:** whether a non-ISO date such as `03/04/2024` fails or is read with a detected format. ISO 8601 dates only, checked by the harness, avoid the question.
+- Columns are matched **by position**: without a column list the COPY takes the table's columns in order ([rd-ddb-bind]). With `HEADER TRUE` set by the user, a header name that differs from the table is not an error in the header step ([rd-ddb-header]).
+- Rows with too few or too many columns are errors in DuckDB ([rd-ddb-faulty]); `null_padding` is off by default ([rd-ddb-opts]).
+- Spaces ([rd-ddb-scan]): unquoted values are not trimmed; spaces inside the quotes are kept; spaces between the closing quote and the delimiter are dropped.
+- Doubled quotes are the default escape (`escape` is `"`, [rd-ddb-csv]). The docs pages read say nothing about newlines inside quoted values. **To be tested:** a `""` pair and an embedded newline through this exact COPY, also in a file whose only quoted value is the last one.
+
+### Agate reads the file first
+- `load_agate_table()` always parses the whole file, in the `fast` path too (`seeds/seed.sql` L12). There the agate table gives only the column names and the row count (L33-36, and `create_csv_table`).
+- Every column in `column_types` is forced to agate `Text` (`dbt_common/clients/agate_helper.py` L59-74) and is skipped by the type tester (`agate/type_tester.py` L102-105, L118-121). **With `column_types` for all columns nothing is inferred**, and no cell can fail a cast: `Text.cast` raises nothing.
+- What can still fail in agate, before anything is loaded:
+  - a row with more values than the header: `ValueError` (`agate/table/__init__.py` L119-122), reported as a compilation error (`providers.py` L1337-1338; `dbt/exceptions.py` L287-292);
+  - a file that is not UTF-8 (`agate_helper.py` L154; a UTF-8 BOM is skipped, L155-156);
+  - a cell longer than Python's `csv` field limit (`agate/csv_py3.py` L29-37).
+- A row with **fewer** values is padded with nulls by agate (`table/__init__.py` L123-124); only the COPY refuses it.
+- An empty or repeated header name is renamed (`agate/utils.py` L266-292: a letter, or `<name>_2`) with a warning only.
+- A bad value for the declared type (for example `abc` in a `DECIMAL` column) passes agate and fails in the COPY.
+- **Header only, no rows:** the table is created with the declared types and the load is skipped (`seeds/seed.sql` L26-37). An existing table is truncated. A column without `column_types` gets agate's first candidate, `Integer` (inference from `type_tester.py` L123-129).
+- A file of 0 bytes: `next(reader)` in `agate/table/from_csv.py` L73 has no header to read. Inference: `StopIteration`, which `load_agate_table` does not catch. To be tested.
+
+### An existing seed table
+- Not a full refresh: `truncate table`, then the load. **The table keeps its old columns and types** (`seeds/helpers.sql` L33-44). The docs say renamed or added columns make the load fail and need `--full-refresh` ([rd-seeds]); changed `column_types` need it too ([rd-types]).
+- **With the `fast` COPY, a renamed or reordered header with the same number of columns may load silently into the old columns**, because columns are matched by position and dbt compares nothing. Inference from the source above, to be tested. With `fast: false` the insert names the columns (`seed.sql` L24, L37), so a renamed column fails.
+- Full refresh (config or flag): the table is dropped and created again from the new header and types (`helpers.sql` L35-37).
+  - The drop is `drop table if exists ... cascade` where the catalog supports it (`dbt/include/duckdb/macros/adapters.sql` L368-376). Whether DuckDB then drops dependent views was not checked.
+  - The drop runs with `auto_begin=False` (L369), while the create and the load open a transaction (`seed.sql` L18, L79). Inference: when no transaction is open yet, the drop commits on its own, and a load that fails afterwards leaves no table. To be tested.
+- A **view** with the same name is an error (`seeds/seed.sql` L24-25).
+- Inference: `full_refresh: true` in each seed's config makes column and type changes safe without a flag. Seeds are small, so the cost is low.
+
+### Seed size and state
+- dbt hashes a seed's content up to 1 MiB (`--maximum-seed-size-mib`, `DBT_ENGINE_MAXIMUM_SEED_SIZE_MIB`, default 1, 0 means no limit; `dbt/cli/params.py` L334-340). A larger file gets a hash of its path only (`dbt/parser/read_files.py` L135-148; `dbt/contracts/files.py` L170-174), so `state:modified` misses content changes ([rd-state]).
+- It does not limit loading, and `dbt build --select` without `state:` does not use it. Inference: it has no effect on the harness, which selects by name and passes `--no-partial-parse` (`src/harness/bindings/transform/dbt/binding.py` L289-301).
+
+### To be tested before relying on it
+1. `""`, `"null"`, a cell with only spaces, and spaces around quoted and unquoted values, through the dbt COPY and through `plain_sql`.
+2. A doubled quote, an embedded newline, CRLF line endings, values wrapped in `'`, and rows starting with `#`.
+3. A date that is not ISO 8601, and a decimal with more digits than the declared scale.
+4. A renamed or reordered header of the same width without a full refresh.
+5. A full refresh whose load fails: is the old table still there?
+6. A header-only file and a 0-byte file.
+
+[rd-cfg]: https://docs.getdbt.com/reference/seed-configs
+[rd-types]: https://docs.getdbt.com/reference/resource-configs/column_types
+[rd-quote]: https://docs.getdbt.com/reference/resource-configs/quote_columns
+[rd-paths]: https://docs.getdbt.com/reference/project-configs/seed-paths
+[rd-seeds]: https://docs.getdbt.com/docs/build/seeds
+[rd-build]: https://docs.getdbt.com/reference/commands/build
+[rd-state]: https://docs.getdbt.com/reference/node-selection/state-comparison-caveats
+[rd-dd-readme]: https://raw.githubusercontent.com/duckdb/dbt-duckdb/1.12.0/README.md
+[rd-ddb-csv]: https://duckdb.org/docs/1.5/data/csv/overview
+[rd-ddb-auto]: https://duckdb.org/docs/1.5/data/csv/auto_detection
+[rd-ddb-faulty]: https://duckdb.org/docs/1.5/data/csv/reading_faulty_csv_files
+[rd-ddb-opts]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/include/duckdb/execution/operator/csv_scanner/csv_reader_options.hpp
+[rd-ddb-mfi]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/execution/operator/csv_scanner/table_function/csv_multi_file_info.cpp
+[rd-ddb-dialect]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/execution/operator/csv_scanner/sniffer/dialect_detection.cpp
+[rd-ddb-sniff]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/execution/operator/csv_scanner/sniffer/csv_sniffer.cpp
+[rd-ddb-header]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/execution/operator/csv_scanner/sniffer/header_detection.cpp
+[rd-ddb-scan]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/execution/operator/csv_scanner/scanner/string_value_scanner.cpp
+[rd-ddb-bind]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/planner/binder/statement/bind_copy.cpp
+[rd-ddb-qn]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/test/sql/copy/csv/test_allow_quoted_nulls_option.test
+[rd-ddb-esq]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/test/sql/copy/csv/empty_string_quote.test
