@@ -85,7 +85,7 @@ Details: [Canonical SQL](canonical-sql.md).
 
 | Command | Does |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V8 to V14 `skipped`. V1 to V5 stop at the first failure. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, or a platform other than `duckdb`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V8 and V10 to V14 `skipped`. V1 to V5 stop at the first failure. V9 writes `evidence/parity.md` and `evidence/diffs/`. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, a platform other than `duckdb` or a parity block that does not fit the oracle or the contract, 3 when the legacy server cannot be reached in mode `live`. |
 
 Details: [Lifecycle](lifecycle.md#verify).
 

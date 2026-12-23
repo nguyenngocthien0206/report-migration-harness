@@ -152,7 +152,7 @@ harness oracle run RET-002 --case q2_2026 --json
 | Mode | Câu trả lời lấy từ đâu |
 | --- | --- |
 | `live` | View (`select * from ...`) hoặc procedure (`exec ...` với tham số của case) trên kết nối chỉ-đọc tới hệ thống cũ. Procedure chạy trong một transaction rồi rollback. |
-| `emulated` | Định nghĩa của object, dịch sang engine tham chiếu, chạy trên bản demo của database cũ (`default_url` của kết nối). Procedure có temp table, vòng lặp hay ghi dữ liệu thì cần một `legacy/emulation.sql` đã được duyệt (LGC-001). |
+| `emulated` | Định nghĩa của object, dịch sang engine tham chiếu, chạy trên bản demo của database cũ: địa chỉ trong biến môi trường nếu đó là file DuckDB, nếu không thì `default_url` của kết nối. Procedure có temp table, vòng lặp hay ghi dữ liệu thì cần một `legacy/emulation.sql` đã được duyệt (LGC-001). |
 | `snapshot` | File xuất từ hệ thống cũ, `legacy.oracle.snapshot`, hash phải bằng `legacy.oracle.sha256`. Snapshot của một procedure chỉ trả lời case đầu tiên. |
 | `workbook_snapshot` | Dữ liệu dán trong workbook của người dùng, `{sheet, range, as_of}`. Nguồn có thể đã đổi từ ngày `as_of`, nên kết quả không chặn (gating) trừ khi owner đặt `gating: true`. |
 

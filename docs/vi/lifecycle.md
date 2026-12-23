@@ -81,9 +81,10 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V5b equivalence | Build bằng transform binding full còn lại rồi so từng relation theo từng dòng. Nếu chỉ có một binding full thì có một cảnh báo rằng không có gì được so. |
 | V6 schema | Mọi relation so với contract của nó: cột, kiểu, required, grain. Thiếu cột thì finding chỉ ra file SQL cần sửa. |
 | V7 quality | Các quality rule ODCS của contract và các pack check mà chúng gọi. Chỉ finding có severity `error` mới làm bước này fail. |
-| V8 tới V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
+| V9 parity | Oracle legacy của mọi case trong `parity.cases` so với mart đã build, như SPEC 11.1 mô tả. Xem [Parity](#parity). |
+| V8, V10 tới V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
 
-- V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061).
+- V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061). V9 chạy khi transform target đã được build; nếu không thì ghi `skipped`.
 - Khi V4 hoặc V5 không được chọn, nó vẫn chạy cho các bước cần nó, và lỗi của nó được báo ở bước đầu tiên trong các bước đó.
 - `--steps` nhận `V1-V7`, `V3,V6` hoặc `V5b`. Một khoảng đi theo thứ tự ở bảng trên, nên `V1-V7` có cả V5b.
 - `--binding transform=<b>` chọn binding cho V5; V5b dùng binding full còn lại đã được cài.
@@ -109,11 +110,55 @@ Verify ghi `migrations/<thư mục>/evidence/summary.json`, được kiểm theo
 | `versions` | Standards, các pack trong `packs.lock`, contract của migration, platform profile, và từng binding kèm version của tool. |
 | `hashes` | `oracle` (oracle hash đã ghi), `inputs` (các file neutral mà migration dùng) và `rendered` (bản render của các transform binding). |
 | `steps` | Trạng thái, finding, thời gian, artifact và note của từng bước. |
-| `parity` | `{cases: []}` cho tới [`parity`](../problems/parity.md). |
+| `parity` | `cases`: với mỗi case là oracle mode, số dòng mỗi bên, số khóa khớp, số khóa thiếu ở mỗi bên, số measure lệch, số accepted difference đã áp và tổng theo từng measure. |
 
 Không secret nào được ghi ra (SEC-003): giá trị của mọi biến mà một `*_secret_ref` trong `harness.yaml` trỏ tới đều bị che.
 
-`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại, và trong đó V1 tới V7 cùng V5b đều đã chạy và đạt (Q-060). Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. Bản ghi sign-off và `status`, `history` của manifest không nằm trong hash, nên việc yêu cầu ký duyệt hay chuyển trạng thái không làm evidence cũ đi. `verified` còn chờ V8 tới V14.
+`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại, và trong đó V1 tới V7 cùng V5b đều đã chạy và đạt (Q-060). Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. Bản ghi sign-off và `status`, `history` của manifest không nằm trong hash, nên việc yêu cầu ký duyệt hay chuyển trạng thái không làm evidence cũ đi. `verified` còn chờ V8 và V10 tới V14.
+
+### Parity
+
+V9 chạy mỗi case của `parity.cases` qua bảy bước:
+
+1. Oracle trả lời case theo mode của `legacy.oracle`, giống `harness oracle run`.
+2. Target chạy `select <các cột được map> from <mart đã build> where <target_filter>`. Filter là canonical SQL trên các cột của target contract.
+3. Lấy dữ liệu hai bên về, mỗi bên tối đa `parity.max_rows` dòng (Q-082).
+4. Chuẩn hóa giá trị theo `parity.normalize`: `trim_strings`, `case_insensitive_keys`, `null_equals_empty`. Một khóa xuất hiện hai lần ở một bên là lỗi grain, và case dừng ở đó.
+5. Nối khóa đủ hai phía. Một measure khớp khi chênh lệch nằm trong `abs_tolerance`, hoặc trong `rel_tolerance` của giá trị lớn hơn. Attribute phải bằng nhau.
+6. Áp các accepted difference. Một accepted difference có `expected` không khớp với cái parity tìm thấy, hoặc không gặp khác biệt nào, làm case fail.
+7. So tổng theo từng measure, với tolerance của một giá trị. Tổng sai chỉ làm case fail khi có `fail_on_total`.
+
+V9 ghi `skipped` khi manifest chưa có khối `parity`; khối này bắt buộc từ `specified`.
+
+Khi `legacy.oracle` có khối `workbook_snapshot` và dùng một mode khác, mỗi case còn được so với workbook snapshot, như SPEC 6.6 yêu cầu (Q-087). Phần so này có mục riêng trong `parity.md`, file riêng `diffs/<case>.workbook_snapshot.csv` và một mục riêng trong `summary.json` với `oracle_mode: workbook_snapshot`. Finding của nó chỉ là cảnh báo, trừ khi snapshot đặt `gating: true`; accepted difference chỉ áp cho oracle chính.
+
+Tolerance lấy từ parity profile của pack (`parity.profile`, ví dụ `core/financial_amounts`). Giá trị trong manifest thắng giá trị của profile.
+
+V9 ghi hai loại file cạnh `summary.json`:
+
+- `evidence/parity.md` là báo cáo cho người duyệt đọc: mỗi case một bảng, các tổng, tối đa 20 dòng lệch, và một hint.
+- `evidence/diffs/<case>.csv` luôn có cùng các cột (các khóa, `status`, rồi `<cột>_legacy` và `<cột>_target` cho mỗi measure và attribute) và liệt kê mọi khóa lệch với `status` (`missing_in_target`, `missing_in_legacy`, `measure_mismatch` hoặc `accepted`) và giá trị của mỗi bên.
+
+Cả hai đều che giá trị của cột có classification cần mask, hoặc có `harness.personalData`. Finding cũng không bao giờ trích giá trị đó, và `summary.json` bỏ tổng của measure đó ra (Q-084).
+
+Mỗi lỗi có một finding `V9/<loại>`. Các loại là của SPEC Phụ lục D. Parity thử từ mẫu cụ thể nhất tới loại gom chung, và hint ghi loại đầu tiên khớp (Q-083). Khi tự chẩn đoán bằng tay, hãy đi theo thứ tự của Phụ lục D.
+
+| Loại | Parity thấy gì | Xem ở đâu |
+| --- | --- | --- |
+| `grain` | Một khóa xuất hiện hai lần ở một bên. | Các khóa của `parity` và grain của mart. |
+| `binding` | V5b cũng fail. | Renderer, không phải SQL. |
+| `time` | Hai kỳ kề nhau đổi ngược chiều và phần lớn bù trừ cho nhau. | Business timezone, ranh giới kỳ. |
+| `units_currency` | Target bằng legacy nhân một hệ số gần như không đổi (1.1, 1000, 100 hoặc nghịch đảo của chúng). | VAT, đơn vị, tiền tệ. |
+| `rounding` | Mọi chênh lệch đều nằm trong một đơn vị theo scale, hoặc trong 0.0001% của giá trị. | Làm tròn theo dòng hay theo tổng. |
+| `nulls` | Một bên null, bên kia có giá trị. | `coalesce` và filter null. |
+| `reference_data` | Khóa chỉ có ở một bên, với `OTHER` hoặc `UNKNOWN`. | Mapping và bảng tham chiếu. |
+| `filters` | Mọi trường hợp còn lại: thiếu khóa, hoặc chênh lệch cùng một chiều. | Filter theo trạng thái, xóa mềm và ngày, rồi tới ingestion. |
+
+Harness không bao giờ tự kết luận báo cáo legacy sai. Khi chỉ còn một chênh lệch, hint sẽ nói: nếu tin legacy sai thì viết bằng chứng vào `analysis.md` và nhờ người duyệt một accepted difference. Không bao giờ nới tolerance để pass.
+
+Các finding khác: `V9/total` (một tổng vượt tolerance), `V9/accepted` (một accepted difference không đúng), `V9/oracle` (oracle không trả lời được case) và `V9/target` (target trả về nhiều hơn `max_rows` dòng). Khối parity ghi một cột không có trong oracle hay contract, một profile không tồn tại, hoặc một filter không phải canonical SQL thì thoát mã 2. Không kết nối được server legacy ở mode `live` thì thoát mã 3.
+
+Golden "transform sai" trong `tests/golden/wrong_transforms/<ID>/` kiểm rằng parity bắt được từng quirk của một báo cáo demo. Mỗi file thay một transform bằng bản sai và ghi step cùng hint hoặc rule phải fail đầu tiên (Q-085).
 
 ## Ký duyệt
 
