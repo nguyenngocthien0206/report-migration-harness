@@ -223,14 +223,11 @@ def type_problems(project: Project, job: TransformJob, root: Path) -> list[TypeP
         for kind, rule in read_typemap(project, job.platform).types.items()
     }
     database = _open(job, root)
-    repeated = None
     try:
         found = database.query(
             f"select column_name, column_type from (describe {job.sql})",  # noqa: S608
             max_rows=10_000,
         ).rows
-        if {column.name for column in job.selected} == {str(row[0]) for row in found}:
-            repeated = source_problem(job, database)
     finally:
         database.close()
     names = [str(row[0]) for row in found]
@@ -251,8 +248,6 @@ def type_problems(project: Project, job: TransformJob, root: Path) -> list[TypeP
         for name in names
         if name not in wanted
     ]
-    if repeated is not None:
-        problems.append(TypeProblem(job.state_key[0], f"{repeated}."))
     types = {str(name): str(kind) for name, kind in found}
     for column in job.selected:
         if column.name not in types:
@@ -266,6 +261,14 @@ def type_problems(project: Project, job: TransformJob, root: Path) -> list[TypeP
                     f"no {column.kind} of the contract. Cast it in the SQL.",
                 )
             )
+    if not problems and job.state_key:
+        database = _open(job, root)
+        try:
+            repeated = source_problem(job, database)
+        finally:
+            database.close()
+        if repeated is not None:
+            problems.append(TypeProblem(job.state_key[0], f"{repeated}."))
     return problems
 
 

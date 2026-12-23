@@ -39,21 +39,31 @@ def source_problem(job: TransformJob, database: Any) -> str | None:
     """
     if not job.state_key:
         return None
+    rows = _written_rows(job)
     empty = " or ".join(f"{_q(name)} is null" for name in job.state_key)
-    if _number(database, f"select count(*) from ({job.sql}) where {empty}"):  # noqa: S608
+    if _number(database, f"select count(*) from ({rows}) where {empty}"):  # noqa: S608
         return f"the SELECT gives rows with a null in the key ({', '.join(job.state_key)})"
     keys = ", ".join(_q(name) for name in job.state_key)
-    same = f"select 1 from ({job.sql}) group by {keys} having count(*) > 1"  # noqa: S608
+    same = f"select 1 from ({rows}) group by {keys} having count(*) > 1"  # noqa: S608
     if twice := _number(database, f"select count(*) from ({same})"):  # noqa: S608
         return f"the SELECT gives {twice} keys ({', '.join(job.state_key)}) more than once"
     needed = [c.name for c in job.selected if not c.nullable and c.name not in job.state_key]
     if needed:
         nulls = ", ".join(f"count(*) filter (where {_q(name)} is null)" for name in needed)
-        row = database.query(f"select {nulls} from ({job.sql})", max_rows=1).rows[0]  # noqa: S608
+        row = database.query(f"select {nulls} from ({rows})", max_rows=1).rows[0]  # noqa: S608
         if missing := [name for name, count in zip(needed, row, strict=True) if count]:
             names = ", ".join(missing)
             return f"the SELECT gives nulls in columns the contract requires ({names})"
     return None
+
+
+def _written_rows(job: TransformJob) -> str:
+    """The rows of the SELECT with the types of the contract, as every binding writes them.
+
+    Two keys may differ in the SELECT and be equal once they are rounded to the contract's scale.
+    """
+    columns = ", ".join(f"cast({_q(c.name)} as {c.type}) as {_q(c.name)}" for c in job.selected)
+    return f"select {columns} from ({job.sql})"  # noqa: S608
 
 
 def skip_reason(job: TransformJob, database: Any, run_at: datetime) -> str | None:

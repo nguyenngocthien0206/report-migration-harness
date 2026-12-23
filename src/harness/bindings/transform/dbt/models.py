@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from harness.bindings.transform.sql_text import in_window, quote, typed_select
+from harness.bindings.transform.sql_text import in_window, quote, relation, typed_select
 from harness.core.transform.models import History, TransformJob, Upsert
 
 # Strategies of dbt-duckdb for those of the spec. `insert_overwrite` has none of its own (Q-040).
@@ -65,10 +65,38 @@ def model_sql(job: TransformJob, models: dict[str, str]) -> str:
 
 def source_sql(job: TransformJob, models: dict[str, str]) -> str:
     """Return the ephemeral model that a snapshot reads: the typed SELECT."""
-    parts = ", ".join(f"cast({quote(name)} as varchar)" for name in job.state_key)
-    key = f", cast(to_json([{parts}]) as varchar) as {KEY}" if len(job.state_key) > 1 else ""
+    key = f", {_joined_key(job)} as {KEY}" if len(job.state_key) > 1 else ""
     rows = f"select *{key} from (\n{typed_select(job, job.query)}\n) as harness_rows"
     return "\n".join(['{{ config(materialized="ephemeral") }}', *_inputs(job, models), rows]) + "\n"
+
+
+def _joined_key(job: TransformJob) -> str:
+    parts = ", ".join(f"cast({quote(name)} as varchar)" for name in job.state_key)
+    return f"cast(to_json([{parts}]) as varchar)"
+
+
+def restore_sql(job: TransformJob, state: History) -> str:
+    """Return the script that makes the snapshot table again from the relation of the contract.
+
+    That relation is the only record of the history. Another binding may have written it since, or
+    a run may have stopped between the snapshot and the relation, so what the snapshot table holds
+    is never trusted. Its columns, their order and the id are those of dbt (docs/REFERENCES.md).
+    """
+    many = len(state.key) > 1
+    key = _joined_key(job) if many else f"cast({quote(state.key[0])} as varchar)"
+    start, end = quote(state.valid_from), quote(state.valid_to)
+    columns = [
+        *(quote(column.name) for column in job.selected),
+        *([f"{key} as {KEY}"] if many else []),
+        f"md5({key} || '|' || cast({start} as varchar)) as dbt_scd_id",
+        f"{start} as dbt_updated_at",
+        start,
+        end,
+    ]
+    return (
+        f"create or replace table {relation(job.schema_name, history_name(job))} as\n"
+        f"select\n    {', '.join(columns)}\nfrom {relation(job.schema_name, job.name)};\n"
+    )
 
 
 def snapshot_properties(job: TransformJob, state: History) -> dict[str, Any]:
