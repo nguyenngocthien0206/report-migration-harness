@@ -1,8 +1,11 @@
 # Gói core
 
+<!-- status: draft-needs-sme-review (phần lịch, thêm ở bản 1.2.0) -->
+
 Gói core chứa phần tri thức dùng chung cho mọi ngành: thuật ngữ, check và profile parity dùng chung,
-cùng một nhóm nhỏ chỉ số về giao dịch tính trên một entity chuẩn dùng chung. Các chỉ số đặc thù của
-ngành, như doanh thu thuần của bán lẻ hay tỷ lệ rời mạng của viễn thông, thuộc về các gói ngành.
+một bảng lịch, cùng một nhóm nhỏ chỉ số về giao dịch tính trên một entity chuẩn dùng chung. Các chỉ
+số đặc thù của ngành, như doanh thu thuần của bán lẻ hay tỷ lệ rời mạng của viễn thông, thuộc về các
+gói ngành.
 
 ## Gói cung cấp những gì
 
@@ -49,6 +52,31 @@ Mặc định không tính giao dịch đang chờ xử lý (`pending`); tham s�
 thêm các giao dịch này. Số tiền được làm tròn 2 chữ số thập phân sau khi tổng hợp. Các chỉ số không
 bao giờ quy đổi tiền tệ hay múi giờ: hợp đồng dữ liệu đầu vào của dự án phải cung cấp sẵn ngày
 nghiệp vụ và một đồng tiền báo cáo duy nhất (D-038).
+
+## Lịch
+
+Entity chuẩn `calendar` (`reference-contracts/calendar.odcs.yaml`) là bảng lịch dùng cho các báo cáo
+theo tháng, quý, tuần hoặc kỳ kế toán: mỗi ngày một dòng, nối với dữ liệu qua ngày nghiệp vụ. Dự án
+chỉ cần khai báo một transform có `pattern: calendar`, không phải viết SQL; harness tự sinh SQL từ
+các trường sau:
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `start`, `end` | Ngày đầu và ngày cuối của lịch, tính cả hai ngày này. |
+| `fiscal_year_start_month` | Tháng bắt đầu năm tài chính, từ 1 đến 12; giá trị 1 nghĩa là năm tài chính trùng với năm dương lịch. |
+| `week_start` | `monday` hoặc `sunday`; chỉ ảnh hưởng đến `week_start_date`. |
+| `holidays_ref` | Hợp đồng dữ liệu của danh sách ngày nghỉ lễ của dự án, có cấu trúc như `holidays`. |
+
+- Năm tài chính được gọi theo năm dương lịch mà nó kết thúc: nếu bắt đầu từ tháng 4 thì ngày
+  2026-04-01 thuộc năm tài chính 2027.
+- `iso_year`, `iso_week` và `day_of_week` (1 là thứ Hai, 7 là Chủ nhật) luôn theo ISO 8601, không phụ
+  thuộc vào `week_start`.
+- Cuối tuần là thứ Bảy và Chủ nhật. Bảng lịch không có cột ngày làm việc.
+- Ngày không có trong danh sách nghỉ lễ thì `is_holiday` là false và `holiday_name` là null.
+
+Gói không kèm sẵn ngày nghỉ lễ nào. Dự án tự quản lý danh sách này dưới dạng dữ liệu tham chiếu, theo
+cấu trúc của `holidays` (`reference-contracts/holidays.odcs.yaml`): mỗi ngày chỉ một dòng, kể cả khi
+hai dịp lễ rơi vào cùng một ngày. Danh sách trống vẫn hợp lệ.
 
 ## Các gói ngành dùng gói core như thế nào
 

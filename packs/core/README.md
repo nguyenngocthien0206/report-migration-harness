@@ -1,8 +1,10 @@
 # Core pack
 
+<!-- status: draft-needs-sme-review (the calendar part, added in 1.2.0) -->
+
 The core pack holds the knowledge that every industry shares: generic terms, checks and parity
-profiles, and a small set of transaction metrics over one generic reference entity. Industry
-metrics such as retail net revenue or telco churn belong to industry packs.
+profiles, a date dimension, and a small set of transaction metrics over one generic reference
+entity. Industry metrics such as retail net revenue or telco churn belong to industry packs.
 
 ## What it provides
 
@@ -48,6 +50,31 @@ an edge case.
 Pending transactions are excluded by default; the parameter `include_pending` adds them. Amounts
 round to 2 decimals after aggregation. The metrics never convert currencies or time zones: the
 project's input contract delivers business dates and one reporting currency (D-038).
+
+## Calendar
+
+The reference entity `calendar` (`reference-contracts/calendar.odcs.yaml`) is the date dimension for
+reports by month, quarter, week or fiscal period: one row per day, joined on the business date. A
+project declares a transform with `pattern: calendar` and writes no SQL; the harness generates it
+from these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `start`, `end` | First and last day, both included. |
+| `fiscal_year_start_month` | Month in which the fiscal year starts, 1 to 12; 1 makes it the calendar year. |
+| `week_start` | `monday` or `sunday`; it changes `week_start_date` only. |
+| `holidays_ref` | Contract of the project's holiday list, shaped like `holidays`. |
+
+- A fiscal year is named by the calendar year in which it ends: with start month 4, 2026-04-01 is in
+  fiscal year 2027.
+- `iso_year`, `iso_week` and `day_of_week` (1 is Monday, 7 is Sunday) follow ISO 8601, whatever
+  `week_start` is.
+- The weekend is Saturday and Sunday. There is no working-day column.
+- `is_holiday` is false and `holiday_name` is null on a day that is not in the holiday list.
+
+The pack ships no holiday dates. The project keeps them as reference data in the shape of `holidays`
+(`reference-contracts/holidays.odcs.yaml`): one row per day, even when two holidays fall on it. An
+empty list is valid.
 
 ## How industry packs use it
 

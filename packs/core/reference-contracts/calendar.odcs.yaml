@@ -1,0 +1,43 @@
+# status: draft-needs-sme-review
+# Reference entity `calendar` of the core pack: the columns a transform with `pattern: calendar` generates.
+# The project declares the transform and writes no SQL; every column follows from the day, the fields of the
+# pattern (start, end, fiscal_year_start_month, week_start) and the holidays input alone.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.core.calendar
+name: calendar
+version: 1.0.0
+status: active
+domain: cross_industry
+description:
+  purpose: >-
+    One row per day from start to end, both included, with no gaps. Marts join it on a business date
+    to group by month, quarter, week or fiscal period. The days have no time zone: the mart's own date
+    is already a business date (D-038).
+  limitations: >-
+    A fiscal year is always twelve whole calendar months, starting on the first day of
+    fiscal_year_start_month. Week-based fiscal years, such as 4-4-5 weeks, are not covered. There is
+    no working-day column: weekend and holiday flags are kept apart, and the report decides how to
+    combine them.
+schema:
+  - name: calendar
+    physicalType: table
+    properties:
+      - {name: calendar_date, logicalType: date, required: true, primaryKey: true, description: "The day. Join key for business dates."}
+      - {name: calendar_year, logicalType: integer, required: true, description: "Calendar year of the day, for example 2026."}
+      - {name: calendar_quarter, logicalType: integer, required: true, description: "Calendar quarter, 1 to 4; quarter 1 is January to March."}
+      - {name: calendar_month, logicalType: integer, required: true, description: "Calendar month, 1 (January) to 12 (December). Group by it together with calendar_year, or by month_start_date alone."}
+      - {name: month_start_date, logicalType: date, required: true, description: "First day of the calendar month of the day."}
+      - {name: month_end_date, logicalType: date, required: true, description: "Last day of the calendar month of the day, for example 2028-02-29 for 2028-02-10. It may be later than the end of the calendar."}
+      - {name: quarter_start_date, logicalType: date, required: true, description: "First day of the calendar quarter of the day."}
+      - {name: quarter_end_date, logicalType: date, required: true, description: "Last day of the calendar quarter of the day. It may be later than the end of the calendar."}
+      - {name: week_start_date, logicalType: date, required: true, description: "First day of the week of the day: the latest Monday (week_start: monday) or Sunday (week_start: sunday) on or before it. For 2026-01-04, a Sunday, it is 2025-12-29 or 2026-01-04. It may be earlier than the start of the calendar."}
+      - {name: iso_year, logicalType: integer, required: true, description: "ISO 8601 week-numbering year: the calendar year of the Thursday in the Monday-to-Sunday week of the day. It differs from calendar_year on some days around 1 January: 2027-01-01 is in ISO year 2026. Independent of week_start."}
+      - {name: iso_week, logicalType: integer, required: true, description: "ISO 8601 week number within iso_year, 1 to 53: weeks run Monday to Sunday and week 1 holds the first Thursday of the year. Always use it together with iso_year. Independent of week_start: when week_start is sunday, a Sunday closes its ISO week but opens the week of week_start_date, so do not mix the two."}
+      - {name: day_of_week, logicalType: integer, required: true, description: "ISO 8601 day number, 1 (Monday) to 7 (Sunday). Independent of week_start."}
+      - {name: is_weekend, logicalType: boolean, required: true, description: "True when day_of_week is 6 (Saturday) or 7 (Sunday), whatever week_start is and whether or not the organization works on Saturday."}
+      - {name: fiscal_year, logicalType: integer, required: true, description: "Fiscal year, named by the calendar year in which it ends, so that the name matches the year of its closing date. It is the calendar year of the day moved forward by k months, where k is 0 when fiscal_year_start_month is 1, else 13 - fiscal_year_start_month. With start month 4, 2026-03-31 is in fiscal year 2026 and 2026-04-01 in 2027. With start month 1 it equals calendar_year."}
+      - {name: fiscal_quarter, logicalType: integer, required: true, description: "Quarter within the fiscal year, 1 to 4: fiscal months 1 to 3 are quarter 1, 4 to 6 quarter 2, 7 to 9 quarter 3, 10 to 12 quarter 4. It covers the same months as a calendar quarter only when fiscal_year_start_month is 1, 4, 7 or 10."}
+      - {name: fiscal_month, logicalType: integer, required: true, description: "Month within the fiscal year, 1 to 12; month 1 is fiscal_year_start_month. With start month 4, April is 1 and March is 12. A fiscal month has the same days as its calendar month."}
+      - {name: is_holiday, logicalType: boolean, required: true, description: "True when the holidays input has a row for the day, else false; never null. A weekend day is a holiday only when it is listed. False also covers days the holidays input was never filled for."}
+      - {name: holiday_name, logicalType: string, required: false, description: "holiday_name of the holidays input for the day. Null, not empty text, when is_holiday is false."}
