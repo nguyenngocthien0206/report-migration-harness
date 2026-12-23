@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "3841111fba5746e8944a2138c4813980",
-  "git_sha": "866b9fbe3449884bbe799119e37f265f1a7feeae",
-  "started_at": "2026-12-23T06:02:30Z",
-  "finished_at": "2026-12-23T06:02:56Z",
+  "run_id": "73b4c616649848e0b27d22235451d35a",
+  "git_sha": "e0703d8c0b077c5da9c328452b47396b02488269",
+  "started_at": "2026-12-23T11:32:46Z",
+  "finished_at": "2026-12-23T11:33:17Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -12,8 +12,8 @@
     "standards": "1.0.0",
     "packs": {
       "core": {
-        "version": "1.1.0",
-        "sha256": "7208e62f82a70d2178fccaa99dc2480824154c09d14dbcbc5271b544573fa9c9"
+        "version": "1.2.0",
+        "sha256": "2623c6b2f11432ed79246f114e29a6a684730c039410b27d44d79494031cd314"
       },
       "marketing": {
         "version": "0.1.0",
@@ -77,14 +77,14 @@
   "hashes": {
     "oracle": "sha256:1afd7f1be06bc5273e84bf3bf953042eb763b39dbb65ba852304a95262c9002a",
     "inputs": "sha256:5bbe4918c57aa28893b219ff4854f69d0b60169e16187e552ab55d6d969c0043",
-    "rendered": "sha256:b6291dda91dd355b927c51521a13391b5612f982475e1ebf4272480a533ee1c2"
+    "rendered": "sha256:ce777692bb026de365d63fc9229fd58b78fdee6bc74c93bd6d8c91f28a9d6670"
   },
   "steps": [
     {
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 1407,
+      "duration_ms": 2405,
       "findings": [],
       "artifacts": []
     },
@@ -92,7 +92,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 120,
+      "duration_ms": 205,
       "findings": [],
       "artifacts": [],
       "note": "No legacy bundle yet, so the postfilter is checked from `extracted` on."
@@ -101,7 +101,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 5,
+      "duration_ms": 10,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 5351,
+      "duration_ms": 6811,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 318,
+      "duration_ms": 366,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 17213,
+      "duration_ms": 18162,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 175,
+      "duration_ms": 171,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 67,
+      "duration_ms": 58,
       "findings": [],
       "artifacts": []
     },
@@ -159,7 +159,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 609,
+      "duration_ms": 632,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
