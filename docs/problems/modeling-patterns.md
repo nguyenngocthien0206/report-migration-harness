@@ -1,6 +1,6 @@
 # `modeling-patterns`: Dimensions, history and snapshots are rebuilt by hand in every mart
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`transforms`](transforms.md)
 - **SPEC:** 32, TRF-006, TRF-007
 
@@ -27,3 +27,4 @@ Telco subscriber status, inventory snapshots and month calendars appear in most 
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-23: plan approved. Owner decisions: history patterns (scd2, snapshot) take their validity times from a harness `run_at` (`--run-at`, default now in UTC; dbt through an overridden `snapshot_get_time`); the TEL-002 and RET-003 goldens live in test projects under `tests/fixtures/modeling` with goldens computed in Python in `tests/golden/modeling`, while the root reference solutions stay with `industry-packs`; `pack-sme` drafts the core calendar contract (core 1.2.0) for the owner's review; one branch. Status in-progress.
