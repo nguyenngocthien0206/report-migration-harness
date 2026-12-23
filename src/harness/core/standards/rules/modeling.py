@@ -1,4 +1,4 @@
-"""Modeling and parity rules: MOD-004, MOD-005 and PAR-001 to PAR-003."""
+"""Modeling and parity rules: MOD-004, MOD-005 and PAR-001 to PAR-004."""
 
 from __future__ import annotations
 
@@ -102,6 +102,26 @@ def regulatory_zero(context: Context, item: Rule) -> Iterator[Hit]:
             if _loose(measure):
                 migration = manifest.data.get("id")
                 yield hit(manifest, ("parity", "measures", name), migration=migration, measure=name)
+
+
+@rule("PAR-004")
+def accepted_cap(context: Context, item: Rule) -> Iterator[Hit]:
+    """No case has more accepted differences than `max_per_case` (Q-086)."""
+    cap = number(item, "max_per_case", 10)
+    for manifest in documents(context, "manifest"):
+        accepted = manifest.data.get("accepted_differences")
+        counts: dict[str, int] = {}
+        for entry in accepted if isinstance(accepted, list) else []:
+            if isinstance(entry, dict):
+                case = str(entry.get("case"))
+                counts[case] = counts.get(case, 0) + 1
+        for case, count in sorted(counts.items()):
+            if count > cap:
+                detail = (
+                    f"Case `{case}` of {manifest.data.get('id')} has {count} accepted differences, "
+                    f"more than {cap}."
+                )
+                yield hit(manifest, ("accepted_differences",), detail=detail)
 
 
 @rule("PAR-003")

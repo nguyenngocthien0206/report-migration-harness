@@ -1,0 +1,18 @@
+# A plausible wrong transform of RET-001 (SPEC 15.5, quirk "cancelled excluded" [SQL]).
+migration: RET-001
+description: >-
+  Keeps cancelled orders. The legacy view drops status 'C', so the target has more orders and more
+  revenue than the legacy in every month and region.
+covers: []
+replaces:
+  transforms/mart/retail/mart_monthly_net_revenue.sql: |
+    -- Wrong on purpose (golden): cancelled orders are kept.
+    select
+        format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+        region_code as region,
+        round(sum(gross_amount / 1.1), 0) as net_revenue,
+        count(*) as order_count
+    from orders
+    where not is_deleted
+    group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+expect: {step: V9, hint: filters}

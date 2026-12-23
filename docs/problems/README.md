@@ -32,7 +32,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | open |
 | [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms`, `standards`, `pack-framework` | solved |
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |
-| [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | open |
+| [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | solved |
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | open |
 | [`industry-packs`](industry-packs.md) | Retail, telco and marketing migrations start from a blank page | `semantic-layer`, `modeling-patterns`, `reference-data` | open |
 | [`functional-packs`](functional-packs.md) | Finance, HR, supply chain and sales reports re-derive the same definitions in every industry | `industry-packs` | open |

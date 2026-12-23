@@ -278,6 +278,25 @@ def test_workbook_snapshot_gates_only_when_the_owner_says_so(demo: Path, tmp_pat
     assert run(root, "RET-001", None, mode="workbook_snapshot").gating is True
 
 
+def test_workbook_snapshot_applies_the_legacy_filter_of_a_case(demo: Path) -> None:
+    """Q-075: `legacy_filter` applies in every mode once a case is named (problem `parity`)."""
+    result = run(demo, "RET-001", "feb_boundary", mode="workbook_snapshot")
+    assert result.mode == "workbook_snapshot"
+    assert result.case == "feb_boundary"
+    month, region = result.columns.index("ReportMonth"), result.columns.index("Region")
+    assert sorted((row[month], row[region]) for row in result.rows) == [
+        ("2026-02", "DN"),
+        ("2026-02", "HCM"),
+        ("2026-02", "HN"),
+    ]
+
+
+def test_workbook_snapshot_without_a_case_returns_every_pasted_row(demo: Path) -> None:
+    result = run(demo, "RET-001", None, mode="workbook_snapshot")
+    assert len(result.rows) == 18
+    assert len({row[result.columns.index("ReportMonth")] for row in result.rows}) == 6
+
+
 # --- odd inputs -------------------------------------------------------------------------------
 
 

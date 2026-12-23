@@ -1,0 +1,19 @@
+# A plausible wrong transform of RET-001 (SPEC 15.5, quirk "VAT /1.1" [SQL]).
+migration: RET-001
+description: >-
+  Forgets to remove the 10 % VAT: the legacy view divides every amount by 1.1, so the target is
+  1.1 times the legacy on every row.
+covers: []
+replaces:
+  transforms/mart/retail/mart_monthly_net_revenue.sql: |
+    -- Wrong on purpose (golden): VAT is not removed.
+    select
+        format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+        region_code as region,
+        round(sum(gross_amount), 0) as net_revenue,
+        count(*) as order_count
+    from orders
+    where order_status <> 'cancelled'
+        and not is_deleted
+    group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+expect: {step: V9, hint: units_currency}

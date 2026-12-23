@@ -33,7 +33,7 @@ rules:
     severity: warning
     applies_to: [manifest]
     layer: core
-    params: {}
+    params: {max_per_case: 10}
     message: "{detail}"
     fix_hint: Fix the model instead of accepting more differences.
     rationale: Many accepted differences mean the model is wrong.

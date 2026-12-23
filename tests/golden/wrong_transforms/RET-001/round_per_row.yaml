@@ -1,0 +1,22 @@
+# A plausible wrong transform of RET-001 (SPEC 15.5, quirk "rounding after sum" [Excel formula]).
+# LGC-003 reads `migration` and `covers` (Q-065); `harness.core.parity.wrong` runs it.
+migration: RET-001
+description: >-
+  Rounds every order to whole VND before the monthly sum. The legacy workbook rounds the monthly
+  sum of the pasted export (column E of the sheet Data, =ROUND(tblData[@NetRevenueRaw],0)), so the
+  monthly totals drift by a few VND.
+covers:
+  - "workbook:doanh_thu_theo_thang/formulas[0]"
+replaces:
+  transforms/mart/retail/mart_monthly_net_revenue.sql: |
+    -- Wrong on purpose (golden): each order is rounded before the sum.
+    select
+        format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+        region_code as region,
+        sum(round(gross_amount / 1.1, 0)) as net_revenue,
+        count(*) as order_count
+    from orders
+    where order_status <> 'cancelled'
+        and not is_deleted
+    group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+expect: {step: V9, hint: rounding}

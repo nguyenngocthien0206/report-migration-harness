@@ -81,9 +81,10 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V5b equivalence | Build with the other full transform binding and compare every relation row by row. With one full binding only, a warning says that nothing was compared. |
 | V6 schema | Every relation against its contract: columns, types, required, grain. A missing column names the SQL file to fix. |
 | V7 quality | The ODCS quality rules of the contracts and the pack checks they name. Only findings of severity `error` fail the step. |
-| V8 to V14 | `skipped` for now. The note names the problem that adds the step. |
+| V9 parity | The legacy oracle of every case of `parity.cases` against the built mart, as SPEC 11.1 describes. See [Parity](#parity). |
+| V8, V10 to V14 | `skipped` for now. The note names the problem that adds the step. |
 
-- V1 to V4 stop at the first failing step; the steps after it are `skipped` with a note. V5 stops V5b only when the build itself failed; a transform left out fails V5 but V5b still compares the rest. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061).
+- V1 to V4 stop at the first failing step; the steps after it are `skipped` with a note. V5 stops V5b only when the build itself failed; a transform left out fails V5 but V5b still compares the rest. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061). V9 runs when the target transform was built; otherwise it is `skipped`.
 - When V4 or V5 is not selected, it still runs for the steps that need it, and its failures are reported by the first of those steps.
 - `--steps` takes `V1-V7`, `V3,V6` or `V5b`. A range follows the order above, so `V1-V7` includes V5b.
 - `--binding transform=<b>` chooses the binding of V5; V5b uses the other full binding that is installed.
@@ -109,11 +110,55 @@ Verify writes `migrations/<folder>/evidence/summary.json`, checked against `evid
 | `versions` | Standards, packs from `packs.lock`, the contracts of the migration, the platform profile, and each binding with its tool versions. |
 | `hashes` | `oracle` (the recorded oracle hash), `inputs` (the neutral files the migration uses) and `rendered` (the renders of the transform bindings). |
 | `steps` | Status, findings, duration, artifacts and notes of each step. |
-| `parity` | `{cases: []}` until [`parity`](../problems/parity.md). |
+| `parity` | `cases`: for each case its oracle mode, the rows on each side, matched keys, missing keys on each side, measure failures, accepted differences applied and the totals per measure. |
 
 No secret is written (SEC-003): the value of every variable that a `*_secret_ref` of `harness.yaml` names is masked.
 
-`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `verified` waits for V8 to V14.
+`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `verified` waits for V8 and V10 to V14.
+
+### Parity
+
+V9 runs each case of `parity.cases` in seven steps:
+
+1. The oracle answers the case in the mode of `legacy.oracle`, as `harness oracle run` does.
+2. The target runs `select <mapped columns> from <built mart> where <target_filter>`. The filter is canonical SQL over the columns of the target contract.
+3. Both sides are collected, at most `parity.max_rows` rows each (Q-082).
+4. Values are normalized as `parity.normalize` asks: `trim_strings`, `case_insensitive_keys`, `null_equals_empty`. A key that occurs twice on one side is a grain violation, and the case stops there.
+5. Keys are joined in full on both sides. A measure matches when the difference is within `abs_tolerance`, or within `rel_tolerance` of the larger value. Attributes must be equal.
+6. Accepted differences are applied. One whose `expected` values do not match what parity found, or that matches no difference, fails the case.
+7. Totals are compared per measure, with the tolerance of one value. A wrong total fails the case only with `fail_on_total`.
+
+V9 is `skipped` while the manifest has no `parity` block; the block is required from `specified`.
+
+When `legacy.oracle` has a `workbook_snapshot` block and another mode, each case is also compared with the workbook snapshot, as SPEC 6.6 asks (Q-087). That comparison has its own section in `parity.md`, its own `diffs/<case>.workbook_snapshot.csv` and its own entry in `summary.json` with `oracle_mode: workbook_snapshot`. Its findings are warnings unless the snapshot sets `gating: true`, and accepted differences apply to the main oracle only.
+
+Tolerances come from the pack's parity profile (`parity.profile`, for example `core/financial_amounts`). A value in the manifest wins over the profile.
+
+V9 writes two kinds of file next to `summary.json`:
+
+- `evidence/parity.md` is the report a reviewer reads: one table per case, totals, at most 20 differing rows, and a hint.
+- `evidence/diffs/<case>.csv` always has the same columns (keys, `status`, then `<column>_legacy` and `<column>_target` for each measure and attribute) and lists every differing key with a `status` (`missing_in_target`, `missing_in_legacy`, `measure_mismatch` or `accepted`) and the values of each side.
+
+Both mask the values of a column whose classification needs masking, or that carries `harness.personalData`. Findings never quote such a value, and `summary.json` leaves out the totals of such a measure (Q-084).
+
+Each failure carries a finding `V9/<category>`. The categories are those of SPEC Appendix D. Parity tests them from the most specific pattern to the catch-all, and the hint names the first that fits (Q-083). When you diagnose by hand, follow the order of Appendix D.
+
+| Category | What parity saw | Look at |
+| --- | --- | --- |
+| `grain` | A key occurs twice on one side. | The keys of `parity` and the grain of the mart. |
+| `binding` | V5b failed too. | The renderers, not the SQL. |
+| `time` | Two neighbouring periods change in opposite directions and mostly cancel out. | Business timezone, period boundaries. |
+| `units_currency` | The target is the legacy times a near-constant factor (1.1, 1000, 100 or their inverses). | VAT, units, currency. |
+| `rounding` | Every difference is within one unit of the scale, or within 0.0001% of the value. | Rounding per row or per total. |
+| `nulls` | A null on one side, a value on the other. | `coalesce` and null filters. |
+| `reference_data` | A key only on one side, with `OTHER` or `UNKNOWN`. | Mappings and reference tables. |
+| `filters` | Anything else: missing keys, or differences in one direction. | Status, deletion and date filters, then ingestion. |
+
+The harness never decides that the legacy report is wrong. When a single difference is left, the hint says so: if you believe the legacy is wrong, write the proof in `analysis.md` and ask a human for an accepted difference. Never loosen a tolerance to pass.
+
+Other findings: `V9/total` (a total out of tolerance), `V9/accepted` (an accepted difference that does not hold), `V9/oracle` (the oracle cannot answer the case) and `V9/target` (the target returned more than `max_rows` rows). A parity block that names a column missing from the oracle or the contract, an unknown profile, or a filter that is not canonical SQL exits 2. A legacy server that cannot be reached in mode `live` exits 3.
+
+Golden "wrong transforms" in `tests/golden/wrong_transforms/<ID>/` check that parity catches each quirk of a demo report. Each file replaces a transform with a wrong one and names the step and the hint or rule that must fail first (Q-085).
 
 ## Sign-offs
 

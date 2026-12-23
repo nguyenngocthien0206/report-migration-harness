@@ -85,7 +85,7 @@ Chi tiết: [Canonical SQL](canonical-sql.md).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V8 tới V14 ghi `skipped`. V1 tới V5 dừng ở lỗi đầu tiên. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, hoặc nền tảng khác `duckdb`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V8 và V10 tới V14 ghi `skipped`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
 
 Chi tiết: [Vòng đời](lifecycle.md#verify).
 

@@ -3,10 +3,17 @@
 Solved when: a missing column fails V6 with a hint; a failing quality rule fails V7. Also here:
 pack checks as `custom` quality rules, rule severity, fail-fast of V1 to V5, and SEC-003.
 Every scenario runs on its own copy of one workspace, side by side.
+
+Since the problem `parity`: a parity failure fails V9 with exit 1, an invalid accepted difference
+fails V9, a parity spec naming a column the oracle lacks is a usage error (exit 2), a V5 failure
+blocks V9 (also when only V9 is selected), a manifest without `parity` skips V9, `parity.md` and
+the diff CSVs mask classified values, and a target that differs from the workbook snapshot only
+warns unless the snapshot is gating (SPEC 6.6, Q-087).
 """
 
 from __future__ import annotations
 
+import csv
 import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -17,18 +24,24 @@ from estate_project import Done, Project, Results, parallel
 from verify_support import (
     CANONICAL,
     EVIDENCE,
+    EVIDENCE_DIR,
     FAILING_SQL_RULE,
     FOLDER,
     LATER,
+    MANIFEST,
     MART,
     MART_SQL,
     MART_SQL_NAME,
     OWNERS,
     PACK_CHECK,
+    PARITY_CASES,
+    PARITY_MODES,
     SELECTED,
     WARNING_RULE,
     add_rule,
+    assert_parity_green,
     copy,
+    diff_file,
     edit_contract,
     evidence,
     findings,
@@ -163,6 +176,100 @@ def secret_address(project: Project) -> Done:
     return verify(project, env={"SALESDB_URL": f"duckdb:///{folder / 'salesdb.duckdb'}"})
 
 
+NO_VAT = ("round(sum(gross_amount / 1.1), 0)", "round(sum(gross_amount), 0)")
+# 2026-02 of the RET-001 oracle after `round(NetRevenueRaw, 0)` (tests/golden/legacy/RET-001), and
+# the same months without VAT removed: values that a masked report must not show.
+NET_REVENUE_VALUES = ("120450000", "512800000", "301250000", "132495000", "564080000", "331375000")
+
+
+def parity_failure(project: Project) -> Done:
+    """VAT is no longer removed: V1 to V7 hold, the oracle does not."""
+    replace_in(project, MART_SQL, *NO_VAT)
+    return verify(project)
+
+
+def invalid_accepted_difference(project: Project) -> Done:
+    """An accepted difference for a key and measure that match exactly: it covers nothing."""
+
+    def change(manifest: Any) -> None:
+        manifest["accepted_differences"] = [
+            {
+                "case": "feb_boundary",
+                "key": {"ReportMonth": "2026-02", "Region": "HN"},
+                "measure": "NetRevenueRaw",
+                "expected": {"legacy": 301250000, "target": 301250001},
+                "reason": "Synthetic: a stale acceptance that no difference matches.",
+                "approved_by": "retail-owner@example.com",
+                "approved_on": "2026-12-23",
+            }
+        ]
+
+    project.edit(MANIFEST, change)
+    return verify(project)
+
+
+def unknown_parity_measure(project: Project) -> Done:
+    """The parity spec names a measure that the oracle result set does not have."""
+
+    def change(manifest: Any) -> None:
+        measures = manifest["parity"]["measures"]
+        measures["GrossRevenueX"] = measures.pop("NetRevenueRaw")
+
+    project.edit(MANIFEST, change)
+    return verify(project)
+
+
+def missing_column_all_steps(project: Project) -> Done:
+    """V5 fails on the mart: V9 has nothing to compare."""
+    replace_in(
+        project, MART_SQL, f"{NET_REVENUE},\n    count(*) as order_count\n", f"{NET_REVENUE}\n"
+    )
+    return verify(project)
+
+
+def masked(project: Project) -> Done:
+    """Net revenue becomes confidential (masking `hash`), and parity fails on it."""
+    edit_contract(
+        project,
+        lambda data: mart_property(data, "net_revenue").update(classification="confidential"),
+    )
+    replace_in(project, MART_SQL, *NO_VAT)
+    return verify(project)
+
+
+def build_failure_v9_only(project: Project) -> Done:
+    """Only V9 is selected; the mart does not build. V4 and V5 run for V9 and hand it their
+    failure (before the fix, V9 was skipped and the run exited 0)."""
+    replace_in(project, MART_SQL, "    region_code as region,", "    no_such_column as region,")
+    return verify(project, "--steps", "V9")
+
+
+def no_parity_block(project: Project) -> Done:
+    """A migration before `specified` may have no parity block yet."""
+
+    def change(manifest: Any) -> None:
+        del manifest["parity"]
+
+    project.edit(MANIFEST, change)
+    return verify(project)
+
+
+# One fulfilled order of HN on 2026-02-01 (demo estate): +110000 VND gross, +100000 net. The
+# source and the emulated oracle move together; the pasted workbook snapshot does not.
+CHANGED_ORDER = "update dbo.SalesOrder set AmountVND = AmountVND + 110000 where OrderID = 369"
+
+
+def workbook_differs(project: Project, gating: bool) -> Done:
+    project.sql(CHANGED_ORDER)
+    if gating:
+
+        def change(manifest: Any) -> None:
+            manifest["legacy"]["oracle"]["workbook_snapshot"]["gating"] = True
+
+        project.edit(MANIFEST, change)
+    return verify(project)
+
+
 SCENARIOS: dict[str, Scenario] = {
     "missing column": missing_column,
     "library rule": library_rule_fails,
@@ -178,6 +285,15 @@ SCENARIOS: dict[str, Scenario] = {
     "failing cast": failing_cast,
     "text rule": text_rule,
     "hidden build": hidden_build,
+    "parity failure": parity_failure,
+    "invalid accepted difference": invalid_accepted_difference,
+    "unknown parity measure": unknown_parity_measure,
+    "missing column, all steps": missing_column_all_steps,
+    "masked": masked,
+    "build failure, V9 only": build_failure_v9_only,
+    "no parity block": no_parity_block,
+    "workbook differs": lambda project: workbook_differs(project, gating=False),
+    "workbook differs, gating": lambda project: workbook_differs(project, gating=True),
 }
 TEXT_RULE = {
     "id": "mart_rev_text",
@@ -350,14 +466,21 @@ def test_sec_003_no_secret_in_the_evidence_or_the_output(
     assert [p.name for p in written if WORD.encode() in p.read_bytes()] == []
 
 
-def test_default_steps_run_v1_to_v7_and_name_the_owner_of_each_later_step(
+def test_default_steps_run_v1_to_v7_and_v9_and_name_the_owner_of_each_later_step(
     outcomes: Results[str, Outcome],
 ) -> None:
-    """Without `--steps`, every step is listed; V8 to V14 belong to other problems."""
+    """Without `--steps`, every step is listed; V9 runs and passes, V8 and V10 to V14 belong
+    to other problems (V13 to `reconciliation`).
+
+    Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`.
+    """
     found = outcomes["secret"]
     data = evidence(found.project, found.done)
     assert [step["id"] for step in data["steps"]] == list(CANONICAL)
     assert {step: statuses(data)[step] for step in SELECTED} == dict.fromkeys(SELECTED, "pass")
+    assert_parity_green(found.project, data)
+    assert "V9" not in OWNERS
+    assert OWNERS["V13"] == "reconciliation"
     for step, owner in OWNERS.items():
         assert steps(data)[step]["status"] == "skipped"
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
@@ -419,3 +542,158 @@ def test_a_hidden_build_failure_fails_the_first_selected_step(
     assert steps(data)["V6"]["status"] == "fail"
     assert findings(data, "V6", "V5/build"), findings(data, "V6")
     assert findings(data, "V6", "V6/schema"), "V6 still lists the columns"
+
+
+# --- parity (problem `parity`) ------------------------------------------------------------------
+
+
+def test_a_parity_failure_fails_v9_with_exit_1_and_a_hint(outcomes: Results[str, Outcome]) -> None:
+    found = outcomes["parity failure"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 1, found.done.text
+    assert {step: statuses(data)[step] for step in SELECTED} == dict.fromkeys(SELECTED, "pass")
+    assert steps(data)["V9"]["status"] == "fail"
+    named = findings(data, "V9", "V9/units_currency")
+    errors = [f for f in named if f["severity"] == "error"]
+    assert errors, findings(data, "V9")
+    assert all(f["hint"] for f in named)
+    # The same mistake against the non-gating workbook snapshot only warns (SPEC 6.6, Q-087).
+    for item in named:
+        snapshot = item["message"].startswith("Against the workbook snapshot: ")
+        assert item["severity"] == ("warning" if snapshot else "error"), item
+    cases = {(c["name"], c["oracle_mode"]): c for c in data["parity"]["cases"]}
+    assert set(cases) == {(name, mode) for name in PARITY_CASES for mode in PARITY_MODES}
+    assert all(case["measure_failures"] > 0 for case in cases.values()), cases
+    for name in PARITY_CASES:
+        rows = diff_rows(found.project, name)
+        assert rows, f"diffs/{name}.csv lists no difference"
+        assert {row["status"] for row in rows} == {"measure_mismatch"}, rows
+
+
+def test_an_invalid_accepted_difference_fails_v9(outcomes: Results[str, Outcome]) -> None:
+    """Solved when: "An invalid accepted difference fails"."""
+    found = outcomes["invalid accepted difference"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 1, found.done.text
+    assert steps(data)["V9"]["status"] == "fail"
+    named = findings(data, "V9", "V9/accepted")
+    assert named, findings(data, "V9")
+    assert all(f["severity"] == "error" for f in named)
+    errors = [f for f in findings(data, "V9") if f["severity"] == "error"]
+    assert {f["rule"] for f in errors} == {"V9/accepted"}, errors
+
+
+def test_a_parity_spec_naming_a_column_the_oracle_lacks_exits_2(
+    outcomes: Results[str, Outcome],
+) -> None:
+    found = outcomes["unknown parity measure"]
+    assert found.done.code == 2, found.done.text
+    assert "Traceback" not in found.done.text
+    assert "GrossRevenueX" in found.done.text
+
+
+def test_a_v5_failure_blocks_v9(outcomes: Results[str, Outcome]) -> None:
+    found = outcomes["missing column, all steps"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 1, found.done.text
+    assert steps(data)["V5"]["status"] == "fail"
+    assert steps(data)["V9"]["status"] == "skipped"
+    assert steps(data)["V9"]["note"], "V9 says why it did not run"
+    assert findings(data, "V9") == []
+    assert data["parity"]["cases"] == []
+
+
+def test_parity_reports_mask_classified_values(outcomes: Results[str, Outcome]) -> None:
+    """`confidential` has masking `hash` in governance/policies/classification.yaml."""
+    found = outcomes["masked"]
+    data = evidence(found.project, found.done)
+    assert steps(data)["V9"]["status"] == "fail", steps(data)["V9"]
+    folder = found.project.root / EVIDENCE_DIR
+    reports = {"parity.md": (folder / "parity.md").read_text(encoding="utf-8")}
+    for name in PARITY_CASES:
+        reports[f"{name}.csv"] = (folder / "diffs" / f"{name}.csv").read_text(encoding="utf-8")
+    for name, text in reports.items():
+        plain = "".join(ch for ch in text if ch not in ", _.\u00a0\u202f")
+        shown = [value for value in NET_REVENUE_VALUES if value in plain]
+        assert shown == [], f"{name} shows confidential values {shown}"
+    for name in PARITY_CASES:
+        rows = diff_rows(found.project, name)
+        assert rows, name
+        for row in rows:
+            masked_cells = [key for key, value in row.items() if value == "***"]
+            assert masked_cells, f"{name}.csv: nothing written as *** in {row}"
+            assert "HN" in row.values() or "HCM" in row.values() or "DN" in row.values(), row
+
+
+def diff_rows(project: Project, case: str, file: str | None = None) -> list[dict[str, str]]:
+    path = project.root / EVIDENCE_DIR / "diffs" / (file or f"{case}.csv")
+    assert path.is_file(), f"{path} was not written"
+    with path.open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def test_a_build_failure_reaches_v9_when_only_v9_is_selected(
+    outcomes: Results[str, Outcome],
+) -> None:
+    found = outcomes["build failure, V9 only"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 1, found.done.text
+    assert steps(data)["V9"]["status"] == "fail"
+    assert findings(data, "V9", "V5/build"), findings(data, "V9")
+    for step in ("V5", "V6", "V7"):
+        assert steps(data)[step]["status"] == "skipped", step
+
+
+def test_a_manifest_without_parity_skips_v9_and_names_specified(
+    outcomes: Results[str, Outcome],
+) -> None:
+    found = outcomes["no parity block"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 0, found.done.text
+    assert steps(data)["V9"]["status"] == "skipped"
+    assert "specified" in steps(data)["V9"]["note"]
+    assert data["parity"]["cases"] == []
+
+
+def workbook_entry(data: dict[str, Any], name: str) -> dict[str, Any]:
+    (entry,) = [
+        case
+        for case in data["parity"]["cases"]
+        if case["name"] == name and case["oracle_mode"] == "workbook_snapshot"
+    ]
+    return entry
+
+
+def test_a_target_that_differs_from_the_workbook_only_warns(
+    outcomes: Results[str, Outcome],
+) -> None:
+    found = outcomes["workbook differs"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 0, found.done.text
+    assert steps(data)["V9"]["status"] == "pass"
+    oracle = {c["name"]: c for c in data["parity"]["cases"] if c["oracle_mode"] == "emulated"}
+    assert all(case["measure_failures"] == 0 for case in oracle.values()), oracle
+    for name in PARITY_CASES:
+        assert workbook_entry(data, name)["measure_failures"] == 1, name
+    warned = [f for f in findings(data, "V9") if f["severity"] == "warning"]
+    assert warned, findings(data, "V9")
+    assert all(f["message"].startswith("Against the workbook snapshot: ") for f in warned)
+    assert [f for f in findings(data, "V9") if f["severity"] == "error"] == []
+    text = (found.project.root / EVIDENCE_DIR / "parity.md").read_text(encoding="utf-8")
+    for name in PARITY_CASES:
+        assert f"Case `{name}` against the workbook snapshot: differs, not gating" in text
+        rows = diff_rows(found.project, name, diff_file(name, "workbook_snapshot"))
+        assert [(row["region"], row["status"]) for row in rows] == [("HN", "measure_mismatch")]
+        assert diff_rows(found.project, name) == []
+
+
+def test_a_gating_workbook_snapshot_fails_v9(outcomes: Results[str, Outcome]) -> None:
+    found = outcomes["workbook differs, gating"]
+    data = evidence(found.project, found.done)
+    assert found.done.code == 1, found.done.text
+    assert steps(data)["V9"]["status"] == "fail"
+    errors = [f for f in findings(data, "V9") if f["severity"] == "error"]
+    assert errors, findings(data, "V9")
+    assert all(f["message"].startswith("Against the workbook snapshot: ") for f in errors)
+    text = (found.project.root / EVIDENCE_DIR / "parity.md").read_text(encoding="utf-8")
+    assert "Case `feb_boundary` against the workbook snapshot: fail" in text

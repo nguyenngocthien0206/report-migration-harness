@@ -83,6 +83,7 @@ def emulated(
     context: Context,
     parameters: Mapping[str, tuple[str, Any]],
     connector: Connector | None,
+    env: Mapping[str, str] | None = None,
 ) -> Answer:
     """Run the translated definition, or the reviewed emulation, on the reference engine."""
     _first_result_set(context, "emulated")
@@ -100,7 +101,7 @@ def emulated(
     else:
         path = context.file(context.bundle.object.definition_file, "object.definition_file")
         text, kind = path.read_text(encoding="utf-8"), context.bundle.object.type
-    engine = connector or _engine(context)
+    engine = connector or _engine(context, env or {})
     try:
         sql = dialect.emulated_query(
             text, kind, parameters, f"{context.label}: {path.name}", _columns_of(engine)
@@ -112,8 +113,12 @@ def emulated(
     return Answer(tuple(found.columns), tuple(map(tuple, found.rows)), found.truncated)
 
 
-def _engine(context: Context) -> Connector:
-    """The demo copy of the legacy database on the reference engine (D-009)."""
+def _engine(context: Context, env: Mapping[str, str]) -> Connector:
+    """The demo copy of the legacy database on the reference engine (D-009).
+
+    The address from the environment counts when it is on the reference engine too, as for V4;
+    an address of the legacy server itself never runs an emulation.
+    """
     connection = context.connection
     name = context.manifest.legacy.system
     if not connection.default_url or not connection.default_url.startswith(DUCKDB):
@@ -121,9 +126,10 @@ def _engine(context: Context) -> Connector:
             f"Connection `{name}` has no `default_url` on the reference engine, so it cannot be "
             "emulated. Run `harness demo setup`, or use mode `live`."
         )
-    url = database_address(
-        context.project.root, connection.url_secret_ref, connection.default_url, {}
-    )
+    root = context.project.root
+    url = database_address(root, connection.url_secret_ref, connection.default_url, env)
+    if not url.startswith(DUCKDB):
+        url = database_address(root, connection.url_secret_ref, connection.default_url, {})
     engine: Connector = open_database(name, url, connection.dialect)
     return engine
 

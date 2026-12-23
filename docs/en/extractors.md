@@ -152,7 +152,7 @@ harness oracle run RET-002 --case q2_2026 --json
 | Mode | Where the answer comes from |
 | --- | --- |
 | `live` | The view (`select * from ...`) or the procedure (`exec ...` with the case parameters) on the read-only legacy connection. A procedure runs in a transaction that is rolled back. |
-| `emulated` | The definition of the object, translated for the reference engine, on the demo copy of the legacy database (`default_url` of the connection). A procedure with temp tables, loops or writes needs a reviewed `legacy/emulation.sql` (LGC-001). |
+| `emulated` | The definition of the object, translated for the reference engine, on the demo copy of the legacy database: the address from the environment when it is a DuckDB file, else `default_url` of the connection. A procedure with temp tables, loops or writes needs a reviewed `legacy/emulation.sql` (LGC-001). |
 | `snapshot` | A file exported from the legacy system, `legacy.oracle.snapshot`, whose hash must equal `legacy.oracle.sha256`. A procedure's snapshot answers its first case only. |
 | `workbook_snapshot` | The data pasted into a user's workbook, `{sheet, range, as_of}`. The source may have changed since `as_of`, so the result is not gating unless the owner sets `gating: true`. |
 
