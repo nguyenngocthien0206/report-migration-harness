@@ -1,0 +1,18 @@
+# A plausible wrong transform of RET-001 (SPEC 15.5, quirk "soft-deleted excluded" [SQL]).
+migration: RET-001
+description: >-
+  Keeps soft-deleted orders. The legacy view drops IsDeleted = 1, so the target has more orders
+  and more revenue than the legacy wherever an order was deleted.
+covers: []
+replaces:
+  transforms/mart/retail/mart_monthly_net_revenue.sql: |
+    -- Wrong on purpose (golden): soft-deleted orders are kept.
+    select
+        format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
+        region_code as region,
+        round(sum(gross_amount / 1.1), 0) as net_revenue,
+        count(*) as order_count
+    from orders
+    where order_status <> 'cancelled'
+    group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+expect: {step: V9, hint: filters}

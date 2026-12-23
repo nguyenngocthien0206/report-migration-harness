@@ -1,0 +1,25 @@
+# A plausible wrong transform of RET-001 (SPEC 15.5, quirk "region trimmed" [SQL]).
+migration: RET-001
+description: >-
+  Does not trim the region code in staging. dbo.SalesOrder pads HN and DN with a trailing space,
+  so the mart holds 'HN ' and 'DN ', which the quality rule mart_rev_region_valid of the mart
+  contract rejects before parity runs.
+covers: []
+replaces:
+  transforms/staging/sales/stg_salesdb__sales_order.sql: |
+    -- Wrong on purpose (golden): the region code is not trimmed.
+    select
+        order_id,
+        to_utc(order_date, 'Asia/Ho_Chi_Minh') as ordered_at,  -- defaultTimezone of the landing column
+        cast(order_date as date) as order_date,
+        region_code,
+        customer_id,
+        cast(amount_vnd as number(18, 2)) as gross_amount,
+        case status
+            when 'F' then 'fulfilled'
+            when 'P' then 'pending'
+            when 'C' then 'cancelled'
+        end as order_status,
+        is_deleted
+    from sales_order
+expect: {step: V7, rule: mart_rev_region_valid}

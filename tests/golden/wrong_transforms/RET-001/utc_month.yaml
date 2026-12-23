@@ -1,0 +1,22 @@
+# A plausible wrong transform of RET-001: the month of the order in UTC, not in the business
+# timezone (demo/README.md: order dates are Vietnam time). Orders placed between 00:00 and 07:00
+# Vietnam time on the first day of a month fall into the previous month.
+migration: RET-001
+description: >-
+  Takes the month of the UTC timestamp instead of the month in Asia/Ho_Chi_Minh. The demo has
+  orders at 00:00:30 Vietnam time on the first day of every month of 2026-01 to 2026-06, so their
+  revenue moves to the month before.
+covers: []
+replaces:
+  transforms/mart/retail/mart_monthly_net_revenue.sql: |
+    -- Wrong on purpose (golden): the month is taken in UTC.
+    select
+        format_year_month(ordered_at) as report_month,
+        region_code as region,
+        round(sum(gross_amount / 1.1), 0) as net_revenue,
+        count(*) as order_count
+    from orders
+    where order_status <> 'cancelled'
+        and not is_deleted
+    group by format_year_month(ordered_at), region_code
+expect: {step: V9, hint: time}
