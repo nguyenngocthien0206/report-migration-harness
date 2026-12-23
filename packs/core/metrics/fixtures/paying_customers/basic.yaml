@@ -1,0 +1,14 @@
+# status: draft-needs-sme-review
+# Normal case.
+#   C001: two sales on 2026-03-02 -> counts once
+#   C002: one sale on 2026-03-02  -> counts
+# 2026-03-02: distinct {C001, C002} = 2
+description: Two customers with three completed sales on one day.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 200000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: C002, transaction_type: sale, transaction_amount: 300000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", paying_customers: 2}
+tolerance: {abs: 0}

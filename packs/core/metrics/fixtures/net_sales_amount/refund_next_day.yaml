@@ -1,0 +1,18 @@
+# status: draft-needs-sme-review
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   id 1: sale on 2026-03-31, 400000
+#   id 2: refund of that sale at 2026-03-31T17:20:00Z = 00:20 local on 2026-04-01 -> 2026-04-01, 150000
+#   id 3: sale at 2026-04-01T03:00:00Z = 10:00 local on 2026-04-01 -> 2026-04-01, 200000
+# 2026-03-31: gross 400000, no refund row -> 400000 - 0 = 400000
+# 2026-04-01: gross 200000, refunds 150000 -> 200000 - 150000 = 50000
+# Netting the refund against its sale date instead would give 250000 and 200000.
+description: A refund just after local midnight lowers the new month, not the month of its sale.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-31", transaction_at: "2026-03-31 08:00:00", customer_id: C001, transaction_type: sale, transaction_amount: 400000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-04-01", transaction_at: "2026-03-31 17:20:00", customer_id: C001, transaction_type: refund, transaction_amount: 150000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-04-01", transaction_at: "2026-04-01 03:00:00", customer_id: C002, transaction_type: sale, transaction_amount: 200000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-31", net_sales_amount: 400000}
+  - {transaction_date: "2026-04-01", net_sales_amount: 50000}
+tolerance: {abs: 0}

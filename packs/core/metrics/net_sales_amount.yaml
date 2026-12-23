@@ -1,0 +1,38 @@
+# status: draft-needs-sme-review
+# packs/core/metrics/net_sales_amount.yaml - canonical, tool-neutral definition (D-004).
+id: net_sales_amount
+version: 1.0.0
+type: derived
+name_en: Net sales amount
+name_vi: Doanh số bán thuần
+description_en: >-
+  Gross sales amount minus refund amount, per business date. A day with refunds but no sales has a
+  negative value. It nets refunds only: tax, discounts and accounting revenue recognition belong to
+  industry metrics such as retail net revenue.
+description_vi: >-
+  Doanh số bán gộp trừ giá trị hoàn tiền, tính theo ngày nghiệp vụ. Ngày chỉ có hoàn tiền mà không có
+  giao dịch bán sẽ có giá trị âm. Chỉ số này chỉ trừ hoàn tiền: thuế, chiết khấu và ghi nhận doanh thu
+  kế toán thuộc về các chỉ số của gói ngành, ví dụ doanh thu thuần của ngành bán lẻ.
+expression: "coalesce(gross_sales_amount, 0) - coalesce(refund_amount, 0)"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: transaction_date
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    A day is present when either part has a row. A part without a row for that day counts as 0, so a
+    refund-only day gives a negative value and a sale-only day gives the gross sales.
+  - >-
+    Refunds count on the refund's business date (see refund_amount), so a refund of last month's
+    sale lowers this month. Netting refunds against the original sale date is a different metric.
+  - >-
+    The parts are combined as the parts return them, after their own rounding, then the difference
+    is rounded to 2 decimals again to remove binary floating-point noise.
+  - Pending transactions follow the include_pending parameter of both parts; set it the same way on both.
+fixtures:
+  - fixtures/net_sales_amount/basic.yaml
+  - fixtures/net_sales_amount/refund_next_day.yaml
+  - fixtures/net_sales_amount/refund_only_day.yaml
+synonyms_en: [net sales, sales net of refunds, sales after refunds]
+synonyms_vi: [doanh số thuần, doanh số sau hoàn tiền, doanh số bán sau khi trừ hoàn tiền]
+owner_sme: core-sme@example.com

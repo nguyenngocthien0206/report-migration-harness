@@ -1,0 +1,13 @@
+# status: draft-needs-sme-review
+# Normal case. net_sales_amount = coalesce(gross_sales_amount, 0) - coalesce(refund_amount, 0)
+# 2026-03-02: gross = 500000 + 300000 = 800000; refunds = 100000
+#             800000 - 100000 = 700000
+description: Sales and a refund on the same day.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 500000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C002, transaction_type: sale, transaction_amount: 300000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: C001, transaction_type: refund, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", net_sales_amount: 700000}
+tolerance: {abs: 0}

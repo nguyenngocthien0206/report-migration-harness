@@ -1,0 +1,51 @@
+# status: draft-needs-sme-review
+# packs/core/metrics/gross_sales_amount_7d.yaml - canonical, tool-neutral definition (D-004).
+id: gross_sales_amount_7d
+version: 1.0.0
+type: cumulative
+entity: transactions
+name_en: Gross sales amount, trailing 7 days
+name_vi: Doanh số bán gộp 7 ngày gần nhất
+description_en: >-
+  For each business date, the gross sales amount of that date and the six calendar days before it.
+  Same filters as gross_sales_amount.
+description_vi: >-
+  Với mỗi ngày nghiệp vụ, tổng doanh số bán gộp của ngày đó và sáu ngày dương lịch liền trước. Điều
+  kiện lọc giống chỉ số doanh số bán gộp.
+measure:
+  agg: sum
+  expr: transaction_amount
+filters:
+  - "transaction_type = 'sale'"
+  - "(status = 'completed' or (:include_pending and status = 'pending'))"
+  - "not is_deleted"
+window: {value: 7, unit: day}
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: transaction_date
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    The window is 7 calendar days by business date, the day itself included: the value on 2026-03-08
+    covers 2026-03-02 to 2026-03-08. It is never the last 7 rows, which differs as soon as a day has
+    no sales.
+  - >-
+    A day without a qualifying sale gives no row, even when earlier days of its window had sales; a
+    report that needs every day joins a calendar.
+  - The first six days of the data have partial windows; the metric does not mark them.
+  - >-
+    Month-to-date, which restarts on the first day of each month, is a different metric; so is the
+    all-time running total, which is this definition without a window.
+  - Pending sales are excluded by default; the parameter include_pending adds them.
+parameters:
+  include_pending:
+    type: boolean
+    default: false
+    description: Count pending sales as well as completed ones.
+fixtures:
+  - fixtures/gross_sales_amount_7d/basic.yaml
+  - fixtures/gross_sales_amount_7d/window_edge.yaml
+  - fixtures/gross_sales_amount_7d/days_without_sales.yaml
+synonyms_en: [trailing 7-day sales, rolling 7-day sales, last 7 days sales, weekly rolling sales]
+synonyms_vi: [doanh số 7 ngày, doanh số cuộn 7 ngày, doanh số 7 ngày gần nhất, doanh số lũy kế 7 ngày]
+owner_sme: core-sme@example.com

@@ -1,0 +1,13 @@
+# status: draft-needs-sme-review
+# Normal case. Numerator gross_sales_amount, denominator paying_customers.
+# 2026-03-02: gross = 100000 + 200000 + 300000 = 600000; customers = {C001, C002} = 2
+#             600000 / 2 = 300000
+description: Three sales by two customers on one day.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 200000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: C002, transaction_type: sale, transaction_amount: 300000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", sales_per_paying_customer: 300000}
+tolerance: {abs: 0}

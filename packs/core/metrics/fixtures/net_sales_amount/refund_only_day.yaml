@@ -1,0 +1,24 @@
+# status: draft-needs-sme-review
+# Edge case: a part without a row for the day. The derived metric covers every day on which either
+# part has a row (a full outer join of the parts by day), and a missing part counts as 0.
+# 2026-03-02: gross 100000 (id 1; pending sale id 2 and cancelled refund id 3 excluded); no refund row
+#             100000 - 0 = 100000
+# 2026-03-03: no sale row; refunds 80000 (id 4)
+#             0 - 80000 = -80000 (an inner join of the parts would drop this day)
+# 2026-03-04: only a cancelled sale (id 5) -> neither part has a row -> no row
+# 2026-03-05: gross 60000 (id 6), refunds 60000 (id 7) -> 0, a row with 0 because both parts have a row
+description: A refund-only day is negative, an even day is 0, and a day where neither part has a row is absent.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C002, transaction_type: sale, transaction_amount: 50000, currency_code: VND, status: pending, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: C003, transaction_type: refund, transaction_amount: 30000, currency_code: VND, status: cancelled, is_deleted: false}
+    - {transaction_id: 4, transaction_date: "2026-03-03", customer_id: C001, transaction_type: refund, transaction_amount: 80000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 5, transaction_date: "2026-03-04", customer_id: C004, transaction_type: sale, transaction_amount: 90000, currency_code: VND, status: cancelled, is_deleted: false}
+    - {transaction_id: 6, transaction_date: "2026-03-05", customer_id: C005, transaction_type: sale, transaction_amount: 60000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 7, transaction_date: "2026-03-05", customer_id: C005, transaction_type: refund, transaction_amount: 60000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", net_sales_amount: 100000}
+  - {transaction_date: "2026-03-03", net_sales_amount: -80000}
+  - {transaction_date: "2026-03-05", net_sales_amount: 0}
+tolerance: {abs: 0}

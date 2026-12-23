@@ -1,0 +1,17 @@
+# status: draft-needs-sme-review
+# Boundary: the window edge. The value on day d covers d-6..d, both ends included.
+# 2026-03-01: window 2026-02-23..2026-03-01 -> 100000
+# 2026-03-07: window 2026-03-01..2026-03-07 -> 100000 + 200000 = 300000 (day 7: 03-01 still inside)
+# 2026-03-08: window 2026-03-02..2026-03-08 -> 200000 + 400000 = 600000 (day 8: 03-01 drops out)
+# Off by one: an 8-day window gives 03-08 = 700000; a 6-day window gives 03-07 = 200000.
+description: A sale stays in the window for exactly 7 business dates, its own included.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-01", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-07", customer_id: C002, transaction_type: sale, transaction_amount: 200000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-08", customer_id: C003, transaction_type: sale, transaction_amount: 400000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-01", gross_sales_amount_7d: 100000}
+  - {transaction_date: "2026-03-07", gross_sales_amount_7d: 300000}
+  - {transaction_date: "2026-03-08", gross_sales_amount_7d: 600000}
+tolerance: {abs: 0}

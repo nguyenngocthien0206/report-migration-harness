@@ -1,0 +1,39 @@
+# status: draft-needs-sme-review
+# packs/core/metrics/sales_per_paying_customer.yaml - canonical, tool-neutral definition (D-004).
+id: sales_per_paying_customer
+version: 1.0.0
+type: ratio
+name_en: Sales per paying customer
+name_vi: Doanh số bình quân mỗi khách hàng mua
+description_en: >-
+  Gross sales amount divided by the number of paying customers, per business date. Both parts are
+  computed for the same day, then divided; it is never an average of daily ratios.
+description_vi: >-
+  Doanh số bán gộp chia cho số khách hàng có giao dịch mua, tính theo ngày nghiệp vụ. Hai thành phần
+  được tính cho cùng một ngày rồi mới chia; không bao giờ lấy trung bình của các tỷ số theo ngày.
+numerator: gross_sales_amount
+denominator: paying_customers
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: transaction_date
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    A day whose sales are all anonymous has 0 paying customers; the ratio is null there, never zero
+    and never an error.
+  - >-
+    The numerator includes anonymous sales and the denominator cannot count them, so a high share of
+    anonymous sales inflates the ratio. Organizations that divide only identified sales by identified
+    customers need an industry metric with an identified-sales numerator.
+  - >-
+    A period's ratio is the ratio of the period's totals. A month needs both parts at month grain;
+    averaging daily ratios or dividing summed daily customers gives a different number.
+  - Rounding to 2 decimals happens after the division.
+  - Pending sales follow the include_pending parameter of both parts; set it the same way on both.
+fixtures:
+  - fixtures/sales_per_paying_customer/basic.yaml
+  - fixtures/sales_per_paying_customer/per_day_and_rounding.yaml
+  - fixtures/sales_per_paying_customer/zero_paying_customers.yaml
+synonyms_en: [average sales per customer, spend per customer, average spend per buyer]
+synonyms_vi: [doanh số trung bình mỗi khách hàng, giá trị mua bình quân mỗi khách, chi tiêu bình quân mỗi khách hàng]
+owner_sme: core-sme@example.com

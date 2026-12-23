@@ -1,0 +1,49 @@
+# status: draft-needs-sme-review
+# packs/core/metrics/refund_amount.yaml - canonical, tool-neutral definition (D-004).
+id: refund_amount
+version: 1.0.0
+type: simple
+entity: transactions
+name_en: Refund amount
+name_vi: Giá trị hoàn tiền
+description_en: >-
+  Sum of the amounts of completed refund transactions that are not deleted, per business date of
+  the refund. Amounts are positive and in the reporting currency.
+description_vi: >-
+  Tổng giá trị các giao dịch hoàn tiền đã hoàn tất và chưa bị xóa, tính theo ngày nghiệp vụ của giao
+  dịch hoàn tiền. Số tiền là số dương và tính theo đồng tiền báo cáo.
+measure:
+  agg: sum
+  expr: transaction_amount
+filters:
+  - "transaction_type = 'refund'"
+  - "(status = 'completed' or (:include_pending and status = 'pending'))"
+  - "not is_deleted"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: transaction_date
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    A refund counts on its own business date, not on the date of the sale it reverses, so a sale on
+    the last day of a month and its refund on the first day of the next month fall in different
+    periods. Organizations that attribute refunds to the original sale date need the original sale
+    on each refund row; that is an industry metric, not this one.
+  - >-
+    Refund amounts are positive. A source that stores refunds as negative amounts maps them with
+    abs() in the project's columnMap; otherwise the sum has the wrong sign.
+  - Pending refunds are excluded by default; the parameter include_pending adds them.
+  - Cancelled and soft-deleted refunds never count. Sales are ignored here.
+  - A day without a qualifying refund gives no row, not a zero.
+parameters:
+  include_pending:
+    type: boolean
+    default: false
+    description: Count pending refunds as well as completed ones.
+fixtures:
+  - fixtures/refund_amount/basic.yaml
+  - fixtures/refund_amount/refund_date_boundary.yaml
+  - fixtures/refund_amount/excluded_transactions.yaml
+synonyms_en: [refunds, refunded amount, refund value, money back]
+synonyms_vi: [số tiền hoàn trả, tiền hoàn lại, giá trị hoàn trả, hoàn tiền]
+owner_sme: core-sme@example.com

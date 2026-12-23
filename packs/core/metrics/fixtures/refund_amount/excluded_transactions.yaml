@@ -1,0 +1,20 @@
+# status: draft-needs-sme-review
+# Edge case: what does not count, with include_pending at its default (false).
+#   id 1: completed refund            10000 -> counts
+#   id 2: pending refund              30000 -> excluded (include_pending = false)
+#   id 3: cancelled refund            40000 -> excluded
+#   id 4: completed refund, deleted   60000 -> excluded
+#   id 5: completed sale on 03-03    200000 -> not a refund; 2026-03-03 has no refund
+# 2026-03-02: 10000
+# 2026-03-03: no qualifying refund -> no row
+description: Pending, cancelled and deleted refunds do not count; a day with sales only gives no row.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: refund, transaction_amount: 10000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C002, transaction_type: refund, transaction_amount: 30000, currency_code: VND, status: pending, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: C003, transaction_type: refund, transaction_amount: 40000, currency_code: VND, status: cancelled, is_deleted: false}
+    - {transaction_id: 4, transaction_date: "2026-03-02", customer_id: C004, transaction_type: refund, transaction_amount: 60000, currency_code: VND, status: completed, is_deleted: true}
+    - {transaction_id: 5, transaction_date: "2026-03-03", customer_id: C001, transaction_type: sale, transaction_amount: 200000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", refund_amount: 10000}
+tolerance: {abs: 0}

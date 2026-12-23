@@ -1,0 +1,50 @@
+# status: draft-needs-sme-review
+# packs/core/metrics/paying_customers.yaml - canonical, tool-neutral definition (D-004).
+id: paying_customers
+version: 1.0.0
+type: simple
+entity: transactions
+name_en: Paying customers
+name_vi: Số khách hàng có giao dịch mua
+description_en: >-
+  Number of distinct identified customers with at least one completed sale that is not deleted, per
+  business date.
+description_vi: >-
+  Số khách hàng (đã xác định danh tính) khác nhau có ít nhất một giao dịch bán đã hoàn tất và chưa bị
+  xóa, tính theo ngày nghiệp vụ.
+measure:
+  agg: count_distinct
+  expr: customer_id
+filters:
+  - "transaction_type = 'sale'"
+  - "(status = 'completed' or (:include_pending and status = 'pending'))"
+  - "not is_deleted"
+time_dimension: transaction_date
+grain: day
+unit: count
+edge_cases:
+  - A customer with several sales on the same day counts once.
+  - >-
+    Not additive over time: a customer who buys on two days counts on each day, so the sum of daily
+    values overstates the distinct customers of a month. A monthly figure needs this metric at month
+    grain, not a sum of days.
+  - >-
+    Anonymous sales (customer_id null) are not counted. A day whose qualifying sales are all
+    anonymous gives a row with 0, because qualifying rows exist; a day without qualifying sales gives
+    no row.
+  - Customers who only received a refund, or whose sales were cancelled, deleted or pending, are not counted.
+  - >-
+    customer_id values are compared as stored. Trimming or case folding of ids is done upstream, in
+    the input contract.
+parameters:
+  include_pending:
+    type: boolean
+    default: false
+    description: Count customers whose only sales are pending as well.
+fixtures:
+  - fixtures/paying_customers/basic.yaml
+  - fixtures/paying_customers/not_additive_across_days.yaml
+  - fixtures/paying_customers/anonymous_and_repeat.yaml
+synonyms_en: [buying customers, purchasing customers, unique customers, active buyers]
+synonyms_vi: [khách hàng mua hàng, số khách mua, khách hàng phát sinh giao dịch, số người mua]
+owner_sme: core-sme@example.com

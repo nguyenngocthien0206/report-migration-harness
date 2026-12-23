@@ -1,0 +1,15 @@
+# status: draft-needs-sme-review
+# Normal case. Inputs use the core reference entity `transactions`; amounts in VND.
+# 2026-03-02: 150000 + 250000 + 100000 = 500000
+# 2026-03-03: 80000
+description: Two days of completed sales, summed per business date.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 150000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C002, transaction_type: sale, transaction_amount: 250000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 4, transaction_date: "2026-03-03", customer_id: C003, transaction_type: sale, transaction_amount: 80000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", gross_sales_amount: 500000}
+  - {transaction_date: "2026-03-03", gross_sales_amount: 80000}
+tolerance: {abs: 0}

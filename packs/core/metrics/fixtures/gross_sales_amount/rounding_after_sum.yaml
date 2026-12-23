@@ -1,0 +1,13 @@
+# status: draft-needs-sme-review
+# Edge case: rounding after the sum. A reporting currency with minor units (USD, 2 decimals).
+# Sum first: 10.004 + 10.004 + 10.004 = 30.012 -> round to 2 decimals = 30.01
+# Rounding each row first would give 10.00 + 10.00 + 10.00 = 30.00, which is wrong.
+description: Three sales of 10.004 give 30.01 only when rounding happens after the sum.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 10.004, currency_code: USD, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C002, transaction_type: sale, transaction_amount: 10.004, currency_code: USD, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: C003, transaction_type: sale, transaction_amount: 10.004, currency_code: USD, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", gross_sales_amount: 30.01}
+tolerance: {abs: 0}
