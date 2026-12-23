@@ -16,7 +16,7 @@ fail:
   - name: incremental fact without unknown member
     patch:
       - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: materialization, value: incremental}
-      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: incremental, value: {strategy: merge, unique_key: [report_month, region], cursor: {column: report_month, lookback: P1M}}}
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: incremental, value: {strategy: merge, unique_key: [report_month, region], cursor: {column: report_month, lookback: {value: 1, unit: month}}}}
     expect:
       - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, at: incremental}
   - name: incremental fact without an incremental block
@@ -31,7 +31,7 @@ pass:
   - name: incremental fact with lookback and unknown member
     patch:
       - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: materialization, value: incremental}
-      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: incremental, value: {strategy: merge, unique_key: [report_month, region], cursor: {column: report_month, lookback: P1M}}}
+      - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: incremental, value: {strategy: merge, unique_key: [report_month, region], cursor: {column: report_month, lookback: {value: 1, unit: month}}}}
       - {file: transforms/mart/retail/mart_monthly_net_revenue.transform.yaml, set: unknown_member, value: unknown}
   - name: incremental staging is not a fact
     patch:

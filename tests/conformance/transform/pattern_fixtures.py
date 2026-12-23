@@ -442,6 +442,30 @@ def _late_facts() -> dict[str, str]:
     )
 
 
+BANDS = {name: _id(f"share_band_{name}") for name in ("latest", "history")}
+
+
+def add_bands(project: Project) -> None:
+    """Dimensions whose key is a number that the contract rounds to two decimals."""
+    base = {"natural_key": ["share"], "inputs": {"shares": _land("pattern_share")}}
+    latest = {"pattern": "dimension_scd1", "grain": ["share"], **base}
+    history = {
+        "pattern": "dimension_scd2",
+        "tracked_columns": ["account_id"],
+        "valid_from": "valid_from",
+        "valid_to": "valid_to",
+        "is_current": "is_current",
+        "hard_deletes": "ignore",
+        "grain": ["share", "valid_from"],
+        **base,
+    }
+    columns = [column("share", "number", physicalType=MONEY), column("account_id", "integer")]
+    sql = select(("share", "account_id"), "shares")
+    files = pattern_files(BANDS["latest"], latest, columns, sql)
+    versions = [*columns, *validity(flag="is_current")]
+    write_files(project, files | pattern_files(BANDS["history"], history, versions, sql))
+
+
 def every_pattern_file() -> dict[str, str]:
     """Every file of the suite's transforms and sources."""
     files = _source_contracts() | _upserts() | _histories() | _bridge() | _late_facts()

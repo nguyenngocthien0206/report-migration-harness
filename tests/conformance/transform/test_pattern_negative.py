@@ -17,6 +17,7 @@ import duckdb
 import pytest
 from estate_project import Done, Project, Results, parallel
 from pattern_fixtures import (
+    BANDS,
     BRIDGE,
     CALENDAR,
     CALENDAR_VIEW,
@@ -27,6 +28,7 @@ from pattern_fixtures import (
     SCD2_PAIR,
     SOURCES,
     STATEFUL,
+    add_bands,
     pattern_project,
     source_table,
     write_source,
@@ -101,6 +103,12 @@ def without_value(name: str) -> Callable[[Project], None]:
     if name == SCD2_PAIR:
         return add_row(name, {"part_a": "new", "label": None})
     return add_row(name, {"item_id": 99_999, "region": None})
+
+
+def keys_equal_once_rounded(project: Project) -> None:
+    """0.501 and 0.499 are two keys in the SELECT and one key, 0.50, in the relation."""
+    add_bands(project)
+    shares("0.501", "0.499")(project)
 
 
 # --- contracts and specs ------------------------------------------------------------------------
@@ -182,6 +190,12 @@ SCENARIOS: dict[str, Scenario] = {
             ("required_value_is_null", without_value, 1, ("null", "requires")),
             ("contract_has_another_column", another_column, 1, ("--full-refresh",)),
         )
+    },
+    **{
+        f"share_band_{name}_keys_equal_once_rounded": Scenario(
+            transform, keys_equal_once_rounded, 1, ("more than once",)
+        )
+        for name, transform in BANDS.items()
     },
     "contract_has_another_type": Scenario(
         SCD1, edit_contract(SCD1, another_type), 1, ("--full-refresh",)
