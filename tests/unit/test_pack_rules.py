@@ -53,7 +53,8 @@ def test_new_kinds_are_checked_not_skipped(root: Path) -> None:
     for path in (GLOSSARY, CHECK, PROFILE):
         assert path in report.checked
         assert path not in report.not_checked
-    assert REFERENCE in report.not_checked  # reference contracts stay unchecked
+    assert REFERENCE in report.checked  # reference contracts are ODCS since semantic-layer
+    assert REFERENCE not in report.not_checked
 
 
 # --- provides: both directions, one finding per name ----------------------------------------------

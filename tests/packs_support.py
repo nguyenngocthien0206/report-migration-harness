@@ -121,6 +121,23 @@ owner_sme: sample-sme@example.com
 """
 
 
+# A reference contract is validated as ODCS 3.2.0 (semantic-layer). `name: widgets` occurs once.
+REFERENCE_TEXT = """\
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.sample.widgets
+name: widgets
+version: 1.0.0
+status: active
+schema:
+  - name: "widgets"
+    physicalType: table
+    properties:
+      - {name: event_date, logicalType: date, required: true}
+      - {name: amount, logicalType: integer, required: true}
+"""
+
+
 def fixture_text(amounts: list[int], expected: str) -> str:
     """Return a metric fixture of `widget_total`."""
     rows = "".join(f'    - {{event_date: "2026-01-05", amount: {a}}}\n' for a in amounts)
@@ -141,7 +158,7 @@ SAMPLE_FILES = {
     f"{FIXTURES}/basic.yaml": fixture_text([2, 3], '[{event_date: "2026-01-05", widget_total: 5}]'),
     f"{FIXTURES}/boundary.yaml": fixture_text([0], '[{event_date: "2026-01-05", widget_total: 0}]'),
     f"{FIXTURES}/empty_day.yaml": fixture_text([], "[]").replace("  widgets:\n", "  widgets: []\n"),
-    REFERENCE: "# Synthetic reference entity; not checked by pack-framework.\nname: widgets\n",
+    REFERENCE: REFERENCE_TEXT,
 }
 
 

@@ -29,7 +29,8 @@ KINDS = {
     "ingest", "inventory", "legal_holds", "manifest",
     "metric", "metric_fixture", "monitor", "pack", "pack_check", "parity_profile", "pipeline",
     "plan", "platform_profile",
-    "principals", "product", "purposes_policy", "recon", "refdata", "report", "residency_policy",
+    "principals", "product", "purposes_policy", "recon", "refdata", "reference_contract", "report",
+    "residency_policy",
     "resources", "retention_policy", "roles", "rules", "signoff", "standards", "transform",
     "typemap", "waivers",
     "wave", "workbook_bundle",
@@ -148,7 +149,7 @@ def test_findings_are_sorted_by_file_line_and_rule(
     ]
 
 
-# Reference contracts of packs get a format with `semantic-layer`.
+# Reference contracts of packs are checked as ODCS v3.2.0 since `semantic-layer`.
 REFERENCE = "packs/retail-ecommerce/reference-contracts/orders.odcs.yaml"
 
 
@@ -159,8 +160,33 @@ def test_file_of_a_later_problem_is_listed_as_not_checked(
     (project / file).parent.mkdir(exist_ok=True)
     (project / file).write_text("terms: []\n", encoding="utf-8")
     payload = report(run_tool("harness", "lint", str(project), "--json"))
-    assert payload["not_checked"] == sorted([file, REFERENCE])
+    assert payload["not_checked"] == [file]
     assert payload["status"] == "pass"
+
+
+def test_a_pack_reference_contract_is_checked_as_odcs(run_tool: Run, project: Path) -> None:
+    payload = report(run_tool("harness", "lint", str(project / REFERENCE), "--json"))
+    assert payload["checked"] == 1
+    assert payload["not_checked"] == []
+    assert payload["status"] == "pass"
+
+
+def test_a_pack_reference_contract_of_another_odcs_version_fails_lint(
+    run_tool: Run, project: Path, edit: Edit
+) -> None:
+    edit(REFERENCE, "apiVersion: v3.2.0", "apiVersion: v3.0.0")
+    payload = report(run_tool("harness", "lint", str(project), "--json"))
+    assert payload["status"] == "fail"
+    assert [f for f in payload["findings"] if f["location"].startswith(REFERENCE)]
+
+
+def test_a_pack_reference_contract_that_is_not_odcs_fails_lint(
+    run_tool: Run, project: Path, edit: Edit
+) -> None:
+    edit(REFERENCE, "kind: DataContract", "kind: Table")
+    payload = report(run_tool("harness", "lint", str(project), "--json"))
+    assert payload["status"] == "fail"
+    assert [f for f in payload["findings"] if f["location"].startswith(REFERENCE)]
 
 
 @pytest.mark.parametrize("folder", [".", "transforms/mart/retail"])

@@ -23,9 +23,9 @@ from harness.core.project import Artifact
 from harness.core.schemas import model_schema, vendored_schema
 from harness.interfaces import Finding
 
-STANDARD_SCHEMAS = {"contract": "odcs", "product": "odps"}
+STANDARD_SCHEMAS = {"contract": "odcs", "reference_contract": "odcs", "product": "odps"}
 # The official schemas also accept older versions; SPEC 5.1 and 5.2 pin one.
-API_VERSIONS = {"contract": "v3.2.0", "product": "v1.1.0"}
+API_VERSIONS = {"contract": "v3.2.0", "reference_contract": "v3.2.0", "product": "v1.1.0"}
 MAX_MESSAGE = 240
 MAX_VALUE = 60
 
