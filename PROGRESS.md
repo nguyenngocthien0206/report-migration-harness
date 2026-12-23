@@ -19,8 +19,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |
-| `modeling-patterns` | solved | 2026-12-23 | branch `problem/modeling-patterns` |
-| `reference-data` | open | | split from `transforms` |
+| `modeling-patterns` | solved | 2026-12-23 | merged in PR #22 |
+| `reference-data` | in-progress | | branch `problem/reference-data` |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
@@ -58,7 +58,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- None in progress: `modeling-patterns` is solved (2026-12-23) on branch `problem/modeling-patterns`, waiting to be merged. Next: `/next-problem`.
+- `reference-data` on branch `problem/reference-data` (plan approved 2026-12-23).
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom

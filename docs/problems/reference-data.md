@@ -1,6 +1,6 @@
 # `reference-data`: Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`transforms`](transforms.md), [`signoff`](signoff.md)
 - **SPEC:** 33, RDM-001
 
@@ -29,3 +29,4 @@ A one-line mapping change can shift a KPI more than any code change. It needs th
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-23: plan approved. Owner decisions: a steward approves a change with a signed record `reference_data/<domain>/<name>.approval.yaml` (the label `oracle-change-approved` cannot replace it), and a new table needs one too; the four demo tables live at the root, so the owner signs them before the merge; the impact report shows totals, changed rows and the difference per grouping column of each mart. Status in-progress.
