@@ -62,6 +62,10 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-23 (owner, `modeling-patterns`): versions of a history start and end at one run time per build, `--run-at` (default now, UTC); dbt gets it through an overridden `duckdb__snapshot_get_time` (Q-097). The goldens of TEL-002 and RET-003 live in test projects (`tests/fixtures/modeling`, `tests/golden/modeling`); the root reference solutions stay with `industry-packs`.
+- 2026-12-23 (`modeling-patterns`): the patterns that keep rows come down to two shapes in the core, an upsert and a history, and take `materialization: table` without an `incremental` block (Q-091). Keys and required columns are checked before anything is written, because such a relation cannot be built again.
+- 2026-12-23 (`modeling-patterns`): with dbt a history is an ephemeral source, a dbt snapshot `<name>__history` and a table with the contract's columns. A key of several columns becomes one JSON column, because dbt joins the parts with `|` and two keys could share an id.
+- 2026-12-23 (`modeling-patterns`): the harness generates the canonical SQL of a `calendar`; its columns are those of `ref.core.calendar` (Q-098). `:unknown_member` is a reserved SQL parameter (Q-095).
 - 2026-12-23 (`semantic-layer`): V8 compares a mart column with a metric fixture at fixture-total level; non-additive metrics only when the mart has one row; rounding widens the tolerance by half a unit per row on both sides (Q-088). V8 needs no build and runs after V1 to V3, also when V4 or V5 failed.
 - 2026-12-23 (owner, `semantic-layer`): the `metricflow` binding is native: one semantic model per reference entity, every column a dimension, measures and filters from the canonical metric, MetricFlow aggregates; it runs `dbt parse` and `explain` without dbt-metricflow, and the SQL runs in the sandbox (Q-089). Pack `binding_templates/metricflow/` files are not read.
 - 2026-12-23 (`semantic-layer`): the Ossie 0.1.1 export folds filters and rounding into one aggregate expression per metric and lists lost and folded constructs in `unsupported.yaml` (Q-090). A binding that is not installed exits 2 in `harness metrics` and gives a V8 warning.
@@ -175,6 +179,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-091 (materialization of patterns that keep rows), Q-092 (validity columns of `snapshot`, version keys), Q-093 (null milestones), Q-094 (bridge weights), Q-095 (`:unknown_member`), Q-096 (detection of TRF-006 and TRF-007), Q-097 (run time of a history), Q-098 (calendar and holidays columns, fiscal year name), Q-099 (histories in V8), from `modeling-patterns`, each with a default in use. Q-043 is answered for weeks (`week_start` of the calendar); Q-080 moves to `industry-packs`.
 - Q-088 (V8 at fixture-total level), Q-089 (MetricFlow adaptations, native design), Q-090 (Ossie folding and unsupported constructs), from `semantic-layer`, each with a default in use. Q-004, Q-005 and Q-015 are resolved.
 - Q-082 (compare in memory, totals tolerance), Q-083 (hint detection and order), Q-084 (masking), Q-085 (wrong-transform format, V7 goldens judged by rule), Q-086 (PAR-004 cap), Q-087 (workbook snapshot as a separate entry), from `parity`, each with a default in use and a proposed SPEC wording where SPEC is silent.
 - Q-075 (where the oracle filters run), Q-076 (T-SQL meanings the emulation keeps), Q-077 (value types and CSV text), Q-078 (which case a procedure snapshot answers), Q-079 (`call()` for procedures, first result set only), Q-080 (criterion 26 "shared transform", for `modeling-patterns`), Q-081 (LGC-001 in snapshot modes), from `legacy-oracle`, each with a default in use. Q-074 is left to a `/change-request` of SPEC 6.1.
@@ -195,6 +200,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `modeling-patterns`:
+- **Needs SME review (owner):** `packs/core/reference-contracts/calendar.odcs.yaml` and `holidays.odcs.yaml` (core 1.2.0) are drafts. To judge: a fiscal year is named by the year in which it ends; Saturday and Sunday are the weekend, and there is no working-day column; twelve whole fiscal months only (no 4-4-5 weeks); one holiday list per calendar. After the review: remove the markers, relock, and regenerate the root RET-001 evidence, which records pack hashes.
+- New goldens `tests/golden/modeling/tel002_subscriber_status_history.csv` (6 loads) and `ret003_inventory_snapshot.csv` (stores 3, 6 and 9; the test compares every store), computed by `modeling_goldens.py` from the estate.
+- Histories run on DuckDB only; `platform-rendering` brings other platforms. Holidays are loaded by hand until `reference-data`.
+- A run that changes nothing leaves no time in the history, so an earlier `--run-at` after it is accepted; `strategy: timestamp` does not check the order of runs (Q-097).
+- TRF-006 does not see a dimension that is derived inside the SQL of a fact (Q-096).
+- Incremental transforms do not check required columns before they write; the check after the build reports them.
+
 From `semantic-layer`:
 - 2026-12-23: the owner reviewed the six `packs/core` metrics, the `transactions` reference contract and the 19 fixtures and kept all six (the plan said four); the draft markers are removed and `packs.lock` is regenerated.
 - Root RET-001 V8 is `skipped`: no root mart column names a `harness.metricRef` (its contract must equal `evals/reference`); `industry-packs` adds it, and the wrong-transform goldens may then fail at V8 first.

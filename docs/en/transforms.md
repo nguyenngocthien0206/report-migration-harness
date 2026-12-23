@@ -53,7 +53,7 @@ Rendering for Databricks, Fabric, Snowflake, BigQuery and ClickHouse is part of 
 | The SQL passes `harness sql check` | Column names and order equal the contract |
 | The SELECT gives exactly the contract's columns | Types equal the contract's types (see below) |
 | Each column comes out as a type the typemap accepts for its logical type, such as `DECIMAL` or `DOUBLE` for `number`. A VARCHAR where the contract says integer stops the build: cast it in the SQL | Required columns hold no null |
-| The keys of a pattern that keeps rows are there and unique | The grain has no duplicates |
+| For a pattern that keeps rows: keys are unique, required columns hold no null | The grain has no duplicates |
 | | What the pattern promises: periods, versions that do not overlap, weights, no missing day |
 
 A column's type is the typemap's `render` type of its logical type. For a number, precision and scale come from the property's `physicalType` (for example `decimal(18,2)`), else the typemap default (`DECIMAL(38,6)` on DuckDB). Both bindings cast every column to that type, so their results compare.
@@ -97,7 +97,7 @@ The date column in the grain of a `fact_periodic_snapshot` is its period: each v
 
 ### Patterns that keep rows
 
-The accumulating snapshot, the three dimensions and `snapshot` take `materialization: table` and no `incremental` block (Q-091). Rows that leave the source stay. The key must be there and be unique in every run: if not, the build stops before it writes anything.
+The accumulating snapshot, the three dimensions and `snapshot` take `materialization: table` and no `incremental` block (Q-091). Rows that leave the source stay. In every run the key must be unique and required columns must hold no null: if not, the build stops before it writes anything.
 
 ### Histories and the run time
 

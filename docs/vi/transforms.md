@@ -53,7 +53,7 @@ Render cho Databricks, Fabric, Snowflake, BigQuery và ClickHouse thuộc [`plat
 | SQL qua được `harness sql check` | Tên và thứ tự cột đúng contract |
 | SELECT ra đúng các cột của contract | Kiểu đúng kiểu của contract (xem bên dưới) |
 | Mỗi cột ra một kiểu mà typemap chấp nhận cho kiểu logic của nó, ví dụ `DECIMAL` hoặc `DOUBLE` cho `number`. VARCHAR ở chỗ contract ghi integer sẽ dừng build: hãy cast trong SQL | Cột bắt buộc không có null |
-| Khóa của pattern giữ lại dòng cũ có giá trị và không trùng | Grain không bị trùng |
+| Với pattern giữ lại dòng cũ: khóa không trùng, cột bắt buộc không null | Grain không bị trùng |
 | | Điều pattern cam kết: kỳ, phiên bản không chồng nhau, trọng số, không thiếu ngày nào |
 
 Kiểu của một cột là kiểu `render` trong typemap của kiểu logic. Với số, precision và scale lấy từ `physicalType` của property (ví dụ `decimal(18,2)`), nếu không có thì lấy mặc định của typemap (`DECIMAL(38,6)` trên DuckDB). Cả hai binding cast mọi cột về kiểu đó, nên kết quả so được với nhau.
@@ -97,7 +97,7 @@ Cột date trong grain của `fact_periodic_snapshot` là kỳ của nó: mỗi 
 
 ### Pattern giữ lại dòng cũ
 
-Accumulating snapshot, ba loại dimension và `snapshot` dùng `materialization: table`, không có khối `incremental` (Q-091). Dòng biến mất khỏi nguồn thì vẫn được giữ. Mỗi lần chạy, khóa phải có giá trị và không trùng: nếu không, build dừng trước khi ghi bất cứ thứ gì.
+Accumulating snapshot, ba loại dimension và `snapshot` dùng `materialization: table`, không có khối `incremental` (Q-091). Dòng biến mất khỏi nguồn thì vẫn được giữ. Mỗi lần chạy, khóa không được trùng và cột bắt buộc không được null: nếu không, build dừng trước khi ghi bất cứ thứ gì.
 
 ### Lịch sử và thời điểm chạy
 
