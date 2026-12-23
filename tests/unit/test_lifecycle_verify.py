@@ -56,10 +56,12 @@ def test_implemented_is_blocked_by_evidence_that_does_not_parse(project: Path) -
 
 
 def test_verified_stays_pending_and_names_the_steps_that_are_missing(project: Path) -> None:
+    """V8 runs since `semantic-layer`; V10 to V14 still belong to other problems."""
     put_at_state(project, "implemented")
     text = "\n".join(reasons(project, "verified"))
-    assert "V8" in text, text
-    assert "semantic-layer" in text, text
+    assert "V10" in text, text
+    assert "agent-runtime" in text, text
+    assert "semantic-layer" not in text, text
 
 
 # --- review fixes (spec-guardian, 2026-12-22): which evidence counts, what the hash covers --------

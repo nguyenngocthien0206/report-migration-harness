@@ -49,8 +49,8 @@ GATES = {
 PENDING = {
     "ingestion_ready": ("ingestion conformance and the L0/L1 reconciliation", "`reconciliation`"),
     "verified": (
-        "that verify V8 to V14 is green",
-        "`semantic-layer`, `parity`, `agent-runtime` and `report-layer`",
+        "that verify V8 to V14 is green (V10 to V14 are not built yet)",
+        "`agent-runtime`, `reconciliation` and `report-layer`",
     ),
     "uat": ("the promotion to `uat`", "`uat-and-environments`"),
     "approved": ("that the business reviewed the UAT cases", "`uat-and-environments`"),

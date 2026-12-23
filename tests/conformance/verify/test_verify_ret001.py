@@ -32,6 +32,7 @@ from verify_support import (
     SELECTED,
     TRANSFORM_BINDINGS,
     assert_parity_green,
+    assert_v8_skipped_without_metric_ref,
     columns,
     copy,
     dev_state,
@@ -206,6 +207,7 @@ def test_steps_of_other_problems_stay_skipped_and_v13_names_reconciliation(
         assert steps(data)[step]["status"] == "skipped", step
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
     assert "reconciliation" in steps(data)["V13"]["note"]
+    assert_v8_skipped_without_metric_ref(data)
 
 
 # --- the evidence document ----------------------------------------------------------------------

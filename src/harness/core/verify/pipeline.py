@@ -26,6 +26,7 @@ from harness.core.verify.build import Built, build, build_step, equivalence_step
 from harness.core.verify.checks import quality_step
 from harness.core.verify.evidence import check_versions, compose, secret_values, write
 from harness.core.verify.landing import ENV, Landed, ingest
+from harness.core.verify.metric import metric_step
 from harness.core.verify.parity import parity_step
 from harness.core.verify.sandbox import PLATFORM, clear
 from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform_ids
@@ -201,13 +202,15 @@ class _Run:
         self.step("V5b", build_second)
 
     def later(self) -> None:
-        """V6, V7 and V9 on the build; the other later steps belong to other problems."""
+        """V6, V7 and V9 on the build, V8 on fixtures; the other later steps belong to others."""
         self.step("V6", lambda: schema_step(self.project, self.made["first"]))
         self.step(
             "V7", lambda: quality_step(self.project, self.made["first"], f"{self.base}checks")
         )
         for step in ORDER[ORDER.index("V8") :]:
-            if step == "V9":
+            if step == "V8":
+                self.step("V8", lambda: metric_step(self.project, self.config, self.manifest))
+            elif step == "V9":
                 self.step("V9", self._parity)
             else:
                 note = f"Comes with the problem `{OWNERS[step]}`."
