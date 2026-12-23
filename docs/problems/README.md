@@ -29,7 +29,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`ingestion`](ingestion.md) | Data cannot be moved into the new platform without picking a tool | `canonical-sql`, `legacy-estate` | solved |
 | [`transforms`](transforms.md) | Transform logic is tied to one tool | `canonical-sql`, `ingestion` | solved |
 | [`modeling-patterns`](modeling-patterns.md) | Dimensions, history and snapshots are rebuilt by hand in every mart | `transforms` | solved |
-| [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | in-progress |
+| [`reference-data`](reference-data.md) | Mappings, FX rates and exclusion lists live in spreadsheets nobody reviews | `transforms`, `signoff` | solved |
 | [`verify-pipeline`](verify-pipeline.md) | There is no single command that proves a migration is correct | `transforms`, `standards`, `pack-framework` | solved |
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | open |
 | [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | solved |

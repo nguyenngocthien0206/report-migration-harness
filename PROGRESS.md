@@ -20,7 +20,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |
 | `modeling-patterns` | solved | 2026-12-23 | merged in PR #22 |
-| `reference-data` | in-progress | | branch `problem/reference-data` |
+| `reference-data` | solved | 2026-12-23 | branch `problem/reference-data` |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
@@ -58,7 +58,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `reference-data` on branch `problem/reference-data` (plan approved 2026-12-23).
+- None in progress: `reference-data` is solved (2026-12-23) on branch `problem/reference-data`, waiting to be merged. Next: `/next-problem`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -362,7 +362,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-23, `reference-data`: loading in both bindings, RDM-001, `harness refdata impact|request|approve|status`, the steward's approval in `harness guard`, four draft demo tables, Q-100 to Q-103. spec-guardian blocked once (two tables of one name, a table moved to another domain, a draft edited before the approval, group numbers above 100,000 values, a transform in place of a reference table); all nine findings are fixed with a test each. Next: the owner reviews the four tables and signs their approvals.
+- 2026-12-23, `reference-data`: loading in both bindings, RDM-001, `harness refdata impact|request|approve|status`, the steward's approval in `harness guard`, four draft demo tables, Q-100 to Q-103. spec-guardian blocked once (two tables of one name, a table moved to another domain, a draft edited before the approval, group numbers above 100,000 values, a transform in place of a reference table); all nine findings are fixed with a test each. The owner reviewed the four tables, signed their approvals and marked the problem solved.
 - 2026-12-23, `modeling-patterns`: every SPEC 32 pattern in `plain_sql` and `dbt`, `--run-at`, `:unknown_member`, TRF-006 and TRF-007, core pack 1.2.0 with draft calendar and holidays contracts, TEL-002 and RET-003 goldens, Q-091 to Q-099. spec-guardian blocked once (a change of the preferred binding lost a history; keys checked before the cast; a run that stopped halfway), then passed with follow-ups; all fixed with tests or recorded. Full suite 8404 passed, 2 skipped; after the last small dbt fix the transform, verify and related unit tests ran again, all green. The owner reviewed the calendar and holidays contracts and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `semantic-layer`: metric compiler and fixture runner in `harness.core.semantic`, `harness metrics test|render`, bindings `sql_views`, native `metricflow` and render-only `ossie` 0.1.1, V8 in `harness verify`, `packs/core` 1.1.0 with six draft metrics, reference contracts checked as ODCS 3.2.0, semantic bindings in the profiles. spec-guardian passed with follow-ups; the owner chose native MetricFlow; the findings are fixed with tests or recorded (Q-088 to Q-090). The owner reviewed the core metrics, kept all six and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). The owner reviewed the root oracle data and parity block and marked it solved. Next: `/next-problem`.
