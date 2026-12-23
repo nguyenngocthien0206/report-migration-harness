@@ -70,6 +70,7 @@ def context_of(project: Project, path: str) -> SqlContext:
         functions=catalog_of(project),
         enabled=tuple(_enabled(project)),
         business_timezone=zone if isinstance(zone, str) else None,
+        unknown_member=transform.get("unknown_member") is not None,
         columns=_columns(project, transform.get("inputs") or {}),
     )
 

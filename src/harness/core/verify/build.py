@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from harness.core.artifacts.config import ProjectConfig
@@ -56,8 +57,12 @@ def build(
     binding: str,
     prefixes: Prefixes,
     migration: str,
+    run_at: datetime,
 ) -> Built:
-    """Render and build the transforms with one binding into the sandbox, level by level."""
+    """Render and build the transforms with one binding into the sandbox, level by level.
+
+    Every binding of a run gets the same `run_at`, so their histories are comparable (V5b).
+    """
     require("transform", binding)
     root = project.root
     out = root / "build" / "verify" / migration / binding
@@ -111,7 +116,12 @@ def build(
         if not batch:
             continue
         context = ExecContext(
-            env=ENV, sandbox=prefixes.outputs, root=root, select=tuple(batch), full_refresh=True
+            env=ENV,
+            sandbox=prefixes.outputs,
+            root=root,
+            select=tuple(batch),
+            full_refresh=True,
+            run_at=run_at,
         )
         try:
             result = tool.execute(out, context)

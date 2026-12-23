@@ -50,6 +50,16 @@ PATTERN_FIELDS: dict[str, tuple[str, ...]] = {
     "bridge": ("keys", "weight"),
     "calendar": ("start", "end", "fiscal_year_start_month", "week_start", "holidays_ref"),
 }
+# These patterns say themselves what a run changes, without an `incremental` block (Q-091).
+KEEPS_STATE = (
+    "dimension_scd0",
+    "dimension_scd1",
+    "dimension_scd2",
+    "snapshot",
+    "fact_accumulating_snapshot",
+)
+# Built whole on every run.
+BUILT_WHOLE = ("bridge", "calendar")
 
 
 class TransformOutput(Model):
@@ -166,6 +176,27 @@ class TransformSpec(Model):
             raise ValueError(
                 "`incremental` goes with `materialization: incremental`: set both or neither"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _pattern_decides_what_a_run_changes(self) -> Self:
+        if self.pattern in KEEPS_STATE and self.materialization != "table":
+            raise ValueError(
+                f"pattern `{self.pattern}` needs `materialization: table`: the pattern itself says "
+                "what a run changes"
+            )
+        if self.pattern in BUILT_WHOLE and self.materialization == "incremental":
+            raise ValueError(f"pattern `{self.pattern}` is built whole, never `incremental`")
+        return self
+
+    @model_validator(mode="after")
+    def _calendar_is_generated(self) -> Self:
+        if self.pattern != "calendar":
+            return self
+        if self.sql is not None or self.inputs:
+            raise ValueError("pattern `calendar` is generated: it takes no `sql` and no `inputs`")
+        if self.start and self.end and self.start > self.end:
+            raise ValueError(f"the calendar starts on {self.start}, after its end {self.end}")
         return self
 
     @model_validator(mode="after")

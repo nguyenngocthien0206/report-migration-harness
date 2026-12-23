@@ -27,10 +27,10 @@ from harness.core.project import Project, custom_property
 from harness.core.semantic.fixtures import close, plain, typed
 from harness.core.semantic.job import KINDS
 from harness.core.semantic.metrics import Fixture, ResolvedMetric, parse_ref
-from harness.core.sql.check import BUSINESS_TIMEZONE
-from harness.core.sql.files import check_file, render_with
-from harness.core.transform.job import builder_of
-from harness.errors import CheckFailedError, ConfigError
+from harness.core.transform.job import select_sql
+from harness.core.transform.lookup import builder_of, inputs_of, read_transform
+from harness.core.transform.patterns import history_of
+from harness.errors import ConfigError
 
 METRIC_REF = "harness.metricRef"
 IMPLEMENTS = "harness.implementsReference"
@@ -290,27 +290,20 @@ def _run_chain(
     """Create the view of a transform, and first those of the transforms it reads."""
     if transform_id in done:
         return done[transform_id]
-    artifact = project.by_id("transform")[transform_id]
-    spec = artifact.data
-    relations = {}
-    for alias, target in (spec.get("inputs") or {}).items():
-        relations[alias] = _relation(project, engine, str(target), tables, done)
-    folder = artifact.folder
-    path = f"{folder}/{spec.get('sql')}" if folder else str(spec.get("sql"))
-    if findings := check_file(project, path):
-        raise CheckFailedError(f"{path} fails NEU-002: {findings[0].message}; run V3.")
-    contract = project.by_id("contract").get(str((spec.get("output") or {}).get("contract")))
-    zone = custom_property(contract.data, TIMEZONE) if contract else None
-    parameters: dict[str, tuple[str, Any]] = {}
-    for name, parameter in (spec.get("parameters") or {}).items():
-        if name == BUSINESS_TIMEZONE:
-            continue
-        if not isinstance(parameter, Mapping) or parameter.get("default") is None:
-            raise ConfigError(f"{transform_id}: the parameter `{name}` has no default for V8.")
-        parameters[name] = (str(parameter.get("type")), parameter["default"])
-    sql = render_with(
-        project, path, PLATFORM, relations, zone if isinstance(zone, str) else None, parameters
-    )
+    spec = read_transform(project, transform_id)
+    relations = {
+        alias: _relation(project, engine, target, tables, done)
+        for alias, target in inputs_of(spec.model_dump(mode="json")).items()
+    }
+    contract = project.by_id("contract").get(str(spec.output.contract))
+    sql = select_sql(project, spec, contract.data if contract else {}, PLATFORM, relations)
+    if state := history_of(spec):
+        # A fixture has one state of its source: every row is an open version, valid since ever.
+        flag = f', true as "{state.is_current}"' if state.is_current else ""
+        sql = (
+            f"select *, timestamp '0001-01-01' as \"{state.valid_from}\", "  # noqa: S608
+            f'cast(null as timestamp) as "{state.valid_to}"{flag} from ({sql})'
+        )
     view = f"v8_t{len(done) + 1}"
     engine.execute(f"create view {view} as {sql}")
     done[transform_id] = view

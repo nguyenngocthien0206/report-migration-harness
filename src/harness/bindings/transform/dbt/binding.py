@@ -2,6 +2,11 @@
 
 dbt is kept away from the user's files: `HOME` points to an empty folder, the `.env` of the
 repository is not loaded, usage statistics are off, and target and logs stay in the build folder.
+
+A history (`dimension_scd2`, `snapshot`) is a dbt snapshot `<name>__history` over an ephemeral model
+`<name>__source`, and a table `<name>` on top that has the columns of the contract and nothing of
+dbt's. The snapshot takes its time from the variable `harness_run_at` (docs/REFERENCES.md,
+"Modeling patterns").
 """
 
 from __future__ import annotations
@@ -12,10 +17,18 @@ import re
 import subprocess
 import sys
 import tempfile
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from harness.bindings.transform.sql_text import common_gaps, in_window, quote, typed_select
+from harness.bindings.transform.dbt.models import (
+    history_name,
+    model_sql,
+    snapshot_properties,
+    source_name,
+    source_sql,
+)
+from harness.bindings.transform.sql_text import common_gaps, quote, relation
 from harness.core.connect import open_database
 from harness.core.transform.models import TransformJob
 from harness.core.writing import to_yaml, write_text
@@ -37,12 +50,15 @@ MANIFEST = "harness_manifest.json"
 PROFILE = "harness"
 # What the process may see of the environment.
 PASSED = re.compile(r"(PATH|LANG|LC_\w+|TZ|TMPDIR|LD_LIBRARY_PATH|SYSTEMROOT)", re.IGNORECASE)
-# Strategies of dbt-duckdb for those of the spec. `insert_overwrite` has none of its own (Q-040).
-STRATEGIES = {"merge": "merge", "append": "append", "insert_overwrite": "delete+insert"}
 TIMEOUT = 600
 SCHEMA_MACRO = """{% macro generate_schema_name(custom_schema_name, node) -%}
     {#- The harness names every schema in full: no target schema in front. -#}
     {{ custom_schema_name | trim if custom_schema_name else target.schema }}
+{%- endmacro %}
+"""
+SNAPSHOT_TIME_MACRO = """{% macro duckdb__snapshot_get_time() -%}
+    {#- The time of the run comes from the harness, so every binding writes the same versions. -#}
+    cast('{{ var("harness_run_at") }}' as timestamp)
 {%- endmacro %}
 """
 
@@ -73,6 +89,13 @@ class DbtBinding:
         for job in jobs:
             folder = f"models/{job.layer}"
             files[f"{folder}/{job.name}.sql"] = HEADER + model_sql(job, models)
+            if job.history is not None:
+                source, history = source_name(job), history_name(job)
+                files[f"{folder}/{source}.sql"] = HEADER + source_sql(job, models)
+                files[f"snapshots/{history}.yml"] = to_yaml(
+                    snapshot_properties(job, job.history), YAML_HEADER
+                )
+                files["macros/duckdb__snapshot_get_time.sql"] = HEADER + SNAPSHOT_TIME_MACRO
             files[f"{folder}/{job.name}.yml"] = to_yaml(_properties(job), YAML_HEADER)
             files[f"tests/{job.name}__grain.sql"] = HEADER + _grain_test(job)
             for item in job.inputs:
@@ -81,7 +104,16 @@ class DbtBinding:
         if sources:
             files["models/sources.yml"] = to_yaml(_sources(sources), YAML_HEADER)
         entries = [
-            {"id": job.id, "model": job.name, "database": job.database, "schema": job.schema_name}
+            {
+                "id": job.id,
+                "model": job.name,
+                "database": job.database,
+                "schema": job.schema_name,
+                "history": history_name(job) if job.history is not None else None,
+                "nodes": [source_name(job), history_name(job), job.name]
+                if job.history is not None
+                else [job.name],
+            }
             for job in jobs
         ]
         manifest = {"generated_by": COMMAND, "models": entries}
@@ -112,7 +144,10 @@ class DbtBinding:
         if not chosen:
             return ExecResult(success=True)
         database = ctx.root / chosen[0]["database"]
-        done = _dbt(out, [entry["model"] for entry in chosen], database, ctx.full_refresh)
+        if ctx.full_refresh:
+            _drop_histories(database, chosen)
+        nodes = [name for entry in chosen for name in entry["nodes"]]
+        done = _dbt(out, nodes, database, ctx.full_refresh, ctx.run_at)
         if done.returncode != 0:
             return ExecResult(success=False, findings=(_failure(done.stdout),))
         return ExecResult(
@@ -122,39 +157,17 @@ class DbtBinding:
         )
 
 
-def model_sql(job: TransformJob, models: dict[str, str]) -> str:
-    """Return the model: its config, its inputs as `ref` or `source`, and the typed SELECT."""
-    config: dict[str, Any] = {
-        "materialized": job.materialization,
-        "schema": job.schema_name,
-        "alias": job.name,
-    }
-    window = job.incremental
-    if window is not None:
-        config["incremental_strategy"] = STRATEGIES[window.strategy]
-        config["on_schema_change"] = "fail"
-        if window.unique_key:
-            config["unique_key"] = list(window.unique_key)
-    tags = job.binding_hints.get("dbt", {}).get("tags") if job.binding_hints else None
-    if isinstance(tags, list):
-        config["tags"] = [str(tag) for tag in tags]
-    settings = ", ".join(f"{key}={json.dumps(value)}" for key, value in config.items())
-    lines = [f"{{{{ config({settings}) }}}}"]
-    ctes = []
-    for item in job.inputs:
-        if item.transform in models:
-            source = f"{{{{ ref('{models[item.transform]}') }}}}"
-        else:
-            source = f"{{{{ source('{item.schema_name}', '{item.name}') }}}}"
-        ctes.append(f"{quote(item.alias)} as (select * from {source})")
-    if ctes:
-        lines.append("with " + ",\n".join(ctes))
-    lines.append(f"select * from (\n{typed_select(job, job.query)}\n) as harness_rows")
-    if window is not None:
-        lines.append("{% if is_incremental() %}")
-        lines.append(f"where {in_window(window, '{{ this }}')}")
-        lines.append("{% endif %}")
-    return "\n".join(lines) + "\n"
+def _drop_histories(database: Path, entries: list[dict[str, Any]]) -> None:
+    """Drop the snapshots of a full refresh: dbt itself never rebuilds one."""
+    names = [(entry["schema"], entry["history"]) for entry in entries if entry["history"]]
+    if not names or not database.exists():
+        return
+    target = open_database("duckdb", f"duckdb:///{database}", "duckdb", read_only=False)
+    try:
+        for schema, name in names:
+            target.execute(f"drop table if exists {relation(schema, name)}")
+    finally:
+        target.close()
 
 
 def _project() -> dict[str, Any]:
@@ -165,6 +178,7 @@ def _project() -> dict[str, Any]:
         "profile": PROFILE,
         "model-paths": ["models"],
         "macro-paths": ["macros"],
+        "snapshot-paths": ["snapshots"],
         "test-paths": ["tests"],
         "flags": {"send_anonymous_usage_stats": False, "partial_parse": False},
     }
@@ -216,7 +230,11 @@ def _grain_test(job: TransformJob) -> str:
 
 
 def _dbt(
-    out: Path, models: list[str], database: Path, full_refresh: bool
+    out: Path,
+    models: list[str],
+    database: Path,
+    full_refresh: bool,
+    run_at: datetime | None,
 ) -> subprocess.CompletedProcess[str]:
     """Run dbt with nothing of the user's: no home, no `.env`, no tracking."""
     with tempfile.TemporaryDirectory(prefix="harness-dbt-home-") as home:
@@ -247,6 +265,11 @@ def _dbt(
             "--no-partial-parse",
             "--no-use-colors",
             *(["--full-refresh"] if full_refresh else []),
+            *(
+                ["--vars", json.dumps({"harness_run_at": run_at.isoformat(sep=" ")})]
+                if run_at
+                else []
+            ),
         ]
         try:
             return subprocess.run(  # noqa: S603 - our own command line with our own Python

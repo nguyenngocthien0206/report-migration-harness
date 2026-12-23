@@ -13,10 +13,6 @@ from pydantic import Field
 from harness.core.artifacts.base import Model
 from harness.core.ingestion.types import ColumnKind
 
-# Patterns built by this phase of `transforms`. The others of SPEC 32 come with `modeling-patterns`.
-BUILT_PATTERNS = ("select", "fact_transaction", "fact_periodic_snapshot")
-LATER = "modeling-patterns"
-
 
 class OutputColumn(Model):
     """One column of the output contract, with its physical type on the platform."""
@@ -63,6 +59,51 @@ class Window(Model):
     lookback: Lookback | None = None
 
 
+class Upsert(Model):
+    """How a run changes a relation that keeps one row per key (scd0, scd1, accumulating fact).
+
+    New keys are always added, and keys that left the source stay. `update` says whether a row that
+    is there takes the new values. A null in a `keep` column never erases the value that is there.
+    """
+
+    key: tuple[str, ...]
+    update: bool
+    keep: tuple[str, ...] = ()
+
+
+class History(Model):
+    """How a run changes a relation that keeps every version of a key (scd2, snapshot).
+
+    A key gets a new version when it is new, when its last version was closed, or when it changed:
+    a `compare` column differs, nulls being equal (`check`), or `updated_at` is later (`timestamp`).
+    The open version is closed at the start of the new one. A version starts at the run time, or at
+    its `updated_at` with `timestamp`. With `close_missing`, the open version of a key that left
+    the source is closed at the run time.
+    """
+
+    key: tuple[str, ...]
+    strategy: Literal["check", "timestamp"]
+    compare: tuple[str, ...] = ()
+    updated_at: str | None = None
+    valid_from: str
+    valid_to: str
+    is_current: str | None = None
+    close_missing: bool = False
+
+    @property
+    def managed(self) -> tuple[str, ...]:
+        """Columns that the pattern writes, so the SQL does not."""
+        names = (self.valid_from, self.valid_to, self.is_current)
+        return tuple(name for name in names if name is not None)
+
+
+class CalendarRange(Model):
+    """The days a calendar holds, both ends included."""
+
+    start: str
+    end: str
+
+
 class TransformJob(Model):
     """One transform, compiled for one binding, platform and environment.
 
@@ -90,6 +131,11 @@ class TransformJob(Model):
     sql: str
     query: str
     incremental: Window | None = None
+    upsert: Upsert | None = None
+    history: History | None = None
+    weight: str | None = None
+    calendar: CalendarRange | None = None
+    week_start: Literal["monday", "sunday"] = "monday"
     physical: dict[str, Any] | None = None
     owner: str = ""
     binding_hints: dict[str, Any] = Field(default_factory=dict)
@@ -98,6 +144,18 @@ class TransformJob(Model):
     def relation(self) -> str:
         """`schema.name` of the output."""
         return f"{self.schema_name}.{self.name}"
+
+    @property
+    def selected(self) -> tuple[OutputColumn, ...]:
+        """Columns that the SQL gives: all but those a history pattern writes itself."""
+        managed = self.history.managed if self.history is not None else ()
+        return tuple(column for column in self.columns if column.name not in managed)
+
+    @property
+    def state_key(self) -> tuple[str, ...]:
+        """The key of a relation that keeps its rows between runs, else nothing."""
+        state = self.upsert or self.history
+        return state.key if state is not None else ()
 
     @property
     def required(self) -> tuple[str, ...]:

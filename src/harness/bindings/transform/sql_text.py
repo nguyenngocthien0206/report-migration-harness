@@ -6,7 +6,7 @@ bindings cannot drift apart on them; the conformance suite compares what each on
 
 from __future__ import annotations
 
-from harness.core.transform.models import BUILT_PATTERNS, LATER, TransformJob, Window
+from harness.core.transform.models import TransformJob, Window
 from harness.interfaces import Profile
 
 PLATFORMS = ("duckdb",)
@@ -26,7 +26,7 @@ def typed_select(job: TransformJob, source: str) -> str:
     """Wrap a SELECT so every column has the type of the contract, in the contract's order."""
     columns = ",\n    ".join(
         f"cast({quote(column.name)} as {column.type}) as {quote(column.name)}"
-        for column in job.columns
+        for column in job.selected
     )
     body = "\n".join(f"    {line}" if line else line for line in source.strip().splitlines())
     return f"select\n    {columns}\nfrom (\n{body}\n) as harness_query"
@@ -72,6 +72,4 @@ def common_gaps(job: TransformJob, profile: Profile) -> dict[str, str]:
     gaps = {}
     if profile.get("name") not in PLATFORMS:
         gaps["platform"] = f"rendering for {profile.get('name')} is not written yet"
-    if job.pattern not in BUILT_PATTERNS:
-        gaps["pattern"] = f"`{job.pattern}` is built with `{LATER}`"
     return gaps
