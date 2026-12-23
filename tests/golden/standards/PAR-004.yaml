@@ -1,0 +1,81 @@
+# PAR-004 (warning): a parity case has more accepted differences than `max_per_case` (default 10).
+# The example project has `accepted_differences: []`. Accepted differences are counted per case,
+# so twelve spread over two cases stay under the cap. A cap set in org rules (layer org) wins.
+rule: PAR-004
+fail:
+  - name: eleven accepted differences in one case
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: accepted_differences
+        value:
+          - {case: h1_2026, key: {ReportMonth: "2026-01", Region: "R01"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 1., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-02", Region: "R02"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 2., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-03", Region: "R03"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 3., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-04", Region: "R04"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 4., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-05", Region: "R05"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 5., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-06", Region: "R06"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 6., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-01", Region: "R07"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 7., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-02", Region: "R08"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 8., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-03", Region: "R09"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 9., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-04", Region: "R10"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 10., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-05", Region: "R11"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 11., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: a lower cap in the org rules
+    patch:
+      - file: standards/rules/parity.yaml
+        write: |
+          version: 1.0.0
+          rules:
+            - id: PAR-004
+              title: Accepted differences stay under a cap
+              severity: warning
+              applies_to: [manifest]
+              layer: org
+              params: {max_per_case: 2}
+              message: "{detail}"
+              fix_hint: Fix the model instead of accepting more differences.
+              rationale: Many accepted differences mean the model is wrong.
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: accepted_differences
+        value:
+          - {case: feb_boundary, key: {ReportMonth: "2026-01", Region: "R01"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 1., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-02", Region: "R02"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 2., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-03", Region: "R03"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 3., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, layer: org}
+pass:
+  - name: example project (no accepted differences)
+    patch: []
+  - name: exactly ten accepted differences in one case
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: accepted_differences
+        value:
+          - {case: h1_2026, key: {ReportMonth: "2026-01", Region: "R01"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 1., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-02", Region: "R02"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 2., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-03", Region: "R03"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 3., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-04", Region: "R04"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 4., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-05", Region: "R05"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 5., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-06", Region: "R06"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 6., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-01", Region: "R07"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 7., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-02", Region: "R08"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 8., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-03", Region: "R09"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 9., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-04", Region: "R10"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 10., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+  - name: twelve accepted differences over two cases
+    patch:
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: accepted_differences
+        value:
+          - {case: h1_2026, key: {ReportMonth: "2026-01", Region: "R01"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 1., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-02", Region: "R02"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 2., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-03", Region: "R03"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 3., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-04", Region: "R04"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 4., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-05", Region: "R05"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 5., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: h1_2026, key: {ReportMonth: "2026-06", Region: "R06"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 6., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-01", Region: "R07"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 7., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-02", Region: "R08"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 8., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-03", Region: "R09"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 9., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-04", Region: "R10"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 10., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-05", Region: "R11"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 11., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}
+          - {case: feb_boundary, key: {ReportMonth: "2026-06", Region: "R12"}, measure: NetRevenueRaw, reason: Synthetic accepted difference 12., approved_by: retail-owner@example.com, approved_on: "2026-12-23"}

@@ -37,7 +37,6 @@ OWNED_BY: Mapping[str, str] = {
     "DLV-001": "deliveries",
     "GOV-001": "access-and-privacy",
     "NEU-004": "docs-and-ci",
-    "PAR-004": "parity",
     "PHY-001": "platform-rendering",
     "PRV-001": "access-and-privacy",
     "RDM-001": "reference-data",

@@ -279,7 +279,7 @@ def test_list_shows_every_catalog_rule_and_where_it_is_checked(examples: Path) -
         assert rows[rule_id]["checked_by"] == expected, rule_id
     assert rows["CON-012"]["checked_by"] == "harness guard"
     assert rows["SGN-002"]["checked_by"] == "harness signoff check"
-    assert rows["PAR-004"]["checked_by"] == "problem:parity"
+    assert rows["PAR-004"]["checked_by"] == "standards"  # a plugin since the problem `parity`
     assert rows["NAM-001"]["layer"] == "org"
     assert rows["NAM-001"]["source"].replace("\\", "/").endswith("standards/rules/naming.yaml")
     assert rows["NAM-004"]["layer"] == "core"
