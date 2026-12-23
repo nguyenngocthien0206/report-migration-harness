@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Reference entity `holidays` of the core pack: the shape of the input named by `holidays_ref` in a calendar transform.
 # Structure only. The pack ships no holiday dates: the project lists its own as reference data (SPEC 33), with a steward.
 apiVersion: v3.2.0

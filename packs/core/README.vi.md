@@ -1,7 +1,5 @@
 # Gói core
 
-<!-- status: draft-needs-sme-review (phần lịch, thêm ở bản 1.2.0) -->
-
 Gói core chứa phần tri thức dùng chung cho mọi ngành: thuật ngữ, check và profile parity dùng chung,
 một bảng lịch, cùng một nhóm nhỏ chỉ số về giao dịch tính trên một entity chuẩn dùng chung. Các chỉ
 số đặc thù của ngành, như doanh thu thuần của bán lẻ hay tỷ lệ rời mạng của viễn thông, thuộc về các

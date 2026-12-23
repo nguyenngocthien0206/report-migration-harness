@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Reference entity `calendar` of the core pack: the columns a transform with `pattern: calendar` generates.
 # The project declares the transform and writes no SQL; every column follows from the day, the fields of the
 # pattern (start, end, fiscal_year_start_month, week_start) and the holidays input alone.
