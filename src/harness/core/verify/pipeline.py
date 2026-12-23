@@ -26,6 +26,7 @@ from harness.core.verify.build import Built, build, build_step, equivalence_step
 from harness.core.verify.checks import quality_step
 from harness.core.verify.evidence import check_versions, compose, secret_values, write
 from harness.core.verify.landing import ENV, Landed, ingest
+from harness.core.verify.parity import parity_step
 from harness.core.verify.sandbox import PLATFORM, clear
 from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform_ids
 from harness.core.verify.static import canonical_sql, integrity, standards
@@ -34,7 +35,8 @@ from harness.errors import ConfigError
 from harness.interfaces import Finding
 
 BUILT = ("V5", "V5b", "V6", "V7")
-ON_BUILD = ("V6", "V7")  # they read what was built, whatever failed before
+ON_BUILD = ("V6", "V7", "V9")  # they read what was built, whatever failed before
+NEEDS_BUILD = (*BUILT, "V9")  # an unselected V4 or V5 reports its failures to the first of these
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +91,7 @@ def run_verify(
         started,
         datetime.now(UTC),
         secret_values(config, environ),
+        run.parity,
     )
     return Outcome(document, write(project, manifest, document))
 
@@ -113,6 +116,7 @@ class _Run:
         self.made: dict[str, Built] = {}
         self.pending: list[Finding] = []  # failures of V4 or V5 run without a step of their own
         self.base = sandbox_prefix(config, str(manifest.data.get("id")))
+        self.parity: list[dict[str, Any]] = []  # the cases of V9, for the evidence
 
     def step(
         self, step: str, work: Callable[[], StepResult], stops: Callable[[], bool] | None = None
@@ -124,7 +128,7 @@ class _Run:
         if step not in self.selected:
             self.results[step] = StepResult(step).skip("Not selected with --steps.")
             return None
-        inherited = self.pending if step in BUILT else []
+        inherited = self.pending if step in NEEDS_BUILD else []
         if step in ON_BUILD:
             blocked = None if "first" in self.made else "nothing was built"
         else:
@@ -153,7 +157,7 @@ class _Run:
 
     def build(self, first: str, second: str | None) -> None:
         """V4 to V5b, and the build that V6 and V7 read."""
-        needs_build = bool(self.selected & set(BUILT))
+        needs_build = bool(self.selected & set(NEEDS_BUILD))
         if self.stopped is None and (needs_build or "V4" in self.selected):
             clear(self.project.root, self._databases(first), self.base)
 
@@ -197,14 +201,25 @@ class _Run:
         self.step("V5b", build_second)
 
     def later(self) -> None:
-        """V6 and V7 on the build; V8 to V14 belong to other problems."""
+        """V6, V7 and V9 on the build; the other later steps belong to other problems."""
         self.step("V6", lambda: schema_step(self.project, self.made["first"]))
         self.step(
             "V7", lambda: quality_step(self.project, self.made["first"], f"{self.base}checks")
         )
         for step in ORDER[ORDER.index("V8") :]:
-            note = f"Comes with the problem `{OWNERS[step]}`."
-            self.results[step] = StepResult(step).skip(note)
+            if step == "V9":
+                self.step("V9", self._parity)
+            else:
+                note = f"Comes with the problem `{OWNERS[step]}`."
+                self.results[step] = StepResult(step).skip(note)
+
+    def _parity(self) -> StepResult:
+        """V9 on the build of the first transform binding."""
+        diverged = self.results.get("V5b", StepResult("V5b")).status == "fail"
+        step, self.parity = parity_step(
+            self.project, self.manifest, self.made["first"], self.environ, binding_diverged=diverged
+        )
+        return step
 
     @property
     def builds(self) -> list[Built]:

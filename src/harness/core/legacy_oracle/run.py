@@ -68,7 +68,7 @@ def run_oracle(
     if chosen == "live":
         answer = modes.live(context, raw, connector, os.environ if env is None else env)
     elif chosen == "emulated":
-        answer = modes.emulated(context, typed, connector)
+        answer = modes.emulated(context, typed, connector, os.environ if env is None else env)
     elif chosen == "snapshot":
         answer = modes.snapshot(context, selected.name if selected else None)
     else:
@@ -158,7 +158,7 @@ def _shaping(
     context: Context, case: Any, mode: str, typed: Mapping[str, tuple[str, Any]]
 ) -> Shaping:
     predicates = []
-    if case is not None and case.legacy_filter and mode != "workbook_snapshot":
+    if case is not None and case.legacy_filter:  # in every mode (Q-075)
         predicates.append((f"parity.cases.{case.name}.legacy_filter", case.legacy_filter))
     if context.oracle and context.oracle.postfilter:
         predicates.append(("legacy.oracle.postfilter", context.oracle.postfilter))

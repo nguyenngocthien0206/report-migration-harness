@@ -3,6 +3,9 @@
 Solved when: `harness verify RET-001 --steps V1-V7` is green with both bindings, and V5b shows
 identical outputs. Also here: the sandbox of the migration (owner decision 1 of the plan), the
 evidence that `implemented` needs, and `versions.bindings` of SPEC 5.10.
+
+Since the problem `parity`, a run with every step also runs V9 on the mart of the selected
+transform binding; it must pass with each of them.
 """
 
 from __future__ import annotations
@@ -24,9 +27,11 @@ from verify_support import (
     LATER,
     MART_SQL,
     MIGRATION,
+    OWNERS,
     SANDBOX,
     SELECTED,
     TRANSFORM_BINDINGS,
+    assert_parity_green,
     columns,
     copy,
     dev_state,
@@ -72,10 +77,10 @@ def pristine(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Project]:
     yield from workspace(tmp_path_factory, "verify-ret001")
 
 
-def run_with(pristine: Project, binding: str) -> Run:
-    project = copy(pristine, f"verify-{binding}")
+def run_with(pristine: Project, binding: str, every_step: bool = False) -> Run:
+    project = copy(pristine, f"verify-{binding}{'-all' if every_step else ''}")
     before, known = dev_state(project), schemas(project)
-    args = ["--steps", "V1-V7"]
+    args = [] if every_step else ["--steps", "V1-V7"]
     if binding != TRANSFORM_BINDINGS[0]:
         args += ["--binding", f"transform={binding}"]
     return Run(project, verify(project, *args), before, known)
@@ -98,6 +103,7 @@ def rerun(pristine: Project) -> Rerun:
 @pytest.fixture(scope="module")
 def runs(pristine: Project) -> Results[str, Any]:
     jobs: dict[str, Any] = {b: (lambda b=b: run_with(pristine, b)) for b in TRANSFORM_BINDINGS}
+    jobs |= {f"all-{b}": (lambda b=b: run_with(pristine, b, True)) for b in TRANSFORM_BINDINGS}
     jobs["rerun"] = lambda: rerun(pristine)
     return parallel(jobs, workers=3)
 
@@ -172,6 +178,34 @@ def test_both_ingestion_bindings_landed_the_same_rows(
     assert preferred, f"{LANDING} is missing or empty"
     assert preferred == row_hashes(found.project, DEV_LANDING, LANDING_COLUMNS)
     assert row_hashes(found.project, DLT_LANDING, LANDING_COLUMNS) == preferred
+
+
+# --- V9 with each transform binding (problem `parity`) ------------------------------------------
+
+
+@pytest.mark.parametrize("binding", TRANSFORM_BINDINGS)
+def test_v9_passes_with_each_transform_binding(runs: Results[str, Any], binding: str) -> None:
+    """Default and `--binding transform=dbt`: V9 compares the oracle with that binding's mart."""
+    found = run_of(runs, f"all-{binding}")
+    data = evidence(found.project, found.done)
+    assert found.done.code == 0, found.done.text
+    shown = statuses(data)
+    assert {step: shown[step] for step in (*SELECTED, "V9")} == dict.fromkeys(
+        (*SELECTED, "V9"), "pass"
+    )
+    assert_parity_green(found.project, data)
+
+
+@pytest.mark.parametrize("binding", TRANSFORM_BINDINGS)
+def test_steps_of_other_problems_stay_skipped_and_v13_names_reconciliation(
+    runs: Results[str, Any], binding: str
+) -> None:
+    found = run_of(runs, f"all-{binding}")
+    data = evidence(found.project, found.done)
+    for step, owner in OWNERS.items():
+        assert steps(data)[step]["status"] == "skipped", step
+        assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
+    assert "reconciliation" in steps(data)["V13"]["note"]
 
 
 # --- the evidence document ----------------------------------------------------------------------

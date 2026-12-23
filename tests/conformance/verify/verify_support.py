@@ -89,17 +89,24 @@ CANONICAL = (
 )
 SELECTED = CANONICAL[: CANONICAL.index("V7") + 1]  # what `--steps V1-V7` runs
 LATER = CANONICAL[len(SELECTED) :]
-# Owners of the steps that this problem does not run, as the problem files name them: V8 in
-# `semantic-layer`, V9 and V13 in `parity`, V10 to V12 in `agent-runtime`, V14 in `report-layer`.
+# Owners of the steps that verify does not run yet, as the problem files name them: V8 in
+# `semantic-layer`, V10 to V12 in `agent-runtime`, V13 in `reconciliation` (moved from `parity`
+# by the owner, 2026-12-23), V14 in `report-layer`. V9 runs since the problem `parity`.
 OWNERS = {
     "V8": "semantic-layer",
-    "V9": "parity",
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
-    "V13": "parity",
+    "V13": "reconciliation",
     "V14": "report-layer",
 }
+# The parity cases of the RET-001 manifest (SPEC 5.8), and where V9 writes its reports.
+PARITY_CASES = ("h1_2026", "feb_boundary")
+# The oracle mode of the manifest, then the workbook snapshot that each case is also compared
+# with when `legacy.oracle.workbook_snapshot` is set (SPEC 6.6, Q-087).
+PARITY_MODES = ("emulated", "workbook_snapshot")
+EVIDENCE_DIR = f"{FOLDER}/evidence"
+MANIFEST = f"{FOLDER}/migration.yaml"
 
 # A pack check written as an ODCS `custom` quality rule (owner decision 2 of the plan, Q-056).
 # The shape of `implementation` follows the docs research: an object is valid in ODCS 3.2.0.
@@ -289,6 +296,40 @@ def schema() -> dict[str, Any]:
 def statuses(data: Mapping[str, Any]) -> dict[str, str]:
     """Status of every step by id."""
     return {step["id"]: step["status"] for step in data["steps"]}
+
+
+def parity_cases(data: Mapping[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
+    """`parity.cases[]` of an evidence document by name and oracle mode."""
+    return {(case["name"], case["oracle_mode"]): case for case in data["parity"]["cases"]}
+
+
+def assert_parity_green(project: Project, data: Mapping[str, Any]) -> None:
+    """V9 passed: every case compared with the oracle and with the workbook snapshot (SPEC 6.6),
+    every key matched, reports written."""
+    v9 = steps(data)["V9"]
+    assert v9["status"] == "pass", v9
+    assert [f for f in v9["findings"] if f["severity"] == "error"] == [], v9
+    assert [f for f in v9["findings"] if f["severity"] == "warning"] == [], v9
+    cases = parity_cases(data)
+    assert set(cases) == {(name, mode) for name in PARITY_CASES for mode in PARITY_MODES}, sorted(
+        cases
+    )
+    artifacts = v9.get("artifacts") or []
+    for (name, mode), case in cases.items():
+        assert case["legacy_rows"] > 0, case
+        assert case["legacy_rows"] == case["target_rows"] == case["matched"], case
+        zero = ("missing_in_target", "missing_in_legacy", "measure_failures", "accepted_applied")
+        assert {key: case[key] for key in zero} == dict.fromkeys(zero, 0), case
+        file = diff_file(name, mode)
+        assert (project.root / EVIDENCE_DIR / "diffs" / file).is_file(), file
+        assert any(item.endswith(f"diffs/{file}") for item in artifacts), artifacts
+    assert (project.root / EVIDENCE_DIR / "parity.md").is_file()
+    assert any(item.endswith("parity.md") for item in artifacts), artifacts
+
+
+def diff_file(case: str, mode: str) -> str:
+    """`diffs/<case>.csv` for the oracle of the manifest, `<case>.<mode>.csv` for the snapshot."""
+    return f"{case}.csv" if mode == PARITY_MODES[0] else f"{case}.{mode}.csv"
 
 
 # --- the target file ----------------------------------------------------------------------------
