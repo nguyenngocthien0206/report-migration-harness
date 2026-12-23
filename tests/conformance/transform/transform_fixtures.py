@@ -1,7 +1,8 @@
 """Synthetic transforms of the transform conformance suite, with their SQL and output contracts.
 
 Each one exercises one materialization or pattern on top of the committed RET-001 transforms. The
-negative tests add a dependency cycle and a pattern that belongs to `modeling-patterns`.
+negative tests add a dependency cycle and a history whose contract does not fit its pattern. The
+transforms of the other SPEC 32 patterns are in `pattern_fixtures.py`.
 """
 
 from __future__ import annotations
@@ -53,14 +54,16 @@ def write_files(project: Project, files: Mapping[str, str]) -> None:
 OWNER = "retail-owner@example.com"
 
 
-def _contract(
+def contract(
     contract_id: str,
     name: str,
     kind: str,
     transform_id: str,
     properties: list[dict[str, Any]],
     purpose: str,
+    schema: str | None = None,
 ) -> str:
+    """YAML of an ODCS contract. `schema` gives it a DuckDB server with that schema."""
     domain = contract_id.split(".")[1]
     data: dict[str, Any] = {
         "apiVersion": "v3.2.0",
@@ -91,6 +94,15 @@ def _contract(
             {"property": "harness.transform", "value": transform_id},
         ],
     }
+    if schema is not None:
+        data["servers"] = [
+            {
+                "server": "duckdb-local",
+                "type": "duckdb",
+                "database": ".local/target.duckdb",
+                "schema": schema,
+            }
+        ]
     return dump(data)
 
 
@@ -104,7 +116,8 @@ def dump(data: Any) -> str:
     return stream.getvalue()
 
 
-def _column(name: str, logical: str, **more: Any) -> dict[str, Any]:
+def column(name: str, logical: str, **more: Any) -> dict[str, Any]:
+    """A contract property, required unless `more` says otherwise."""
     return {"name": name, "logicalType": logical, "required": True, **more}
 
 
@@ -144,16 +157,16 @@ def extra_files() -> dict[str, str]:
         "    modified_at\n"
         "from sales_order\n"
     )
-    files["catalog/contracts/input/in.sales.orders_current.odcs.yaml"] = _contract(
+    files["catalog/contracts/input/in.sales.orders_current.odcs.yaml"] = contract(
         "in.sales.orders_current",
         "stg_orders_current",
         "in",
         MERGE,
         [
-            _column("order_id", "integer", primaryKey=True),
-            _column("order_status", "string"),
-            _column("is_deleted", "boolean"),
-            _column("modified_at", "timestamp"),
+            column("order_id", "integer", primaryKey=True),
+            column("order_status", "string"),
+            column("is_deleted", "boolean"),
+            column("modified_at", "timestamp"),
         ],
         "Latest state of every order.",
     )
@@ -183,17 +196,17 @@ def extra_files() -> dict[str, str]:
     files["transforms/intermediate/sales/order_events.sql"] = (
         "select order_id, ordered_at, region_code, customer_id, gross_amount\nfrom orders\n"
     )
-    files["catalog/contracts/input/in.sales.order_events.odcs.yaml"] = _contract(
+    files["catalog/contracts/input/in.sales.order_events.odcs.yaml"] = contract(
         "in.sales.order_events",
         "int_order_events",
         "in",
         APPEND,
         [
-            _column("order_id", "integer", primaryKey=True),
-            _column("ordered_at", "timestamp"),
-            _column("region_code", "string"),
-            _column("customer_id", "integer"),
-            _column("gross_amount", "number", physicalType="decimal(18,2)"),
+            column("order_id", "integer", primaryKey=True),
+            column("ordered_at", "timestamp"),
+            column("region_code", "string"),
+            column("customer_id", "integer"),
+            column("gross_amount", "number", physicalType="decimal(18,2)"),
         ],
         "Order events.",
     )
@@ -218,15 +231,15 @@ def extra_files() -> dict[str, str]:
         "select order_id, region_code, gross_amount\nfrom orders\n"
         "where gross_amount >= :min_amount\n"
     )
-    files["catalog/contracts/input/in.sales.large_orders.odcs.yaml"] = _contract(
+    files["catalog/contracts/input/in.sales.large_orders.odcs.yaml"] = contract(
         "in.sales.large_orders",
         "int_large_orders",
         "in",
         TABLE,
         [
-            _column("order_id", "integer", primaryKey=True),
-            _column("region_code", "string"),
-            _column("gross_amount", "number", physicalType="decimal(18,2)"),
+            column("order_id", "integer", primaryKey=True),
+            column("region_code", "string"),
+            column("gross_amount", "number", physicalType="decimal(18,2)"),
         ],
         "Large orders.",
     )
@@ -267,16 +280,16 @@ def extra_files() -> dict[str, str]:
         "from orders\n"
         "group by order_date, region_code\n"
     )
-    files["catalog/contracts/target/mart.sales.daily_orders.odcs.yaml"] = _contract(
+    files["catalog/contracts/target/mart.sales.daily_orders.odcs.yaml"] = contract(
         "mart.sales.daily_orders",
         "mart_daily_orders",
         "mart",
         OVERWRITE,
         [
-            _column("order_date", "date", primaryKey=True),
-            _column("region", "string", primaryKey=True),
-            _column("order_count", "integer"),
-            _column("gross_amount", "number"),
+            column("order_date", "date", primaryKey=True),
+            column("region", "string", primaryKey=True),
+            column("order_count", "integer"),
+            column("gross_amount", "number"),
         ],
         "Orders and gross amount by day and region.",
     )
@@ -314,7 +327,10 @@ def add_cycle(project: Project) -> None:
 
 
 def add_scd2(project: Project) -> None:
-    """A customer history: a pattern of `modeling-patterns`, with a contract it could satisfy."""
+    """A customer history that writes its own validity, with a contract where no version is open.
+
+    `dimension_scd2` writes these columns itself, and `valid_to` is null in an open version.
+    """
     files = _intermediate(
         SCD2,
         "orders",
@@ -331,17 +347,17 @@ def add_scd2(project: Project) -> None:
         is_current="is_current",
         hard_deletes="ignore",
     )
-    files["catalog/contracts/input/in.sales.customer_history.odcs.yaml"] = _contract(
+    files["catalog/contracts/input/in.sales.customer_history.odcs.yaml"] = contract(
         "in.sales.customer_history",
         "customer_history",
         "in",
         SCD2,
         [
-            _column("customer_id", "integer", primaryKey=True),
-            _column("region_code", "string"),
-            _column("valid_from", "timestamp", primaryKey=True),
-            _column("valid_to", "timestamp"),
-            _column("is_current", "boolean"),
+            column("customer_id", "integer", primaryKey=True),
+            column("region_code", "string"),
+            column("valid_from", "timestamp", primaryKey=True),
+            column("valid_to", "timestamp"),
+            column("is_current", "boolean"),
         ],
         "History of the region of every customer.",
     )

@@ -2326,3 +2326,124 @@ dbt-core 1.12.8 parses two syntaxes (`dbt/contracts/graph/unparsed.py`, `dbt/par
 [os-readme]: https://raw.githubusercontent.com/apache/ossie/osi-0.1.1-rc1/README.md "also LICENSE and LICENSE-Docs at the same tag"
 [os-conv]: https://github.com/apache/ossie/tree/osi-0.1.1-rc1/converters
 [os-main]: https://raw.githubusercontent.com/apache/ossie/main/core-spec/ossie-schema.json
+
+## Modeling patterns: dbt snapshots and DuckDB MERGE (retrieved 2026-12-23)
+
+All facts retrieved 2026-12-23 for the `modeling-patterns` problem. Installed: dbt-core 1.12.8, dbt-adapters 1.25.0, dbt-duckdb 1.12.0, duckdb 1.5.6. Paths are relative to `.venv/lib/python3.12/site-packages/`; `snapshots/` is short for `dbt/include/global_project/macros/materializations/snapshots/`. The source was **read, not run**: no experiment was made, so behaviour that matters needs a test. "Inference" marks a conclusion no source states. The dbt docs pages are not versioned, so where they and the installed source differ, the source counts.
+
+### Defining a snapshot
+- YAML form: `snapshots[]` with `name`, `relation: ref('...')|source('...', '...')`, `description` and `config` ([mp-snap]). The SQL `{% snapshot %}` block with a `config()` call still works but is "a legacy method" since 1.9 ([mp-snapcfg]).
+- An entry with `relation` becomes a node whose SQL is `select * from {{ <relation> }}` (`dbt/parser/schemas.py` L325-372, L366). `relation` must be one plain `ref` or `source` expression (`dbt/clients/jinja_static.py` L179-212). An entry without `relation` only patches a SQL snapshot.
+- Locations: `.sql` snapshot blocks are read only from `snapshot-paths` (default `["snapshots"]`, `dbt/config/project.py` L489). YAML files are read from every source path, `models/` included (`dbt/parser/read_files.py` L446-450, L476-480; `project.py` L495-503). The docs disagree with each other: [mp-paths] allows YAML snapshots next to models since 1.9, [mp-snap] says "you cannot co-locate snapshots and models in the same directory". The source has no such check for YAML.
+- `relation` may point to an **ephemeral** model; the docs recommend it for transformations ([mp-snap]). Its SQL is added as a CTE like for any other node (`dbt/compilation.py` L526-625). Inference: a view or table model works too, because the SQL is a plain `select * from <relation>`.
+- Config keys (`dbt/artifacts/resources/v1/snapshot.py` L10-42):
+  - `strategy`: `check`, `timestamp`, or a custom name that resolves to the macro `snapshot_<name>_strategy` (`snapshots/strategies.sql` L4-32; [mp-strategy]);
+  - `unique_key`: a string or a list; `check_cols`: `all` or a list; `updated_at`; `dbt_valid_to_current` (a SQL expression);
+  - `snapshot_meta_column_names`, with exactly the keys `dbt_valid_from`, `dbt_valid_to`, `dbt_scd_id`, `dbt_updated_at`, `dbt_is_deleted`;
+  - `hard_deletes`: `ignore` (default), `invalidate`, `new_record`; any other value is an error, and so is combining it with the legacy `invalidate_hard_deletes` (`dbt/adapters/base/impl.py` L2060-2079);
+  - `schema`, `database`, `alias`, and the older `target_schema` / `target_database`.
+- `unique_key`, `check_cols` and `updated_at` are pasted into the SQL unquoted (`snapshots/helpers.sql` L303-312; `strategies.sql` L116). Inference: names that need quotes must be written with them.
+- **`generate_schema_name` applies to snapshots**: the same parser code sets database, schema and alias for every node (`dbt/parser/base.py` L303-333, L449-453; [mp-snap]). `target_schema`, when set, overrides the result (L327-331).
+
+### Running and rebuilding
+- `dbt build` has a runner for snapshots in the same queue as models (`dbt/task/build.py` L45-54, L115-139) and runs selected resources "in DAG order" ([mp-build]). A model that calls `ref('<snapshot>')` therefore runs after it. `--select <name>` matches the last part of the fqn, which is the snapshot name (`schemas.py` L345-346).
+- **`--full-refresh` does nothing to a snapshot.** The materialization never calls `should_full_refresh()` (`snapshots/snapshot.sql`, whole file; L88 even passes `full_refresh_mode=False`). The docs say the same, under a note for dbt v2.0 and later ([mp-build]).
+- There is no option to rebuild. The first-load branch runs only when the table does not exist (`snapshot.sql` L10-14, L30-34). Inference: a rebuild means dropping the table first, outside or before `dbt build`. An existing view under the same name is an error (L16-18).
+
+### The snapshot time
+- One macro gives it: `snapshot_get_time()` (`dbt/include/global_project/macros/adapters/timestamps.sql` L10-16). It is used:
+  - as `updated_at` of the `check` strategy when none is configured (`strategies.sql` L153), on the first load too (`helpers.sql` L240-244);
+  - for the end of hard-deleted rows, with **both** strategies (`helpers.sql` L145-147), and for `new_record` rows (L44, L194-195).
+- On DuckDB (`dbt/include/duckdb/macros/adapters.sql` L434-449):
+
+  ```sql
+  {% macro duckdb__current_timestamp() -%}
+    now()
+  {%- endmacro %}
+  {% macro duckdb__snapshot_get_time() -%}
+    {{ current_timestamp() }}::timestamp
+  {%- endmacro %}
+  ```
+
+  The type is `TIMESTAMP` without time zone. The cast from `TIMESTAMPTZ` uses the session time zone, "which defaults to the system time zone" ([mp-ddb-ts]), so **the default is local time, not UTC**.
+- `snapshot_string_as_time(ts)` gives `'<ts>'::timestamp` (`adapters.sql` L442-445). No snapshot macro read here calls it.
+- **The root project can override it.** `adapter.dispatch(name, 'dbt')` searches the root project first, then `dbt`, and in each package `duckdb__` before `default__` (`dbt/context/providers.py` L160-233; `dbt` is among the dependencies, `dbt/config/runtime.py` L421-460; [mp-dispatch]). Either `duckdb__snapshot_get_time` or `default__snapshot_get_time` in the root project wins; no `dispatch:` config is needed.
+  - Override `duckdb__snapshot_get_time`, not `snapshot_get_time`: `get_snapshot_get_time_data_type()` dispatches directly and would skip the second form (`timestamps.sql` L18-24).
+- `cast('{{ var("harness_run_at") }}' as timestamp)` fits every place the macro is used: it is a scalar expression of type `TIMESTAMP`, the same type as the default. A `var` without a default raises when missing (`dbt/context/base.py` L174-197), so a build cannot fall back to the clock.
+  - Write the value in UTC **without an offset**: for a type without time zone "the offsets or time zone specifications are ignored" ([mp-ddb-ts]).
+- With `invalidate` or `new_record`, dbt compares the type of this macro with that of `dbt_updated_at` and only warns when they differ (`helpers.sql` L282-293).
+
+### Strategies
+**`check`** (`strategies.sql` L147-189):
+- A row changed when, for any checked column, `old != new` or exactly one side is null (L164-173). That is **null-safe**.
+- Without `updated_at`: `dbt_valid_from` and `dbt_updated_at` of the new version and `dbt_valid_to` of the closed one are all the snapshot time (`helpers.sql` L72-75, L83-85). With `updated_at` configured, all three take the source column instead.
+- **A checked column that the snapshot table does not have yet marks every row as changed** (`strategies.sql` L126-138, L161-162), so each current key gets a new version in that run.
+
+**`timestamp`** (L53-85):
+- A row changed when `snapshotted_data.dbt_valid_from < source_data.<updated_at>` (L70-72): strictly greater, and compared with `dbt_valid_from`, not with a stored `updated_at`. A null `updated_at` never counts as a change (inference from SQL comparison rules).
+- `dbt_valid_from` of the new version and `dbt_valid_to` of the closed one are the new `updated_at`. **The snapshot time is not used**, except for hard deletes.
+- When `updated_at` is equal or older, differences in other columns are ignored.
+
+**Consequence:** only `check` without `updated_at` makes versions start and end at `run_at`. To detect changes through a source timestamp and still use `run_at`, `check_cols: [<timestamp column>]` works (inference); it also reacts when the timestamp goes back.
+
+**Not guarded:** neither strategy checks that the snapshot time is later than the open version's `dbt_valid_from`. Inference: a `run_at` in the past closes a row before it began.
+
+### Writing the rows
+- DuckDB gets its own `snapshot_merge_sql`, without `MERGE` (`dbt/include/duckdb/macros/snapshot_helper.sql` L6-22): an `update` of `dbt_valid_to` where `dbt_scd_id` matches, the change type is `update` or `delete` and `dbt_valid_to is null`; then an `insert` of the rows of type `insert`. Both go out in one statement call, followed by one commit (`snapshot.sql` L84-99).
+- Columns of a new table, in order: the source columns, `dbt_scd_id`, `dbt_updated_at`, `dbt_valid_from`, `dbt_valid_to`, and `dbt_is_deleted` only with `new_record` (`helpers.sql` L240-247). They can be renamed but not left out. There is **no `is_current` column**.
+- The open row has `dbt_valid_to` null, or `dbt_valid_to_current` when set (L296-300).
+- New source columns are added with `alter table ... add column` and stay null in old versions (`snapshot.sql` L57-61; `snapshot_helper.sql` L44-50). With `check_cols` as a list that leaves the column out, no new version is made. Columns that leave the source stay in the table, and no type is changed apart from the size of string columns ([mp-snap]).
+
+### Hard deletes and returning keys
+- `invalidate` sets `dbt_valid_to` of the open row to the snapshot time (`helpers.sql` L140-156), whatever the strategy.
+- A key that returns later is compared only with open rows (L52-67). There is none, so it is inserted as a new version **with identical or changed values alike**, and the gap stays visible. The docs do not describe this case ([mp-hard]).
+  - `check`: the new version starts at the snapshot time.
+  - `timestamp`: it starts at the source's `updated_at`. Inference: when that did not change, the new version overlaps the closed one and gets the same `dbt_scd_id`.
+- `ignore`: the row stays open, so a key that returns unchanged leaves no trace.
+
+### `dbt_scd_id`, duplicates and nulls
+- `md5(coalesce(cast(<key> as varchar ), '') || '|' || ... || '|' || coalesce(cast(<updated_at> as varchar ), ''))` over the key columns in order and then the version start (`strategies.sql` L42-47, L74-75, L178-179; `dbt/adapters/base/relation.py` L406-414). For `check` the last part is the snapshot time cast to text.
+- Collisions (inference from the formula):
+  - Two runs with the same `run_at` and changed data: the open row gets `dbt_valid_to = dbt_valid_from`, and a second row with the same `dbt_scd_id` is added. With unchanged data the second run writes nothing.
+  - Null and `''` hash the same, and so do the list keys `('a|b','c')` and `('a','b|c')`.
+- **Duplicate source keys raise no error**: dbt "will not test the uniqueness of this key" ([mp-uk]). Inference: the first load inserts both rows with the same `dbt_scd_id` (`check`). From then on each source row is compared with each open row of the key, so differing duplicates produce new versions on every run.
+- **Null keys**: a single key is joined with `=` (`helpers.sql` L323-324), a list with `equals()` per column (L316-322), which is also a plain `=` unless the behaviour flag `enable_truthy_nulls_equals_macro` is on (default false; `dbt/include/global_project/macros/utils/equals.sql` L5-14; `dbt/adapters/base/impl.py` L131-135). Inference: a row with a null in any key column never matches, so it is inserted again on every run. `invalidate` closes the previous copy each time; `ignore` leaves them all open.
+- Inference: a uniqueness test and a not-null test on the relation the snapshot reads, before the snapshot runs, are needed. dbt has no check of its own.
+
+### DuckDB 1.5: MERGE and transactions
+- Conditions: `WHEN MATCHED`, `WHEN NOT MATCHED [BY TARGET]`, `WHEN NOT MATCHED BY SOURCE`. Actions: `UPDATE`, `DELETE`, `INSERT`, `DO NOTHING`, `ERROR`. Every clause can have `AND <condition>`, and a condition can have several clauses, but only one without `AND` ("only one unconditional ... clause is supported") ([mp-ddb-transform], tag v1.5.6). The docs show most of these, but not `DO NOTHING` or `ERROR` ([mp-ddb-merge]).
+- `UPDATE` and `DELETE` are rejected under `WHEN NOT MATCHED BY TARGET` only ([mp-ddb-bind], v1.5.6). DuckDB's own test covers `BY SOURCE THEN DELETE` ([mp-ddb-bysource], v1.5.0). **No test or docs example was found for `BY SOURCE [AND ...] THEN UPDATE SET ...`**; the parser and binder accept it.
+- Within a condition the first clause that applies wins, in the order written ([mp-ddb-exec], v1.5.6).
+- **Several source rows for one target row raise no error in 1.5**: the operator has no check ([mp-ddb-exec]), and the 2.0 migration guide says a MERGE like that "now throws an error instead of silently using one of the source rows" ([mp-ddb-mig]). For `UPDATE ... FROM` the docs do not cover this case.
+- Inference: one MERGE cannot close a version and insert its successor from a single source row, because a row gets one action. SCD2 needs a source that lists changed keys twice, or an `UPDATE` followed by an `INSERT` as dbt-duckdb does.
+- Statements in one transaction see each other's changes: DuckDB's test runs insert, update, delete and selects on one table inside one transaction and gets the changed rows ([mp-ddb-local], v1.5.6). The docs only state isolation from other transactions ([mp-ddb-tx]). That test creates its table in the same transaction; none was found that updates rows committed earlier and then inserts, although dbt-duckdb does this in every snapshot run.
+
+### Incremental `merge` in dbt-duckdb 1.12.0
+Adds to "Incremental models in dbt-duckdb 1.12.0" above.
+- `unique_key` as a list or a string gives plain `DBT_INTERNAL_SOURCE.k = DBT_INTERNAL_DEST.k`, joined with `AND` (`dbt/include/duckdb/macros/materializations/incremental_strategy/merge.sql` L12-30). It is **not null-safe**, and the `enable_truthy_nulls_equals_macro` flag has no effect here. Inference: rows with a null key are inserted again on every run.
+- `merge_update_columns` limits the `UPDATE SET` list, `merge_exclude_columns` removes columns from it (case-insensitive); setting both is an error (`.../models/incremental/column_helpers.sql` L61-83). Either one switches from `UPDATE BY NAME` to an explicit list (`merge.sql` L67-72, L128-149). New rows still get every column (`INSERT BY NAME`, L74-76). [mp-dd-readme] documents both keys.
+- An insert-only merge is possible with `merge_clauses: {when_matched: [{action: do_nothing}], when_not_matched: [{action: insert, mode: by_name}]}` (L67-76, L154-155, L186-187; not in the docs read, inference).
+
+### Contradictions with the repository (not changed here)
+- SPEC 32 gives `dimension_scd2` the columns `valid_from`, `valid_to` and `is_current`. dbt snapshots can rename the first two but have no `is_current`, and always add `dbt_scd_id` and `dbt_updated_at`. Identical rows from both bindings need a model or view on top of the snapshot, or the same extra columns in `plain_sql`.
+- The dbt binding (`src/harness/bindings/transform/dbt/binding.py` L249) passes `--full-refresh` for a rebuild. Snapshots ignore it, so the binding has to drop the snapshot table itself.
+- Contracts do not apply to snapshots (see "Model contracts" above), so the enforced contract of the other models does not cover them.
+
+[mp-snap]: https://docs.getdbt.com/docs/build/snapshots
+[mp-snapcfg]: https://docs.getdbt.com/reference/snapshot-configs
+[mp-paths]: https://docs.getdbt.com/reference/project-configs/snapshot-paths
+[mp-strategy]: https://docs.getdbt.com/reference/resource-configs/strategy
+[mp-hard]: https://docs.getdbt.com/reference/resource-configs/hard-deletes
+[mp-uk]: https://docs.getdbt.com/reference/resource-configs/unique_key
+[mp-build]: https://docs.getdbt.com/reference/commands/build
+[mp-dispatch]: https://docs.getdbt.com/reference/dbt-jinja-functions/dispatch
+[mp-dd-readme]: https://raw.githubusercontent.com/duckdb/dbt-duckdb/1.12.0/README.md
+[mp-ddb-ts]: https://duckdb.org/docs/1.5/sql/data_types/timestamp
+[mp-ddb-merge]: https://duckdb.org/docs/1.5/sql/statements/merge_into
+[mp-ddb-tx]: https://duckdb.org/docs/1.5/sql/statements/transactions
+[mp-ddb-mig]: https://duckdb.org/docs/2.0/operations_manual/migration
+[mp-ddb-transform]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/parser/transform/statement/transform_merge_into.cpp
+[mp-ddb-bind]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/planner/binder/statement/bind_merge_into.cpp
+[mp-ddb-exec]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/execution/operator/persistent/physical_merge_into.cpp
+[mp-ddb-bysource]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.0/test/sql/merge/merge_into_by_source.test
+[mp-ddb-local]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/test/sql/transactions/test_transaction_local_data.test

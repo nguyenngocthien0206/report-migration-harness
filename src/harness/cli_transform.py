@@ -14,6 +14,7 @@ from harness.core.config import load_config
 from harness.core.project import Project, find_root
 from harness.core.transform.plan import TransformPlan, as_mapping, plan_transform
 from harness.core.transform.run import BuildReport, build_transforms
+from harness.core.transform.state import parse_run_at
 from harness.errors import CheckFailedError
 
 transform_app = typer.Typer(no_args_is_help=True, help="Build transforms into the target.")
@@ -38,8 +39,19 @@ def build(
     ] = None,
     env: Annotated[str, typer.Option(help="Environment. Only dev, on the local DuckDB.")] = "dev",
     full_refresh: Annotated[
-        bool, typer.Option("--full-refresh", help="Build incremental relations from nothing.")
+        bool,
+        typer.Option(
+            "--full-refresh",
+            help="Build relations that keep rows from nothing. Histories lose their versions.",
+        ),
     ] = False,
+    run_at: Annotated[
+        str | None,
+        typer.Option(
+            help="Time of the run, ISO 8601, UTC without an offset. Histories start and close "
+            "versions at it. Default: now."
+        ),
+    ] = None,
     root: RootOption = None,
     json_output: JsonOption = False,
 ) -> None:
@@ -52,6 +64,7 @@ def build(
         binding=binding,
         env=env,
         full_refresh=full_refresh,
+        run_at=parse_run_at(run_at) if run_at is not None else None,
     )
     if json_output:
         print_json(as_build_mapping(report))
@@ -66,6 +79,7 @@ def as_build_mapping(report: BuildReport) -> dict[str, Any]:
     return {
         "env": report.env,
         "binding": report.binding,
+        "run_at": f"{report.run_at.isoformat()}Z" if report.run_at else None,
         "passed": report.passed,
         "transforms": [
             {

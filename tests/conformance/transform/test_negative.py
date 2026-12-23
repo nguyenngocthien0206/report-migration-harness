@@ -3,6 +3,10 @@
 Each scenario breaks one thing in a copy of the project. Checks of the core hold for every binding,
 so every scenario runs with each of them. Exit 1 is a failed contract check, exit 2 a spec or usage
 error.
+
+`history_without_open_versions` replaces a scenario of `transforms` which pinned that patterns of
+`modeling-patterns` were refused. Since that problem they are built; what is still refused of them
+is in `test_pattern_negative.py`.
 """
 
 from __future__ import annotations
@@ -160,8 +164,8 @@ SCENARIOS: dict[str, Scenario] = {
     ),
     "dependency_cycle": Scenario(add_cycle, (), 2, (CYCLE_A, CYCLE_B)),
     "dependency_cycle_by_id": Scenario(add_cycle, (CYCLE_A,), 2, (CYCLE_A, CYCLE_B)),
-    "pattern_of_modeling_patterns": Scenario(
-        add_scd2, (SCD2,), 2, ("modeling-patterns",), built=SCD2
+    "history_without_open_versions": Scenario(
+        add_scd2, (SCD2,), 2, ("valid_to", "not required"), built=SCD2
     ),
     "env_uat": Scenario(nothing, (), 2, ("uat",), env="uat", built=STAGING),
     "env_prod": Scenario(nothing, (), 2, ("prod",), env="prod", built=STAGING),

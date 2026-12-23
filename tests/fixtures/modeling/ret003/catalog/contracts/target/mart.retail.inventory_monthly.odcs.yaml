@@ -1,0 +1,59 @@
+# Target contract of a test project of `modeling-patterns`: the periodic snapshot that SPEC 32 asks of RET-003.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.retail.inventory_monthly
+name: mart_inventory_monthly
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Stock at the end of each month by store and product.
+  usage: Stock is not additive over months. Add it over stores and products of one month only.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+schema:
+  - name: mart_inventory_monthly
+    physicalName: mart_inventory_monthly
+    physicalType: table
+    quality:
+      - {id: mart_inventory_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: mart_inventory_pk, type: library, metric: duplicateValues, arguments: {properties: [snapshot_month_date, store_id, product_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: snapshot_month_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, semanticType: dimension, classification: internal, description: First day of the month of the snapshot.}
+      - {name: store_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, semanticType: dimension, classification: internal, description: Store identifier.}
+      - {name: product_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 3, semanticType: dimension, classification: internal, description: Product identifier.}
+      - name: quantity_on_hand
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: stock on hand, locale: en}
+          - {synonym: units in stock, locale: en}
+          - {synonym: tồn kho, locale: vi}
+        classification: internal
+        description: Units in stock at the end of the month.
+      - {name: unit_cost_vnd, logicalType: number, physicalType: "decimal(18,2)", required: true, semanticType: dimension, classification: internal, description: Cost of one unit in VND.}
+      - name: stock_value_vnd
+        logicalType: number
+        physicalType: decimal(38,2)
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: stock value, locale: en}
+          - {synonym: inventory value, locale: en}
+          - {synonym: giá trị tồn kho, locale: vi}
+        classification: internal
+        description: Units in stock times their cost, in VND.
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - {property: harness.kind, value: mart}
+  - {property: harness.businessTimezone, value: Asia/Ho_Chi_Minh}
+  - {property: harness.regulatory, value: false}
+  - {property: harness.transform, value: tr.mart.retail.inventory_monthly}
+  - {property: harness.retentionClass, value: standard_7y}

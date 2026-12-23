@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -84,7 +85,8 @@ class ExecContext:
     `root` is the project folder. `secrets` holds what this run needs and nothing else, by the name
     of the secret. It stays out of every text form of this object (SEC-003). `select` names what to
     run of what was rendered, all of it when empty. `full_refresh` builds incremental relations
-    again from nothing.
+    again from nothing. `run_at` is the time of the run, in UTC without a zone: relations that keep
+    history start and close versions at it.
     """
 
     env: str
@@ -93,6 +95,7 @@ class ExecContext:
     secrets: Mapping[str, str] = field(default_factory=dict, repr=False)
     select: tuple[str, ...] = ()
     full_refresh: bool = False
+    run_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)

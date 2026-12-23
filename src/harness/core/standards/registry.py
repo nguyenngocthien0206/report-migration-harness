@@ -44,8 +44,6 @@ OWNED_BY: Mapping[str, str] = {
     "REC-003": "reconciliation",
     "RPT-002": "report-layer",
     "SEC-001": "agent-runtime",
-    "TRF-006": "modeling-patterns",
-    "TRF-007": "modeling-patterns",
 }
 
 # SPEC 14 counts four NAM ids for three checks (Q-054).

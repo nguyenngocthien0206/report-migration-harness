@@ -23,6 +23,7 @@ from harness.core.oracle import find_migration
 from harness.core.project import Artifact, Project
 from harness.core.registry import discover_bindings, is_installed
 from harness.core.transform.job import Prefixes, compile_job
+from harness.core.transform.state import now
 from harness.core.verify.build import Built, build, build_step, equivalence_step, schema_step
 from harness.core.verify.checks import quality_step
 from harness.core.verify.evidence import check_versions, compose, secret_values, write
@@ -118,6 +119,7 @@ class _Run:
         self.stopped: str | None = None
         self.landed = Landed()
         self.made: dict[str, Built] = {}
+        self.run_at = now()  # one time for every binding
         self.pending: list[Finding] = []  # failures of V4 or V5 run without a step of their own
         self.base = sandbox_prefix(config, str(manifest.data.get("id")))
         self.parity: list[dict[str, Any]] = []  # the cases of V9, for the evidence
@@ -243,6 +245,7 @@ class _Run:
             binding,
             prefixes,
             str(self.manifest.data.get("id")),
+            self.run_at,
         )
 
     def _databases(self, binding: str) -> list[str]:

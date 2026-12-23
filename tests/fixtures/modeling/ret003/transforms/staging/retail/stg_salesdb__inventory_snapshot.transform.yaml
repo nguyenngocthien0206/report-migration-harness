@@ -1,0 +1,14 @@
+# Test project of `modeling-patterns`: staging of the landed dbo.InventorySnapshot.
+id: tr.staging.retail.stg_salesdb__inventory_snapshot
+layer: staging
+pattern: select
+description: Month-end stock as landed, one row per day, store and product.
+output:
+  contract: in.retail.inventory_snapshot
+  name: stg_salesdb__inventory_snapshot
+inputs:
+  inventory_snapshot: land.retail.inventory_snapshot
+sql: stg_salesdb__inventory_snapshot.sql
+materialization: view
+grain: [snapshot_date, store_id, product_id]
+owner: retail-owner@example.com

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from harness.core.standards.rules import (
     contracts,
+    dimensions,
     governance,
     legacy,
     modeling,
@@ -17,6 +18,7 @@ from harness.core.standards.rules import (
 
 __all__ = [
     "contracts",
+    "dimensions",
     "governance",
     "legacy",
     "modeling",

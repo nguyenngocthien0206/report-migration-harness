@@ -99,12 +99,14 @@ def build(
     full_refresh: bool = False,
     env: str | None = None,
     extra_env: Mapping[str, str] | None = None,
+    run_at: str | None = None,
 ) -> Done:
     """Run `harness transform build` with `--json`."""
     args = ["transform", "build", *ids]
     args += ["--binding", binding] if binding else []
     args += ["--env", env] if env else []
     args += ["--full-refresh"] if full_refresh else []
+    args += ["--run-at", run_at] if run_at else []
     return project.json(*args, env=extra_env)
 
 

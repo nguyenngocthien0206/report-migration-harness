@@ -53,7 +53,8 @@ Render cho Databricks, Fabric, Snowflake, BigQuery và ClickHouse thuộc [`plat
 | SQL qua được `harness sql check` | Tên và thứ tự cột đúng contract |
 | SELECT ra đúng các cột của contract | Kiểu đúng kiểu của contract (xem bên dưới) |
 | Mỗi cột ra một kiểu mà typemap chấp nhận cho kiểu logic của nó, ví dụ `DECIMAL` hoặc `DOUBLE` cho `number`. VARCHAR ở chỗ contract ghi integer sẽ dừng build: hãy cast trong SQL | Cột bắt buộc không có null |
-| | Grain không bị trùng |
+| Với pattern giữ lại dòng cũ: khóa không trùng, cột bắt buộc không null | Grain không bị trùng |
+| | Điều pattern cam kết: kỳ, phiên bản không chồng nhau, trọng số, không thiếu ngày nào |
 
 Kiểu của một cột là kiểu `render` trong typemap của kiểu logic. Với số, precision và scale lấy từ `physicalType` của property (ví dụ `decimal(18,2)`), nếu không có thì lấy mặc định của typemap (`DECIMAL(38,6)` trên DuckDB). Cả hai binding cast mọi cột về kiểu đó, nên kết quả so được với nhau.
 
@@ -77,20 +78,66 @@ Khối `physical` (SPEC 31) chỉ định hình cách lưu trữ. `harness plan`
 
 ## Mẫu (pattern)
 
-| Đã build | Làm trong [`modeling-patterns`](../problems/modeling-patterns.md) |
-| --- | --- |
-| `select`, `fact_transaction`, `fact_periodic_snapshot` | `dimension_scd0/1/2`, `snapshot`, `fact_accumulating_snapshot`, `bridge`, `calendar`, conformed dimension, unknown member |
+`pattern` cho biết một dòng là gì và một lần chạy thay đổi gì. Bạn viết SELECT cho các cột nghiệp vụ, phần còn lại để pattern lo (SPEC 32).
 
-Các fact đã build phải thỏa (SPEC 32):
+| Pattern | Một lần chạy làm gì | Field |
+| --- | --- | --- |
+| `select` | Build câu SELECT theo `materialization` | |
+| `fact_transaction` | Mỗi sự kiện một dòng. `keys` là các cột output bắt buộc | `keys` |
+| `fact_periodic_snapshot` | Mỗi đối tượng và kỳ một dòng | `snapshot_period` |
+| `fact_accumulating_snapshot` | Thêm dòng mới và cập nhật dòng đã có. Mốc null không bao giờ xóa ngày đã có (Q-093) | `milestones` |
+| `dimension_scd0` | Thêm khóa mới. Giá trị đầu tiên được giữ nguyên | `natural_key` |
+| `dimension_scd1` | Thêm khóa mới và ghi đè khóa đã có | `natural_key` |
+| `dimension_scd2` | Khi một cột được theo dõi thay đổi thì đóng phiên bản hiện tại của khóa và mở phiên bản mới | `natural_key`, `tracked_columns`, `valid_from`, `valid_to`, `is_current`, `hard_deletes` |
+| `snapshot` | Lịch sử của một nguồn không có log thay đổi. Luôn ghi `valid_from` và `valid_to` (Q-092) | `unique_key`, `strategy`, và `updated_at` hoặc `check_columns` |
+| `bridge` | Quan hệ nhiều-nhiều. Trọng số của mỗi giá trị của khóa đầu tiên cộng lại bằng 1 (Q-094) | `keys`, `weight` |
+| `calendar` | Mỗi ngày một dòng. Harness tự viết SQL | `start`, `end`, `fiscal_year_start_month`, `week_start`, `holidays_ref` |
 
-- `fact_transaction`: `keys` là các cột output bắt buộc. Thành viên dimension bị thiếu nhận khóa unknown member, nên khóa không bao giờ null.
-- `fact_periodic_snapshot`: không bao giờ append. Khi grain có đúng một cột date, cột đó là kỳ: mỗi giá trị là ngày đầu của `snapshot_period` (tuần bắt đầu thứ Hai), được kiểm mỗi lần build, và snapshot incremental giữ cột đó trong `unique_key`. Kỳ lưu dạng chữ, như `report_month` của RET-001, không được kiểm (Q-043).
+Cột date trong grain của `fact_periodic_snapshot` là kỳ của nó: mỗi giá trị là ngày đầu của `snapshot_period`, được kiểm mỗi lần build. Tuần bắt đầu thứ Hai, hoặc theo `week_start` của calendar mà transform đọc. Snapshot incremental giữ cột kỳ trong `unique_key` và không bao giờ append. Kỳ lưu dạng chữ, như `report_month` của RET-001, không được kiểm (Q-043).
 
-Cả hai binding từ chối các mẫu còn lại và nêu tên bài đó. Dữ liệu tham chiếu (mapping, tỷ giá, danh sách loại trừ) làm trong [`reference-data`](../problems/reference-data.md).
+### Pattern giữ lại dòng cũ
+
+Accumulating snapshot, ba loại dimension và `snapshot` dùng `materialization: table`, không có khối `incremental` (Q-091). Dòng biến mất khỏi nguồn thì vẫn được giữ. Mỗi lần chạy, khóa không được trùng và cột bắt buộc không được null: nếu không, build dừng trước khi ghi bất cứ thứ gì.
+
+### Lịch sử và thời điểm chạy
+
+`dimension_scd2` và `snapshot` giữ các phiên bản. Contract khai báo các cột hiệu lực, SQL không đưa ra các cột đó, và grain là khóa cộng với `valid_from`. Phiên bản đang mở có `valid_to` null. Một phiên bản có hiệu lực từ `valid_from` tới trước `valid_to` (không tính `valid_to`), nên hãy join bằng `t >= valid_from and (valid_to is null or t < valid_to)`, đừng dùng `between`.
+
+```
+uv run harness transform build tr.intermediate.telco.dim_subscriber --run-at 2026-02-01T00:00:00Z
+```
+
+- Mỗi lần build có một thời điểm chạy, `--run-at`, mặc định là bây giờ, theo UTC. Phiên bản mới bắt đầu ở đó và phiên bản bị đóng kết thúc ở đó (Q-097). `strategy: timestamp` thì dùng `updated_at` của nguồn.
+- Cột không được theo dõi mà thay đổi thì không ghi gì.
+- `hard_deletes: close` đóng khóa đã biến mất khỏi nguồn, và mở phiên bản mới khi khóa quay lại. `ignore` để nó mở.
+- Chạy lại cùng thời điểm thì không đổi gì. Thời điểm sớm hơn thì bị từ chối.
+- `--full-refresh` xóa các phiên bản, và không build lại chúng được. Build có cảnh báo về việc này.
+- Để một fact trỏ tới đúng một phiên bản, tính `surrogate_key(<natural key>, valid_from)` trong transform join với dimension.
+
+Với `dbt`, một lịch sử gồm một dbt snapshot tên `<name>__history` và một bảng có các cột của contract. Bảng này mới là bản gốc: trước mỗi lần chạy, snapshot được tạo lại từ nó, nên đừng sửa hay đọc snapshot. Bạn đổi binding ưu tiên thì lịch sử vẫn được nối tiếp.
+
+### Calendar
+
+Calendar không có `sql` và `inputs`. Hãy chép contract `ref.core.calendar` và `ref.core.holidays` từ core pack; output có thể ít cột hơn, miễn là có `calendar_date`. Năm tài chính được gọi theo năm dương lịch mà nó kết thúc (Q-098).
+
+### Conformed dimension và dữ liệu đến trễ
+
+Dimension mà nhiều product dùng chung thì đăng ký trong `catalog/conformed_dimensions.yaml`:
+
+```yaml
+dimensions:
+  - {dimension: subscriber, product: target.telco.subscribers, contract: in.telco.dim_subscriber}
+```
+
+Sau đó các mart đọc contract đó. Transform nào build lại cùng dimension thì vi phạm TRF-006 (Q-096).
+
+Fact incremental phải khai báo `lookback` và `unknown_member` (TRF-007). Trong SQL, `:unknown_member` chứa giá trị đó: `coalesce(d.customer_key, :unknown_member)` (Q-095). Khi thành viên dimension đã về, lần chạy nào có lookback còn phủ tới fact đó sẽ gán lại khóa thật.
+
+Việc nạp dữ liệu tham chiếu (mapping, tỷ giá, ngày lễ) làm trong [`reference-data`](../problems/reference-data.md).
 
 ## Tham số
 
-`:business_timezone` là `harness.businessTimezone` của contract output (D-047). Các tham số khác được ghi thành literal từ `default` của chúng. Tham số không có default sẽ dừng build.
+`:business_timezone` là `harness.businessTimezone` của contract output (D-047). `:unknown_member` là `unknown_member` của spec. Các tham số khác được ghi thành literal từ `default` của chúng. Tham số không có default sẽ dừng build.
 
 ## Bản tham chiếu RET-001
 

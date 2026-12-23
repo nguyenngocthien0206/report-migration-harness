@@ -11,7 +11,8 @@ from harness.core.artifacts.platform import PlatformProfile
 from harness.core.planner import Considered, PhysicalItem, physical_items, read_profile
 from harness.core.project import Project
 from harness.core.registry import discover_bindings, is_installed, load
-from harness.core.transform.job import compile_job, read_transform
+from harness.core.transform.job import compile_job
+from harness.core.transform.lookup import read_transform
 from harness.core.transform.models import TransformJob
 from harness.errors import ConfigError, HarnessError
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,8 +26,16 @@ from harness.core.transform.job import (
 )
 from harness.core.transform.models import TransformJob
 from harness.core.transform.plan import as_artifact, bindings_of, plan_transform, reasons_against
+from harness.core.transform.state import (
+    bridge_problem,
+    calendar_problem,
+    history_problem,
+    now,
+    skip_reason,
+    source_problem,
+)
 from harness.errors import CheckFailedError, ConfigError
-from harness.interfaces import ExecContext
+from harness.interfaces import ExecContext, ExecResult
 
 LOCAL = ".local/"
 
@@ -65,6 +74,7 @@ class BuildReport:
 
     env: str
     binding: str
+    run_at: datetime | None = None
     transforms: list[TransformReport] = field(default_factory=list)
 
     @property
@@ -81,8 +91,13 @@ def build_transforms(
     binding: str | None = None,
     env: str = "dev",
     full_refresh: bool = False,
+    run_at: datetime | None = None,
 ) -> BuildReport:
-    """Build transforms and the ones they read, in order, and stop at the first that fails."""
+    """Build transforms and the ones they read, in order, and stop at the first that fails.
+
+    `run_at` is the time of the run in UTC, by default now. History starts and ends versions at it.
+    """
+    run_at = run_at or now()
     if env != "dev":
         raise ConfigError(f"This command only writes to `dev`, not to `{env}`. Others need a gate.")
     platform = str(config.environments.dev.platform)
@@ -120,20 +135,25 @@ def build_transforms(
     tool.render({"jobs": [as_artifact(job) for job in jobs]}, {"name": platform}, out)
     if problems := tool.validate(out):
         raise CheckFailedError(f"{build}: {problems[0].message}")
-    report = BuildReport(env=env, binding=chosen)
+    report = BuildReport(env=env, binding=chosen, run_at=run_at)
     by_id = {job.id: job for job in jobs}
     for level in levels(project, [job.id for job in jobs]):
         batch = [by_id[name] for name in level]
+        left: dict[str, str] = {}
         for job in batch:
             check_types(project, job, root)
+            reason = None if full_refresh else prepare(job, root, run_at)
+            if reason:
+                left[job.id] = reason
         context = ExecContext(
             env=env,
             sandbox=schema_prefix(config, env, chosen, platform),
             root=root,
-            select=tuple(level),
+            select=tuple(name for name in level if name not in left),
             full_refresh=full_refresh,
+            run_at=run_at,
         )
-        result = tool.execute(out, context)
+        result = tool.execute(out, context) if context.select else ExecResult(success=True)
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"
             raise CheckFailedError(f"{', '.join(level)}: `{chosen}` failed: {detail}")
@@ -144,7 +164,16 @@ def build_transforms(
                 relation=job.relation,
                 materialization=job.materialization,
                 build=build.as_posix(),
-                warnings=[*warnings[job.id], *(item.message for item in result.findings)],
+                warnings=[
+                    *warnings[job.id],
+                    *([left[job.id]] if job.id in left else []),
+                    *(
+                        ["--full-refresh dropped its history"]
+                        if full_refresh and job.history
+                        else []
+                    ),
+                    *(item.message for item in result.findings),
+                ],
             )
             done.rows, done.checks = check_output(job, root)
             report.transforms.append(done)
@@ -166,6 +195,17 @@ def check_types(project: Project, job: TransformJob, root: Path) -> None:
     """
     if problems := type_problems(project, job, root):
         raise CheckFailedError(f"{job.id}: {problems[0].message}")
+
+
+def prepare(job: TransformJob, root: Path, run_at: datetime) -> str | None:
+    """Refuse a run that would spoil rows the relation keeps; say why there is nothing to do."""
+    if not job.state_key:
+        return None
+    database = _open(job, root)
+    try:
+        return skip_reason(job, database, run_at)
+    finally:
+        database.close()
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,19 +231,25 @@ def type_problems(project: Project, job: TransformJob, root: Path) -> list[TypeP
     finally:
         database.close()
     names = [str(row[0]) for row in found]
-    wanted = [column.name for column in job.columns]
+    wanted = [column.name for column in job.selected]
     problems = [
         TypeProblem(name, f"the SQL gives no column `{name}` of the contract.")
         for name in wanted
         if name not in names
     ]
+    managed = job.history.managed if job.history is not None else ()
     problems += [
-        TypeProblem(name, f"the SQL gives `{name}`, which the contract lacks.")
+        TypeProblem(
+            name,
+            f"the SQL gives `{name}`, which the pattern writes itself."
+            if name in managed
+            else f"the SQL gives `{name}`, which the contract lacks.",
+        )
         for name in names
         if name not in wanted
     ]
     types = {str(name): str(kind) for name, kind in found}
-    for column in job.columns:
+    for column in job.selected:
         if column.name not in types:
             continue
         base = types[column.name].upper().partition("(")[0].strip()
@@ -215,6 +261,14 @@ def type_problems(project: Project, job: TransformJob, root: Path) -> list[TypeP
                     f"no {column.kind} of the contract. Cast it in the SQL.",
                 )
             )
+    if not problems and job.state_key:
+        database = _open(job, root)
+        try:
+            repeated = source_problem(job, database)
+        finally:
+            database.close()
+        if repeated is not None:
+            problems.append(TypeProblem(job.state_key[0], f"{repeated}."))
     return problems
 
 
@@ -250,9 +304,19 @@ def check_output(job: TransformJob, root: Path) -> tuple[int, list[Check]]:
         checks.append(Check("grain", not twice, detail if twice else ""))
         if job.pattern == "fact_periodic_snapshot" and job.snapshot_period:
             checks.append(_period_check(database, job, relation))
+        if job.history is not None:
+            checks.append(_checked("history", history_problem(job, job.history, database)))
+        if job.weight is not None:
+            checks.append(_checked("weights", bridge_problem(job, database)))
+        if job.calendar is not None:
+            checks.append(_checked("days", calendar_problem(job, database)))
     finally:
         database.close()
     return count, checks
+
+
+def _checked(name: str, problem: str) -> Check:
+    return Check(name, not problem, problem)
 
 
 def _plain(text: str) -> str:
@@ -274,13 +338,15 @@ def _quoted(schema: str, name: str) -> str:
 def _period_check(database: Any, job: TransformJob, relation: str) -> Check:
     """One row per entity per period: each period value is the first day of its period.
 
-    Weeks start on Monday (ISO) until `modeling-patterns` brings the calendar's `week_start`.
+    Weeks start on Monday (ISO), or on the `week_start` of the calendar that the transform reads.
     """
     name = period_column(job)
     if name is None:
         return Check("period", True, "no date column in the grain, so periods are not checked")
     column = _q(name)
     start = f"date_trunc('{job.snapshot_period}', {column})"
+    if job.snapshot_period == "week" and job.week_start == "sunday":
+        start = f"date_trunc('week', {column} + 1) - interval 1 day"
     off = f"select count(*) from {relation} where cast({start} as date) <> {column}"  # noqa: S608
     wrong = int(database.query(off, max_rows=1).rows[0][0])
     period = job.snapshot_period

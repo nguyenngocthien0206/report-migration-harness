@@ -19,12 +19,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |
-| `modeling-patterns` | open | | split from `transforms` |
+| `modeling-patterns` | solved | 2026-12-23 | branch `problem/modeling-patterns` |
 | `reference-data` | open | | split from `transforms` |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
-| `semantic-layer` | solved | 2026-12-23 | branch `problem/semantic-layer` |
+| `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
 | `industry-packs` | open | | |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
@@ -58,10 +58,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- None in progress: `semantic-layer` is solved (2026-12-23) on branch `problem/semantic-layer`, waiting to be merged. Next: `/next-problem`.
+- None in progress: `modeling-patterns` is solved (2026-12-23) on branch `problem/modeling-patterns`, waiting to be merged. Next: `/next-problem`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-23 (owner, `modeling-patterns`): versions of a history start and end at one run time per build, `--run-at` (default now, UTC); dbt gets it through an overridden `duckdb__snapshot_get_time` (Q-097). The goldens of TEL-002 and RET-003 live in test projects (`tests/fixtures/modeling`, `tests/golden/modeling`); the root reference solutions stay with `industry-packs`.
+- 2026-12-23 (`modeling-patterns`): the patterns that keep rows come down to two shapes in the core, an upsert and a history, and take `materialization: table` without an `incremental` block (Q-091). Keys and required columns are checked before anything is written, because such a relation cannot be built again.
+- 2026-12-23 (`modeling-patterns`): with dbt a history is an ephemeral source, a dbt snapshot `<name>__history` and a table with the contract's columns. A key of several columns becomes one JSON column, because dbt joins the parts with `|` and two keys could share an id. The table is the only record of the history: the snapshot is made again from it before every run, so changing the preferred binding or a run that stopped halfway loses nothing.
+- 2026-12-23 (`modeling-patterns`): the harness generates the canonical SQL of a `calendar`; its columns are those of `ref.core.calendar` (Q-098). `:unknown_member` is a reserved SQL parameter (Q-095).
 - 2026-12-23 (`semantic-layer`): V8 compares a mart column with a metric fixture at fixture-total level; non-additive metrics only when the mart has one row; rounding widens the tolerance by half a unit per row on both sides (Q-088). V8 needs no build and runs after V1 to V3, also when V4 or V5 failed.
 - 2026-12-23 (owner, `semantic-layer`): the `metricflow` binding is native: one semantic model per reference entity, every column a dimension, measures and filters from the canonical metric, MetricFlow aggregates; it runs `dbt parse` and `explain` without dbt-metricflow, and the SQL runs in the sandbox (Q-089). Pack `binding_templates/metricflow/` files are not read.
 - 2026-12-23 (`semantic-layer`): the Ossie 0.1.1 export folds filters and rounding into one aggregate expression per metric and lists lost and folded constructs in `unsupported.yaml` (Q-090). A binding that is not installed exits 2 in `harness metrics` and gives a V8 warning.
@@ -175,6 +179,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-091 (materialization of patterns that keep rows), Q-092 (validity columns of `snapshot`, version keys), Q-093 (null milestones), Q-094 (bridge weights), Q-095 (`:unknown_member`), Q-096 (detection of TRF-006 and TRF-007), Q-097 (run time of a history), Q-098 (calendar and holidays columns, fiscal year name), Q-099 (histories in V8), from `modeling-patterns`, each with a default in use. Q-043 is answered for weeks (`week_start` of the calendar); Q-080 moves to `industry-packs`.
 - Q-088 (V8 at fixture-total level), Q-089 (MetricFlow adaptations, native design), Q-090 (Ossie folding and unsupported constructs), from `semantic-layer`, each with a default in use. Q-004, Q-005 and Q-015 are resolved.
 - Q-082 (compare in memory, totals tolerance), Q-083 (hint detection and order), Q-084 (masking), Q-085 (wrong-transform format, V7 goldens judged by rule), Q-086 (PAR-004 cap), Q-087 (workbook snapshot as a separate entry), from `parity`, each with a default in use and a proposed SPEC wording where SPEC is silent.
 - Q-075 (where the oracle filters run), Q-076 (T-SQL meanings the emulation keeps), Q-077 (value types and CSV text), Q-078 (which case a procedure snapshot answers), Q-079 (`call()` for procedures, first result set only), Q-080 (criterion 26 "shared transform", for `modeling-patterns`), Q-081 (LGC-001 in snapshot modes), from `legacy-oracle`, each with a default in use. Q-074 is left to a `/change-request` of SPEC 6.1.
@@ -195,6 +200,16 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `modeling-patterns`:
+- 2026-12-23: the owner reviewed the `calendar` and `holidays` reference contracts (core 1.2.0) and accepted the four choices: a fiscal year is named by the year in which it ends; Saturday and Sunday are the weekend, and there is no working-day column; twelve whole fiscal months only (no 4-4-5 weeks); one holiday list per calendar. The draft markers are removed, `packs.lock` and the root RET-001 evidence are regenerated.
+- The root project has no `catalog/conformed_dimensions.yaml` yet, so TRF-006 has nothing to check there; `industry-packs` registers the first dimension.
+- New goldens `tests/golden/modeling/tel002_subscriber_status_history.csv` (6 loads) and `ret003_inventory_snapshot.csv` (stores 3, 6 and 9; the test compares every store), computed by `modeling_goldens.py` from the estate.
+- Histories run on DuckDB only; `platform-rendering` brings other platforms. Holidays are loaded by hand until `reference-data`.
+- A run that changes nothing leaves no time in the history, so an earlier `--run-at` after it is accepted; `strategy: timestamp` does not check the order of runs (Q-097).
+- TRF-006 does not see a dimension that is derived inside the SQL of a fact (Q-096).
+- A value that overflows the contract's type in a pattern that keeps rows stops the run with exit 3, not 1, because the connector cannot tell bad data from a broken engine. Nothing is written.
+- Incremental transforms do not check required columns before they write; the check after the build reports them.
+
 From `semantic-layer`:
 - 2026-12-23: the owner reviewed the six `packs/core` metrics, the `transactions` reference contract and the 19 fixtures and kept all six (the plan said four); the draft markers are removed and `packs.lock` is regenerated.
 - Root RET-001 V8 is `skipped`: no root mart column names a `harness.metricRef` (its contract must equal `evals/reference`); `industry-packs` adds it, and the wrong-transform goldens may then fail at V8 first.
@@ -332,6 +347,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-23, `modeling-patterns`: every SPEC 32 pattern in `plain_sql` and `dbt`, `--run-at`, `:unknown_member`, TRF-006 and TRF-007, core pack 1.2.0 with draft calendar and holidays contracts, TEL-002 and RET-003 goldens, Q-091 to Q-099. spec-guardian blocked once (a change of the preferred binding lost a history; keys checked before the cast; a run that stopped halfway), then passed with follow-ups; all fixed with tests or recorded. Full suite 8404 passed, 2 skipped; after the last small dbt fix the transform, verify and related unit tests ran again, all green. The owner reviewed the calendar and holidays contracts and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `semantic-layer`: metric compiler and fixture runner in `harness.core.semantic`, `harness metrics test|render`, bindings `sql_views`, native `metricflow` and render-only `ossie` 0.1.1, V8 in `harness verify`, `packs/core` 1.1.0 with six draft metrics, reference contracts checked as ODCS 3.2.0, semantic bindings in the profiles. spec-guardian passed with follow-ups; the owner chose native MetricFlow; the findings are fixed with tests or recorded (Q-088 to Q-090). The owner reviewed the core metrics, kept all six and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). The owner reviewed the root oracle data and parity block and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Live tests green on this machine (53 passed, `live` = `emulated` for all 16 cases); full suite 7289 passed, 54 skipped. The owner accepted the emulations and marked it solved. Next: `/next-problem`.

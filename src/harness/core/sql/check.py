@@ -21,6 +21,7 @@ from harness.interfaces import Finding
 
 RULE = "NEU-002"
 BUSINESS_TIMEZONE = "business_timezone"  # reserved parameter (D-047)
+UNKNOWN_MEMBER = "unknown_member"  # reserved parameter: the key of a missing member (Q-095)
 TYPES = ("string", "integer", "number", "boolean", "date", "timestamp")
 NAME = re.compile(r"[a-z_][a-z0-9_]*\Z")
 # A type as `cast_types` writes it: a logical type, `number` with precision and scale.
@@ -93,6 +94,7 @@ class SqlContext:
     functions: Mapping[str, CanonicalFunction]
     enabled: tuple[str, ...] = ()
     business_timezone: str | None = None
+    unknown_member: bool = False
     # Logical type of each input column by name, from the input contracts.
     columns: Mapping[str, str] = field(default_factory=dict)
 
@@ -282,6 +284,10 @@ def _reserved(context: SqlContext) -> Iterator[Finding]:
             " sets it (D-047)."
         )
         yield _finding(context, None, message, hint)
+    if UNKNOWN_MEMBER in context.parameters:
+        message = "`unknown_member` is reserved, so the transform may not declare it."
+        hint = "Remove it from `parameters`; the field `unknown_member` of the spec sets it."
+        yield _finding(context, None, message, hint)
 
 
 def _parameters(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
@@ -299,6 +305,11 @@ def _parameters(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
                     if context.layer == "mart"
                     else "Only marts declare a business timezone (D-047); write the zone as text."
                 )
+                yield _finding(context, line, message, hint)
+        elif name == UNKNOWN_MEMBER:
+            if not context.unknown_member:
+                message = "`:unknown_member` is used, but the transform declares none."
+                hint = "Set the field `unknown_member` of the transform spec (TRF-007)."
                 yield _finding(context, line, message, hint)
         elif name not in context.parameters:
             message = f"`:{name}` is not a parameter of the transform."

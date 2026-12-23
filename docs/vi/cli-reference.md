@@ -68,7 +68,7 @@ Chi tiết: [Ingestion](ingestion.md).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness transform build [<transform>...] [--binding B] [--env dev] [--full-refresh] [--root DIR] [--json]` | Build các transform và những transform chúng đọc, theo thứ tự, vào `.local/target.duckdb`, rồi kiểm từng kết quả theo contract. Không nêu transform: build tất cả. `--binding` build bằng binding khác trong schema sandbox của nó. Mã thoát 1 khi một kiểm tra fail, 2 khi spec không build được. |
+| `harness transform build [<transform>...] [--binding B] [--env dev] [--run-at TIME] [--full-refresh] [--root DIR] [--json]` | Build các transform và những transform chúng đọc, theo thứ tự, vào `.local/target.duckdb`, rồi kiểm từng kết quả theo contract. Không nêu transform: build tất cả. `--binding` build bằng binding khác trong schema sandbox của nó. `--run-at` là thời điểm chạy (ISO 8601, không ghi offset thì là UTC, mặc định là bây giờ), các phiên bản của lịch sử bắt đầu và kết thúc ở đó. `--full-refresh` build lại từ đầu và xóa lịch sử. Mã thoát 1 khi một kiểm tra fail, 2 khi spec không build được. |
 
 Chi tiết: [Transforms](transforms.md).
 

@@ -24,7 +24,7 @@ jobs:
       - run: uv run lint-imports
       - run: uv run pre-commit run detect-secrets --all-files
 
-  # Every test runs once. The second part of each pair is everything that the first one leaves out.
+  # Every test runs once. The parts of one folder split its files by name.
   tests:
     strategy:
       fail-fast: false
@@ -34,7 +34,9 @@ jobs:
           - "tests/conformance/ingestion --ignore-glob=*/test_[a-dm-z]*"
           - "tests/conformance/ingestion --ignore-glob=*/test_[a-l]*"
           - "tests/conformance/transform --ignore-glob=*/test_[j-z]*"
-          - "tests/conformance/transform --ignore-glob=*/test_[a-i]*"
+          - "tests/conformance/transform --ignore-glob=*/test_[a-ip-z]*"
+          - "tests/conformance/transform --ignore-glob=*/test_[a-oq-z]* --ignore-glob=*/test_p[b-z]*"
+          - "tests/conformance/transform --ignore-glob=*/test_[a-o]* --ignore-glob=*/test_pa*"
           - "tests/conformance/verify"
           # Wrong transforms and the root verify of `parity` copy and verify whole projects.
           - "tests/parity"

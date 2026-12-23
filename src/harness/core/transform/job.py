@@ -4,34 +4,30 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any
-
-from pydantic import ValidationError
+from typing import Any, Literal
 
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.transform import TransformSpec
 from harness.core.ingestion.job import read_typemap
 from harness.core.ingestion.types import ColumnKind, parse_type, physical_type
 from harness.core.project import Project, custom_property, find
-from harness.core.sql.check import BUSINESS_TIMEZONE
-from harness.core.sql.files import check_file, render_with
+from harness.core.sql.check import BUSINESS_TIMEZONE, UNKNOWN_MEMBER
+from harness.core.sql.files import check_file, render_text, render_with
+from harness.core.transform.calendar import HOLIDAY_DATE, HOLIDAY_NAME, calendar_sql
+from harness.core.transform.lookup import (
+    builder_of,
+    column_names,
+    contract_of,
+    inputs_of,
+    read_transform,
+    server_of,
+)
 from harness.core.transform.models import Input, Lookback, OutputColumn, TransformJob, Window
+from harness.core.transform.patterns import calendar_of, check_pattern, history_of, upsert_of
 from harness.errors import CheckFailedError, ConfigError
 
 TIMEZONE = "harness.businessTimezone"
 KINDS: tuple[str, ...] = ColumnKind.__value__.__args__
-
-
-def read_transform(project: Project, transform_id: str) -> TransformSpec:
-    """Return a transform spec, or explain why it cannot be used."""
-    found = project.by_id("transform").get(transform_id)
-    if found is None:
-        known = ", ".join(sorted(project.ids("transform"))) or "none"
-        raise ConfigError(f"Unknown transform `{transform_id}`. Known: {known}.")
-    try:
-        return TransformSpec.model_validate(found.data)
-    except ValidationError as error:
-        raise ConfigError(f"{found.path} is not valid. Run: harness lint") from error
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,13 +83,15 @@ def compile_job(
     binding = binding or default_binding(config, platform)
     if spec.output.contract is None:
         raise ConfigError(f"{spec.id}: name the output contract, so the result can be checked.")
-    contract = _contract(project, spec.output.contract)
+    contract = contract_of(project, spec.output.contract)
     schema, name = compile_relation(project, config, spec.id, env, binding, platform, prefix)
     inputs = tuple(
         _input(project, config, env, binding, platform, alias, str(target), prefix)
-        for alias, target in sorted(spec.inputs.items())
+        for alias, target in sorted(inputs_of(spec.model_dump(mode="json")).items())
     )
-    sql, query = _sql(project, spec, contract, platform, {i.alias: i.relation for i in inputs})
+    relations = {item.alias: item.relation for item in inputs}
+    sql = select_sql(project, spec, contract, platform, relations)
+    query = select_sql(project, spec, contract, platform, {})
     job = TransformJob(
         id=spec.id,
         layer=spec.layer,
@@ -115,6 +113,11 @@ def compile_job(
         sql=sql,
         query=query,
         incremental=_window(spec),
+        upsert=upsert_of(spec),
+        history=history_of(spec),
+        weight=spec.weight,
+        calendar=calendar_of(spec),
+        week_start=_week_start(project, spec),
         physical=spec.physical.model_dump(mode="json", exclude_defaults=True)
         if spec.physical
         else None,
@@ -130,7 +133,7 @@ def _check(job: TransformJob) -> None:
     names = [column.name for column in job.columns]
     if missing := [key for key in job.grain if key not in names]:
         raise ConfigError(f"{job.id}: the grain names `{missing[0]}`, which is no output column.")
-    _check_pattern(job)
+    check_pattern(job)
     window = job.incremental
     if window is None:
         return
@@ -165,14 +168,19 @@ def _check(job: TransformJob) -> None:
             )
 
 
-def _check_pattern(job: TransformJob) -> None:
-    """Refuse a fact whose declared fields do not fit its pattern (SPEC 32)."""
-    if job.pattern == "fact_transaction":
-        required = {column.name for column in job.columns if not column.nullable}
-        for key in job.keys:
-            if key not in required:
-                # TRF-007: a missing member gets the unknown member key, so a key is never null.
-                raise ConfigError(f"{job.id}: `keys` names `{key}`, no required output column.")
+def _week_start(project: Project, spec: TransformSpec) -> Literal["monday", "sunday"]:
+    """Return the first day of the week: that of the calendar it reads, else Monday (Q-043)."""
+    if spec.pattern == "calendar":
+        return spec.week_start or "monday"
+    found = set()
+    for target in spec.inputs.values():
+        builder = builder_of(project, str(target))
+        data = project.by_id("transform")[builder].data if builder else {}
+        if data.get("pattern") == "calendar":
+            found.add(data.get("week_start"))
+    if len(found) > 1:
+        raise ConfigError(f"{spec.id}: it reads calendars whose weeks start on different days.")
+    return "sunday" if found == {"sunday"} else "monday"
 
 
 def period_column(job: TransformJob) -> str | None:
@@ -203,16 +211,18 @@ def _window(spec: TransformSpec) -> Window | None:
     )
 
 
-def _sql(
+def select_sql(
     project: Project,
     spec: TransformSpec,
     contract: Mapping[str, Any],
     platform: str,
     relations: Mapping[str, str],
-) -> tuple[str, str]:
-    """Render the SQL file twice: reading the relations, and with the aliases kept."""
+) -> str:
+    """Render the SELECT of a transform. An alias without a relation is kept as it is."""
+    if spec.pattern == "calendar":
+        return _calendar(project, spec, contract, platform, relations)
     if spec.sql is None:
-        return "", ""
+        raise ConfigError(f"{spec.id}: the spec names no `sql` file.")
     folder = project.by_id("transform")[spec.id].folder
     path = f"{folder}/{spec.sql}" if folder else spec.sql
     if findings := check_file(project, path):
@@ -222,16 +232,36 @@ def _sql(
         )
     zone = custom_property(contract, TIMEZONE)
     parameters: dict[str, tuple[str, Any]] = {}
+    if spec.unknown_member is not None:
+        kind = "integer" if isinstance(spec.unknown_member, int) else "string"
+        parameters[UNKNOWN_MEMBER] = (kind, spec.unknown_member)
     for name, parameter in spec.parameters.items():
-        if name == BUSINESS_TIMEZONE:
+        if name in (BUSINESS_TIMEZONE, UNKNOWN_MEMBER):
             continue
         if parameter.default is None:
             raise ConfigError(f"{spec.id}: the parameter `{name}` has no default to build with.")
         parameters[name] = (parameter.type, parameter.default)
     timezone = zone if isinstance(zone, str) else None
-    sql = render_with(project, path, platform, relations, timezone, parameters)
-    query = render_with(project, path, platform, {}, timezone, parameters)
-    return sql, query
+    return render_with(project, path, platform, relations, timezone, parameters)
+
+
+def _calendar(
+    project: Project,
+    spec: TransformSpec,
+    contract: Mapping[str, Any],
+    platform: str,
+    relations: Mapping[str, str],
+) -> str:
+    """Generate the SQL of a calendar, with the columns of its contract."""
+    holidays = contract_of(project, str(spec.holidays_ref))
+    for name in (HOLIDAY_DATE, HOLIDAY_NAME):
+        if name not in column_names(holidays):
+            raise ConfigError(
+                f"{spec.id}: `{spec.holidays_ref}` has no column `{name}`. A calendar reads "
+                f"`{HOLIDAY_DATE}` and `{HOLIDAY_NAME}` (core pack, `ref.core.holidays`)."
+            )
+    text = calendar_sql(spec, column_names(contract))
+    return render_text(project, text, platform, relations, None, {})
 
 
 def _columns(
@@ -285,8 +315,8 @@ def _input(
             transform=builder,
             model=upstream[1],
         )
-    contract = _contract(project, target)
-    server = _server(contract, platform)
+    contract = contract_of(project, target)
+    server = server_of(contract, platform)
     if server is None or not server.get("schema"):
         raise ConfigError(
             f"`{alias}` reads `{target}`, which no transform builds and which has no "
@@ -298,17 +328,6 @@ def _input(
     tables_prefix = prefix.tables if prefix is not None else environment.schema_prefix
     schema = f"{tables_prefix}{server['schema']}"
     return Input(alias=alias, relation=f"{schema}.{name}", schema_name=schema, name=name)
-
-
-def builder_of(project: Project, target: str) -> str | None:
-    """Return the transform that builds a transform id or a contract, if any."""
-    transforms = project.by_id("transform")
-    if target in transforms:
-        return target
-    for transform_id, artifact in sorted(transforms.items()):
-        if (artifact.data.get("output") or {}).get("contract") == target:
-            return transform_id
-    return None
 
 
 def compile_relation(
@@ -325,8 +344,8 @@ def compile_relation(
     The schema is the one of the output contract's server on the platform, else the layer.
     """
     spec = read_transform(project, transform_id)
-    contract = _contract(project, spec.output.contract) if spec.output.contract else {}
-    server = _server(contract, platform)
+    contract = contract_of(project, spec.output.contract) if spec.output.contract else {}
+    server = server_of(contract, platform)
     schema = str(server.get("schema") or spec.layer) if server else spec.layer
     written = (
         prefix.outputs if prefix is not None else schema_prefix(config, env, binding, platform)
@@ -334,25 +353,8 @@ def compile_relation(
     return f"{written}{schema}", spec.output.name
 
 
-def _contract(project: Project, name: str) -> Mapping[str, Any]:
-    found = project.by_id("contract").get(name)
-    if found is None:
-        raise ConfigError(f"The contract `{name}` does not exist.")
-    return found.data
-
-
-def _server(contract: Mapping[str, Any], platform: str) -> dict[str, Any] | None:
-    for _, server in find(contract, "servers.*"):
-        if isinstance(server, dict) and platform in (
-            server.get("type"),
-            custom_property(server, "harness.platform"),
-        ):
-            return server
-    return None
-
-
 def _database(contract: Mapping[str, Any], platform: str) -> str:
-    server = _server(contract, platform)
+    server = server_of(contract, platform)
     if server and (server.get("database") or server.get("catalog")):
         return str(server.get("database") or server.get("catalog"))
     return ".local/target.duckdb" if platform == "duckdb" else ""

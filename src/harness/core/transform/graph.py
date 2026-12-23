@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from harness.core.project import Project
-from harness.core.transform.job import builder_of
+from harness.core.transform.lookup import builder_of, inputs_of
 from harness.errors import ConfigError
 
 
@@ -15,8 +15,7 @@ def upstream(project: Project, transform_id: str) -> list[str]:
     if artifact is None:
         known = ", ".join(sorted(project.ids("transform"))) or "none"
         raise ConfigError(f"Unknown transform `{transform_id}`. Known: {known}.")
-    inputs = artifact.data.get("inputs") or {}
-    found = {builder_of(project, str(target)) for target in inputs.values()}
+    found = {builder_of(project, target) for target in inputs_of(artifact.data).values()}
     return sorted(name for name in found if name is not None and name != transform_id)
 
 

@@ -1,0 +1,34 @@
+# Landing contract of a test project of `modeling-patterns`. The test writes the table; nothing ingests it.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.telco.subscriber
+name: subscriber
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Subscribers of dbo.Subscriber activated up to the load date, without the phone number.
+  usage: Read only by the first transform of the test project.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: landing_bssdb}
+schema:
+  - name: subscriber
+    physicalName: subscriber
+    physicalType: table
+    quality:
+      - {id: land_subscriber_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: land_subscriber_pk, type: library, metric: duplicateValues, arguments: {properties: [subscriber_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: From SubscriberID.}
+      - {name: subscription_type, logicalType: string, required: true, classification: internal, description: "From SubscriptionType: PREPAID or POSTPAID."}
+      - {name: activation_date, logicalType: date, required: true, classification: internal, description: From ActivationDate (local date).}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - {property: harness.kind, value: land}
+  - {property: harness.retentionClass, value: landing_90d}

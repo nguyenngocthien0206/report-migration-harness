@@ -3,6 +3,9 @@
 Besides the rules, every example of every check of every pack (`packs/*/checks/*.yaml` of the
 repository and of the example project) runs on DuckDB, the reference engine, and returns the number
 of violations it declares: the canonical SQL is rendered as a binding would render it.
+
+Core is 1.2.0 since `modeling-patterns`, which adds the reference contracts of the calendar and its
+holidays; the version pinned here was 1.1.0 (`semantic-layer`).
 """
 
 from __future__ import annotations
@@ -34,7 +37,8 @@ KINDS = {
     "metric_fixture",
     "reference_contract",
 }
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+REFERENCE_CONTRACTS = ["calendar", "holidays", "transactions"]
 
 
 def load(path: Path) -> Any:
@@ -74,7 +78,7 @@ def test_pck_rules_pass_on_packs_core(run_tool: RunTool, repo_root: Path, core: 
     assert payload["checked"] == len(files)
 
 
-def test_core_is_stable_1_1_0_and_provides_its_content(core: Path) -> None:
+def test_core_is_stable_1_2_0_and_provides_its_content(core: Path) -> None:
     pack = load(core / "pack.yaml")
     assert pack["version"] == VERSION
     assert pack["status"] == "stable"
@@ -82,6 +86,7 @@ def test_core_is_stable_1_1_0_and_provides_its_content(core: Path) -> None:
     provides = pack["provides"]
     assert provides["checks"] == CHECKS
     assert provides["parity_profiles"] == PROFILES
+    assert provides["reference_contracts"] == REFERENCE_CONTRACTS
     terms = load(core / "glossary" / "terms.yaml")["terms"]
     assert provides["glossary_terms"] == len(terms) > 0
 

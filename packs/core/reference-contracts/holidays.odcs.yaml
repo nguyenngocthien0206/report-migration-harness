@@ -1,0 +1,24 @@
+# Reference entity `holidays` of the core pack: the shape of the input named by `holidays_ref` in a calendar transform.
+# Structure only. The pack ships no holiday dates: the project lists its own as reference data (SPEC 33), with a steward.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.core.holidays
+name: holidays
+version: 1.0.0
+status: active
+domain: cross_industry
+description:
+  purpose: >-
+    One row per day that the organization treats as a holiday. A holiday of several days has one row
+    per day, and a day off given in place of another is listed like any other holiday. When two
+    holidays fall on one day, the day keeps one row and holiday_name names both.
+  limitations: >-
+    One list per calendar. An organization with different holidays per country or region keeps one list,
+    and builds one calendar, for each. An empty list is valid: no day is then a holiday. Days outside
+    the calendar's start and end are ignored.
+schema:
+  - name: holidays
+    physicalType: table
+    properties:
+      - {name: holiday_date, logicalType: date, required: true, primaryKey: true, description: "The day off. Unique: a second row for the same day is an error to fix in the list, because it would duplicate the day in the calendar."}
+      - {name: holiday_name, logicalType: string, required: true, description: "Name of the holiday as reports show it, in the language the project chooses. Not empty. Two holidays on one day are written in one name, separated by ' / '."}
