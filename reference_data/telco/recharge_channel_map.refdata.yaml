@@ -1,0 +1,14 @@
+# status: draft-needs-sme-review
+# reference_data/telco/recharge_channel_map.refdata.yaml + recharge_channel_map.csv
+id: ref.telco.recharge_channel_map
+description: Maps raw recharge source codes to reporting channels; codes without a row (KIOSK9, GW-TEST) are reported as OTHER.
+contract: ref.telco.recharge_channel_map
+key: [source_code]
+effective_dating: {from_column: valid_from, to_column: valid_to}
+source: manual
+owner: telco-owner@example.com
+steward: telco-steward@example.com
+update_cadence: on_change
+approval: {all_of: [data_steward]}
+data_file: recharge_channel_map.csv
+# CSV columns: source_code,channel,valid_from,valid_to

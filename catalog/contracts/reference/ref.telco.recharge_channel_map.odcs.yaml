@@ -1,0 +1,36 @@
+# status: draft-needs-sme-review
+# Reference data contract (SPEC 33): a small table that a data steward maintains through pull requests.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.telco.recharge_channel_map
+name: recharge_channel_map
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Maps raw recharge source codes to reporting channels.
+  usage: >-
+    Join on source_code and the effective dates, both ends included. Keep recharges without a match and
+    report them as OTHER. KIOSK9 and GW-TEST are left out on purpose, as in the legacy table.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: recharge_channel_map
+    physicalName: recharge_channel_map
+    physicalType: table
+    quality:
+      - {id: ref_channel_map_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: ref_channel_map_key, type: library, metric: duplicateValues, arguments: {properties: [source_code, valid_from]}, mustBe: 0, severity: error}
+    properties:
+      - {name: source_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: Raw code from the billing system.}
+      - {name: channel, logicalType: string, required: true, classification: internal, description: Reporting channel.}
+      - {name: valid_from, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: First day the mapping applies.}
+      - {name: valid_to, logicalType: date, required: false, classification: internal, description: Last day the mapping applies. Empty means still valid.}
+customProperties:
+  - property: harness.kind
+    value: ref
+  - property: harness.retentionClass
+    value: standard_7y

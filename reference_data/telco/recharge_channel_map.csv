@@ -1,0 +1,5 @@
+source_code,channel,valid_from,valid_to
+USSD,USSD,2025-10-01,
+APP,MOBILE_APP,2025-10-01,
+CARD,SCRATCH_CARD,2025-10-01,
+BANK,BANKING,2025-10-01,

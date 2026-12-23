@@ -1,0 +1,14 @@
+# status: draft-needs-sme-review
+# reference_data/marketing/fx_rate_monthly.refdata.yaml + fx_rate_monthly.csv
+id: ref.marketing.fx_rate_monthly
+description: "One exchange rate to VND per month and currency: the rate of the first day of the month."
+contract: ref.marketing.fx_rate_monthly
+key: [rate_month, currency_code]
+effective_dating: null
+source: manual
+owner: marketing-owner@example.com
+steward: marketing-steward@example.com
+update_cadence: monthly
+approval: {all_of: [data_steward]}
+data_file: fx_rate_monthly.csv
+# CSV columns: rate_month,currency_code,rate_type,rate_vnd

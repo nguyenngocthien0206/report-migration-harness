@@ -1,0 +1,36 @@
+# status: draft-needs-sme-review
+# Reference data contract (SPEC 33): a small table that a data steward maintains through pull requests.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.marketing.fx_rate_monthly
+name: fx_rate_monthly
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: Gives one exchange rate to VND per month and currency.
+  usage: >-
+    Join on the first day of the month of the amount and on its currency code, then multiply the amount by
+    rate_vnd. A month without a row has no rate: fail or show null, never use another month's rate.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: fx_rate_monthly
+    physicalName: fx_rate_monthly
+    physicalType: table
+    quality:
+      - {id: ref_fx_rate_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: ref_fx_rate_key, type: library, metric: duplicateValues, arguments: {properties: [rate_month, currency_code]}, mustBe: 0, severity: error}
+    properties:
+      - {name: rate_month, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Month the rate is used for, written as its first day."}
+      - {name: currency_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: ISO 4217 code of the currency to convert from.}
+      - {name: rate_type, logicalType: string, required: true, classification: internal, description: "Rule that picked the rate. FIRST_DAY is the rate of the first day of the month."}
+      - {name: rate_vnd, logicalType: number, physicalType: "decimal(18,4)", required: true, classification: internal, description: VND for one unit of the currency.}
+customProperties:
+  - property: harness.kind
+    value: ref
+  - property: harness.retentionClass
+    value: standard_7y
