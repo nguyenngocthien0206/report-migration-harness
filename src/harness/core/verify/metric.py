@@ -2,7 +2,8 @@
 
 It needs no build: the transforms run as canonical SQL on each fixture in memory. Each metric named
 by a mart column also goes through every semantic binding of `bindings.semantic.default`; a binding
-whose tool is not installed gives a warning and is left out, a broken tool stops verify (exit 3).
+whose tool is not installed gives a warning and is left out (an error when none is left), a broken
+tool stops verify (exit 3).
 """
 
 from __future__ import annotations
@@ -98,6 +99,8 @@ def _bindings(
             return
         break
     else:
+        message = "No semantic binding could run, so no metric went through a binding."
+        step.add(_error("V8/binding", message, HINT_BINDING, first))
         return
     for case in report.cases:
         for problem in case.problems:

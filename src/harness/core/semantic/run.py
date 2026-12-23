@@ -118,7 +118,11 @@ def render_metric(
 
 
 def _clear(tool: Any, out: Path, binding: str) -> None:
-    """Empty `out` for a new render: only an empty folder or an earlier render of the binding."""
+    """Empty `out` for a new render: only an empty folder or an earlier render of the binding.
+
+    A folder that holds a valid render is the harness's own: it is removed whole, also any file
+    someone added to it.
+    """
     if out.exists() and not out.is_dir():
         raise ConfigError(f"{out} is a file, not a folder to render into.")
     if out.is_dir() and any(out.iterdir()):

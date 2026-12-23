@@ -43,6 +43,7 @@ def semantic_job(
     where = {name: (relations or {}).get(name, name) for name in metric.entities()}
     return SemanticJob(
         platform=platform,
+        dialect=read_profile(project, platform).sql_dialect,
         metric=metric.metric.id,
         metrics=tuple(_compiled(project, item, platform, where) for item in ordered(metric)),
         entities=tuple(

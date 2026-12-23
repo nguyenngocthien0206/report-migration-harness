@@ -84,6 +84,7 @@ class SemanticJob(Model):
     """A metric and every metric it is built from, parts first, with the entities they read."""
 
     platform: str
+    dialect: str
     metric: str
     metrics: tuple[SemanticMetric, ...]
     entities: tuple[SemanticEntity, ...]

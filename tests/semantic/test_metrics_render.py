@@ -157,3 +157,25 @@ def test_render_refuses_a_file_as_out(root: Path, tmp_path: Path) -> None:
     done = harness(root, "metrics", "render", NET, "--binding", SQL_VIEWS, "--out", str(out))
     assert done.code == 2, done.text
     assert out.read_text(encoding="utf-8") == "x\n"
+
+
+def test_metricflow_render_lets_metricflow_filter_and_aggregate(root: Path) -> None:
+    """Native design (owner, 2026-12-23; Q-089): a semantic model per entity over the entity as it
+    is, every column a dimension, the measure an aggregation, filters as `Dimension()` filters."""
+    from semantic_support import read_yaml
+
+    out = Path(str(rendered(root, NET, METRICFLOW)["out"]))
+    entity = (out / "models" / "hsm_entity_orders.sql").read_text(encoding="utf-8")
+    assert "select * from orders" in entity
+    assert "where" not in entity.lower()
+    semantic = read_yaml(out / "models" / "semantic.yml")
+    models = {model["name"]: model for model in semantic["semantic_models"]}
+    assert list(models) == ["orders"]
+    assert models["orders"]["model"] == "ref('hsm_entity_orders')"
+    dimensions = {item["name"] for item in models["orders"]["dimensions"]}
+    assert {"order_id", "order_date", "region", "status", "is_deleted"} <= dimensions
+    assert all(measure["agg"] == "sum" for measure in models["orders"]["measures"])
+    filtered = [metric for metric in semantic["metrics"] if metric.get("filter")]
+    assert filtered, semantic["metrics"]
+    for metric in filtered:
+        assert all("Dimension('orders__" in text for text in metric["filter"]), metric

@@ -5,9 +5,10 @@ docs/REFERENCES.md, "Semantic layer", retrieved 2026-12-23). Each reference enti
 model over a model `hsm_entity_<entity>` that reads the entity as it is. Every column is a
 dimension, so the project can slice by any of them. Each simple or cumulative metric is a measure
 with the metric's expression, and its filters are MetricFlow filters on those dimensions
-(`{{ Dimension('<entity>__<column>') }}`): MetricFlow filters and aggregates the rows itself, so the
-two semantic bindings share no filter or measure SQL (Q-089). Expressions are the canonical ones
-rendered for the platform, with parameters bound to their defaults.
+(`{{ Dimension('<entity>__<column>') }}`): MetricFlow filters and aggregates the rows itself
+(Q-089). Expressions are the canonical ones rendered for the platform, with parameters bound to
+their defaults. Only the time spine reads the canonical base query, to decide which periods exist.
+A project MetricFlow or dbt refuses is a failed check (exit 1); a tool that hangs is exit 3.
 
 To query, `dbt parse` writes the semantic manifest in a process of its own (no home, no tracking),
 MetricFlow explains the query in process with a client that runs nothing, and the harness runs the
@@ -38,7 +39,7 @@ from harness.core.connect import open_database
 from harness.core.semantic.models import SemanticEntity, SemanticJob, SemanticMetric
 from harness.core.sql.expressions import strip_catalog, template_columns
 from harness.core.writing import to_yaml, write_text
-from harness.errors import ConfigError, InfrastructureError
+from harness.errors import CheckFailedError, ConfigError, InfrastructureError
 from harness.interfaces import (
     Artifact,
     ExecContext,
@@ -209,7 +210,7 @@ def _semantic(job: SemanticJob) -> dict[str, Any]:
     ]
     metrics: list[dict[str, Any]] = []
     for item in job.metrics:
-        metrics.extend(_metrics(item, job.platform))
+        metrics.extend(_metrics(item, job.dialect))
     return {
         "version": 2,
         "models": models,
@@ -365,7 +366,7 @@ def _semantic_manifest(out: Path) -> str:
     if done.returncode != 0 or not target.is_file():
         lines = [line.strip() for line in (done.stdout + done.stderr).splitlines() if line.strip()]
         detail = "\n".join(line for line in lines[-15:] if "RuntimeWarning" not in line)
-        raise InfrastructureError(f"dbt parse of the MetricFlow project failed:\n{detail}")
+        raise CheckFailedError(f"dbt parse of the MetricFlow project failed:\n{detail}")
     return target.read_text(encoding="utf-8")
 
 
@@ -377,12 +378,19 @@ def _explain(manifest: str, metric: str, grain: str) -> str:
     )
     from metricflow_semantics.model.semantic_manifest_lookup import SemanticManifestLookup
 
-    lookup = SemanticManifestLookup(parse_manifest_from_dbt_generated_manifest(manifest))
-    engine = MetricFlowEngine(lookup, _PlanOnlyClient())
-    request = MetricFlowQueryRequest.create(
-        metric_names=[metric], group_by_names=[f"metric_time__{grain}"]
-    )
-    return str(engine.explain(request).sql_statement.sql)
+    try:
+        lookup = SemanticManifestLookup(parse_manifest_from_dbt_generated_manifest(manifest))
+        engine = MetricFlowEngine(lookup, _PlanOnlyClient())
+        request = MetricFlowQueryRequest.create(
+            metric_names=[metric], group_by_names=[f"metric_time__{grain}"]
+        )
+        return str(engine.explain(request).sql_statement.sql)
+    except Exception as error:  # MetricFlow raises many untyped errors
+        first = str(error).strip().splitlines()[:1]
+        raise CheckFailedError(
+            f"MetricFlow cannot plan `{metric}` by {grain}: {type(error).__name__}"
+            f"{': ' + first[0] if first else ''}"
+        ) from error
 
 
 class _PlanOnlyClient:

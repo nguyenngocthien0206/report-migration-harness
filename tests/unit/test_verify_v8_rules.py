@@ -102,3 +102,18 @@ def test_another_error_is_a_metric_finding_on_the_metric_file(
     assert [(f.rule, f.severity, f.location) for f in step.findings] == [
         ("V8/metric", "error", PATH)
     ]
+
+
+def test_no_binding_left_is_an_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """SPEC 24 criterion 7 needs the bindings: V8 does not pass on warnings alone."""
+    errors: list[Exception] = [
+        BindingNotInstalledError("semantic", "sql_views", None),
+        BindingNotInstalledError("semantic", "metricflow", "metricflow"),
+    ]
+    step, _ = call_bindings(tmp_path, monkeypatch, errors)
+    assert step.status == "fail"
+    assert [(f.rule, f.severity) for f in step.findings] == [
+        ("V8/binding", "warning"),
+        ("V8/binding", "warning"),
+        ("V8/binding", "error"),
+    ]

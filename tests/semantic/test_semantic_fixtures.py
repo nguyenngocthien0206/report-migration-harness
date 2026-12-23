@@ -147,7 +147,7 @@ ORDERS = SemanticEntity(
         EntityColumn(name="status", logical_type="string", physical_type="VARCHAR"),
     ),
 )
-JOB = SemanticJob(platform="duckdb", metric="m", metrics=(), entities=(ORDERS,))
+JOB = SemanticJob(platform="duckdb", dialect="duckdb", metric="m", metrics=(), entities=(ORDERS,))
 
 
 def a_fixture(inputs: dict[str, list[dict[str, Any]]]) -> MetricFixture:
