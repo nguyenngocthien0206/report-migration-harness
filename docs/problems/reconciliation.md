@@ -13,6 +13,7 @@ Finance does not accept "parity passed"; they accept a bridge that explains ever
 ## Scope
 - Recon engine with L0 (auto-generated after ingestion), L1, L2 with bridges, L4 against control figures
 - Break store (`file`), `harness recon run|report`, `harness breaks`
+- Verify step V13 (moved from `parity`, owner 2026-12-23)
 - Standards plugins for REC-001, REC-003 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
 ## Solved when

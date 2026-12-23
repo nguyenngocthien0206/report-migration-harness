@@ -1,6 +1,6 @@
 # `parity`: We cannot prove the new output equals the old one, or say why it does not
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`verify-pipeline`](verify-pipeline.md), [`legacy-oracle`](legacy-oracle.md)
 - **SPEC:** 5.8, 11.1, Appendix D
 
@@ -11,9 +11,9 @@ Comparing two result sets is easy; telling an agent which business rule it got w
 Actionable diagnostics are what let an agent fix its own work.
 
 ## Scope
-- Parity engine (live, emulated, snapshot, workbook_snapshot, postfilter, `legacy_expr`); V9 and V13
+- Parity engine (live, emulated, snapshot, workbook_snapshot, postfilter, `legacy_expr`); V9 (V13 moved to `reconciliation`, owner 2026-12-23)
 - Hints by Appendix D category
-- Wrong-transform goldens for RET-001 to RET-003, including Excel-located quirks
+- Wrong-transform goldens for RET-001, including its Excel-located quirk, and the runner that checks every wrong transform (RET-002 and RET-003 moved to `industry-packs`, owner 2026-12-23)
 - (stretch) aggregate or bucket-hash parity mode
 - Standards plugins for PAR-004 (SPEC 14) with `@rule`, each with passing and failing golden fixtures in `tests/golden/standards/` (assigned by `standards`, which keeps their definitions in the core catalog)
 
@@ -25,3 +25,4 @@ Actionable diagnostics are what let an agent fix its own work.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-23: plan approved. Owner decisions: V13 moves to `reconciliation`; parity writes the wrong-transform goldens of RET-001 and the runner, RET-002 and RET-003 come with their reference solutions in `industry-packs`; RET-001 at the root is extracted, gets `legacy.oracle` and `parity`, and its verify evidence is committed while it stays `inventoried` (the owner reviews the oracle data and the parity block in the PR). Status in-progress.

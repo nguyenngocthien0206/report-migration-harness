@@ -12,7 +12,7 @@ Packs turn domain experience into tests.
 
 ## Scope
 - `retail-ecommerce`, `telco`, `marketing` complete (multi-currency, multi-timezone, D-038)
-- The remaining 7 demo migrations with reference solutions and wrong-transform goldens
+- The remaining 7 demo migrations with reference solutions and wrong-transform goldens (including those of RET-002 and RET-003, moved from `parity` on 2026-12-23), run by the runner that `parity` builds
 
 ## Solved when
 - All 8 migrations reach `verified` on the reference engine with both transform bindings
