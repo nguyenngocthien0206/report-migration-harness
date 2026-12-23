@@ -3193,6 +3193,8 @@ mcp = [
     { name = "mcp" },
 ]
 metricflow = [
+    { name = "dbt-core" },
+    { name = "dbt-duckdb" },
     { name = "metricflow" },
 ]
 mssql = [
@@ -3233,13 +3235,15 @@ requires-dist = [
     { name = "databricks-sql-connector", marker = "extra == 'databricks'", specifier = ">=4.1" },
     { name = "databricks-sqlalchemy", marker = "extra == 'databricks'", specifier = ">=2.0.10" },
     { name = "dbt-core", marker = "extra == 'dbt'", specifier = ">=1.12,<2" },
+    { name = "dbt-core", marker = "extra == 'metricflow'", specifier = ">=1.12,<2" },
     { name = "dbt-duckdb", marker = "extra == 'dbt'", specifier = ">=1.12,<2" },
+    { name = "dbt-duckdb", marker = "extra == 'metricflow'", specifier = ">=1.12,<2" },
     { name = "dlt", marker = "extra == 'dlt'", specifier = ">=1.33" },
     { name = "duckdb", marker = "extra == 'duckdb'", specifier = ">=1.5,<1.6" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3,<3" },
-    { name = "metricflow", marker = "extra == 'metricflow'", specifier = ">=0.214" },
+    { name = "metricflow", marker = "extra == 'metricflow'", specifier = ">=0.214,<1" },
     { name = "olefile", marker = "extra == 'excel'", specifier = ">=0.47" },
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1.5" },
     { name = "pydantic", specifier = ">=2.10,<3" },

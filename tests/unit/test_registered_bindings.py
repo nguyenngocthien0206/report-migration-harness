@@ -165,6 +165,9 @@ IMPLEMENTED = [
     ("ingestion", "http_copy"),
     ("ingestion", "sql_copy"),
     ("secrets", "env"),
+    ("semantic", "metricflow"),
+    ("semantic", "ossie"),
+    ("semantic", "sql_views"),
     ("transform", "dbt"),
     ("transform", "plain_sql"),
 ]

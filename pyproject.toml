@@ -29,7 +29,7 @@ mssql = ["pyodbc>=5.2", "sqlalchemy>=2.0.50"]
 excel = ["olefile>=0.47", "openpyxl>=3.1.5"]
 dlt = ["dlt>=1.33"]
 dbt = ["dbt-core>=1.12,<2", "dbt-duckdb>=1.12,<2"]
-metricflow = ["metricflow>=0.214"]
+metricflow = ["metricflow>=0.214,<1", "dbt-core>=1.12,<2", "dbt-duckdb>=1.12,<2"]  # dbt parse writes the semantic manifest
 # Not in dev-all yet: its contract syntax is still to be verified (Q-017).
 soda = ["soda-duckdb>=4.35,<5"]
 airflow = ["apache-airflow>=3.4,<4"]

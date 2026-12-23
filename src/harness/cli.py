@@ -28,6 +28,7 @@ from harness.cli_demo import demo_app
 from harness.cli_governance import governance_app, signoff_app
 from harness.cli_ingestion import discover_source, ingest_app, plan
 from harness.cli_inventory import extract, inventory_app
+from harness.cli_metrics import metrics_app
 from harness.cli_oracle import oracle_app
 from harness.cli_packs import packs_app
 from harness.cli_sql import sql_app
@@ -302,6 +303,7 @@ app.add_typer(signoff_app, name="signoff")
 app.add_typer(oracle_app, name="oracle")
 app.add_typer(governance_app, name="governance")
 app.add_typer(packs_app, name="packs")
+app.add_typer(metrics_app, name="metrics")
 app.add_typer(standards_app, name="standards")
 app.command("verify")(verify)
 app.add_typer(workbook_app, name="workbook")
