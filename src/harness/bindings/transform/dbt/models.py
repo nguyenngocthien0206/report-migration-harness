@@ -12,6 +12,10 @@ from harness.core.transform.models import History, TransformJob, Upsert
 STRATEGIES = {"merge": "merge", "append": "append", "insert_overwrite": "delete+insert"}
 
 
+# dbt joins a list of keys with `|`, so ("A|B", "C") and ("A", "B|C") would share an id.
+KEY = "harness_key"
+
+
 def source_name(job: TransformJob) -> str:
     """Name of the ephemeral model that a snapshot reads."""
     return f"{job.name}__source"
@@ -61,7 +65,9 @@ def model_sql(job: TransformJob, models: dict[str, str]) -> str:
 
 def source_sql(job: TransformJob, models: dict[str, str]) -> str:
     """Return the ephemeral model that a snapshot reads: the typed SELECT."""
-    rows = f"select * from (\n{typed_select(job, job.query)}\n) as harness_rows"
+    parts = ", ".join(f"cast({quote(name)} as varchar)" for name in job.state_key)
+    key = f", cast(to_json([{parts}]) as varchar) as {KEY}" if len(job.state_key) > 1 else ""
+    rows = f"select *{key} from (\n{typed_select(job, job.query)}\n) as harness_rows"
     return "\n".join(['{{ config(materialized="ephemeral") }}', *_inputs(job, models), rows]) + "\n"
 
 
@@ -70,7 +76,7 @@ def snapshot_properties(job: TransformJob, state: History) -> dict[str, Any]:
     config: dict[str, Any] = {
         "schema": job.schema_name,
         "alias": history_name(job),
-        "unique_key": list(state.key),
+        "unique_key": KEY if len(state.key) > 1 else state.key[0],
         "strategy": state.strategy,
         "hard_deletes": "invalidate" if state.close_missing else "ignore",
         "snapshot_meta_column_names": {

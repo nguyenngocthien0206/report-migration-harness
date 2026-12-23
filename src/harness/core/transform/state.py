@@ -34,7 +34,8 @@ def now() -> datetime:
 def source_problem(job: TransformJob, database: Any) -> str | None:
     """Say why the rows of the SELECT cannot go into a relation that keeps its state.
 
-    A key must be there and be unique, or one run would write two rows for it.
+    A key must be there and be unique, or one run would write two rows for it. A null in another
+    required column would stay in the relation and fail every later run, whatever the source says.
     """
     if not job.state_key:
         return None
@@ -45,11 +46,13 @@ def source_problem(job: TransformJob, database: Any) -> str | None:
     same = f"select 1 from ({job.sql}) group by {keys} having count(*) > 1"  # noqa: S608
     if twice := _number(database, f"select count(*) from ({same})"):  # noqa: S608
         return f"the SELECT gives {twice} keys ({', '.join(job.state_key)}) more than once"
-    state = job.history
-    if state is not None and state.updated_at:
-        query = f"select count(*) from ({job.sql}) where {_q(state.updated_at)} is null"  # noqa: S608
-        if _number(database, query):
-            return f"the SELECT gives rows without `{state.updated_at}`"
+    needed = [c.name for c in job.selected if not c.nullable and c.name not in job.state_key]
+    if needed:
+        nulls = ", ".join(f"count(*) filter (where {_q(name)} is null)" for name in needed)
+        row = database.query(f"select {nulls} from ({job.sql})", max_rows=1).rows[0]  # noqa: S608
+        if missing := [name for name, count in zip(needed, row, strict=True) if count]:
+            names = ", ".join(missing)
+            return f"the SELECT gives nulls in columns the contract requires ({names})"
     return None
 
 
