@@ -1,0 +1,306 @@
+{
+  "harness_version": "0.1.0",
+  "run_id": "a498b710bf244f85a302b2adc619e2b3",
+  "git_sha": "e616ba136b6e4d69c1300814a6d03dda7a2a559f",
+  "started_at": "2026-12-23T02:33:22Z",
+  "finished_at": "2026-12-23T02:33:45Z",
+  "migration": "RET-001",
+  "platform": "duckdb",
+  "reference_engine": "duckdb",
+  "status": "pass",
+  "versions": {
+    "standards": "1.0.0",
+    "packs": {
+      "core": {
+        "version": "1.0.0",
+        "sha256": "4ea0468dd320a34741cc1f8323c38b722a56f7406fc0ff2cf8f86ce9b5023262"
+      },
+      "marketing": {
+        "version": "0.1.0",
+        "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
+      },
+      "retail-ecommerce": {
+        "version": "0.1.0",
+        "sha256": "fcefafbbd77de55e7c793c732414f5ac8f94a45138899c32a928782a44fdcdd4"
+      },
+      "telco": {
+        "version": "0.1.0",
+        "sha256": "4defbbbb452fa4f9448630b002b6e2fd19b4a823e129116e7e9ca66ef0478a45"
+      }
+    },
+    "contracts": {
+      "in.sales.orders": "1.0.0",
+      "land.sales.sales_order": "1.0.0",
+      "mart.retail.monthly_net_revenue": "1.0.0",
+      "sys.sales.sales_order": "1.0.0"
+    },
+    "platform_profiles": {
+      "duckdb": "0.1.0"
+    },
+    "bindings": [
+      {
+        "layer": "ingestion",
+        "name": "sql_copy",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "ingestion",
+        "name": "dlt",
+        "version": "0.1.0",
+        "tools": {
+          "dlt": "1.33.0"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "plain_sql",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "dbt",
+        "version": "0.1.0",
+        "tools": {
+          "dbt-adapters": "1.25.0",
+          "dbt-core": "1.12.8",
+          "dbt-duckdb": "1.12.0"
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "oracle": "sha256:1afd7f1be06bc5273e84bf3bf953042eb763b39dbb65ba852304a95262c9002a",
+    "inputs": "sha256:5bbe4918c57aa28893b219ff4854f69d0b60169e16187e552ab55d6d969c0043",
+    "rendered": "sha256:b6291dda91dd355b927c51521a13391b5612f982475e1ebf4272480a533ee1c2"
+  },
+  "steps": [
+    {
+      "id": "V1",
+      "name": "standards",
+      "status": "pass",
+      "duration_ms": 1259,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V2",
+      "name": "integrity",
+      "status": "pass",
+      "duration_ms": 89,
+      "findings": [],
+      "artifacts": [],
+      "note": "No legacy bundle yet, so the postfilter is checked from `extracted` on."
+    },
+    {
+      "id": "V3",
+      "name": "canonical SQL",
+      "status": "pass",
+      "duration_ms": 4,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V4",
+      "name": "ingestion coverage",
+      "status": "pass",
+      "duration_ms": 4870,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V5",
+      "name": "render + build",
+      "status": "pass",
+      "duration_ms": 296,
+      "findings": [],
+      "artifacts": [],
+      "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
+    },
+    {
+      "id": "V5b",
+      "name": "binding equivalence",
+      "status": "pass",
+      "duration_ms": 15284,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V6",
+      "name": "schema conformance",
+      "status": "pass",
+      "duration_ms": 156,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V7",
+      "name": "quality",
+      "status": "pass",
+      "duration_ms": 68,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V8",
+      "name": "metric conformance",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `semantic-layer`."
+    },
+    {
+      "id": "V9",
+      "name": "parity",
+      "status": "pass",
+      "duration_ms": 476,
+      "findings": [],
+      "artifacts": [
+        "evidence/parity.md",
+        "evidence/diffs/h1_2026.csv",
+        "evidence/diffs/h1_2026.workbook_snapshot.csv",
+        "evidence/diffs/feb_boundary.csv",
+        "evidence/diffs/feb_boundary.workbook_snapshot.csv"
+      ]
+    },
+    {
+      "id": "V10",
+      "name": "security",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V11",
+      "name": "performance",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V12",
+      "name": "docs",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V13",
+      "name": "reconciliation",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `reconciliation`."
+    },
+    {
+      "id": "V14",
+      "name": "report parity",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `report-layer`."
+    }
+  ],
+  "parity": {
+    "cases": [
+      {
+        "name": "h1_2026",
+        "oracle_mode": "emulated",
+        "legacy_rows": 18,
+        "target_rows": 18,
+        "matched": 18,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "NetRevenueRaw": {
+            "legacy": 9675172043,
+            "target": 9675172043
+          },
+          "OrderCount": {
+            "legacy": 2074,
+            "target": 2074
+          }
+        }
+      },
+      {
+        "name": "h1_2026",
+        "oracle_mode": "workbook_snapshot",
+        "legacy_rows": 18,
+        "target_rows": 18,
+        "matched": 18,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "NetRevenueRaw": {
+            "legacy": 9675172043,
+            "target": 9675172043
+          },
+          "OrderCount": {
+            "legacy": 2074,
+            "target": 2074
+          }
+        }
+      },
+      {
+        "name": "feb_boundary",
+        "oracle_mode": "emulated",
+        "legacy_rows": 3,
+        "target_rows": 3,
+        "matched": 3,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "NetRevenueRaw": {
+            "legacy": 934500000,
+            "target": 934500000
+          },
+          "OrderCount": {
+            "legacy": 340,
+            "target": 340
+          }
+        }
+      },
+      {
+        "name": "feb_boundary",
+        "oracle_mode": "workbook_snapshot",
+        "legacy_rows": 3,
+        "target_rows": 3,
+        "matched": 3,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "NetRevenueRaw": {
+            "legacy": 934500000,
+            "target": 934500000
+          },
+          "OrderCount": {
+            "legacy": 340,
+            "target": 340
+          }
+        }
+      }
+    ]
+  }
+}

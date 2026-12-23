@@ -19,6 +19,15 @@ legacy:
   tool: sqlserver_object
   object: SalesDB.dbo.vw_ExportMonthlyRevenue
   dataset: 0
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/doanh_thu_theo_thang.workbook.yaml]
+  oracle:
+    mode: emulated
+    workbook_snapshot:
+      sheet: Data
+      range: A1:D19
+      as_of: '2026-07-03'
+      gating: false
 ingestion:
 - ingestion/salesdb/sales_order.ingest.yaml
 transforms:
@@ -31,3 +40,23 @@ target:
   - in.sales.orders
   platforms:
   - duckdb
+parity:
+  profile: core/financial_amounts
+  keys:
+    ReportMonth: report_month
+    Region: region
+  measures:
+    NetRevenueRaw:
+      column: net_revenue
+      legacy_expr: round(NetRevenueRaw, 0)
+    OrderCount:
+      column: order_count
+      abs_tolerance: 0
+  cases:
+  - name: h1_2026
+    legacy_filter: ReportMonth >= '2026-01' and ReportMonth < '2026-07'
+    target_filter: report_month >= '2026-01' and report_month < '2026-07'
+  - name: feb_boundary
+    legacy_filter: ReportMonth = '2026-02'
+    target_filter: report_month = '2026-02'
+accepted_differences: []
