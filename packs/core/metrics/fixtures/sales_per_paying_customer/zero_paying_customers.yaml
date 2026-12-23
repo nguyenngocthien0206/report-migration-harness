@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: zero denominator.
 # 2026-03-02: only anonymous sales. gross = 50000 + 70000 = 120000; paying_customers = 0 (a row with 0)
 #             120000 / 0 -> null (never an error, never 0); the row is present because both parts have a row.

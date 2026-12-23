@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: what does not count, with include_pending at its default (false).
 #   id 1: completed sale            100000 -> counts
 #   id 2: pending sale              200000 -> excluded (include_pending = false)

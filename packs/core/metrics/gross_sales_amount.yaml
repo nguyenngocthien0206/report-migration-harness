@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # packs/core/metrics/gross_sales_amount.yaml - canonical, tool-neutral definition (D-004).
 # Bindings (sql_views, metricflow, ossie) are generated from this; reference SQL is generated, not hand-written.
 id: gross_sales_amount

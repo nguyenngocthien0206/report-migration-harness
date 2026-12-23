@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: a part without a row for the day. The derived metric covers every day on which either
 # part has a row (a full outer join of the parts by day), and a missing part counts as 0.
 # 2026-03-02: gross 100000 (id 1; pending sale id 2 and cancelled refund id 3 excluded); no refund row

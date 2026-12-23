@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: days without sales. The window counts calendar days, not rows.
 # Qualifying sales: 03-01 100000, 03-03 50000, 03-09 200000, 03-10 10000.
 # id 3 on 03-05 is cancelled: excluded, and 03-05 gets no row although its window holds sales.

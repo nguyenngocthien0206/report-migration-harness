@@ -12,7 +12,6 @@ requires: {harness: ">=0.1,<0.2", odcs: "3.2.0"}
 depends_on: []
 provides:
   glossary_terms: 24
-  # status: draft-needs-sme-review (metrics and reference_contracts, added in 1.1.0)
   metrics:
     - gross_sales_amount
     - gross_sales_amount_7d

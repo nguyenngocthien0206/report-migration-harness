@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Normal case. net_sales_amount = coalesce(gross_sales_amount, 0) - coalesce(refund_amount, 0)
 # 2026-03-02: gross = 500000 + 300000 = 800000; refunds = 100000
 #             800000 - 100000 = 700000

@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7), so the local
 # day 2026-02-01 starts at 2026-01-31T17:00:00Z. transaction_date was derived upstream from transaction_at.
 #   id 1: 2026-01-31T16:59:59Z = 23:59:59 local on 2026-01-31 -> 2026-01-31, 100000

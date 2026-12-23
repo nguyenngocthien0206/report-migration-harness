@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Reference entity `transactions` of the core pack: the columns core metrics and fixtures are written against.
 # Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
 # Any industry has it: a sale or refund at a till, an online order payment, a top-up, a service invoice.

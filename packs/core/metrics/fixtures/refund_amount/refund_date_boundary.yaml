@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
 #   id 1: sale on 2026-03-31                                         -> ignored (not a refund)
 #   id 2: refund of that sale at 2026-03-31T17:30:00Z = 00:30 local on 2026-04-01 -> 2026-04-01, 120000

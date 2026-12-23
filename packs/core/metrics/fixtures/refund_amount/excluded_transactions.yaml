@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: what does not count, with include_pending at its default (false).
 #   id 1: completed refund            10000 -> counts
 #   id 2: pending refund              30000 -> excluded (include_pending = false)

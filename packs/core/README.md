@@ -1,7 +1,5 @@
 # Core pack
 
-<!-- status: draft-needs-sme-review (the reference entity and metrics parts, added in 1.1.0) -->
-
 The core pack holds the knowledge that every industry shares: generic terms, checks and parity
 profiles, and a small set of transaction metrics over one generic reference entity. Industry
 metrics such as retail net revenue or telco churn belong to industry packs.

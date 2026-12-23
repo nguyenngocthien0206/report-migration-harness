@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: rounding after the sum. A reporting currency with minor units (USD, 2 decimals).
 # Sum first: 10.004 + 10.004 + 10.004 = 30.012 -> round to 2 decimals = 30.01
 # Rounding each row first would give 10.00 + 10.00 + 10.00 = 30.00, which is wrong.

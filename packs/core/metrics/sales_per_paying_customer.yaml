@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # packs/core/metrics/sales_per_paying_customer.yaml - canonical, tool-neutral definition (D-004).
 id: sales_per_paying_customer
 version: 1.0.0

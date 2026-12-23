@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: repeat customers, anonymous sales and transactions that do not qualify.
 # 2026-03-02:
 #   id 1, 2: C001, two completed sales    -> C001 once

@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Normal case.
 #   C001: two sales on 2026-03-02 -> counts once
 #   C002: one sale on 2026-03-02  -> counts

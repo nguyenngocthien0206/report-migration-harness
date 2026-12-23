@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Normal case. Amounts in VND; refunds are stored positive.
 #   id 1: completed sale    500000 -> ignored (not a refund)
 #   id 2: completed refund   50000 -> counts
