@@ -23,8 +23,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `reference-data` | open | | split from `transforms` |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
-| `parity` | solved | 2026-12-23 | marked solved by the owner before the PR was merged |
-| `semantic-layer` | open | | |
+| `parity` | solved | 2026-12-23 | merged in PR #20 |
+| `semantic-layer` | in-progress | | branch `problem/semantic-layer` |
 | `industry-packs` | open | | |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
@@ -58,7 +58,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `parity` is solved (2026-12-23); its PR from `problem/parity` waits for the merge. Next: `/next-problem`.
+- `semantic-layer` on branch `problem/semantic-layer` (plan approved 2026-12-23).
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
