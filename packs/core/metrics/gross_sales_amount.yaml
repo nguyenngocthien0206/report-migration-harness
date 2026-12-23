@@ -1,0 +1,53 @@
+# packs/core/metrics/gross_sales_amount.yaml - canonical, tool-neutral definition (D-004).
+# Bindings (sql_views, metricflow, ossie) are generated from this; reference SQL is generated, not hand-written.
+id: gross_sales_amount
+version: 1.0.0
+type: simple
+entity: transactions
+name_en: Gross sales amount
+name_vi: Doanh số bán gộp
+description_en: >-
+  Sum of the amounts of completed sale transactions that are not deleted, per business date, before
+  refunds. Amounts are in the reporting currency.
+description_vi: >-
+  Tổng giá trị các giao dịch bán đã hoàn tất và chưa bị xóa, tính theo ngày nghiệp vụ, trước khi trừ
+  hoàn tiền. Số tiền tính theo đồng tiền báo cáo.
+measure:
+  agg: sum
+  expr: transaction_amount
+filters:
+  - "transaction_type = 'sale'"
+  - "(status = 'completed' or (:include_pending and status = 'pending'))"
+  - "not is_deleted"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: transaction_date
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    Pending sales are excluded by default. Some organizations book a sale when it is authorized
+    rather than when it settles; they set the parameter include_pending to true.
+  - Cancelled and soft-deleted transactions never count. Refunds are not subtracted here; see net_sales_amount.
+  - >-
+    The day is the business date (transaction_date), never the UTC date of transaction_at: a sale at
+    2026-01-31T17:00:00Z belongs to 2026-02-01 in Asia/Ho_Chi_Minh.
+  - >-
+    Rounding to 2 decimals happens after the sum, never per row. For a currency without minor units
+    such as VND the sum is already whole.
+  - >-
+    Amounts must already be in one reporting currency (D-038); the metric does not convert. A project
+    whose transactions carry several currencies converts them upstream through fx_rates.
+  - A day without a qualifying sale gives no row, not a zero.
+parameters:
+  include_pending:
+    type: boolean
+    default: false
+    description: Count pending sales as well as completed ones.
+fixtures:
+  - fixtures/gross_sales_amount/basic.yaml
+  - fixtures/gross_sales_amount/business_date_boundary.yaml
+  - fixtures/gross_sales_amount/excluded_transactions.yaml
+  - fixtures/gross_sales_amount/rounding_after_sum.yaml
+synonyms_en: [gross sales, sales value, total sales, sales amount]
+synonyms_vi: [doanh số gộp, tổng doanh số bán, doanh số bán hàng, giá trị bán hàng]
+owner_sme: core-sme@example.com

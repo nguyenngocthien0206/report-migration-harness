@@ -1,0 +1,28 @@
+# Reference entity `transactions` of the core pack: the columns core metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+# Any industry has it: a sale or refund at a till, an online order payment, a top-up, a service invoice.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.core.transactions
+name: transactions
+version: 1.0.0
+status: active
+domain: cross_industry
+description:
+  purpose: >-
+    One row per business transaction (a sale or a refund), as the core metrics see it. Amounts are
+    already in the reporting currency and dates are already business dates: conversion and timezone
+    handling happen upstream (D-038), so the metrics never convert.
+schema:
+  - name: transactions
+    physicalType: table
+    properties:
+      - {name: transaction_id, logicalType: integer, required: true, primaryKey: true, description: Transaction identifier. Unique; a corrected transaction keeps its id.}
+      - {name: transaction_date, logicalType: date, required: true, description: "Business date of the transaction in the business timezone of the report, for example 2026-02-01 for 2026-01-31T17:00:00Z in Asia/Ho_Chi_Minh."}
+      - {name: transaction_at, logicalType: timestamp, required: false, description: "UTC timestamp of the transaction. Metrics never group by it; it documents how transaction_date was derived."}
+      - {name: customer_id, logicalType: string, required: false, description: "Customer, subscriber, member or other counterparty. Null for anonymous transactions such as walk-in cash sales."}
+      - {name: transaction_type, logicalType: string, required: true, description: "sale or refund."}
+      - {name: transaction_amount, logicalType: number, required: true, description: "Amount in the reporting currency given by currency_code, zero or positive for sales and refunds alike; transaction_type gives the direction."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the reporting currency of transaction_amount, for example VND. One value per report; bind the core check expected_currency to it."}
+      - {name: status, logicalType: string, required: true, description: "completed, pending or cancelled."}
+      - {name: is_deleted, logicalType: boolean, required: true, description: Soft delete flag.}

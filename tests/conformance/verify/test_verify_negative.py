@@ -40,6 +40,7 @@ from verify_support import (
     WARNING_RULE,
     add_rule,
     assert_parity_green,
+    assert_v8_skipped_without_metric_ref,
     copy,
     diff_file,
     edit_contract,
@@ -469,10 +470,12 @@ def test_sec_003_no_secret_in_the_evidence_or_the_output(
 def test_default_steps_run_v1_to_v7_and_v9_and_name_the_owner_of_each_later_step(
     outcomes: Results[str, Outcome],
 ) -> None:
-    """Without `--steps`, every step is listed; V9 runs and passes, V8 and V10 to V14 belong
-    to other problems (V13 to `reconciliation`).
+    """Without `--steps`, every step is listed; V9 runs and passes, V8 is skipped because no mart
+    column has `harness.metricRef` at the root, V10 to V14 belong to other problems (V13 to
+    `reconciliation`).
 
-    Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`.
+    Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`; and by
+    `semantic-layer`: V8 was skipped with a note naming `semantic-layer`.
     """
     found = outcomes["secret"]
     data = evidence(found.project, found.done)
@@ -480,10 +483,12 @@ def test_default_steps_run_v1_to_v7_and_v9_and_name_the_owner_of_each_later_step
     assert {step: statuses(data)[step] for step in SELECTED} == dict.fromkeys(SELECTED, "pass")
     assert_parity_green(found.project, data)
     assert "V9" not in OWNERS
+    assert "V8" not in OWNERS
     assert OWNERS["V13"] == "reconciliation"
     for step, owner in OWNERS.items():
         assert steps(data)[step]["status"] == "skipped"
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
+    assert_v8_skipped_without_metric_ref(data)
 
 
 # --- review fixes (spec-guardian, 2026-12-22) ----------------------------------------------------

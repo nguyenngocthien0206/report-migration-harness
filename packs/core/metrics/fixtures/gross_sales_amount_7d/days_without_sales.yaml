@@ -1,0 +1,23 @@
+# Edge case: days without sales. The window counts calendar days, not rows.
+# Qualifying sales: 03-01 100000, 03-03 50000, 03-09 200000, 03-10 10000.
+# id 3 on 03-05 is cancelled: excluded, and 03-05 gets no row although its window holds sales.
+# 2026-03-01: window 02-23..03-01 -> 100000
+# 2026-03-03: window 02-25..03-03 -> 100000 + 50000 = 150000
+# 2026-03-09: window 03-03..03-09 -> 50000 + 200000 = 250000 (03-01 is outside)
+# 2026-03-10: window 03-04..03-10 -> 200000 + 10000 = 210000 (03-03 is outside)
+# A "last 7 rows" window would give 03-09 = 350000 and 03-10 = 360000.
+# Days without a qualifying sale (03-02, 03-04 to 03-08) give no row; a calendar-filled binding would add them.
+description: Gaps between sales; the window is measured in business dates and empty days give no row.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-01", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-03", customer_id: C002, transaction_type: sale, transaction_amount: 50000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-05", customer_id: C003, transaction_type: sale, transaction_amount: 999000, currency_code: VND, status: cancelled, is_deleted: false}
+    - {transaction_id: 4, transaction_date: "2026-03-09", customer_id: C001, transaction_type: sale, transaction_amount: 200000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 5, transaction_date: "2026-03-10", customer_id: C004, transaction_type: sale, transaction_amount: 10000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-01", gross_sales_amount_7d: 100000}
+  - {transaction_date: "2026-03-03", gross_sales_amount_7d: 150000}
+  - {transaction_date: "2026-03-09", gross_sales_amount_7d: 250000}
+  - {transaction_date: "2026-03-10", gross_sales_amount_7d: 210000}
+tolerance: {abs: 0}

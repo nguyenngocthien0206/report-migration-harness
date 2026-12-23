@@ -1,0 +1,29 @@
+# Edge case: repeat customers, anonymous sales and transactions that do not qualify.
+# 2026-03-02:
+#   id 1, 2: C001, two completed sales    -> C001 once
+#   id 3, 4: customer_id null, completed  -> not counted (count distinct ignores nulls)
+#   id 5:    C003, completed refund only  -> not counted (not a sale)
+#   id 6:    C004, cancelled sale         -> not counted
+#   id 7:    C005, pending sale           -> not counted (include_pending = false)
+#   id 8:    C006, completed sale, deleted -> not counted
+#   result: {C001} = 1
+# 2026-03-03:
+#   id 9, 10: customer_id null, completed -> qualifying rows exist, but no customer to count
+#   result: 0 (a row with 0, not a missing row; sales_per_paying_customer relies on it)
+description: Repeat and anonymous buyers, refund-only, cancelled, pending and deleted rows; an anonymous-only day gives 0.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: C001, transaction_type: sale, transaction_amount: 120000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", customer_id: null, transaction_type: sale, transaction_amount: 30000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 4, transaction_date: "2026-03-02", customer_id: null, transaction_type: sale, transaction_amount: 45000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 5, transaction_date: "2026-03-02", customer_id: C003, transaction_type: refund, transaction_amount: 20000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 6, transaction_date: "2026-03-02", customer_id: C004, transaction_type: sale, transaction_amount: 90000, currency_code: VND, status: cancelled, is_deleted: false}
+    - {transaction_id: 7, transaction_date: "2026-03-02", customer_id: C005, transaction_type: sale, transaction_amount: 60000, currency_code: VND, status: pending, is_deleted: false}
+    - {transaction_id: 8, transaction_date: "2026-03-02", customer_id: C006, transaction_type: sale, transaction_amount: 80000, currency_code: VND, status: completed, is_deleted: true}
+    - {transaction_id: 9, transaction_date: "2026-03-03", customer_id: null, transaction_type: sale, transaction_amount: 50000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 10, transaction_date: "2026-03-03", customer_id: null, transaction_type: sale, transaction_amount: 70000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", paying_customers: 1}
+  - {transaction_date: "2026-03-03", paying_customers: 0}
+tolerance: {abs: 0}

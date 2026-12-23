@@ -13,6 +13,7 @@ bindings:
     files: {native: null, fallback: dlt}
     api: {native: null, fallback: dlt}
   transform: {plain_sql: {}}
+  semantic: {sql_views: {}, metricflow: {}}         # MetricFlow 0.214 has an engine for it (Q-005)
 query: {connector: sqlalchemy, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
 physical:

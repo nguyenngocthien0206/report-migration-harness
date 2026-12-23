@@ -16,6 +16,7 @@ bindings:
   transform:
     plain_sql: {incremental_strategies: [merge, append, insert_overwrite]}
     dbt: {incremental_strategies: [merge, append, insert_overwrite]}
+  semantic: {sql_views: {}, metricflow: {}}
 query: {connector: duckdb, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
 physical: {table_formats: [native]}         # no partitions, clustering or sort order in CREATE TABLE

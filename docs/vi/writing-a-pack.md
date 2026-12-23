@@ -33,6 +33,22 @@ Mỗi metric cần ít nhất ba file fixture khác nhau nằm trong thư mục 
 
 Đổi công thức của metric thì phải tăng major version (PCK-003). Công thức gồm `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (giá trị mặc định của chúng đi vào SQL) và `unit`. `harness guard` so các trường này với base branch; label `oracle-change-approved` không gỡ được luật này.
 
+## Kiểm và render metric
+
+Harness sinh canonical SQL của metric từ định nghĩa. Mọi câu query trả về một dòng cho mỗi kỳ có dòng thỏa điều kiện, với hai cột: ngày đầu kỳ, đặt tên theo `time_dimension`, và giá trị, đặt tên theo metric. Kỳ không có dòng nào thỏa điều kiện thì không có dòng, không phải số 0.
+
+- `simple`: aggregate của `measure.expr` trên các dòng qua hết filter, theo kỳ (`date_trunc` theo `grain`; cột `date` ở grain ngày thì dùng nguyên).
+- `ratio`: `safe_divide(numerator, denominator)` theo kỳ, trên các kỳ của cả hai phần; null khi mẫu số bằng 0 hoặc không có dòng.
+- `derived`: `expression` trên id của các phần theo kỳ, trên các kỳ của mọi phần; phần nào không có dòng cho kỳ đó thì là null, nên hãy viết `coalesce(part, 0)` khi thiếu phần nghĩa là 0.
+- `cumulative`: với mỗi kỳ có dòng, aggregate của mọi dòng tới kỳ đó, hoặc trong `window` nếu có.
+- `rounding` làm sau khi aggregate; parameter lấy giá trị mặc định.
+
+Fixture được nạp vào DuckDB, mỗi entity chuẩn một bảng, kiểu cột theo reference contract của nó (`reference-contracts/<entity>.odcs.yaml`, được kiểm như ODCS 3.2.0). Cột mà một dòng bỏ trống thì là null. Dòng expected phải có đúng cột time dimension (ngày dạng ISO) và cột của metric.
+
+`harness metrics test --all` chạy mọi fixture qua `sql_views` và `metricflow` rồi kiểm cả hai cho cùng các dòng (SPEC 24 tiêu chí 7). `harness metrics render <pack>/<id> --binding <b>` ghi ra thứ binding làm từ một metric: view cho `sql_views`, một dbt project nhỏ cho `metricflow`, trong đó MetricFlow tự lọc và tự aggregate, mỗi entity tham chiếu một semantic model (Q-089; các file trong `binding_templates/metricflow/` không được đọc), hoặc bản export Apache Ossie 0.1.1 cho `ossie`. Ossie 0.1.1 không có metric tham chiếu metric khác, window, filter, parameter, làm tròn, grain hay đơn vị, nên mỗi metric thành một biểu thức aggregate: filter và làm tròn được gộp vào biểu thức đó, phần còn lại bị mất, và `unsupported.yaml` liệt kê mọi construct bị mất hoặc bị gộp (Q-090).
+
+Cột mart có `harness.metricRef: <pack>/<id>@<major>` được kiểm với fixture của metric ở bước V8 của `harness verify` ([Vòng đời](lifecycle.md#verify)).
+
 ## Check
 
 Check là canonical SQL trả về các dòng vi phạm một quy tắc. `checks/<id>.yaml` gồm:

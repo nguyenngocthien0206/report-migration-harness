@@ -13,6 +13,7 @@ bindings:
     files: {native: null, fallback: dlt, note: "Copy job loads files from S3, ADLS, GCS and SFTP, not from a local folder"}
     api: {native: null, fallback: dlt}
   transform: {plain_sql: {}}
+  semantic: {sql_views: {}}                        # MetricFlow 0.214 has no Fabric engine (Q-005)
 query: {connector: sqlalchemy, exposes_bytes_scanned: false}
 security: {row_access: null, masking: null}
 physical:                                # of the Warehouse; a Lakehouse has other rules

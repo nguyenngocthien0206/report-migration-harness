@@ -1,0 +1,18 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7), so the local
+# day 2026-02-01 starts at 2026-01-31T17:00:00Z. transaction_date was derived upstream from transaction_at.
+#   id 1: 2026-01-31T16:59:59Z = 23:59:59 local on 2026-01-31 -> 2026-01-31, 100000
+#   id 2: 2026-01-31T17:00:00Z = 00:00:00 local on 2026-02-01 -> 2026-02-01, 200000
+#   id 3: 2026-01-31T18:30:00Z = 01:30:00 local on 2026-02-01 -> 2026-02-01, 300000
+# 2026-01-31: 100000
+# 2026-02-01: 200000 + 300000 = 500000
+# Grouping by the UTC date of transaction_at instead would give one row 2026-01-31: 600000.
+description: Sales around midnight local time on a month edge fall on their business date, not their UTC date.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-01-31", transaction_at: "2026-01-31 16:59:59", customer_id: C001, transaction_type: sale, transaction_amount: 100000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-02-01", transaction_at: "2026-01-31 17:00:00", customer_id: C002, transaction_type: sale, transaction_amount: 200000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-02-01", transaction_at: "2026-01-31 18:30:00", customer_id: C003, transaction_type: sale, transaction_amount: 300000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-01-31", gross_sales_amount: 100000}
+  - {transaction_date: "2026-02-01", gross_sales_amount: 500000}
+tolerance: {abs: 0}

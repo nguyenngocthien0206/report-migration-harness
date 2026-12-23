@@ -1,8 +1,8 @@
 name: packs
 
 # Pack validation (SPEC 19): PCK-001 and PCK-002 through `harness lint`, a lock that matches the
-# pack folders, and PCK-003 on pull requests. Running metric fixtures through both semantic
-# bindings comes with `semantic-layer`.
+# pack folders, every metric fixture through both semantic bindings (SPEC 24 criterion 7), and
+# PCK-003 on pull requests.
 
 on:
   push:
@@ -26,6 +26,8 @@ jobs:
       - run: uv sync --locked --extra dev-all
       - run: uv run harness lint packs
       - run: uv run harness packs lock --check
+      - name: Every metric passes its fixtures through sql_views and metricflow
+        run: uv run harness metrics test --all
       # PCK-003 is a guard rule, and the label never lifts it. Oracle changes are judged by
       # guard.yml, which re-runs when the label changes; the label here only keeps their
       # findings from failing this job a second time.

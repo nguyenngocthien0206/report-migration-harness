@@ -24,7 +24,17 @@ type RunTool = Callable[..., subprocess.CompletedProcess[str]]
 CORE = "packs/core"
 CHECKS = ["date_continuity", "expected_currency", "expected_timezone", "non_negative"]
 PROFILES = ["counts", "default", "financial_amounts"]
-KINDS = {"pack", "glossary", "pack_check", "parity_profile"}
+# Since 1.1.0 (`semantic-layer`) core also ships metrics, their fixtures and a reference entity.
+KINDS = {
+    "pack",
+    "glossary",
+    "pack_check",
+    "parity_profile",
+    "metric",
+    "metric_fixture",
+    "reference_contract",
+}
+VERSION = "1.1.0"
 
 
 def load(path: Path) -> Any:
@@ -50,15 +60,23 @@ def test_pck_rules_pass_on_packs_core(run_tool: RunTool, repo_root: Path, core: 
         for p in core.rglob("*.yaml")
         if not p.name.startswith(".")
     ]
+    provides = load(core / "pack.yaml")["provides"]
+    fixtures = list((core / "metrics" / "fixtures").glob("*/*.yaml"))
     assert sorted(str(kind_of(f)) for f in files) == sorted(
-        ["pack", "glossary"] + ["pack_check"] * len(CHECKS) + ["parity_profile"] * len(PROFILES)
+        ["pack", "glossary"]
+        + ["pack_check"] * len(CHECKS)
+        + ["parity_profile"] * len(PROFILES)
+        + ["metric"] * len(provides["metrics"])
+        + ["metric_fixture"] * len(fixtures)
+        + ["reference_contract"] * len(provides["reference_contracts"])
     )
+    assert {str(kind_of(f)) for f in files} == KINDS
     assert payload["checked"] == len(files)
 
 
-def test_core_is_stable_1_0_0_and_provides_its_content(core: Path) -> None:
+def test_core_is_stable_1_1_0_and_provides_its_content(core: Path) -> None:
     pack = load(core / "pack.yaml")
-    assert pack["version"] == "1.0.0"
+    assert pack["version"] == VERSION
     assert pack["status"] == "stable"
     assert pack["depends_on"] == []
     provides = pack["provides"]
@@ -71,6 +89,12 @@ def test_core_is_stable_1_0_0_and_provides_its_content(core: Path) -> None:
 def test_files_match_what_core_provides(core: Path) -> None:
     assert sorted(p.stem for p in (core / "checks").glob("*.yaml")) == CHECKS
     assert sorted(p.stem for p in (core / "parity-profiles").glob("*.yaml")) == PROFILES
+    provides = load(core / "pack.yaml")["provides"]
+    assert sorted(p.stem for p in (core / "metrics").glob("*.yaml")) == sorted(provides["metrics"])
+    contracts = (core / "reference-contracts").glob("*.odcs.yaml")
+    assert sorted(p.name.removesuffix(".odcs.yaml") for p in contracts) == sorted(
+        provides["reference_contracts"]
+    )
 
 
 def test_glossary_has_both_languages_and_known_relations(core: Path) -> None:
@@ -93,7 +117,7 @@ def test_packs_list_shows_core_stable_and_locked(run_tool: RunTool, repo_root: P
     assert result.returncode == 0, result.stdout + result.stderr
     rows = {row["name"]: row for row in json.loads(result.stdout)["packs"]}
     core = rows["core"]
-    assert (core["version"], core["status"], core["pinned"]) == ("1.0.0", "stable", "^1.0")
+    assert (core["version"], core["status"], core["pinned"]) == (VERSION, "stable", "^1.0")
     assert core["locked"] is True
     assert core["provides"]["checks"] == len(CHECKS)
     assert core["provides"]["parity_profiles"] == len(PROFILES)

@@ -1,0 +1,13 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   id 1: sale on 2026-03-31                                         -> ignored (not a refund)
+#   id 2: refund of that sale at 2026-03-31T17:30:00Z = 00:30 local on 2026-04-01 -> 2026-04-01, 120000
+# 2026-03-31: no refund -> no row
+# 2026-04-01: 120000 (the refund counts in April, on its own business date, not in March with its sale)
+description: A refund just after local midnight on the first of the month counts in the new month, not with its sale.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-31", transaction_at: "2026-03-31 09:15:00", customer_id: C001, transaction_type: sale, transaction_amount: 500000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-04-01", transaction_at: "2026-03-31 17:30:00", customer_id: C001, transaction_type: refund, transaction_amount: 120000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-04-01", refund_amount: 120000}
+tolerance: {abs: 0}

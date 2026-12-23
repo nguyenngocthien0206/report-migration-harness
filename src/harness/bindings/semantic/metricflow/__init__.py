@@ -7,5 +7,7 @@ BINDING = BindingInfo(
     layer="semantic",
     target_status="full",
     extra="metricflow",
-    modules=("metricflow",),
+    modules=("metricflow", "dbt.adapters.duckdb"),
+    implemented=True,
+    factory="harness.bindings.semantic.metricflow.binding:MetricFlowBinding",
 )

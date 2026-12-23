@@ -1,0 +1,19 @@
+# Boundary: each business date is divided on its own (timezone edge), and rounding follows the division.
+# Business timezone Asia/Ho_Chi_Minh (UTC+7).
+# 2026-03-02: gross = 40000 + 30000 + 30000 = 100000; customers = {C001, C002, C003} = 3
+#             100000 / 3 = 33333.333... -> round to 2 decimals = 33333.33
+# 2026-03-03: id 4 at 2026-03-02T17:10:00Z = 00:10 local on 2026-03-03
+#             gross = 250000; customers = {C001} = 1 -> 250000
+# Not expected: pooling both days (350000 / 3 distinct = 116666.67) or averaging daily ratios
+# ((33333.33 + 250000) / 2 = 141666.67); a day's ratio uses that day's totals only.
+description: Ratio per business date with a repeating decimal, around local midnight.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", transaction_at: "2026-03-02 02:00:00", customer_id: C001, transaction_type: sale, transaction_amount: 40000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", transaction_at: "2026-03-02 05:00:00", customer_id: C002, transaction_type: sale, transaction_amount: 30000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-02", transaction_at: "2026-03-02 09:00:00", customer_id: C003, transaction_type: sale, transaction_amount: 30000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 4, transaction_date: "2026-03-03", transaction_at: "2026-03-02 17:10:00", customer_id: C001, transaction_type: sale, transaction_amount: 250000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", sales_per_paying_customer: 33333.33}
+  - {transaction_date: "2026-03-03", sales_per_paying_customer: 250000}
+tolerance: {abs: 0}

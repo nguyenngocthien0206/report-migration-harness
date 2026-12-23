@@ -1,7 +1,8 @@
 # Core pack
 
-The core pack holds the knowledge that every industry shares. It has no metrics and no reference
-entities: those belong to industry packs.
+The core pack holds the knowledge that every industry shares: generic terms, checks and parity
+profiles, and a small set of transaction metrics over one generic reference entity. Industry
+metrics such as retail net revenue or telco churn belong to industry packs.
 
 ## What it provides
 
@@ -26,6 +27,28 @@ Defaults follow D-038: reporting currency VND and business timezone `Asia/Ho_Chi
 parameters, never fixed values. The core pack never sets a report's business timezone: the
 report's output contract declares it.
 
+## Metrics
+
+The metrics read the reference entity `transactions` (`reference-contracts/transactions.odcs.yaml`):
+one row per sale or refund, with a business date, a positive amount already in the reporting
+currency, a status (`completed`, `pending`, `cancelled`), a soft-delete flag and an optional
+customer. All metrics are daily by `transaction_date`; a day without qualifying rows gives no row.
+Each metric has at least three fixtures in `metrics/fixtures/<id>/`: a normal case, a boundary and
+an edge case.
+
+| Metric | Type | Definition |
+| --- | --- | --- |
+| `gross_sales_amount` | simple | Sum of completed sales that are not deleted. |
+| `refund_amount` | simple | Sum of completed refunds that are not deleted, on the refund's own date. |
+| `paying_customers` | simple | Distinct customers with a completed sale; anonymous sales are not counted. Not additive over days. |
+| `sales_per_paying_customer` | ratio | `gross_sales_amount / paying_customers`; null when there is no paying customer. |
+| `net_sales_amount` | derived | `gross_sales_amount - refund_amount`, a missing part counting as 0; negative on a refund-only day. |
+| `gross_sales_amount_7d` | cumulative | `gross_sales_amount` over the day and the six calendar days before it. |
+
+Pending transactions are excluded by default; the parameter `include_pending` adds them. Amounts
+round to 2 decimals after aggregation. The metrics never convert currencies or time zones: the
+project's input contract delivers business dates and one reporting currency (D-038).
+
 ## How industry packs use it
 
 - Declare `depends_on: [{name: core, version: "^1.0"}]` in `pack.yaml`.
@@ -35,3 +58,5 @@ report's output contract declares it.
   `currency_code`, `timezone_name`, `day`, `series`), and override its parameters where needed.
 - Start an industry parity profile from a core profile, and give a reason for any tolerance above
   zero.
+- Reference a core metric from a mart contract with `harness.metricRef: core/<metric>@1`, after
+  mapping the mart's inputs onto `transactions` with `harness.columnMap`.

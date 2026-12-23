@@ -33,6 +33,22 @@ Each metric needs at least three distinct fixture files in its own folder `metri
 
 A change to the formula of a metric needs a new major version (PCK-003). The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (their defaults feed the SQL) and `unit`. `harness guard` compares them with the base branch; the label `oracle-change-approved` does not lift this rule.
 
+## Testing and rendering metrics
+
+The harness generates the canonical SQL of a metric from its definition. Every query returns one row per period that has qualifying rows, with two columns: the period start, named after `time_dimension`, and the value, named after the metric. A period without qualifying rows gives no row, not a zero.
+
+- `simple`: the aggregate of `measure.expr` over the rows that pass every filter, by period (`date_trunc` to `grain`; a `date` column at day grain is used as is).
+- `ratio`: `safe_divide(numerator, denominator)` per period, over the periods of both parts; null when the denominator is 0 or has no row.
+- `derived`: `expression` over the parts' ids per period, over the periods of every part; a part without a row for the period is null, so write `coalesce(part, 0)` where a missing part means zero.
+- `cumulative`: for each period with rows, the aggregate of every row up to it, or within `window` when set.
+- `rounding` applies after aggregation; parameters take their defaults.
+
+Fixtures load into DuckDB, one table per reference entity, typed by its reference contract (`reference-contracts/<entity>.odcs.yaml`, validated as ODCS 3.2.0). A column a row leaves out is null. Expected rows must have exactly the time dimension (ISO date) and the metric's column.
+
+`harness metrics test --all` runs every fixture through `sql_views` and `metricflow` and checks that both give the same rows (SPEC 24 criterion 7). `harness metrics render <pack>/<id> --binding <b>` writes what a binding makes of a metric: views for `sql_views`, a small dbt project for `metricflow` in which MetricFlow filters and aggregates itself, with one semantic model per reference entity (Q-089; files under `binding_templates/metricflow/` are not read), or an Apache Ossie 0.1.1 export for `ossie`. Ossie 0.1.1 has no metric references, windows, filters, parameters, rounding, grains or units, so each metric becomes one aggregate expression: filters and rounding are folded into it, the rest is lost, and `unsupported.yaml` lists every construct that is lost or folded (Q-090).
+
+A mart column with `harness.metricRef: <pack>/<id>@<major>` is checked against the metric's fixtures in V8 of `harness verify` ([Lifecycle](lifecycle.md#verify)).
+
 ## Checks
 
 A check is canonical SQL that returns the rows breaking a rule. `checks/<id>.yaml` holds:

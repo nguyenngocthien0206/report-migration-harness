@@ -1,0 +1,16 @@
+# Edge case: zero denominator.
+# 2026-03-02: only anonymous sales. gross = 50000 + 70000 = 120000; paying_customers = 0 (a row with 0)
+#             120000 / 0 -> null (never an error, never 0); the row is present because both parts have a row.
+# 2026-03-03: gross = 40000 (anonymous) + 60000 (C001) = 100000; customers = {C001} = 1
+#             100000 / 1 = 100000 (anonymous sales stay in the numerator: see edge_cases)
+description: A day with anonymous sales only gives null; anonymous sales still count in the numerator.
+inputs:
+  transactions:
+    - {transaction_id: 1, transaction_date: "2026-03-02", customer_id: null, transaction_type: sale, transaction_amount: 50000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 2, transaction_date: "2026-03-02", customer_id: null, transaction_type: sale, transaction_amount: 70000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 3, transaction_date: "2026-03-03", customer_id: null, transaction_type: sale, transaction_amount: 40000, currency_code: VND, status: completed, is_deleted: false}
+    - {transaction_id: 4, transaction_date: "2026-03-03", customer_id: C001, transaction_type: sale, transaction_amount: 60000, currency_code: VND, status: completed, is_deleted: false}
+expected:
+  - {transaction_date: "2026-03-02", sales_per_paying_customer: null}
+  - {transaction_date: "2026-03-03", sales_per_paying_customer: 100000}
+tolerance: {abs: 0}

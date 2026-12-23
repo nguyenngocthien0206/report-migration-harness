@@ -81,10 +81,11 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V5b equivalence | Build bằng transform binding full còn lại rồi so từng relation theo từng dòng. Nếu chỉ có một binding full thì có một cảnh báo rằng không có gì được so. |
 | V6 schema | Mọi relation so với contract của nó: cột, kiểu, required, grain. Thiếu cột thì finding chỉ ra file SQL cần sửa. |
 | V7 quality | Các quality rule ODCS của contract và các pack check mà chúng gọi. Chỉ finding có severity `error` mới làm bước này fail. |
+| V8 metric conformance | Với mỗi cột mart có `harness.metricRef`, trên mỗi fixture của metric: các dòng fixture được đổ vào những contract `in.*` hiện thực entity của metric (`harness.implementsReference`, map qua `harness.columnMap`), các transform tới mart chạy bằng canonical SQL trong bộ nhớ, rồi cột mart được so với `expected` ở mức tổng của fixture (Q-088). Metric cũng được chạy qua `bindings.semantic.default`. Chỉ tính các input `in.*` mà mart đọc: mỗi entity đúng một input, cùng major với reference contract. Finding: `V8/fixture`, `V8/binding`, `V8/metric`; binding nào chưa cài tool thì cho một cảnh báo `V8/binding` và bị bỏ ra. Không cần build. Ghi `skipped` khi không cột mart nào trỏ tới metric. |
 | V9 parity | Oracle legacy của mọi case trong `parity.cases` so với mart đã build, như SPEC 11.1 mô tả. Xem [Parity](#parity). |
-| V8, V10 tới V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
+| V10 tới V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
 
-- V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061). V9 chạy khi transform target đã được build; nếu không thì ghi `skipped`.
+- V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061). V8 chạy trên fixture nên không cần build: nó chạy khi V1 tới V3 đã đạt, kể cả khi V4 hay V5 fail, và chạy trước V9, nên công thức mart bị sửa thì V8 fail trước. V9 chạy khi transform target đã được build; nếu không thì ghi `skipped`.
 - Khi V4 hoặc V5 không được chọn, nó vẫn chạy cho các bước cần nó, và lỗi của nó được báo ở bước đầu tiên trong các bước đó.
 - `--steps` nhận `V1-V7`, `V3,V6` hoặc `V5b`. Một khoảng đi theo thứ tự ở bảng trên, nên `V1-V7` có cả V5b.
 - `--binding transform=<b>` chọn binding cho V5; V5b dùng binding full còn lại đã được cài.

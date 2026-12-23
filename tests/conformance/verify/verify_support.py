@@ -89,17 +89,19 @@ CANONICAL = (
 )
 SELECTED = CANONICAL[: CANONICAL.index("V7") + 1]  # what `--steps V1-V7` runs
 LATER = CANONICAL[len(SELECTED) :]
-# Owners of the steps that verify does not run yet, as the problem files name them: V8 in
-# `semantic-layer`, V10 to V12 in `agent-runtime`, V13 in `reconciliation` (moved from `parity`
-# by the owner, 2026-12-23), V14 in `report-layer`. V9 runs since the problem `parity`.
+# Owners of the steps that verify does not run yet, as the problem files name them: V10 to V12 in
+# `agent-runtime`, V13 in `reconciliation` (moved from `parity` by the owner, 2026-12-23), V14 in
+# `report-layer`. V9 runs since the problem `parity`, V8 since `semantic-layer`.
 OWNERS = {
-    "V8": "semantic-layer",
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
     "V13": "reconciliation",
     "V14": "report-layer",
 }
+# V8 runs since `semantic-layer`, but no mart column of the root RET-001 has `harness.metricRef`
+# yet (the root retail pack gets its metrics with `industry-packs`), so V8 is skipped and says why.
+V8_ROOT_NOTE = "harness.metricRef"
 # The parity cases of the RET-001 manifest (SPEC 5.8), and where V9 writes its reports.
 PARITY_CASES = ("h1_2026", "feb_boundary")
 # The oracle mode of the manifest, then the workbook snapshot that each case is also compared
@@ -291,6 +293,15 @@ def schema() -> dict[str, Any]:
     path = ROOT / "src/harness/core/schemas/evidence.schema.json"
     found: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return found
+
+
+def assert_v8_skipped_without_metric_ref(data: Mapping[str, Any]) -> None:
+    """V8 at the root: skipped, and the note says that no mart column names a metric."""
+    v8 = steps(data)["V8"]
+    assert v8["status"] == "skipped", v8
+    assert V8_ROOT_NOTE in (v8.get("note") or ""), v8
+    assert "semantic-layer" not in (v8.get("note") or ""), "V8 runs since `semantic-layer`"
+    assert v8["findings"] == [], v8
 
 
 def statuses(data: Mapping[str, Any]) -> dict[str, str]:

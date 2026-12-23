@@ -85,7 +85,7 @@ Details: [Canonical SQL](canonical-sql.md).
 
 | Command | Does |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V8 and V10 to V14 `skipped`. V1 to V5 stop at the first failure. V9 writes `evidence/parity.md` and `evidence/diffs/`. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, a platform other than `duckdb` or a parity block that does not fit the oracle or the contract, 3 when the legacy server cannot be reached in mode `live`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V10 to V14 `skipped`; V8 is `skipped` when no mart column has `harness.metricRef`. V1 to V5 stop at the first failure. V9 writes `evidence/parity.md` and `evidence/diffs/`. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, a platform other than `duckdb` or a parity block that does not fit the oracle or the contract, 3 when the legacy server cannot be reached in mode `live`. |
 
 Details: [Lifecycle](lifecycle.md#verify).
 
@@ -118,6 +118,17 @@ Both commands take `--root DIR` and `--json`.
 | `harness packs lock [--check]` | Resolve the pins of `harness.yaml` and the `depends_on` of each pack, and write `packs.lock` with the name, version and sha256 of every pack. Running it again on the same files writes the same bytes. `--check` writes nothing and exits 1 when the lock is missing or out of date. A missing pack, a pin it does not satisfy, a cycle or a `requires.harness` this harness does not meet gives exit 2. |
 
 Details: [Writing a pack](writing-a-pack.md).
+
+## harness metrics
+
+Both commands take `--root DIR` and `--json`. They need the extra `metricflow` for the `metricflow` binding.
+
+| Command | Does |
+| --- | --- |
+| `harness metrics test [<pack>/<id>[@<major>]...] [--all] [--binding B]...` | Run every fixture of the metrics through each semantic binding (default `bindings.semantic.default`, so `sql_views` and `metricflow`), in DuckDB files under `build/semantic/test`, and check that the bindings agree. Exit 1 when a fixture fails or two bindings give different rows; 2 for metrics and `--all` together or neither, an unknown metric, a metric that is not canonical SQL, or a binding that is unknown, not installed or render only. |
+| `harness metrics render <pack>/<id> --binding B [--out DIR]` | Render one metric and its parts with one binding into `DIR` (default `build/semantic/<binding>/duckdb/<pack>__<id>`) and list the files. For `ossie`, also print what the export cannot hold, from `unsupported.yaml`. |
+
+Details: [Writing a pack](writing-a-pack.md#testing-and-rendering-metrics).
 
 ## harness standards
 

@@ -39,6 +39,7 @@ PATTERNS: tuple[tuple[str, str], ...] = (
     ("packs/*/glossary/terms.yaml", "glossary"),
     ("packs/*/checks/*.yaml", "pack_check"),
     ("packs/*/parity-profiles/*.yaml", "parity_profile"),
+    ("packs/*/reference-contracts/*.odcs.yaml", "reference_contract"),
     ("platforms/_canonical/functions.yaml", "functions"),
     ("platforms/*/functions.yaml", "function_overrides"),
     ("platforms/*/profile.yaml", "platform_profile"),
@@ -84,7 +85,6 @@ PATTERNS: tuple[tuple[str, str], ...] = (
 # Known files without a check yet. The problem that owns each one adds its schema.
 UNCHECKED = (
     "ops/**",  # operations
-    "packs/*/reference-contracts/**",  # semantic-layer: maps fixtures through columnMap
     "packs/*/source-systems/**",  # industry-packs, down to `seeds`
     "packs/*/skills/**",
     "packs/*/evals/**",

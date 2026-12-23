@@ -1,7 +1,9 @@
 """`harness verify RET-001` is green at the root, with committed evidence (Solved when, bullet 1).
 
-"Green" means no step fails (owner decision 3 of the plan): V8, V10 to V12 and V14 belong to other
-problems and stay skipped, V13 moved to `reconciliation`. V9 passes with the cases `h1_2026` and
+"Green" means no step fails (owner decision 3 of the plan): V10 to V12 and V14 belong to other
+problems and stay skipped, V13 moved to `reconciliation`. V8 runs since `semantic-layer`, but the
+root RET-001 has no `harness.metricRef` yet (it comes with `industry-packs`), so V8 is skipped with
+a note that says so. V9 passes with the cases `h1_2026` and
 `feb_boundary`, each compared with the emulated oracle and with the workbook snapshot (SPEC 6.6),
 every key matched. The evidence (`summary.json`, `parity.md`, `diffs/*.csv`) is
 committed, written for the current files, and a fresh verify on a copy of the repository gives
@@ -33,6 +35,7 @@ from verify_support import (  # noqa: E402
     FOLDER,
     MIGRATION,
     PARITY_MODES,
+    assert_v8_skipped_without_metric_ref,
     diff_file,
     evidence,
     git,
@@ -56,7 +59,6 @@ DIFFS = EVIDENCE_DIR / "diffs"
 ZERO = ("missing_in_target", "missing_in_legacy", "measure_failures")
 # Owners of the steps that stay skipped at the root after this problem.
 SKIPPED = {
-    "V8": "semantic-layer",
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
@@ -121,6 +123,11 @@ def test_steps_of_other_problems_are_skipped_and_name_their_owner() -> None:
     for step, owner in SKIPPED.items():
         assert statuses(data)[step] == "skipped", step
         assert owner in (steps(data)[step].get("note") or ""), (step, steps(data)[step])
+
+
+def test_v8_is_skipped_because_no_root_mart_column_names_a_metric() -> None:
+    """Until `industry-packs` adds the retail metrics and the root `harness.metricRef`."""
+    assert_v8_skipped_without_metric_ref(committed())
 
 
 def test_v9_passed_with_both_cases_against_oracle_and_workbook_and_every_key_matched() -> None:

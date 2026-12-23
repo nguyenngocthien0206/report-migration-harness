@@ -1,16 +1,24 @@
 name: core
-version: 1.0.0
+version: 1.1.0
 status: stable
 industry: cross_industry
 description:
-  en: Generic glossary, checks and parity profiles.
-  vi: Thuật ngữ, check và profile parity dùng chung.
+  en: Generic glossary, checks, parity profiles, and generic transaction metrics with fixtures.
+  vi: Thuật ngữ, check, profile parity và các chỉ số giao dịch dùng chung có fixture.
 maintainers:
   - {name: Core SME, email: core-sme@example.com, role: owner}
 license: MIT
-requires: {harness: ">=0.1,<0.2"}
+requires: {harness: ">=0.1,<0.2", odcs: "3.2.0"}
 depends_on: []
 provides:
   glossary_terms: 24
+  metrics:
+    - gross_sales_amount
+    - gross_sales_amount_7d
+    - net_sales_amount
+    - paying_customers
+    - refund_amount
+    - sales_per_paying_customer
+  reference_contracts: [transactions]
   checks: [date_continuity, expected_currency, expected_timezone, non_negative]
   parity_profiles: [counts, default, financial_amounts]
