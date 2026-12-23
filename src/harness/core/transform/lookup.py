@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from harness.core.artifacts.transform import TransformSpec
 from harness.core.project import Project, custom_property, find
+from harness.core.refdata.data import refdata_for
 from harness.core.transform.calendar import HOLIDAYS
 from harness.errors import ConfigError
 
@@ -34,14 +35,14 @@ def inputs_of(data: Mapping[str, Any]) -> dict[str, str]:
 
 
 def builder_of(project: Project, target: str) -> str | None:
-    """Return the transform that builds a transform id or a contract, if any."""
+    """Return the transform or the reference table that builds an id or a contract, if any."""
     transforms = project.by_id("transform")
     if target in transforms:
         return target
     for transform_id, artifact in sorted(transforms.items()):
         if (artifact.data.get("output") or {}).get("contract") == target:
             return transform_id
-    return None
+    return refdata_for(project, target)
 
 
 def contract_of(project: Project, name: str) -> Mapping[str, Any]:

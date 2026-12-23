@@ -81,6 +81,16 @@ def as_build_mapping(report: BuildReport) -> dict[str, Any]:
         "binding": report.binding,
         "run_at": f"{report.run_at.isoformat()}Z" if report.run_at else None,
         "passed": report.passed,
+        "refdata": [
+            {
+                "id": item.id,
+                "relation": item.relation,
+                "rows": item.rows,
+                "passed": item.passed,
+                "checks": [asdict(check) for check in item.checks],
+            }
+            for item in report.refdata
+        ],
         "transforms": [
             {
                 "id": item.id,
@@ -99,7 +109,7 @@ def as_build_mapping(report: BuildReport) -> dict[str, Any]:
 
 
 def _print_build(report: BuildReport) -> None:
-    for item in report.transforms:
+    for item in (*report.refdata, *report.transforms):
         typer.echo(f"{item.id}: {item.rows} rows in {item.relation} ({item.materialization})")
         for check in item.checks:
             typer.echo(f"  {check.check}: {'ok' if check.passed else 'failed, ' + check.detail}")

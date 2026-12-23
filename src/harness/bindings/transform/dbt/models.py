@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from typing import Any
 
@@ -177,3 +179,40 @@ def _inputs(job: TransformJob, models: dict[str, str]) -> list[str]:
             source = f"{{{{ source('{item.schema_name}', '{item.name}') }}}}"
         ctes.append(f"{quote(item.alias)} as (select * from {source})")
     return ["with " + ",\n".join(ctes)] if ctes else []
+
+
+def seed_csv(job: TransformJob) -> str:
+    """Return the rows of a reference table as the CSV that dbt loads. An empty cell is a null.
+
+    DuckDB guesses the quote and the comment character of the file from its content, so every value
+    is in double quotes: a cell such as `#1` or `'A'` leaves nothing to guess (docs/REFERENCES.md).
+    """
+    text = io.StringIO()
+    writer = csv.writer(text, lineterminator="\n", quoting=csv.QUOTE_NOTNULL)
+    writer.writerow([column.name for column in job.columns])
+    writer.writerows(job.rows or ())
+    return text.getvalue()
+
+
+def seed_properties(job: TransformJob) -> dict[str, Any]:
+    """Return the YAML of a seed: where it goes, and the type of every column."""
+    config = {
+        "schema": job.schema_name,
+        "alias": job.name,
+        "delimiter": ",",
+        "quote_columns": True,
+        # Without it dbt only empties the table, so a changed column would stay as it was.
+        "full_refresh": True,
+        "column_types": {column.name: column.type for column in job.columns},
+    }
+    columns: list[dict[str, Any]] = [
+        {"name": column.name, **({} if column.nullable else {"data_tests": ["not_null"]})}
+        for column in job.columns
+    ]
+    entry = {
+        "name": job.name,
+        "description": job.description,
+        "config": config,
+        "columns": columns,
+    }
+    return {"version": 2, "seeds": [entry]}

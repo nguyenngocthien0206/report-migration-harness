@@ -5,12 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from harness.core.project import Project
+from harness.core.refdata.data import refdata_named
 from harness.core.transform.lookup import builder_of, inputs_of
 from harness.errors import ConfigError
 
 
 def upstream(project: Project, transform_id: str) -> list[str]:
-    """Return the transforms that one transform reads directly, sorted."""
+    """Return the transforms and reference tables that one transform reads directly, sorted."""
+    if refdata_named(project, transform_id) is not None:
+        return []
     artifact = project.by_id("transform").get(transform_id)
     if artifact is None:
         known = ", ".join(sorted(project.ids("transform"))) or "none"
@@ -22,8 +25,8 @@ def upstream(project: Project, transform_id: str) -> list[str]:
 def build_order(project: Project, ids: Iterable[str] | None = None) -> list[str]:
     """Return the transforms to build, upstream first. No ids means every transform.
 
-    The transforms that the asked ones read are built too. Ties keep id order, so the order is
-    always the same.
+    The transforms and reference tables that the asked ones read are built too. Ties keep id
+    order, so the order is always the same.
     """
     wanted = sorted(project.ids("transform")) if ids is None else list(dict.fromkeys(ids))
     order: list[str] = []

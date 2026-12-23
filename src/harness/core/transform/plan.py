@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -10,6 +10,7 @@ from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.platform import PlatformProfile
 from harness.core.planner import Considered, PhysicalItem, physical_items, read_profile
 from harness.core.project import Project
+from harness.core.refdata.data import refdata_named
 from harness.core.registry import discover_bindings, is_installed, load
 from harness.core.transform.job import compile_job
 from harness.core.transform.lookup import read_transform
@@ -49,7 +50,11 @@ def plan_transform(
     enabled = config.platforms.enabled
     if platform is not None and platform not in enabled:
         raise ConfigError(f"Unknown platform `{platform}`. Enabled: {', '.join(enabled)}.")
-    spec = read_transform(project, transform_id)
+    physical = (
+        read_transform(project, transform_id).physical
+        if refdata_named(project, transform_id) is None
+        else None
+    )
     plans = []
     for current in [platform] if platform else enabled:
         profile = read_profile(project, current)
@@ -61,8 +66,8 @@ def plan_transform(
                 plan.binding, plan.ready = name, later is None
                 if later:
                     plan.warnings.append(f"{later}. That is part of `platform-rendering`.")
-        if spec.physical is not None:
-            plan.physical = list(physical_items(spec.physical, profile.physical))
+        if physical is not None:
+            plan.physical = list(physical_items(physical, profile.physical))
             plan.warnings += [
                 f"`{item.item}` is ignored: {item.detail}."
                 for item in plan.physical
@@ -117,6 +122,14 @@ def assess(
 def as_artifact(job: TransformJob) -> Mapping[str, Any]:
     """Return the job as the plain data bindings get."""
     return job.model_dump(mode="json")
+
+
+def as_artifacts(jobs: Iterable[TransformJob]) -> dict[str, Any]:
+    """Return what bindings render: the transforms, and the reference tables they read."""
+    found: dict[str, Any] = {"jobs": [], "refdata": []}
+    for job in jobs:
+        found["jobs" if job.rows is None else "refdata"].append(as_artifact(job))
+    return found
 
 
 def as_mapping(transform_id: str, plans: list[TransformPlan]) -> Mapping[str, Any]:

@@ -22,7 +22,8 @@ from harness.core.ingestion.job import compile_job as compile_ingestion
 from harness.core.oracle import find_migration
 from harness.core.project import Artifact, Project
 from harness.core.registry import discover_bindings, is_installed
-from harness.core.transform.job import Prefixes, compile_job
+from harness.core.transform.job import compile_job
+from harness.core.transform.schemas import Prefixes
 from harness.core.transform.state import now
 from harness.core.verify.build import Built, build, build_step, equivalence_step, schema_step
 from harness.core.verify.checks import quality_step

@@ -24,6 +24,8 @@ from harness.core.ingestion.job import read_typemap
 from harness.core.ingestion.types import physical_type
 from harness.core.parity.values import number_of
 from harness.core.project import Project, custom_property
+from harness.core.refdata.data import refdata_named
+from harness.core.refdata.load import checked_table, refdata_columns
 from harness.core.semantic.fixtures import close, plain, typed
 from harness.core.semantic.job import KINDS
 from harness.core.semantic.metrics import Fixture, ResolvedMetric, parse_ref
@@ -135,7 +137,7 @@ def read_by(project: Project, transform_id: str) -> set[str]:
         for target in (transforms[current].data.get("inputs") or {}).values():
             seen.add(str(target))
             builder = builder_of(project, str(target))
-            if builder is not None and builder not in done:
+            if builder in transforms and builder not in done:
                 todo.append(builder)
     return seen
 
@@ -317,6 +319,9 @@ def _relation(
     if target in tables:
         return tables[target]
     builder = builder_of(project, target)
+    if builder is not None and refdata_named(project, builder) is not None:
+        tables[target] = _load_refdata(project, engine, builder, f"v8_r{len(tables) + 1}")
+        return tables[target]
     if builder is not None:
         return _run_chain(project, engine, builder, tables, done)
     contract = project.by_id("contract").get(target)
@@ -325,6 +330,15 @@ def _relation(
     table = f"v8_e{len(tables) + 1}"
     _create(engine, table, _typed_columns(contract.data, read_typemap(project, PLATFORM)))
     tables[target] = table
+    return table
+
+
+def _load_refdata(project: Project, engine: Any, name: str, table: str) -> str:
+    """Create a reference table with its real rows: a fixture has none for it."""
+    columns = refdata_columns(project, name, PLATFORM)
+    _create(engine, table, {column.name: (column.kind, column.type) for column in columns})
+    if rows := checked_table(project, name).rows:
+        engine.insert(table, [column.name for column in columns], rows)
     return table
 
 
