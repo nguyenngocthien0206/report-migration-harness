@@ -109,12 +109,25 @@ def render_metric(
     """Render one metric with one binding into `out`, a fresh folder; return the binding and job."""
     job = semantic_job(project, metric, PLATFORM)
     tool = load(LAYER, binding)()
-    shutil.rmtree(out, ignore_errors=True)
+    _clear(tool, out, binding)
     tool.render(job.model_dump(mode="json"), {"name": PLATFORM}, out)
     problems = tool.validate(out)
     if problems:
         raise CheckFailedError(f"`{binding}` rendered {metric.ref} badly: {problems[0].message}")
     return tool, job
+
+
+def _clear(tool: Any, out: Path, binding: str) -> None:
+    """Empty `out` for a new render: only an empty folder or an earlier render of the binding."""
+    if out.exists() and not out.is_dir():
+        raise ConfigError(f"{out} is a file, not a folder to render into.")
+    if out.is_dir() and any(out.iterdir()):
+        if tool.validate(out):
+            raise ConfigError(
+                f"{out} is not empty and holds no render of `{binding}`; the harness clears only "
+                "its own renders. Choose an empty folder."
+            )
+        shutil.rmtree(out)
 
 
 def run_fixture(

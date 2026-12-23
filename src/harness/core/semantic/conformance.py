@@ -34,6 +34,7 @@ from harness.errors import CheckFailedError, ConfigError
 
 METRIC_REF = "harness.metricRef"
 IMPLEMENTS = "harness.implementsReference"
+KIND = "harness.kind"
 COLUMN_MAP = "harness.columnMap"
 TIMEZONE = "harness.businessTimezone"
 PLATFORM = "duckdb"
@@ -91,17 +92,52 @@ def metric_columns(project: Project, transform_ids: Sequence[str]) -> list[Metri
     return found
 
 
-def implementers(project: Project, metric: ResolvedMetric) -> dict[str, list[str]]:
-    """For each entity the metric reads, the `in.*` contracts that implement it."""
-    found: dict[str, list[str]] = {name: [] for name in metric.entities()}
-    for contract_id, artifact in sorted(project.by_id("contract").items()):
+def implementers(
+    project: Project, metric: ResolvedMetric, transform_id: str
+) -> dict[str, list[str]]:
+    """For each entity the metric reads, the `in.*` contracts the mart reads that implement it.
+
+    A contract implements `<pack>/<entity>@<major>` of the metric's pack; another major than the
+    reference contract's is a ConfigError.
+    """
+    entities = metric.entities()
+    found: dict[str, list[str]] = {name: [] for name in entities}
+    contracts = project.by_id("contract")
+    for contract_id in sorted(read_by(project, transform_id)):
+        artifact = contracts.get(contract_id)
+        if artifact is None or custom_property(artifact.data, KIND) != "in":
+            continue
         value = custom_property(artifact.data, IMPLEMENTS)
         if not isinstance(value, str) or "/" not in value:
             continue
-        pack, entity, _ = parse_ref(value)
-        if pack == metric.pack and entity in found:
-            found[entity].append(contract_id)
+        pack, entity, major = parse_ref(value)
+        if pack != metric.pack or entity not in found:
+            continue
+        wanted = entities[entity].version.split(".")[0]
+        if major is not None and wanted and major != wanted:
+            raise ConfigError(
+                f"`{contract_id}` implements `{value}`, but the reference contract "
+                f"`{pack}/{entity}` is version {entities[entity].version}."
+            )
+        found[entity].append(contract_id)
     return found
+
+
+def read_by(project: Project, transform_id: str) -> set[str]:
+    """Every input a transform reads, directly or through the transforms that build its inputs."""
+    seen: set[str] = set()
+    done: set[str] = set()
+    todo = [transform_id]
+    transforms = project.by_id("transform")
+    while todo:
+        current = todo.pop()
+        done.add(current)
+        for target in (transforms[current].data.get("inputs") or {}).values():
+            seen.add(str(target))
+            builder = builder_of(project, str(target))
+            if builder is not None and builder not in done:
+                todo.append(builder)
+    return seen
 
 
 def check_fixture(
@@ -111,7 +147,7 @@ def check_fixture(
     result = CaseCheck(column, fixture.case)
     engine = open_database("v8", "duckdb:///:memory:", "duckdb", read_only=False)
     try:
-        inputs = _load_inputs(project, engine, metric, fixture)
+        inputs = _load_inputs(project, engine, metric, fixture, column.transform)
         if inputs.skipped:
             result.note = inputs.skipped
             return result
@@ -150,10 +186,12 @@ def _compared(
         )
         return result
     widened = tolerance
-    if metric.metric.rounding is not None and values:
+    if metric.metric.rounding is not None:
+        # Both sides are sums of rounded values: half a unit per mart row and per expected row.
         step = Decimal(1).scaleb(-metric.metric.rounding.decimals) / 2
+        rows = len(values) + len(expected)
         widened = FixtureTolerance(
-            abs=float(Decimal(str(tolerance.abs)) + step * len(values)), rel=tolerance.rel
+            abs=float(Decimal(str(tolerance.abs)) + step * rows), rel=tolerance.rel
         )
     result.passed = close(result.expected, result.actual, widened)
     return result
@@ -169,16 +207,23 @@ def _pick(pick: Any, values: Sequence[Any]) -> Any:
     return pick(present) if present else None
 
 
-def _load_inputs(project: Project, engine: Any, metric: ResolvedMetric, fixture: Fixture) -> Inputs:
+def _load_inputs(
+    project: Project, engine: Any, metric: ResolvedMetric, fixture: Fixture, transform_id: str
+) -> Inputs:
     """One table per implementing `in.*` contract, with the fixture rows mapped onto it."""
     inputs = Inputs()
     typemap = read_typemap(project, PLATFORM)
     contracts = project.by_id("contract")
-    for entity, contract_ids in implementers(project, metric).items():
+    for entity, contract_ids in implementers(project, metric, transform_id).items():
         if not contract_ids:
             raise ConfigError(
-                f"No input contract implements `{metric.pack}/{entity}` "
+                f"No `in.*` input of `{transform_id}` implements `{metric.pack}/{entity}` "
                 f"(`{IMPLEMENTS}`), so {metric.ref} cannot be bound to the mart."
+            )
+        if len(contract_ids) > 1:
+            raise ConfigError(
+                f"`{transform_id}` reads {', '.join(contract_ids)}, which all implement "
+                f"`{metric.pack}/{entity}`: the fixture rows would count once per input."
             )
         rows = fixture.data.inputs.get(entity) or []
         for contract_id in contract_ids:

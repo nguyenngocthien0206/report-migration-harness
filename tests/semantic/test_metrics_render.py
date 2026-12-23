@@ -135,3 +135,25 @@ def test_render_of_an_unknown_metric_exits_2(root: Path) -> None:
     done = harness(root, "metrics", "render", "retail-ecommerce/nope", "--binding", SQL_VIEWS)
     assert done.code == 2, done.text
     assert "retail-ecommerce/nope" in done.data["error"]["message"]
+
+
+@pytest.mark.parametrize("binding", full_bindings())
+def test_render_never_clears_a_folder_that_holds_something_else(
+    root: Path, tmp_path: Path, binding: str
+) -> None:
+    """`--out` is cleared only when it holds a render of the same binding (spec-guardian)."""
+    out = tmp_path / "mine"
+    out.mkdir()
+    keep = out / "notes.txt"
+    keep.write_text("not a render\n", encoding="utf-8")
+    done = harness(root, "metrics", "render", NET, "--binding", binding, "--out", str(out))
+    assert done.code == 2, done.text
+    assert keep.read_text(encoding="utf-8") == "not a render\n"
+
+
+def test_render_refuses_a_file_as_out(root: Path, tmp_path: Path) -> None:
+    out = tmp_path / "file.txt"
+    out.write_text("x\n", encoding="utf-8")
+    done = harness(root, "metrics", "render", NET, "--binding", SQL_VIEWS, "--out", str(out))
+    assert done.code == 2, done.text
+    assert out.read_text(encoding="utf-8") == "x\n"

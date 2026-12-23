@@ -22,6 +22,7 @@ class Entity:
 
     name: str
     columns: dict[str, str]
+    version: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,7 +157,7 @@ def _entity(project: Project, pack: str, name: str, where: str) -> Entity:
                 columns[prop["name"]] = str(prop.get("logicalType") or "string")
     if not columns:
         raise ConfigError(f"{path} declares no columns.")
-    return Entity(name, columns)
+    return Entity(name, columns, str(artifact.data.get("version") or ""))
 
 
 def _fixtures(project: Project, pack: str, metric: Metric) -> tuple[Fixture, ...]:

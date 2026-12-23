@@ -1,7 +1,8 @@
 """V8 in `harness verify`: metric conformance of the migration's marts (SPEC 11).
 
 It needs no build: the transforms run as canonical SQL on each fixture in memory. Each metric named
-by a mart column also goes through every semantic binding of `bindings.semantic.default`.
+by a mart column also goes through every semantic binding of `bindings.semantic.default`; a binding
+whose tool is not installed gives a warning and is left out, a broken tool stops verify (exit 3).
 """
 
 from __future__ import annotations
@@ -15,8 +16,8 @@ from harness.core.semantic.metrics import ResolvedMetric, resolve
 from harness.core.semantic.run import test_metrics
 from harness.core.verify.scope import transform_ids
 from harness.core.verify.steps import StepResult
-from harness.errors import HarnessError
-from harness.interfaces import Finding
+from harness.errors import BindingNotInstalledError, HarnessError, InfrastructureError
+from harness.interfaces import Finding, Severity
 
 HINT_FIXTURE = (
     "Compare the mart SQL with the metric definition: filters, units (VAT, currency), rounding "
@@ -77,24 +78,41 @@ def _bindings(
     if not metrics:
         return
     names = list(config.bindings.semantic.default)
+    paths = {metric.ref: metric.path for metric in metrics}
+    first = metrics[0].path
     work = project.root / "build" / "verify" / str(manifest.data.get("id")) / "semantic"
-    try:
-        report = test_metrics(project, metrics, names, Path(work))
-    except HarnessError as error:
-        step.add(_error("V8/binding", str(error), HINT_BINDING, ""))
+    while names:
+        try:
+            report = test_metrics(project, metrics, names, Path(work))
+        except BindingNotInstalledError as error:
+            if error.name not in names:
+                raise
+            names.remove(error.name)
+            message = f"{error} V8 compared nothing through it."
+            step.add(_error("V8/binding", message, HINT_BINDING, first, "warning"))
+            continue
+        except InfrastructureError:
+            raise
+        except HarnessError as error:
+            step.add(_error("V8/metric", str(error), HINT_METRIC, first))
+            return
+        break
+    else:
         return
     for case in report.cases:
         for problem in case.problems:
             message = f"{case.metric} {case.case} through `{case.binding}`: {problem}"
-            step.add(_error("V8/binding", message, HINT_BINDING, ""))
+            step.add(_error("V8/binding", message, HINT_BINDING, paths.get(case.metric, first)))
     for item in report.disagreements:
         message = (
             f"{item.metric} {item.case}: `{item.bindings[0]}` and `{item.bindings[1]}` differ: "
             f"{'; '.join(item.problems)}"
         )
-        step.add(_error("V8/binding", message, HINT_BINDING, ""))
+        step.add(_error("V8/binding", message, HINT_BINDING, paths.get(item.metric, first)))
     step.notes.append(f"Metrics run through {', '.join(names)}.")
 
 
-def _error(rule: str, message: str, hint: str, location: str) -> Finding:
-    return Finding(rule=rule, severity="error", message=message, hint=hint, location=location)
+def _error(
+    rule: str, message: str, hint: str, location: str, severity: Severity = "error"
+) -> Finding:
+    return Finding(rule=rule, severity=severity, message=message, hint=hint, location=location)

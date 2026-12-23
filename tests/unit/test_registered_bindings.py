@@ -200,3 +200,12 @@ def test_binding_modules_live_where_the_spec_layout_says(layer: str) -> None:
         if importlib.util.find_spec(f"harness.bindings.{layer}.{name}") is None
     ]
     assert missing == []
+
+
+@pytest.mark.parametrize("name", ["metricflow", "ossie", "sql_views"])
+def test_semantic_bindings_satisfy_the_semantic_protocol(name: str) -> None:
+    """Every implemented semantic binding has `render`, `validate` and `query` (spec-guardian)."""
+    from harness.core.registry import load
+    from harness.interfaces.protocols import SemanticBinding
+
+    assert isinstance(load("semantic", name)(), SemanticBinding)

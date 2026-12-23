@@ -46,6 +46,7 @@ MIGRATION = "RET-001"
 EVIDENCE = "migrations/RET-001-monthly-net-revenue/evidence/summary.json"
 MART_SQL = "transforms/mart/retail/mart_monthly_net_revenue.sql"
 MART_CONTRACT = "catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml"
+MART_SPEC = "transforms/mart/retail/mart_monthly_net_revenue.transform.yaml"
 INPUT_CONTRACT = "catalog/contracts/input/in.sales.orders.odcs.yaml"
 NET = "retail-ecommerce/net_revenue@1"
 ORDERS = "retail-ecommerce/orders_count@1"
@@ -104,12 +105,38 @@ def other_tax_rate(root: Path) -> None:
 
 
 def binding_disagrees_with_fixture(root: Path) -> None:
-    """Expected 277.4: the mart's 277 is within 0.5 (rounding, one mart row); the bindings' 277
-    is not within the fixture's own tolerance 0."""
+    """Expected 277.4: the mart's 277 is within 1 (rounding: half a unit for the mart row and for
+    the expected row); the bindings' 277 is not within the fixture's own tolerance 0."""
     replace_in(
         root / PACK / "metrics/fixtures/net_revenue/rounding_after_sum.yaml",
         "net_revenue: 277}",
         "net_revenue: 277.4}",
+    )
+
+
+def major_mismatch(root: Path) -> None:
+    """The input claims major 2 of a reference contract at version 1.0.0."""
+    replace_in(
+        root / INPUT_CONTRACT,
+        "value: retail-ecommerce/orders@1",
+        "value: retail-ecommerce/orders@2",
+    )
+
+
+def unread_implementer(root: Path) -> None:
+    """A second `in.*` contract implements `orders`, but the mart does not read it."""
+    text = (root / INPUT_CONTRACT).read_text(encoding="utf-8")
+    copy = root / "catalog/contracts/input/in.sales.orders_eu.odcs.yaml"
+    copy.write_text(text.replace("id: in.sales.orders\n", "id: in.sales.orders_eu\n"), "utf-8")
+
+
+def two_implementers(root: Path) -> None:
+    """The mart reads two inputs that implement `orders`: rows would count twice."""
+    unread_implementer(root)
+    replace_in(
+        root / MART_SPEC,
+        "  orders: in.sales.orders\n",
+        "  orders: in.sales.orders\n  eu: in.sales.orders_eu\n",
     )
 
 
@@ -149,6 +176,9 @@ SCENARIOS: dict[str, Callable[[Path], None]] = {
         no_implementer,
         other_tax_rate,
         binding_disagrees_with_fixture,
+        major_mismatch,
+        unread_implementer,
+        two_implementers,
         non_additive,
     )
 }
@@ -336,7 +366,7 @@ def test_a_fixture_that_contradicts_a_constant_is_skipped_with_a_note(
 def test_a_binding_that_misses_a_fixture_fails_v8_with_a_binding_finding(
     outcomes: dict[str, Outcome],
 ) -> None:
-    """The mart (one row, rounding: tolerance 0.5) matches 277.4; the bindings, at tolerance 0,
+    """The mart (one row, rounding: tolerance 1) matches 277.4; the bindings, at tolerance 0,
     do not."""
     found = outcomes["binding_disagrees_with_fixture"]
     assert found.v8["status"] == "fail"
@@ -344,7 +374,7 @@ def test_a_binding_that_misses_a_fixture_fails_v8_with_a_binding_finding(
     assert any("rounding_after_sum" in f["message"] for f in named), found.findings()
     for binding in ("sql_views", "metricflow"):
         assert any(binding in f["message"] for f in named), (binding, named)
-    assert found.findings("V8/fixture") == [], "277 is within 0.5 of 277.4"
+    assert found.findings("V8/fixture") == [], "277 is within 1 of 277.4"
 
 
 # --- metrics that do not add up -------------------------------------------------------------------
@@ -359,3 +389,30 @@ def test_a_non_additive_metric_is_compared_on_a_one_row_mart_only(
     note = found.note
     assert "retail-ecommerce/distinct_orders@1 two_regions" in note, note
     assert "retail-ecommerce/distinct_orders@1 one_region" not in note, note
+
+
+# --- which inputs implement the entity (spec-guardian, 2026-12-23) -------------------------------
+
+
+def test_an_input_with_another_major_than_the_reference_contract_fails_v8(
+    outcomes: dict[str, Outcome],
+) -> None:
+    found = outcomes["major_mismatch"]
+    assert found.v8["status"] == "fail"
+    named = found.findings("V8/metric")
+    assert any("orders@2" in f["message"] and "1.0.0" in f["message"] for f in named), named
+
+
+def test_an_implementer_the_mart_does_not_read_is_ignored(outcomes: dict[str, Outcome]) -> None:
+    found = outcomes["unread_implementer"]
+    assert found.v8["status"] == "pass", found.v8
+    assert found.findings() == []
+
+
+def test_two_inputs_of_the_mart_implementing_one_entity_fail_v8(
+    outcomes: dict[str, Outcome],
+) -> None:
+    found = outcomes["two_implementers"]
+    assert found.v8["status"] == "fail"
+    named = found.findings("V8/metric")
+    assert any("in.sales.orders_eu" in f["message"] for f in named), named
