@@ -36,11 +36,11 @@ data_file: recharge_channel_map.csv
 - Key không trùng. Nếu có `effective_dating` thì key là `key` cộng `from_column`.
 - Hai khoảng hiệu lực của cùng một key không có ngày chung. Khoảng tính cả hai đầu, `to_column` trống nghĩa là còn hiệu lực (Q-101).
 
-Vì vậy transform join bằng `date >= valid_from and (valid_to is null or date <= valid_to)`. Lịch sử trong [Transforms](transforms.md#lịch-sử-và-giờ-chạy) thì khác: `valid_to` ở đó không nằm trong khoảng.
+Vì vậy transform join bằng `date >= valid_from and (valid_to is null or date <= valid_to)`. Lịch sử trong [Transforms](transforms.md#lịch-sử-và-thời-điểm-chạy) thì khác: `valid_to` ở đó không nằm trong khoảng.
 
 ## Nạp dữ liệu
 
-Transform ghi tên contract làm input. `harness transform build` nạp mọi bảng tham chiếu mà các transform đọc, trước khi build chúng, và mỗi lần đều thay cả bảng.
+Transform ở staging hoặc intermediate ghi tên contract làm input; mart đọc kết quả của nó, vì mart chỉ được đọc `in.*` (TRF-002). `harness transform build` nạp mọi bảng tham chiếu mà các transform đọc, trước khi build chúng, và mỗi lần đều thay cả bảng.
 
 ```yaml
 inputs:
@@ -84,7 +84,7 @@ uv run harness refdata status                                      # mã thoát 
 
 1. Làm xong các file trước đã. Bản duyệt giữ hash của chúng, nên sửa thêm là phải yêu cầu lại.
 2. `request` ghi phiên bản trước và sau thay đổi, cùng các tổng bị chạy. Agent được chạy lệnh này.
-3. Một người đọc báo cáo rồi chạy `approve`. Agent bị từ chối.
+3. Một người đọc báo cáo rồi chạy `approve`. Agent bị từ chối. Duyệt kèm điều kiện thì được tính ngay: bản duyệt giữ các điều kiện nhưng không có lệnh nào để đóng, nên nếu cần sửa trước thì hãy từ chối.
 4. Profile `solo`: commit bản duyệt bằng khóa sign-off, giống một [cổng](lifecycle.md#ký-duyệt). Profile `enterprise`: mỗi người duyệt review pull request và truyền `--pr`.
 
 Ai duyệt: gộp vai trò ở `artifacts.reference_data` trong `governance/approval_matrix.yaml` với vai trò ghi trong spec. Nếu có dòng bị đổi trong một mart mà số liệu đối soát so với nó thì data owner cũng phải duyệt (Q-102).

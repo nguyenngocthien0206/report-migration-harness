@@ -40,7 +40,7 @@ So a transform joins on `date >= valid_from and (valid_to is null or date <= val
 
 ## Loading
 
-A transform names the contract as an input. `harness transform build` loads every reference table that the transforms read, before them, and replaces the whole table each time.
+A staging or intermediate transform names the contract as an input; a mart reads the result, because marts read only `in.*` (TRF-002). `harness transform build` loads every reference table that the transforms read, before them, and replaces the whole table each time.
 
 ```yaml
 inputs:
@@ -84,7 +84,7 @@ uv run harness refdata status                                      # exit 1 when
 
 1. Finish the files first. The record holds their hashes, so any later edit needs a new request.
 2. `request` writes the record with the version before and after the change, and the totals that move. Agents may run it.
-3. A human reads the report and runs `approve`. Agents are refused.
+3. A human reads the report and runs `approve`. Agents are refused. An approval with conditions counts at once: the record keeps the conditions, but no command closes them, so reject the change when something must be fixed first.
 4. Profile `solo`: commit the record with the sign-off key, as for a [gate](lifecycle.md#sign-offs). Profile `enterprise`: each approver reviews the pull request and passes `--pr`.
 
 Who approves: the roles of `artifacts.reference_data` in `governance/approval_matrix.yaml` and those of the spec, together. When rows move in a mart that a control figure is compared with, the data owner approves too (Q-102).

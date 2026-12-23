@@ -56,7 +56,7 @@ def refdata_findings(
     base: str,
     before: Project,
     after: Project,
-    tables: Collection[str],
+    tables: Mapping[str, Collection[str]],
     env: Mapping[str, str],
 ) -> Iterator[Finding]:
     """Yield an error for every changed table without an approval of exactly this change."""
@@ -68,7 +68,7 @@ def refdata_findings(
         reader = open_forge(config, env) if config is not None else None
     except (ConfigError, ValueError) as error:
         for name in tables:
-            yield _error(after, name, f"its approval cannot be checked: {error}")
+            yield _error(after, name, tables[name], f"its approval cannot be checked: {error}")
         return
     trusted = show_file(root, base, ALLOWED_SIGNERS)
     with tempfile.TemporaryDirectory() as folder:
@@ -76,7 +76,9 @@ def refdata_findings(
         signers.write_bytes(trusted or b"")
         for name in tables:
             if governance.profile == "solo" and trusted is None:
-                yield _error(after, name, "the base branch trusts no sign-off key yet")
+                yield _error(
+                    after, name, tables[name], "the base branch trusts no sign-off key yet"
+                )
                 continue
             verdict = judge(
                 after, governance, name, now=datetime.now(UTC), reader=reader, signers=signers
@@ -85,7 +87,7 @@ def refdata_findings(
             if verdict.status not in ("missing", "invalid"):
                 problems += _other_change(root, base, before, after, name)
             if problems:
-                yield _error(after, name, " ".join(problems))
+                yield _error(after, name, tables[name], " ".join(problems))
 
 
 def _other_change(
@@ -101,7 +103,7 @@ def _other_change(
         yield "The approval is for another version of the table."
 
 
-def _error(project: Project, name: str, why: str) -> Finding:
+def _error(project: Project, name: str, files: Collection[str], why: str) -> Finding:
     try:
         where = record_path(project, name)
     except HarnessError:
@@ -110,7 +112,8 @@ def _error(project: Project, name: str, why: str) -> Finding:
     return Finding(
         rule="RDM-001",
         severity="error",
-        message=f"`{name}` changed, but its approval does not count: {why}",
+        message=f"`{name}` changed ({', '.join(sorted(files))}), but its approval does not "
+        f"count: {why}",
         hint=HINT.format(name=name),
         location=where,
     )

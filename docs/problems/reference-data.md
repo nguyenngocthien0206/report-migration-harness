@@ -29,4 +29,5 @@ A one-line mapping change can shift a KPI more than any code change. It needs th
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-23: built. `harness transform build` and `harness verify` load reference tables with both bindings; RDM-001 checks the rows; `harness refdata impact|request|approve|status`; the guard asks for the steward's approval of exactly the change; four draft demo tables; user docs; Q-100 to Q-103. Left: the owner's review of the four tables and their approval records.
 - 2026-12-23: plan approved. Owner decisions: a steward approves a change with a signed record `reference_data/<domain>/<name>.approval.yaml` (the label `oracle-change-approved` cannot replace it), and a new table needs one too; the four demo tables live at the root, so the owner signs them before the merge; the impact report shows totals, changed rows and the difference per grouping column of each mart. Status in-progress.
