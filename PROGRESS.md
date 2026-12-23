@@ -58,10 +58,15 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `parity` on branch `problem/parity` (plan approved 2026-12-23).
+- `parity` on branch `problem/parity`: built and reviewed; waiting for the owner's review and `solved` mark.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-23 (`parity`): both sides of a case are collected (bounded by `max_rows`) and compared in memory, so the oracle and the target may live in different engines. With `fail_on_total` a total gets the tolerance of one value of its measure (Q-082).
+- 2026-12-23 (`parity`): hints name an Appendix D category, detected from the most specific pattern to the catch-all (grain, binding, time, units_currency, rounding, nulls, reference_data, filters); a legacy bug is never guessed. Appendix D's order stays the order of human checks (Q-083).
+- 2026-12-23 (`parity`): `parity.md`, `diffs/*.csv` and finding messages mask classified and personal columns; `summary.json` leaves out the totals of a masked measure (Q-084).
+- 2026-12-23 (`parity`): wrong-transform goldens are harness YAML (`replaces`, `expect`), run by `harness.core.parity.wrong` from the tests; no CLI command (Q-085). PAR-004 warns above `max_per_case: 10` accepted differences (Q-086).
+- 2026-12-23 (`parity`): a `workbook_snapshot` next to another oracle mode is compared as a separate, non-gating entry per case (Q-087). `legacy_filter` now applies in mode `workbook_snapshot` too, as Q-075 says; mode `emulated` uses the environment's address when it is a DuckDB file.
 - 2026-12-22 (`legacy-oracle`): `legacy_filter`, `postfilter` and `legacy_expr` are canonical SQL over the oracle's result columns and run on the reference engine after the answer is collected, in every mode (Q-075). `parity.max_rows` counts before them.
 - 2026-12-22 (`legacy-oracle`): the oracle answer is typed by the result set of the bundle and sorted by every column; `oracle run` writes CSV in the golden text format, without a generated header (Q-077).
 - 2026-12-22 (`legacy-oracle`): the emulation keeps the T-SQL meanings listed in Q-076 and refuses the rest with exit 2 and the hint to write `emulation.sql`. A procedure without one is emulated only when it is DECLARE/SET plus one SELECT; variables are inlined as casts.
@@ -167,6 +172,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-082 (compare in memory, totals tolerance), Q-083 (hint detection and order), Q-084 (masking), Q-085 (wrong-transform format, V7 goldens judged by rule), Q-086 (PAR-004 cap), Q-087 (workbook snapshot as a separate entry), from `parity`, each with a default in use and a proposed SPEC wording where SPEC is silent.
 - Q-075 (where the oracle filters run), Q-076 (T-SQL meanings the emulation keeps), Q-077 (value types and CSV text), Q-078 (which case a procedure snapshot answers), Q-079 (`call()` for procedures, first result set only), Q-080 (criterion 26 "shared transform", for `modeling-patterns`), Q-081 (LGC-001 in snapshot modes), from `legacy-oracle`, each with a default in use. Q-074 is left to a `/change-request` of SPEC 6.1.
 - Q-064 (`.xlsb`, owner: reject per D-040; SPEC 5.4.1 wording for a change request), Q-065 (LGC-003 `covers`, owner), Q-066 (presentation refs), Q-067 (manual sheets and `reference_data`), Q-068 (file block of a converted `.xls`), Q-069 (macros off and the sandbox reading), Q-070 (Power Query marker), Q-071 (object-bundle items of PRS-001, `report-layer`), Q-072 (example `link` and logic-item count, answered: the example follows the code), Q-073 (encoding of exported VBA), Q-074 (the day `retire` counts from), from `excel-logic-extraction`, each with a default in use.
 - Q-056 (SQL placeholders), Q-057 (Between bounds, answered: exclusive), Q-058 (how library metrics count), Q-059 (pack checks as `custom` rules), Q-060 (what `implemented` needs, answered: a green V1 to V7 run; SPEC 9 wording for the next `/change-request`), Q-061 (V6 and V7 after a failure), Q-062 (evidence folders of G4 to G6), Q-063 (severity default), from `verify-pipeline`, each with a default in use.
@@ -185,10 +191,17 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `parity`:
+- The aggregate/bucket-hash mode for large reports (stretch) is not built; `max_rows` bounds every case.
+- Wrong-transform goldens exist for RET-001 only; RET-002 and RET-003 come with their reference solutions in `industry-packs`.
+- RET-001's untrimmed-region quirk is caught by V7 (`mart_rev_region_valid`), because the profile's `trim_strings` hides it from parity (Q-085).
+- The root RET-001 evidence is committed while RET-001 stays `inventoried`; its `legacy.oracle` and `parity` block wait for the owner's review. Re-run `harness verify RET-001` when tool versions change.
+- Pushing `legacy_filter` into the legacy SQL is still not done (Q-075).
+
 From `legacy-oracle`:
 - `live` = `emulated` ran green once on this machine (x86-64); the `legacy-live` CI job has not run yet (first push).
 - The case-insensitive collation and the trailing-space comparison of SQL Server are not emulated, and division by zero gives null instead of error 8134 (Q-076).
-- `parity.max_rows` bounds the answer before `legacy_filter` runs, so a view larger than that cannot be filtered down; pushing the filter into the legacy SQL is left to `parity` (Q-075).
+- `parity.max_rows` bounds the answer before `legacy_filter` runs, so a view larger than that cannot be filtered down; pushing the filter into the legacy SQL is left to `parity` (Q-075). (Still open after `parity`.)
 - A procedure's snapshot answers only its first case (Q-078), and `live`/`emulated` read only the first result set (Q-079).
 - The 8 migrations at the root stay `inventoried` with no `legacy.oracle` or `parity.cases`; the tests build their own project. WVR-0002 (CON-010 on the root mart) and the dropped `evals` references are still open.
 - The TEL-002 upstream transform itself is built by `modeling-patterns` (Q-080).
@@ -197,21 +210,21 @@ From `excel-logic-extraction`:
 - The example fixture `evidence/summary.json` of RET-001 keeps the `specified` oracle hash it was verified with; the manifest records the new one after the owner's Q-072 change. G3 binds the summary by hash, so it is not rewritten.
 - PRS-001 enumerates workbook items only; result-set columns, sorting and totals of the object bundle wait for `report-layer` (Q-071).
 - The goldens were written with LibreOffice 26.2; CI installs 24.2. The MKT-001 golden must be confirmed by the first CI run (`HARNESS_REQUIRE_SOFFICE=1` makes a missing LibreOffice fail there).
-- Wrong transforms named in `covers` are not run yet (`parity`).
+- Wrong transforms named in `covers` are not run yet (`parity`). (Done by `parity` for RET-001.)
 - SPEC 5.4.1 still says `.xlsb` is converted (Q-064, change request).
 
 From `verify-pipeline`:
 - No shipped contract uses a pack-check rule: the fixture and `evals/reference` mart contracts are oracle-hashed, and the root contracts must equal them. The format is shown in the docs and the tests.
 - `hashes.rendered` covers the transform renders only; ingestion renders are not hashed yet.
 - No step lists `artifacts` yet, so G3 reviews `summary.json` only; `parity` and `reconciliation` must list their `evidence/...` files.
-- The root `migrations/RET-001-…/evidence/summary.json` is not committed: it changes with every run and RET-001 is still `inventoried`.
-- SPEC ties persona tests (V10) to access policies and V13 to reconciliation, but the problem files give V10 to V12 to `agent-runtime` and V13 to `parity`; verify follows the problem files. Worth a look at the next `/change-request`.
+- The root `migrations/RET-001-…/evidence/summary.json` is not committed: it changes with every run and RET-001 is still `inventoried`. (Committed by `parity`, owner's decision 2026-12-23.)
+- SPEC ties persona tests (V10) to access policies, but the problem files give V10 to V12 to `agent-runtime`; verify follows the problem files. Worth a look at the next `/change-request`. V13 now belongs to `reconciliation`, as SPEC says (owner, 2026-12-23).
 - The full verify of RET-001 takes about 30 s (plain_sql) and the heavy verify tests about 4 minutes; they run in their own CI part.
 
 From `pack-framework`:
 - 2026-12-22: the owner reviewed the 10 files of `packs/core` (README EN/VI, glossary, 4 checks, 3 profiles); the draft headers are removed and `packs.lock` is regenerated.
 - `semantic-layer`: reference contracts of packs are listed as `not_checked`; they need a format and a check that metric fixtures and `harness.columnMap` match their columns. Running fixtures through both semantic bindings in `packs.yml` also comes there.
-- `parity`: applying parity profiles to the parity spec of a manifest. (V7 runs pack checks since `verify-pipeline`.)
+- `parity`: applying parity profiles to the parity spec of a manifest. (V7 runs pack checks since `verify-pipeline`; profiles are applied since `parity`.)
 - PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.
 - PCK-003 counts `parameters` as formula, so adding an optional parameter whose default keeps the result also needs a major version.
 - `semantic-layer`: the keys of `harness.columnMap` are not checked against the columns of the reference entity (D-054); this needs the reference-contract format.
@@ -307,6 +320,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). Waiting for the owner's review of the root oracle data and parity block, and the `solved` mark.
 - 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Live tests green on this machine (53 passed, `live` = `emulated` for all 16 cases); full suite 7289 passed, 54 skipped. The owner accepted the emulations and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `excel-logic-extraction`: `excel_workbook` extractor, workbook linking in `inventory scan --workbooks`, workbook bundles in `harness extract`, `harness workbook extract|recompute`, PRS-001 and LGC-003; goldens for the 8 workbooks; CI part `tests/workbooks` with LibreOffice. spec-guardian passed with follow-ups; majors and minors fixed with tests or recorded as Q-067 to Q-074. Full suite 7087 passed, 37 skipped. The owner had the example aligned with the code (Q-072, new `oracle_hash` in the example manifests) and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `verify-pipeline`: `harness verify` V1 to V7 and V5b in a sandbox per migration, with `summary.json` evidence; pack checks as ODCS `custom` rules with lint; `implemented` needs a green V1 to V7 run on the current inputs; G3 to G6 review their own evidence. spec-guardian blocked once (unbuilt mart passed V5, SQL errors ended in exit 3) plus majors (what `implemented` needs, the inputs hash, G3 at an older commit, `text` rules, null keys); all fixed with tests and Q-056 to Q-063. The re-review passed with follow-ups (a crash on a hidden landing failure, engine errors versus infrastructure, versions checked first), fixed. The owner kept exclusive Between bounds (Q-057) and a green V1 to V7 run for `implemented` (Q-060), and marked it solved. Next: `/next-problem`.
