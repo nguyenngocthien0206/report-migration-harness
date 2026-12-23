@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "a498b710bf244f85a302b2adc619e2b3",
-  "git_sha": "e616ba136b6e4d69c1300814a6d03dda7a2a559f",
-  "started_at": "2026-12-23T02:33:22Z",
-  "finished_at": "2026-12-23T02:33:45Z",
+  "run_id": "e16f687de27147239dab48b307a4b990",
+  "git_sha": "8e31e7503113f44054d25c2fa56ba3e87ab315f0",
+  "started_at": "2026-12-23T04:16:18Z",
+  "finished_at": "2026-12-23T04:16:52Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -12,8 +12,8 @@
     "standards": "1.0.0",
     "packs": {
       "core": {
-        "version": "1.0.0",
-        "sha256": "4ea0468dd320a34741cc1f8323c38b722a56f7406fc0ff2cf8f86ce9b5023262"
+        "version": "1.1.0",
+        "sha256": "076b998a5dfe0ef1c9d225f292ed2b296050df6d80f7e59247d7f22c09ae9b95"
       },
       "marketing": {
         "version": "0.1.0",
@@ -84,7 +84,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 1259,
+      "duration_ms": 1822,
       "findings": [],
       "artifacts": []
     },
@@ -92,7 +92,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 89,
+      "duration_ms": 185,
       "findings": [],
       "artifacts": [],
       "note": "No legacy bundle yet, so the postfilter is checked from `extracted` on."
@@ -101,7 +101,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 4,
+      "duration_ms": 14,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 4870,
+      "duration_ms": 7504,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 296,
+      "duration_ms": 402,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 15284,
+      "duration_ms": 22367,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 156,
+      "duration_ms": 237,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 68,
+      "duration_ms": 81,
       "findings": [],
       "artifacts": []
     },
@@ -153,13 +153,13 @@
       "duration_ms": 0,
       "findings": [],
       "artifacts": [],
-      "note": "Comes with the problem `semantic-layer`."
+      "note": "No mart column of the migration names a `harness.metricRef`, so no metric is checked."
     },
     {
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 476,
+      "duration_ms": 701,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
