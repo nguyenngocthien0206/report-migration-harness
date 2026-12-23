@@ -20,6 +20,7 @@ Packs turn domain experience into tests.
 
 ## Notes
 - Draft with the `pack-sme` subagent; you review every metric definition before this is marked solved.
+- 2026-12-23 (from `semantic-layer`): once the root RET-001 mart names a `harness.metricRef`, V8 runs before V9 on every verify, so the wrong-transform goldens (for example `no_vat.yaml`) may fail at V8 first; their `expect` must allow it. V8 findings carry no Appendix D category yet (Q-085, Q-088). The `core` metrics are a draft (`draft-needs-sme-review`) until the owner reviews them.
 - 2026-12-22: sources follow D-053 (Databricks industry data models only to check coverage, never opened or copied; CDM as a reference only). The three packs declare `id_prefix` RET, TEL and MKT (SPEC 15.1). The other industries and the functional areas have their own problems, which depend on this one (SPEC 15.4.1).
 
 ## Log

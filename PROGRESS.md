@@ -58,10 +58,13 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `semantic-layer` on branch `problem/semantic-layer` (plan approved 2026-12-23).
+- `semantic-layer` on branch `problem/semantic-layer`: built and reviewed 2026-12-23; waiting for the owner's review of the `core` metrics and the solved mark.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-23 (`semantic-layer`): V8 compares a mart column with a metric fixture at fixture-total level; non-additive metrics only when the mart has one row; rounding widens the tolerance by half a unit per row on both sides (Q-088). V8 needs no build and runs after V1 to V3, also when V4 or V5 failed.
+- 2026-12-23 (owner, `semantic-layer`): the `metricflow` binding is native: one semantic model per reference entity, every column a dimension, measures and filters from the canonical metric, MetricFlow aggregates; it runs `dbt parse` and `explain` without dbt-metricflow, and the SQL runs in the sandbox (Q-089). Pack `binding_templates/metricflow/` files are not read.
+- 2026-12-23 (`semantic-layer`): the Ossie 0.1.1 export folds filters and rounding into one aggregate expression per metric and lists lost and folded constructs in `unsupported.yaml` (Q-090). A binding that is not installed exits 2 in `harness metrics` and gives a V8 warning.
 - 2026-12-23 (`parity`): both sides of a case are collected (bounded by `max_rows`) and compared in memory, so the oracle and the target may live in different engines. With `fail_on_total` a total gets the tolerance of one value of its measure (Q-082).
 - 2026-12-23 (`parity`): hints name an Appendix D category, detected from the most specific pattern to the catch-all (grain, binding, time, units_currency, rounding, nulls, reference_data, filters); a legacy bug is never guessed. Appendix D's order stays the order of human checks (Q-083).
 - 2026-12-23 (`parity`): `parity.md`, `diffs/*.csv` and finding messages mask classified and personal columns; `summary.json` leaves out the totals of a masked measure (Q-084).
@@ -172,6 +175,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-088 (V8 at fixture-total level), Q-089 (MetricFlow adaptations, native design), Q-090 (Ossie folding and unsupported constructs), from `semantic-layer`, each with a default in use. Q-004, Q-005 and Q-015 are resolved.
 - Q-082 (compare in memory, totals tolerance), Q-083 (hint detection and order), Q-084 (masking), Q-085 (wrong-transform format, V7 goldens judged by rule), Q-086 (PAR-004 cap), Q-087 (workbook snapshot as a separate entry), from `parity`, each with a default in use and a proposed SPEC wording where SPEC is silent.
 - Q-075 (where the oracle filters run), Q-076 (T-SQL meanings the emulation keeps), Q-077 (value types and CSV text), Q-078 (which case a procedure snapshot answers), Q-079 (`call()` for procedures, first result set only), Q-080 (criterion 26 "shared transform", for `modeling-patterns`), Q-081 (LGC-001 in snapshot modes), from `legacy-oracle`, each with a default in use. Q-074 is left to a `/change-request` of SPEC 6.1.
 - Q-064 (`.xlsb`, owner: reject per D-040; SPEC 5.4.1 wording for a change request), Q-065 (LGC-003 `covers`, owner), Q-066 (presentation refs), Q-067 (manual sheets and `reference_data`), Q-068 (file block of a converted `.xls`), Q-069 (macros off and the sandbox reading), Q-070 (Power Query marker), Q-071 (object-bundle items of PRS-001, `report-layer`), Q-072 (example `link` and logic-item count, answered: the example follows the code), Q-073 (encoding of exported VBA), Q-074 (the day `retire` counts from), from `excel-logic-extraction`, each with a default in use.
@@ -191,6 +195,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `semantic-layer`:
+- Needs SME review: the six `packs/core` metrics, the `transactions` reference contract and their 19 fixtures are marked `draft-needs-sme-review` (the plan said four metrics); `core` 1.1.0 is `stable` while they are draft.
+- Root RET-001 V8 is `skipped`: no root mart column names a `harness.metricRef` (its contract must equal `evals/reference`); `industry-packs` adds it, and the wrong-transform goldens may then fail at V8 first.
+- No test runs V8 and V9 together with V8 active; the example project has no V9 oracle.
+- MetricFlow runs on DuckDB only (`platform-rendering`); the example template `binding_templates/metricflow/orders.yml` (a copy of `docs/examples`) is not read and its header still says the syntax is unverified.
+- V8 findings carry no Appendix D category (Q-085); an error that cancels out across mart dimensions goes unseen (Q-088).
+- The `columnMap` keys are still not checked against the reference entity's columns (D-054); `cube` stays a stub.
+
 From `parity`:
 - The aggregate/bucket-hash mode for large reports (stretch) is not built; `max_rows` bounds every case.
 - Wrong-transform goldens exist for RET-001 only; RET-002 and RET-003 come with their reference solutions in `industry-packs`.
@@ -223,7 +235,7 @@ From `verify-pipeline`:
 
 From `pack-framework`:
 - 2026-12-22: the owner reviewed the 10 files of `packs/core` (README EN/VI, glossary, 4 checks, 3 profiles); the draft headers are removed and `packs.lock` is regenerated.
-- `semantic-layer`: reference contracts of packs are listed as `not_checked`; they need a format and a check that metric fixtures and `harness.columnMap` match their columns. Running fixtures through both semantic bindings in `packs.yml` also comes there.
+- `semantic-layer`: reference contracts of packs are listed as `not_checked`; they need a format and a check that metric fixtures and `harness.columnMap` match their columns. Running fixtures through both semantic bindings in `packs.yml` also comes there. (Done by `semantic-layer`: reference contracts are checked as ODCS 3.2.0 and `packs.yml` runs `harness metrics test --all`; checking fixtures and `columnMap` against their columns is still open.)
 - `parity`: applying parity profiles to the parity spec of a manifest. (V7 runs pack checks since `verify-pipeline`; profiles are applied since `parity`.)
 - PCK-003 follows a metric by its path; moving a metric file and changing its formula in one branch is not caught.
 - PCK-003 counts `parameters` as formula, so adding an optional parameter whose default keeps the result also needs a major version.
@@ -320,6 +332,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-23, `semantic-layer`: metric compiler and fixture runner in `harness.core.semantic`, `harness metrics test|render`, bindings `sql_views`, native `metricflow` and render-only `ossie` 0.1.1, V8 in `harness verify`, `packs/core` 1.1.0 with six draft metrics, reference contracts checked as ODCS 3.2.0, semantic bindings in the profiles. spec-guardian passed with follow-ups; the owner chose native MetricFlow; the findings are fixed with tests or recorded (Q-088 to Q-090). Next: the owner reviews the core metrics and marks it solved.
 - 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). The owner reviewed the root oracle data and parity block and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Live tests green on this machine (53 passed, `live` = `emulated` for all 16 cases); full suite 7289 passed, 54 skipped. The owner accepted the emulations and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `excel-logic-extraction`: `excel_workbook` extractor, workbook linking in `inventory scan --workbooks`, workbook bundles in `harness extract`, `harness workbook extract|recompute`, PRS-001 and LGC-003; goldens for the 8 workbooks; CI part `tests/workbooks` with LibreOffice. spec-guardian passed with follow-ups; majors and minors fixed with tests or recorded as Q-067 to Q-074. Full suite 7087 passed, 37 skipped. The owner had the example aligned with the code (Q-072, new `oracle_hash` in the example manifests) and marked it solved. Next: `/next-problem`.
