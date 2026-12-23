@@ -33,6 +33,7 @@ from harness.core.protection import (
     reached,
     reserved_ids,
 )
+from harness.core.refdata.guarding import changed_tables, refdata_findings
 from harness.core.standards.breaking import breaking_findings
 from harness.errors import ConfigError
 from harness.interfaces import Finding
@@ -69,7 +70,8 @@ def check_changes(
     """Check every change since the base. What is protected is decided by the base alone.
 
     The label approves oracle changes. It never approves a sign-off finding or a formula change
-    without a major version (PCK-003), or a breaking contract change without one (CON-012).
+    without a major version (PCK-003), a breaking contract change without one (CON-012), or a
+    change of reference data that its steward did not approve (RDM-001).
     """
     root = Path(os.path.realpath(root))
     commit = merge_base(root, base)
@@ -79,12 +81,14 @@ def check_changes(
     closed = closed_folders(before)
     reserved = reserved_ids(before)
     approved = LABEL in labels
+    tables = changed_tables(before, after, changed)
+    stewarded = {path for files in tables.values() for path in files}
     findings: list[Finding] = []
     for path in changed:
         if MANIFEST.match(path):
             findings.extend(_check_manifest(before, after, path, changed))
         reason = protected.get(path) or _closed(path, closed)
-        if reason:
+        if reason and path not in stewarded:  # `refdata_findings` checks those
             findings.append(_finding("guard/oracle", path, f"Approved file changed. {reason}"))
         else:
             findings.extend(_check_id(after, path, reserved))
@@ -97,6 +101,7 @@ def check_changes(
     findings.extend(formula_findings(before, after, changed))
     findings.extend(breaking_findings(before, after, changed))
     variables = os.environ if env is None else env
+    findings.extend(refdata_findings(root, commit, before, after, tables, variables))
     findings.extend(signoff_findings(root, commit, before, after, changed, variables))
     return GuardReport(commit, approved, tuple(changed), tuple(findings))
 

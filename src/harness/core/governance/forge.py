@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from harness.core.artifacts.governance import Approval, Signoff
 from harness.core.governance.model import Governance
 from harness.core.governance.rules import (
+    Decided,
     Needed,
     approving,
     break_glass_problems,
@@ -94,7 +95,7 @@ class ForgeReader:
 
 def forge_problems(
     governance: Governance,
-    record: Signoff,
+    record: Decided,
     need: Needed,
     *,
     domain: str | None,
@@ -143,7 +144,7 @@ def forge_problems(
             author_cannot_approve=rules.author_cannot_approve,
         )
     )
-    if record.break_glass:
+    if isinstance(record, Signoff) and record.break_glass:
         if rules.break_glass is None:
             found.append("The approval matrix allows no break-glass sign-off (SGN-003).")
         else:

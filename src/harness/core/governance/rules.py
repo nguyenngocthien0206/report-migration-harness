@@ -5,11 +5,24 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from harness.core.artifacts.base import ApprovalRule
 from harness.core.artifacts.governance import Approval, Signoff
 
 APPROVING = ("approve", "approve_with_conditions")
+
+
+class Decided(Protocol):
+    """A record that people approve: a gate sign-off, or a change of reference data."""
+
+    @property
+    def approvals(self) -> list[Approval]:
+        """The decisions so far."""
+
+    @property
+    def requested_at(self) -> str:
+        """When the approvals were asked for."""
 
 
 def is_agent(principal: str) -> bool:
@@ -37,20 +50,30 @@ class Needed:
         return (*self.all_of, *self.any_of)
 
 
-def needed(rule: ApprovalRule, *, regulatory: bool, only: Sequence[str] = ()) -> Needed:
-    """Return the roles a gate needs. `only` replaces the rule, as for G6-lite."""
+def needed(
+    rule: ApprovalRule,
+    *,
+    regulatory: bool,
+    control_figures: bool = False,
+    only: Sequence[str] = (),
+) -> Needed:
+    """Return the roles a gate or an artifact needs. `only` replaces the rule, as for G6-lite.
+
+    `control_figures`: the change moves numbers that a control figure stands behind (SPEC 33.2).
+    """
     if only:
         return Needed(tuple(only), ())
-    extra = rule.add_if_regulatory if regulatory else []
+    extra = [*rule.add_if_regulatory] if regulatory else []
+    extra += rule.add_if_control_figure_impact if control_figures else []
     return Needed(tuple(dict.fromkeys([*rule.all_of, *extra])), tuple(rule.any_of))
 
 
-def approving(record: Signoff) -> list[Approval]:
+def approving(record: Decided) -> list[Approval]:
     """Return the approvals that say yes."""
     return [item for item in record.approvals if item.decision in APPROVING]
 
 
-def status_of(record: Signoff, need: Needed, changed: Sequence[str]) -> str:
+def status_of(record: Decided, need: Needed, changed: Sequence[str]) -> str:
     """Compute `status` (SPEC 27.2). Changed evidence wins over everything else."""
     if changed:
         return "invalidated"
@@ -63,7 +86,7 @@ def status_of(record: Signoff, need: Needed, changed: Sequence[str]) -> str:
     return "approved"
 
 
-def open_conditions(record: Signoff) -> list[str]:
+def open_conditions(record: Decided) -> list[str]:
     """Return the ids of conditions that are not closed."""
     return [
         condition.id
@@ -73,7 +96,7 @@ def open_conditions(record: Signoff) -> list[str]:
     ]
 
 
-def agent_problems(record: Signoff) -> list[str]:
+def agent_problems(record: Decided) -> list[str]:
     """SGN-001: an approval by an agent makes the record invalid."""
     return [
         f"`{item.principal}` is an agent, and agents never approve (SGN-001)."
@@ -83,7 +106,7 @@ def agent_problems(record: Signoff) -> list[str]:
 
 
 def separation_problems(
-    record: Signoff, *, authors: set[str], min_humans: int, author_cannot_approve: bool
+    record: Decided, *, authors: set[str], min_humans: int, author_cannot_approve: bool
 ) -> list[str]:
     """SGN-002: enough distinct humans approve, and none of them wrote the change."""
     found = []
@@ -93,8 +116,9 @@ def separation_problems(
             found.append(f"`{principal}` wrote the change and cannot approve it (SGN-002).")
     others = people - authors if author_cannot_approve else people
     if len(others) < min_humans:
+        what = f"Gate {record.gate}" if isinstance(record, Signoff) else "The change"
         found.append(
-            f"Gate {record.gate} needs {min_humans} distinct humans who did not write the change; "
+            f"{what} needs {min_humans} distinct humans who did not write the change; "
             f"it has {len(others)} (SGN-002)."
         )
     return found

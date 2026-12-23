@@ -5,7 +5,6 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from harness.core.artifacts.governance import Signoff
 from harness.core.git import (
     Signature,
     changed_outside,
@@ -15,7 +14,7 @@ from harness.core.git import (
     signature,
 )
 from harness.core.governance.model import Governance
-from harness.core.governance.rules import approving
+from harness.core.governance.rules import Decided, approving
 from harness.core.project import Project
 from harness.errors import ConfigError
 
@@ -32,7 +31,7 @@ def solo_problems(
     project: Project,
     governance: Governance,
     path: str,
-    record: Signoff,
+    record: Decided,
     signers: Path | None = None,
 ) -> list[str]:
     """Return why a `solo` record does not count yet.

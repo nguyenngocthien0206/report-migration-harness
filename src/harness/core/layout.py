@@ -70,6 +70,7 @@ PATTERNS: tuple[tuple[str, str], ...] = (
     ("governance/policies/retention.yaml", "retention_policy"),
     ("waves/*.yaml", "wave"),
     ("reference_data/*/*.refdata.yaml", "refdata"),
+    ("reference_data/*/*.approval.yaml", "refdata_approval"),
     ("deliveries/*.delivery.yaml", "delivery"),
     ("reports/*/*.report.yaml", "report"),
     ("infrastructure/*/*.resources.yaml", "resources"),
