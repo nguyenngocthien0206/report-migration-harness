@@ -24,7 +24,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
-| `semantic-layer` | in-progress | | branch `problem/semantic-layer` |
+| `semantic-layer` | solved | 2026-12-23 | branch `problem/semantic-layer` |
 | `industry-packs` | open | | |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
@@ -58,7 +58,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `semantic-layer` on branch `problem/semantic-layer`: built and reviewed 2026-12-23; waiting for the owner's review of the `core` metrics and the solved mark.
+- None in progress: `semantic-layer` is solved (2026-12-23) on branch `problem/semantic-layer`, waiting to be merged. Next: `/next-problem`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -196,7 +196,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Known gaps and follow-ups
 From `semantic-layer`:
-- Needs SME review: the six `packs/core` metrics, the `transactions` reference contract and their 19 fixtures are marked `draft-needs-sme-review` (the plan said four metrics); `core` 1.1.0 is `stable` while they are draft.
+- 2026-12-23: the owner reviewed the six `packs/core` metrics, the `transactions` reference contract and the 19 fixtures and kept all six (the plan said four); the draft markers are removed and `packs.lock` is regenerated.
 - Root RET-001 V8 is `skipped`: no root mart column names a `harness.metricRef` (its contract must equal `evals/reference`); `industry-packs` adds it, and the wrong-transform goldens may then fail at V8 first.
 - No test runs V8 and V9 together with V8 active; the example project has no V9 oracle.
 - MetricFlow runs on DuckDB only (`platform-rendering`); the example template `binding_templates/metricflow/orders.yml` (a copy of `docs/examples`) is not read and its header still says the syntax is unverified.
@@ -332,7 +332,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-23, `semantic-layer`: metric compiler and fixture runner in `harness.core.semantic`, `harness metrics test|render`, bindings `sql_views`, native `metricflow` and render-only `ossie` 0.1.1, V8 in `harness verify`, `packs/core` 1.1.0 with six draft metrics, reference contracts checked as ODCS 3.2.0, semantic bindings in the profiles. spec-guardian passed with follow-ups; the owner chose native MetricFlow; the findings are fixed with tests or recorded (Q-088 to Q-090). Next: the owner reviews the core metrics and marks it solved.
+- 2026-12-23, `semantic-layer`: metric compiler and fixture runner in `harness.core.semantic`, `harness metrics test|render`, bindings `sql_views`, native `metricflow` and render-only `ossie` 0.1.1, V8 in `harness verify`, `packs/core` 1.1.0 with six draft metrics, reference contracts checked as ODCS 3.2.0, semantic bindings in the profiles. spec-guardian passed with follow-ups; the owner chose native MetricFlow; the findings are fixed with tests or recorded (Q-088 to Q-090). The owner reviewed the core metrics, kept all six and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). The owner reviewed the root oracle data and parity block and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `legacy-oracle`: oracle runner with four modes, canonical SQL filters on the reference engine, T-SQL emulation under `harness.core.sql`, `harness oracle run`, connector `call()`, LGC-001 and LGC-002, CI job `legacy-live`, emulations of RET-002, RET-003 and TEL-002; root plan regenerated. spec-guardian blocked on the live test not having run; majors and minors fixed with tests or recorded as Q-075 to Q-081. Live tests green on this machine (53 passed, `live` = `emulated` for all 16 cases); full suite 7289 passed, 54 skipped. The owner accepted the emulations and marked it solved. Next: `/next-problem`.
 - 2026-12-22, `excel-logic-extraction`: `excel_workbook` extractor, workbook linking in `inventory scan --workbooks`, workbook bundles in `harness extract`, `harness workbook extract|recompute`, PRS-001 and LGC-003; goldens for the 8 workbooks; CI part `tests/workbooks` with LibreOffice. spec-guardian passed with follow-ups; majors and minors fixed with tests or recorded as Q-067 to Q-074. Full suite 7087 passed, 37 skipped. The owner had the example aligned with the code (Q-072, new `oracle_hash` in the example manifests) and marked it solved. Next: `/next-problem`.
