@@ -9,7 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from harness.core.refdata.compare import Group, MartImpact
+from harness.core.refdata.compare import GROUPS, Group, MartImpact
 from harness.core.refdata.impact import Impact
 from harness.core.writing import write_text
 
@@ -49,7 +49,7 @@ def impact_block(impact: Impact) -> dict[str, Any]:
     marts = []
     for mart in impact.marts:
         entry = asdict(mart)
-        del entry["transform"], entry["groups"]
+        del entry["transform"], entry["groups"], entry["cut"]
         marts.append(entry)
     return {"control_figures_moved": impact.control_figures_moved, "marts": marts}
 
@@ -108,6 +108,9 @@ def _mart(mart: MartImpact) -> list[str]:
         *(_row(item.column, item.before, item.after) for item in mart.measures),
         "",
     ]
+    if mart.cut:
+        names = ", ".join(f"`{name}`" for name in mart.cut)
+        lines += [f"More than {GROUPS:,} values of {names} differ; the largest moves are here.", ""]
     for column in dict.fromkeys(group.column for group in mart.groups):
         lines += _groups(column, [group for group in mart.groups if group.column == column])
     return lines

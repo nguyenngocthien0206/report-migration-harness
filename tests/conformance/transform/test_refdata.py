@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -169,9 +169,16 @@ def runs(folder: Path) -> Results[Any, Any]:
         write_files(project, {f"{FIRST.stem}.csv": text})
         return build(project, *READERS, binding=binding), schemas(project)
 
+    def one_name(binding: str) -> tuple[Done, set[str]]:
+        """Two tables that would load under one name, each read by a transform."""
+        project = synthetic.copy(folder / f"one-name-{binding}")
+        write_files(project, replace(MARK_LIST, physical=FIRST.physical.upper()).files())
+        return build(project, *READERS, binding=binding), schemas(project)
+
     jobs: dict[Any, Any] = {("story", b): partial(story, b) for b in USABLE}
     jobs |= {("tel003", b): partial(tel003, b) for b in USABLE}
     jobs |= {(b, case): partial(refused, b, case) for b in USABLE for case in INVALID}
+    jobs |= {("one name", b): partial(one_name, b) for b in USABLE}
     return parallel(jobs, workers=10)
 
 
@@ -314,6 +321,15 @@ def test_invalid_data_is_refused_before_anything_is_written(
     done, found = runs[binding, case]
     failed(done, 1, "every_type")
     assert not {name for name in found if name.startswith(("dev_", "sbx_"))}
+
+
+@pytest.mark.parametrize("binding", PARAMS)
+def test_two_tables_with_one_name_are_refused(runs: Any, binding: str) -> None:
+    """Every binding refuses, before anything is written. None may overwrite the first table."""
+    done, written = runs["one name", binding]
+    assert done.code == 1
+    assert "both build a table called" in done.out + done.err
+    assert not written
 
 
 @pytest.mark.parametrize("binding", PARAMS)

@@ -39,10 +39,13 @@ def builder_of(project: Project, target: str) -> str | None:
     transforms = project.by_id("transform")
     if target in transforms:
         return target
+    # First, so that no transform takes the place of data that a steward approved.
+    if (table := refdata_for(project, target)) is not None:
+        return table
     for transform_id, artifact in sorted(transforms.items()):
         if (artifact.data.get("output") or {}).get("contract") == target:
             return transform_id
-    return refdata_for(project, target)
+    return None
 
 
 def contract_of(project: Project, name: str) -> Mapping[str, Any]:

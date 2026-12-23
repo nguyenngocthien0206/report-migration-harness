@@ -2,15 +2,26 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
+from collections.abc import Mapping
 from pathlib import Path
 
 from harness.core.git import merge_base, project_at, show_file
+from harness.core.oracle import content_digest
 from harness.core.project import Project
 from harness.core.refdata.data import refdata_files, refdata_named
 from harness.errors import ConfigError
 
 LOCAL = ".local"
+
+
+def digest_of(files: Mapping[str, bytes]) -> str | None:
+    """Return one hash for the spec, the CSV and the contract. None: there is no table."""
+    if not files:
+        return None
+    lines = [f"{content_digest(content)}  {path}\n" for path, content in sorted(files.items())]
+    return hashlib.sha256("".join(lines).encode()).hexdigest()
 
 
 def base_commit(root: Path, ref: str) -> str:

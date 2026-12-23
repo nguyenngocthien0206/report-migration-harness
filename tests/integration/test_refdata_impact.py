@@ -203,6 +203,13 @@ CASES: dict[str, tuple[Change, tuple[str, ...], dict[str, str]]] = {
 }
 
 
+# What somebody could change in a draft before a person approves it.
+EDITED = (
+    ("flag", "control_figures_moved: true", "control_figures_moved: false"),
+    ("rows", "rows_added: 1\n", "rows_added: 0\n"),
+)
+
+
 # --- the runs -----------------------------------------------------------------------------------
 
 
@@ -287,11 +294,34 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Results[str, Ran]
         done = project.json("refdata", "request", CHANNEL_MAP, env=AGENT)
         return Ran(project, done, before, target_state(project))
 
+    def decided() -> Ran:
+        """What a person can do with a draft: the honest one, and two that somebody edited."""
+        project = pristine.copy(folder / "decided")
+        mapped(MAPPED)(GitRepo(project.root), project)
+        done = project.json("refdata", "request", CHANNEL_MAP, env=AGENT)
+        path = project.root / MAP_RECORD
+        principals = project.read("governance/principals.yaml")["principals"]
+
+        def approve(role: str) -> Done:
+            person = ("--decision", "approve", "--by", principals[0]["email"])
+            return project.json("refdata", "approve", CHANNEL_MAP, "--role", role, *person)
+
+        draft_text = path.read_text(encoding="utf-8")
+        more = {}
+        for name, old, new in EDITED:
+            assert old in draft_text
+            path.write_text(draft_text.replace(old, new, 1), encoding="utf-8")
+            more[name] = approve("data_steward")
+        path.write_text(draft_text, encoding="utf-8")
+        for role in ("data_steward", "data_owner"):
+            more[role] = approve(role)
+        return Ran(project, done, {}, target_state(project), more)
+
     jobs: dict[str, Callable[[], Ran]] = {
         name: (lambda name=name: impact(name))  # type: ignore[misc]
         for name in CASES
     }
-    yield parallel(jobs | {"new": new, "request": request}, workers=10)
+    yield parallel(jobs | {"new": new, "request": request, "decided": decided}, workers=10)
     shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -613,6 +643,24 @@ def test_the_record_of_a_new_table_has_no_before(runs: Results[str, Ran]) -> Non
     for entry in found["impact"]["marts"]:
         assert entry["rows_before"] is None
         assert {item["before"] for item in entry["measures"]} <= {None}
+
+
+def test_a_draft_that_somebody_edited_is_not_approved(runs: Results[str, Ran]) -> None:
+    """The steward alone cannot approve a change that moved a control figure."""
+    more = runs["decided"].more
+    assert more["flag"].code == more["rows"].code == 1
+    assert "control figure" in more["flag"].out + more["flag"].err
+    assert "other numbers" in more["rows"].out + more["rows"].err
+
+
+def test_the_data_owner_approves_moved_control_figures_too(runs: Results[str, Ran]) -> None:
+    ran = runs["decided"]
+    ran.done.ok()
+    assert [ran.more[role].code for role in ("data_steward", "data_owner")] == [0, 0]
+    assert ran.more["data_steward"].ok()["status"] == "pending"
+    found = ran.project.read(MAP_RECORD)
+    assert found["status"] == "approved"
+    assert [item["role"] for item in found["approvals"]] == ["data_steward", "data_owner"]
 
 
 # --- the cases tell a right report from a wrong one ---------------------------------------------

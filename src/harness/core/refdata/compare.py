@@ -46,6 +46,7 @@ class MartImpact:
     rows_changed: int = 0
     measures: list[Measure] = field(default_factory=list)
     groups: list[Group] = field(default_factory=list)
+    cut: list[str] = field(default_factory=list)  # columns with more than `GROUPS` groups
 
     @property
     def moved(self) -> bool:
@@ -81,7 +82,9 @@ def compare(database: Any, before: TransformJob | None, after: TransformJob) -> 
     kinds = {column.name: column.kind for column in after.columns}
     for column in after.grain:
         if kinds[column] == "string":
-            result.groups += _groups(database, old, new, column, both)
+            groups, more = _groups(database, old, new, column, both)
+            result.groups += groups
+            result.cut += [column] if more else []
     return result
 
 
@@ -114,23 +117,33 @@ def _rows(
     return int(found[0]), int(found[1]), int(found[2])
 
 
-def _groups(database: Any, old: str, new: str, column: str, names: Sequence[str]) -> list[Group]:
-    """Rows and totals per value of a column, before and after, where any of them differs."""
-    sums = "".join(f", {_sum(name)}" for name in names)
-    found: list[dict[str | None, list[str]]] = []
-    for table in (old, new):
-        sql = (
-            f"select {quote(column)}, cast(count(*) as varchar){sums} "  # noqa: S608
-            f"from {table} group by 1"
-        )
-        rows = database.query(sql, max_rows=GROUPS).rows
-        found.append({row[0]: [str(value) for value in row[1:]] for row in rows})
-    before, after = found
-    nothing = ["0"] * (1 + len(names))
+def _groups(
+    database: Any, old: str, new: str, column: str, names: Sequence[str]
+) -> tuple[list[Group], bool]:
+    """Rows and totals per value of a column where any of them differs, and whether some are cut.
+
+    The database compares, so no value is lost before it had its partner. Beyond `GROUPS`, those
+    that moved most stay.
+    """
+    counted = ["count(*)", *(f"sum({quote(name)})" for name in names)]
+    places = range(len(counted))
+    before = ", ".join(f"{item} as b{i}, null as a{i}" for i, item in enumerate(counted))
+    after = ", ".join(f"null as b{i}, {item} as a{i}" for i, item in enumerate(counted))
+    sides = ", ".join(f"coalesce(max({s}{i}), 0) as {s}{i}" for i in places for s in "ba")
+    shown = ", ".join(f"cast({s}{i} as varchar)" for i in places for s in "ba")
+    moved = " or ".join(f"b{i} <> a{i}" for i in places)
+    most = ", ".join(f"abs(a{i} - b{i}) desc" for i in (*places[1:], 0))
+    found = database.query(
+        f"select v, {shown} from (select v, {sides} from ("  # noqa: S608
+        f"select {quote(column)} as v, {before} from {old} group by 1 union all "
+        f"select {quote(column)} as v, {after} from {new} group by 1) group by v) "
+        f"where {moved} order by {most}, v nulls last",
+        max_rows=GROUPS,
+    )
     groups = []
-    for value in sorted(before.keys() | after.keys(), key=lambda v: (v is None, v or "")):
-        was, now = before.get(value, nothing), after.get(value, nothing)
-        if was != now:
-            measures = tuple(Measure(*item) for item in zip(names, was[1:], now[1:], strict=True))
-            groups.append(Group(column, value, int(was[0]), int(now[0]), measures))
-    return groups
+    for value, was, now, *rest in found.rows:
+        pairs = zip(names, rest[::2], rest[1::2], strict=True)
+        measures = tuple(Measure(name, str(b), str(a)) for name, b, a in pairs)
+        groups.append(Group(column, value, int(was), int(now), measures))
+    groups.sort(key=lambda group: (group.value is None, group.value or ""))
+    return groups, found.truncated

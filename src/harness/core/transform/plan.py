@@ -124,6 +124,20 @@ def as_artifact(job: TransformJob) -> Mapping[str, Any]:
     return job.model_dump(mode="json")
 
 
+def built_twice(jobs: Iterable[TransformJob]) -> str | None:
+    """Say which two jobs write a table of one name. A name is unique in a build, whatever schema.
+
+    Tools differ here: one overwrites the first table without a word, another refuses. So the
+    harness decides before any of them runs.
+    """
+    seen: dict[str, str] = {}
+    for job in jobs:
+        first = seen.setdefault(job.name.lower(), job.id)
+        if first != job.id:
+            return f"`{first}` and `{job.id}` both build a table called `{job.name}`"
+    return None
+
+
 def as_artifacts(jobs: Iterable[TransformJob]) -> dict[str, Any]:
     """Return what bindings render: the transforms, and the reference tables they read."""
     found: dict[str, Any] = {"jobs": [], "refdata": []}

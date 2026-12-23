@@ -40,10 +40,13 @@ def _folder(root: Path | None) -> Path:
     return Path(os.path.realpath(root or find_root(Path.cwd())))
 
 
-def _impact(folder: Path, name: str, base: str | None) -> tuple[Project, Impact, str]:
+def _impact(
+    folder: Path, name: str, base: str | None, run_at: datetime | None = None
+) -> tuple[Project, Impact, str]:
+    run_at = run_at.astimezone(UTC).replace(tzinfo=None) if run_at else run_time()
     project = Project.load(folder)
     ref = base or setting(folder, "HARNESS_BASE_REF", os.environ) or "main"
-    impact = impact_of(project, load_config(folder, os.environ), name, ref, run_time())
+    impact = impact_of(project, load_config(folder, os.environ), name, ref, run_at)
     return project, impact, write_report(folder, impact)
 
 
@@ -88,10 +91,10 @@ def request(
     json_output: JsonOption = False,
 ) -> None:
     """Compute the impact and write a draft approval record. Agents may request."""
-    folder, now = _folder(root), datetime.now(UTC)
+    folder, now = _folder(root), datetime.now(UTC).replace(microsecond=0)
     who = caller(folder, by)
     governance = load_governance(Project.load(folder))
-    project, found, report = _impact(folder, name, base)
+    project, found, report = _impact(folder, name, base, now)
     path, record = approval.request(project, governance, found, now)
     moved = found.control_figures_moved
     roles = approval.need_of(project, governance, name, control_figures=moved).roles
@@ -133,11 +136,15 @@ def approve(
     ] = None,
     comment: Annotated[str | None, typer.Option(help="Comment kept in the record.")] = None,
     pr: Annotated[int | None, typer.Option(help="Pull request you approved (enterprise).")] = None,
+    base: BaseOption = None,
     by: Annotated[str | None, typer.Option(help="You. Default: Git user.email.")] = None,
     root: RootOption = None,
     json_output: JsonOption = False,
 ) -> None:
-    """Add your decision to a requested record. Agents never approve."""
+    """Add your decision to a requested record. Agents never approve.
+
+    In `solo` the impact is computed again first, and must be the one of the record.
+    """
     folder, now = _folder(root), datetime.now(UTC)
     who = caller(folder, by)
     if who.startswith("agent:"):
@@ -154,7 +161,11 @@ def approve(
         comment=comment,
         pr=pr,
     )
-    verdict = approval.approve(project, governance, name, item, now, reader)
+    # An `enterprise` approver may not have the data: the review on the forge protects the draft.
+    again = (
+        (lambda at: _impact(folder, name, base, at)[1]) if governance.profile == "solo" else None
+    )
+    verdict = approval.approve(project, governance, name, item, now, reader, again)
     log_event(
         folder,
         config,

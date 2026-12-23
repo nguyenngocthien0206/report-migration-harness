@@ -13,9 +13,10 @@ from harness.core.governance.gate import open_forge
 from harness.core.governance.model import has_governance, load_governance
 from harness.core.governance.solo import ALLOWED_SIGNERS
 from harness.core.project import Project
-from harness.core.refdata.approval import digest_of, judge, read_approval, record_path
+from harness.core.refdata.approval import judge, read_approval, record_path
 from harness.core.refdata.data import refdata_files, refdata_named
-from harness.core.refdata.versions import files_at, files_now
+from harness.core.refdata.lineage import unlike_impact
+from harness.core.refdata.versions import digest_of, files_at
 from harness.errors import ConfigError, HarnessError
 from harness.interfaces import Finding
 
@@ -31,8 +32,9 @@ def changed_tables(
 ) -> dict[str, set[str]]:
     """Return the changed files of every table that the branch has, by the id of the table.
 
-    Only files of the two reference data folders count, so a spec that names another contract does
-    not take that contract away from the rules that protect it. A deleted table is not here.
+    Files of the two reference data folders count, and a `ref.` contract in any folder. So a spec
+    that names another contract does not take it away from the rules that protect it. A deleted
+    table is not here.
     """
     if not (has_governance(after) or has_governance(before)):
         return {}
@@ -45,10 +47,20 @@ def changed_tables(
                     files.add(record_path(project, name))
                 except HarnessError:
                     continue  # an invalid spec: `harness lint` reports it
-        mine = {path for path in files & set(changed) if path.startswith(FOLDERS)}
+        own = {*_contracts(before, name), *_contracts(after, name)}
+        mine = {p for p in files & set(changed) if p.startswith(FOLDERS) or p in own}
         if mine:
             found[name] = mine
     return found
+
+
+def _contracts(project: Project, name: str) -> Iterator[str]:
+    """The file that holds the reference contract of a table, wherever it is."""
+    spec = refdata_named(project, name)
+    contract = str(spec.data.get("contract")) if spec is not None else ""
+    found = project.by_id("contract").get(contract)
+    if found is not None and contract.startswith("ref."):
+        yield found.path
 
 
 def refdata_findings(
@@ -99,8 +111,7 @@ def _other_change(
         return
     if record.change.from_ != digest_of(files_at(before, base, name)):
         yield "The approval started from another version than the one on the base branch."
-    if record.change.to != digest_of(files_now(after, name)):
-        yield "The approval is for another version of the table."
+    yield from unlike_impact(after, name, record)
 
 
 def _error(project: Project, name: str, files: Collection[str], why: str) -> Finding:

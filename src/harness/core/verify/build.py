@@ -21,7 +21,7 @@ from harness.core.registry import load, require
 from harness.core.transform.graph import build_order, levels
 from harness.core.transform.job import compile_job
 from harness.core.transform.models import TransformJob
-from harness.core.transform.plan import as_artifacts, plan_transform, reasons_against
+from harness.core.transform.plan import as_artifacts, built_twice, plan_transform, reasons_against
 from harness.core.transform.run import TypeProblem, check_output, type_problems
 from harness.core.transform.schemas import Prefixes
 from harness.core.verify.evidence import tree_hash
@@ -87,6 +87,9 @@ def build(
             return done
         done.jobs[name] = job
         profile_jobs.append(job)
+    if twice := built_twice(profile_jobs):
+        done.failure = twice
+        return done
     tool = load("transform", binding)()
     shutil.rmtree(out, ignore_errors=True)
     tool.render(as_artifacts(profile_jobs), {"name": PLATFORM}, out)

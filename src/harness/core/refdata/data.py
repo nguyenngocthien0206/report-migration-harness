@@ -93,6 +93,11 @@ def refdata_files(project: Project, name: str) -> list[str]:
     return [*files, contract.path] if contract is not None else files
 
 
+def linked_files(project: Project, name: str) -> list[str]:
+    """Return the files of a table that are symbolic links: Git holds only where those point."""
+    return [path for path in refdata_files(project, name) if (project.root / path).is_symlink()]
+
+
 def read_spec(project: Project, name: str) -> tuple[RefdataSpec, Artifact]:
     """Return a spec by id, or explain why it cannot be used."""
     found = refdata_named(project, name)
@@ -114,6 +119,7 @@ def read_table(project: Project, name: str) -> RefTable:
         raise ConfigError(f"{artifact.path}: the contract `{spec.contract}` does not exist.")
     table.fields = tuple(_fields(contract.data))
     table.problems += _columns_missing(table)
+    table.problems += [f"{path} is a link, not a file" for path in linked_files(project, name)]
     if table.problems:
         return table
     try:

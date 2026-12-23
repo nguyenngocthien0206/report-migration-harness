@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from harness.core.artifacts.governance import RefdataApproval
 from harness.core.project import Project, custom_property, find, texts
 from harness.core.transform.graph import build_order, upstream
 
@@ -53,6 +54,32 @@ def consumers_of(project: Project, name: str) -> Consumers:
         control_figures=tuple(sorted({figure for _, figure in figures})),
         figures_of=figures,
     )
+
+
+def unlike_impact(project: Project, name: str, record: RefdataApproval) -> list[str]:
+    """Return why the impact in a record cannot be the one of the project as it is now.
+
+    This needs no data, so it also holds where nobody can compute the totals again, as in CI.
+    """
+    used = consumers_of(project, name)
+    now = {contract for _, contract in used.marts}
+    seen = {mart.contract for mart in record.impact.marts}
+    found = []
+    if now != seen:
+        names = ", ".join(sorted(now ^ seen))
+        found.append(f"The marts that read the table are not those of the record: {names}.")
+    behind = sorted(
+        mart.contract
+        for mart in record.impact.marts
+        if used.has_figures(mart.contract)
+        and (mart.rows_added or mart.rows_removed or mart.rows_changed)
+    )
+    if behind and not record.impact.control_figures_moved:
+        found.append(
+            f"Rows of {', '.join(behind)} moved, which a control figure is compared with, but the "
+            "record says that no control figure moved."
+        )
+    return found
 
 
 def _metrics(project: Project, contracts: set[str]) -> set[str]:

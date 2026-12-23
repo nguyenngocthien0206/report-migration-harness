@@ -7,8 +7,7 @@ commit is signed with the sign-off key, in `enterprise` the approvers reviewed t
 forge. The label `oracle-change-approved` replaces no record.
 
 No transform of the example project reads the channel map, so `request` builds nothing here. What
-an impact holds is tested in tests/integration/test_refdata_impact.py; these tests write its
-numbers into the draft where they matter.
+an impact holds is tested in tests/integration/test_refdata_impact.py.
 """
 
 from __future__ import annotations
@@ -45,8 +44,9 @@ from signoff_support import (
 )
 from typer.testing import CliRunner
 
-from git_repo import MART_SQL, REFDATA, REFDATA_CSV, REFERENCE, isolate
+from git_repo import LEGACY_SQL, MART_SQL, REFDATA, REFDATA_CSV, REFERENCE, isolate
 from harness.cli import app
+from harness.core.refdata.impact import Impact
 
 ID = "ref.telco.recharge_channel_map"
 RECORD = "reference_data/telco/recharge_channel_map.approval.yaml"
@@ -65,6 +65,15 @@ CHANGES = {
     "csv": (REFDATA_CSV, "APP,MOBILE_APP", "APP,SUPER_APP"),
     "spec": (REFDATA, "update_cadence: on_change", "update_cadence: monthly"),
     "contract": (REFERENCE, "description: Reporting channel.", "description: Channel of reports."),
+}
+
+# A mart that does not read the table.
+MART_ENTRY = {
+    "contract": "mart.telco.recharge_daily",
+    **dict.fromkeys(("rows_before", "rows_after", "rows_changed"), 10),
+    "rows_added": 0,
+    "rows_removed": 0,
+    "measures": [{"column": "amount_vnd", "before": "123.00", "after": "123.00"}],
 }
 
 type Env = dict[str, str | None]
@@ -109,8 +118,8 @@ def change(root: Path, what: str = "csv") -> None:
     replace_text(root, *CHANGES[what])
 
 
-def request(root: Path, name: str = ID, env: Env | None = None) -> None:
-    harness(root, "refdata", "request", name, env=env)
+def request(root: Path, name: str = ID, env: Env | None = None, code: int = 0) -> None:
+    harness(root, "refdata", "request", name, code=code, env=env)
 
 
 def approve(
@@ -369,17 +378,31 @@ def test_a_key_that_the_branch_trusts_itself_is_refused(repo: Path, keys: Keys) 
 def test_figures_edited_after_the_approval_are_refused(repo: Path, keys: Keys) -> None:
     """The last commit of the record is the one that must be signed."""
     approved(repo, keys.signoff)
-    entry = {
-        "contract": "mart.telco.recharge_daily",
-        **dict.fromkeys(("rows_before", "rows_after", "rows_changed"), 10),
-        "rows_added": 0,
-        "rows_removed": 0,
-        "measures": [{"column": "amount_vnd", "before": "123.00", "after": "123.00"}],
-    }
-    edit(repo, lambda data: data["impact"].update(marts=[entry]))
+    edit(repo, lambda data: data["impact"].update(marts=[MART_ENTRY]))
     refused(repo)
     commit(repo, None)
     refused(repo)
+
+
+def test_a_draft_edited_before_the_approval_is_refused(repo: Path, keys: Keys) -> None:
+    """An agent may request, so what it left in the draft is computed again."""
+    change(repo)
+    request(repo)
+    edit(repo, lambda data: data["impact"].update(control_figures_moved=True))
+    before = (repo / RECORD).read_bytes()
+    assert "other numbers" in approve(repo, code=1).message
+    assert (repo / RECORD).read_bytes() == before
+    edit(repo, lambda data: data["impact"].update(control_figures_moved=False, marts=[MART_ENTRY]))
+    assert "mart.telco.recharge_daily" in approve(repo, code=1).message
+
+
+def test_a_signed_record_with_marts_that_do_not_read_the_table_is_refused(
+    repo: Path, keys: Keys
+) -> None:
+    approved(repo, keys.signoff)
+    edit(repo, lambda data: data["impact"].update(marts=[MART_ENTRY]))
+    commit(repo, keys.signoff)
+    assert "mart.telco.recharge_daily" in refused(repo)
 
 
 @pytest.mark.parametrize("variable", sorted(AGENTS))
@@ -428,10 +451,14 @@ def test_a_role_that_is_not_the_steward_is_refused(repo: Path, keys: Keys) -> No
     assert "data_steward" in refused(repo)
 
 
-def test_moved_control_figures_also_need_the_data_owner(repo: Path, keys: Keys) -> None:
+def test_moved_control_figures_also_need_the_data_owner(
+    repo: Path, keys: Keys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The impact is a stand-in here; tests/integration/test_refdata_impact.py has a real one."""
+    monkeypatch.setattr(Impact, "control_figures_moved", True)
     change(repo)
     request(repo)
-    edit(repo, lambda data: data["impact"].update(control_figures_moved=True))
+    assert load_yaml(repo / RECORD)["impact"]["control_figures_moved"] is True
     approve(repo)
     assert load_yaml(repo / RECORD)["status"] == "pending"
     commit(repo, keys.signoff)
@@ -501,6 +528,38 @@ def test_an_unknown_decision_is_a_usage_error(repo: Path) -> None:
     change(repo)
     request(repo)
     approve(repo, decision="maybe", code=2)
+
+
+# --- files that are not what they seem ----------------------------------------------------------
+
+
+def test_a_broken_spec_hides_no_other_finding(repo: Path) -> None:
+    replace_text(repo, REFDATA, "update_cadence:", "update_cadense:")
+    (repo / LEGACY_SQL).write_text("select 1\n", encoding="utf-8")
+    commit(repo, None)
+    found = errors(guard(repo))
+    assert (RULE, REFDATA) in found
+    assert ("guard/oracle", LEGACY_SQL) in found
+    assert "not valid" in status(repo, code=1).stdout
+
+
+def test_a_second_contract_file_needs_the_approval_too(repo: Path) -> None:
+    """`input` sorts before `reference`, so the copy would be the contract in use."""
+    copy = REFERENCE.replace("/reference/", "/input/")
+    text = (repo / REFERENCE).read_text(encoding="utf-8")
+    (repo / copy).write_text(text.replace("Reporting channel.", "Another."), encoding="utf-8")
+    commit(repo, None)
+    assert copy in refused(repo)
+
+
+def test_a_link_in_place_of_the_data_is_refused(repo: Path, keys: Keys) -> None:
+    """Git holds only where a link points, so an approval would not cover the rows."""
+    path = repo / REFDATA_CSV
+    path.rename(path.with_name("elsewhere.csv"))
+    path.symlink_to("elsewhere.csv")
+    request(repo, code=1)
+    commit(repo, keys.signoff)
+    assert "link" in refused(repo)
 
 
 # --- new and deleted tables, and what keeps the label -------------------------------------------
@@ -714,7 +773,7 @@ def test_enterprise_refuses_the_author_as_reviewer(root: Path, forge: MockGitHub
 
 
 def test_enterprise_refuses_a_steward_of_another_domain(root: Path, forge: MockGitHub) -> None:
-    """The folder says the domain: telco. The reviewer is a steward of retail."""
+    """The id says the domain: telco. The reviewer is a steward of retail."""
     draft_to_review(root, forge)
     before = (root / RECORD).read_bytes()
     forge.review(PR, OUTSIDER, "APPROVED")
@@ -734,15 +793,8 @@ def test_enterprise_refuses_a_record_changed_after_the_reviewed_commit(
     root: Path, forge: MockGitHub, what: str
 ) -> None:
     """The approvals stay, but the numbers or the request are not what the reviewers saw."""
-    entry = {
-        "contract": "mart.telco.recharge_daily",
-        **dict.fromkeys(("rows_before", "rows_after", "rows_changed"), 10),
-        "rows_added": 0,
-        "rows_removed": 0,
-        "measures": [{"column": "amount_vnd", "before": "123.00", "after": "123.00"}],
-    }
     changes: dict[str, Callable[[Any], None]] = {
-        "figures": lambda data: data["impact"].update(marts=[entry]),
+        "figures": lambda data: data["impact"].update(marts=[MART_ENTRY]),
         "control figures": lambda data: data["impact"].update(control_figures_moved=False),
         "request": lambda data: data.update(requested_at="2026-12-01T08:00:00Z"),
     }
@@ -767,3 +819,26 @@ def test_enterprise_refuses_data_changed_after_the_reviewed_commit(
     edit(root, lambda data: data.update(old | {"change": new}))
     commit(root, None, "polish")
     refused(root, env=forge.env())
+
+
+def test_a_table_in_the_folder_of_another_domain_keeps_its_stewards(
+    root: Path, forge: MockGitHub
+) -> None:
+    """Moving the files to `retail` does not make the change a matter of retail."""
+    change(root)
+    (root / "reference_data/retail").mkdir(exist_ok=True)
+    for path in (REFDATA, REFDATA_CSV):
+        git(root, "mv", path, path.replace("/telco/", "/retail/"))
+    request(root, env=forge.env())
+    record = RECORD.replace("/telco/", "/retail/")
+    commit(root, None, "request")
+    forge.head = head(root)
+    forge.pull(PR, AUTHOR, files=[record, REFDATA_CSV.replace("/telco/", "/retail/")])
+    options = ("--pr", str(PR))
+    forge.review(PR, OUTSIDER, "APPROVED")
+    approve(root, *options, by=EMAILS[OUTSIDER], code=1, env=forge.env())
+    refused(root, record, env=forge.env())
+    forge.review(PR, STEWARD, "APPROVED")
+    approve(root, *options, by=EMAILS[STEWARD], env=forge.env())
+    commit(root, None, "approve")
+    passes(root, forge.env())

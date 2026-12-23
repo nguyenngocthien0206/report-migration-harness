@@ -7,8 +7,7 @@ signed with the sign-off key holds it, in `enterprise` with reviews on the forge
 
 from __future__ import annotations
 
-import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -16,7 +15,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from harness.core.artifacts.governance import RefdataApproval
+from harness.core.artifacts.governance import RefdataApproval, RefdataImpact
 from harness.core.git import project_at, show_file
 from harness.core.governance.deciding import (
     Decision,
@@ -39,12 +38,12 @@ from harness.core.governance.rules import (
 )
 from harness.core.governance.solo import solo_problems
 from harness.core.loading import decode, parse_yaml, read_text
-from harness.core.oracle import content_digest
 from harness.core.project import Project
-from harness.core.refdata.data import read_spec, refdata_files
+from harness.core.refdata.data import linked_files, read_spec, refdata_files, refdata_named
 from harness.core.refdata.impact import Impact
+from harness.core.refdata.lineage import unlike_impact
 from harness.core.refdata.report import impact_block
-from harness.core.refdata.versions import files_at, files_now
+from harness.core.refdata.versions import digest_of, files_at, files_now
 from harness.core.writing import parsed, to_yaml, write_text
 from harness.errors import CheckFailedError, ConfigError, HarnessError
 
@@ -53,23 +52,15 @@ VALID = ("approved", "approved_with_open_conditions")
 SPEC_ENDING = ".refdata.yaml"
 
 
-def digest_of(files: Mapping[str, bytes]) -> str | None:
-    """Return one hash for the spec, the CSV and the contract. None: there is no table."""
-    if not files:
-        return None
-    lines = [f"{content_digest(content)}  {path}\n" for path, content in sorted(files.items())]
-    return hashlib.sha256("".join(lines).encode()).hexdigest()
-
-
 def record_path(project: Project, name: str) -> str:
     """Return where the approval of a table lives: next to its spec."""
     _, artifact = read_spec(project, name)
     return f"{artifact.path.removesuffix(SPEC_ENDING)}.approval.yaml"
 
 
-def domain_of(path: str) -> str:
-    """Return the domain folder of a file below `reference_data/`."""
-    return path.split("/")[1]
+def domain_of(name: str) -> str:
+    """Return the domain whose people approve: the one of the id, so moving a file changes none."""
+    return name.split(".")[1]
 
 
 def read_approval(project: Project, name: str) -> RefdataApproval | None:
@@ -173,8 +164,13 @@ def approve(
     item: Decision,
     now: datetime,
     reader: ForgeReader | None = None,
+    again: Callable[[datetime], Impact] | None = None,
 ) -> Verdict:
-    """Add one decision to a requested record and judge it."""
+    """Add one decision to a requested record and judge it.
+
+    `again` computes the impact for a time of run. An agent may have written the draft, so with it
+    a record counts only when its numbers come out once more.
+    """
     path = record_path(project, name)
     check_choice(item)
     record = read_approval(project, name)
@@ -190,8 +186,12 @@ def approve(
         raise CheckFailedError(
             f"`{name}` is approved by {', '.join(need.roles)}, not by `{item.role}`."
         )
-    domain = domain_of(path)
+    if unseen := unlike_impact(project, name, record):
+        raise CheckFailedError(f"{path}: {' '.join(unseen)} Run: harness refdata request {name}")
+    domain = domain_of(name)
     check_person(governance, reader, item, domain)
+    if again is not None and item.decision != "reject":
+        _same_again(project, name, record, again(parse_time(record.requested_at)))
     data = _as_data(record)
     kept = [
         a for a in data["approvals"] if (a["role"], a["principal"]) != (item.role, item.principal)
@@ -216,6 +216,18 @@ def approve(
     data["status"] = status_of(updated, need, _changed(project, updated))
     _write(project, path, data)
     return judge(project, governance, name, now=now, reader=reader)
+
+
+def _same_again(project: Project, name: str, record: RefdataApproval, impact: Impact) -> None:
+    """Refuse a record that another base or other data gave, or that somebody edited."""
+    before = files_at(project_at(project.root, impact.base), impact.base, name)
+    if record.change.from_ != digest_of(before):
+        why = "The table on the base is another one than at the request."
+    elif record.impact != RefdataImpact.model_validate(impact_block(impact)):
+        why = "The impact computed now has other numbers than the record."
+    else:
+        return
+    raise CheckFailedError(f"`{name}`: {why} Run: harness refdata request {name}")
 
 
 def _as_data(record: RefdataApproval) -> dict[str, Any]:
@@ -260,8 +272,13 @@ def judge(
     `harness refdata request` wrote and the approver saw. `signers` are the trusted keys of the
     base branch, for the guard.
     """
-    path = record_path(project, name)
+    found = refdata_named(project, name)
+    path = found.path if found is not None else name
     try:
+        path = record_path(project, name)
+        if links := linked_files(project, name):
+            problem = f"{', '.join(links)} is a link, so Git does not hold what it says."
+            return Verdict(name, path, "invalid", (problem,))
         record = read_approval(project, name)
         if record is None:
             problem = f"{path} is missing. Run: harness refdata request {name}"
@@ -292,7 +309,7 @@ def judge(
             governance,
             record,
             need,
-            domain=domain_of(path),
+            domain=domain_of(name),
             reader=reader,
             now=now,
             path=path,

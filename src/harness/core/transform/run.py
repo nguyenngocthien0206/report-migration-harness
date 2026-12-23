@@ -20,7 +20,13 @@ from harness.core.registry import load, require
 from harness.core.transform.graph import build_order, levels
 from harness.core.transform.job import compile_job, period_column
 from harness.core.transform.models import TransformJob
-from harness.core.transform.plan import as_artifacts, bindings_of, plan_transform, reasons_against
+from harness.core.transform.plan import (
+    as_artifacts,
+    bindings_of,
+    built_twice,
+    plan_transform,
+    reasons_against,
+)
 from harness.core.transform.schemas import default_binding, schema_prefix
 from harness.core.transform.state import (
     bridge_problem,
@@ -121,6 +127,8 @@ def build_transforms(
             raise ConfigError(f"{name}: `physical.{item.item}` is not possible: {item.detail}.")
         jobs.append(job)
         warnings[name] = plan.warnings
+    if twice := built_twice(jobs):
+        raise CheckFailedError(f"{twice}. Give one another `physicalName` in its contract.")
     root = project.root
     for job in jobs:
         if not (root / job.database).resolve().is_relative_to((root / LOCAL).resolve()):
