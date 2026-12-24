@@ -1,0 +1,114 @@
+# Target contract: the output port that replaces RET-003.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.retail.inventory_turnover
+name: mart_inventory_turnover
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Cost of goods sold, average stock value and turnover per store and quarter, without closed stores. Replaces RET-003.
+  usage: Turnover is per quarter, not per year. Never add or average it; divide the totals of the two amounts.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_inventory_turnover
+    physicalName: mart_inventory_turnover
+    physicalType: table
+    quality:
+      - {id: inventory_turnover_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: inventory_turnover_pk, type: library, metric: duplicateValues, arguments: {properties: [quarter_start_date, store_code]}, mustBe: 0, severity: error}
+    properties:
+      - name: quarter_start_date
+        logicalType: date
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: First day of the calendar quarter in local business time.
+      - name: store_code
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: Store code.
+      - name: store_name
+        logicalType: string
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: Store name in Vietnamese.
+      - name: cost_of_goods_sold
+        logicalType: number
+        physicalType: decimal(38,2)
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: COGS, locale: en}
+          - {synonym: cost of goods sold, locale: en}
+          - {synonym: giá vốn hàng bán, locale: vi}
+          - {synonym: giá vốn, locale: vi}
+        classification: internal
+        description: Units sold in the quarter times the current unit cost, in VND, excluding VAT; returns are not deducted.
+        customProperties:
+          - {property: harness.metricRef, value: retail-ecommerce/cost_of_goods_sold@1}
+          - {property: harness.controlTotal, value: true}
+      - name: average_inventory_value
+        logicalType: number
+        physicalType: decimal(38,2)
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: average inventory, locale: en}
+          - {synonym: average stock value, locale: en}
+          - {synonym: tồn kho bình quân, locale: vi}
+          - {synonym: giá trị tồn kho bình quân, locale: vi}
+        classification: internal
+        description: Mean of the stock value on the day before the quarter and on its last day, at cost, in VND. A missing count is 0.
+        customProperties:
+          - {property: harness.metricRef, value: retail-ecommerce/average_inventory_value@1}
+          - {property: harness.controlTotal, value: true}
+      - name: inventory_turnover
+        logicalType: number
+        physicalType: "decimal(18,4)"
+        required: false
+        semanticType: measure
+        synonyms:
+          - {synonym: stock turnover, locale: en}
+          - {synonym: inventory turns, locale: en}
+          - {synonym: vòng quay hàng tồn kho, locale: vi}
+          - {synonym: vòng quay tồn kho, locale: vi}
+        classification: internal
+        description: Cost of goods sold divided by the average stock value, 4 decimals. Empty without stock.
+        customProperties:
+          - {property: harness.metricRef, value: retail-ecommerce/inventory_turnover@1}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.retail.ret_003_usp_export_inventory_turnover@1.0.0
+  - property: harness.transform
+    value: tr.mart.retail.inventory_turnover
+  - property: harness.retentionClass
+    value: standard_7y

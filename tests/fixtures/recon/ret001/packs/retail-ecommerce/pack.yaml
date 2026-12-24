@@ -1,6 +1,6 @@
 # Test project of `reconciliation`: the two metrics of RET-001 on the reference entity `orders`.
 name: retail-ecommerce
-version: 0.1.1
+version: 1.0.0
 status: beta
 industry: retail
 id_prefix: RET

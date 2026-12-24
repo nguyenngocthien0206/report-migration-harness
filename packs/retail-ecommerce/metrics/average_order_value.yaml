@@ -1,0 +1,41 @@
+# packs/retail-ecommerce/metrics/average_order_value.yaml - canonical, tool-neutral definition (D-004).
+id: average_order_value
+version: 1.0.0
+type: ratio
+name_en: Average order value
+name_vi: Giá trị đơn hàng trung bình
+description_en: >-
+  Net revenue divided by the number of orders, per day. It excludes VAT and is before returns, like
+  net_revenue.
+description_vi: >-
+  Doanh thu thuần chia cho số đơn hàng, tính theo ngày. Giá trị này không gồm VAT và chưa trừ hàng
+  trả lại, giống như net_revenue.
+numerator: net_revenue
+denominator: orders_count
+rounding: {decimals: 0, apply: after_aggregation}
+time_dimension: order_date
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    Excluding VAT is a choice. Many shops quote the average order including VAT, as the customer pays
+    it, which is higher by the tax rate; that needs a numerator with the order totals as they are.
+  - >-
+    The value of a week or a month is the revenue of that period divided by its orders, never the
+    average of the daily values.
+  - >-
+    An order with a total of 0, such as a free exchange, is in the denominator and lowers the average.
+  - >-
+    The numerator is already rounded to a whole unit, then the quotient is rounded again to 0
+    decimals; with VND both steps stay below 1 VND.
+  - >-
+    Pending orders are in both parts. With include_pending set to false on net_revenue, orders_count
+    still has them and the average is too low; do not combine the two.
+  - A day without a qualifying order gives no row, so the denominator is never 0.
+fixtures:
+  - fixtures/average_order_value/basic.yaml
+  - fixtures/average_order_value/month_boundary_and_rounding.yaml
+  - fixtures/average_order_value/zero_value_and_cancelled_orders.yaml
+synonyms_en: [AOV, average basket value, average ticket, average transaction value]
+synonyms_vi: [AOV, giá trị trung bình mỗi đơn, giá trị đơn hàng bình quân, giá trị hóa đơn trung bình]
+owner_sme: retail-sme@example.com

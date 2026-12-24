@@ -1,0 +1,21 @@
+# Edge case: what is in the denominator.
+# 2026-02-01: id 1: 110000 / 1.10 = 100000; id 2: total 0 (free exchange), still one order
+#             net_revenue = 100000; orders = 2 -> 100000 / 2 = 50000
+# 2026-02-02: id 3: 99000 / 1.10 = 90000; id 4 cancelled and id 5 deleted are in neither part
+#             90000 / 1 = 90000
+# 2026-02-03: id 6 cancelled only -> both parts have no row -> no row, so no division by 0
+description: >-
+  A zero-value order lowers the average; cancelled and deleted orders are in neither part; a day
+  with only cancelled orders gives no row.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 0, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, order_date: "2026-02-02", region: HN, customer_id: 101, gross_amount_incl_tax: 99000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 4, order_date: "2026-02-02", region: HN, customer_id: 101, gross_amount_incl_tax: 550000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 5, order_date: "2026-02-02", region: HN, customer_id: 101, gross_amount_incl_tax: 770000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: true}
+    - {order_id: 6, order_date: "2026-02-03", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+expected:
+  - {order_date: "2026-02-01", average_order_value: 50000}
+  - {order_date: "2026-02-02", average_order_value: 90000}
+tolerance: {abs: 0}

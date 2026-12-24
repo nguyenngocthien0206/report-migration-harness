@@ -163,6 +163,44 @@ def test_same_formula_written_differently_needs_no_bump(repo: GitRepo) -> None:
     assert pck003(guard(repo)) == []
 
 
+# --- currency (Q-051): naming it changes no number, changing it does ------------------------------
+
+CURRENCY = "currency: {const: VND}"
+
+
+def currency_line(repo: GitRepo) -> str:
+    """The line of the base that names the currency of `net_revenue`."""
+    lines = (repo.root / METRIC).read_text("utf-8").splitlines(keepends=True)
+    (found,) = [line for line in lines if line.startswith("currency:")]
+    return found
+
+
+def test_naming_the_currency_for_the_first_time_needs_no_major_bump(repo: GitRepo) -> None:
+    line = currency_line(repo)
+    repo.edit(METRIC, line, "")
+    repo.commit_to_base()
+    repo.edit(METRIC, "unit: currency\n", f"unit: currency\n{line}")
+    assert pck003(guard(repo)) == []
+
+
+@pytest.mark.parametrize(
+    "new",
+    ["currency: {const: USD}\n", "currency: {column: currency_code}\n", ""],
+    ids=["other code", "a column", "removed"],
+)
+def test_changing_or_removing_the_currency_needs_a_major_bump(repo: GitRepo, new: str) -> None:
+    line = currency_line(repo)
+    assert line.startswith(CURRENCY)
+    repo.edit(METRIC, line, new)
+    report = guard(repo)
+    found = pck003(report)
+    assert [f.location.partition(":")[0] for f in found] == [METRIC]
+    assert "`currency`" in found[0].message
+    assert not report.passed
+    repo.edit(METRIC, "version: 1.0.0", "version: 2.0.0")
+    assert pck003(guard(repo)) == []
+
+
 def test_new_metric_needs_no_bump(repo: GitRepo) -> None:
     text = (repo.root / ORDERS).read_text("utf-8").replace("id: orders_count", "id: orders_total")
     repo.write("packs/retail-ecommerce/metrics/orders_total.yaml", text)

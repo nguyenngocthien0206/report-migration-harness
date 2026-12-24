@@ -1,0 +1,16 @@
+# Edge case: each order has its own VAT rate.
+#   id 1: 110000 / 1.10 = 100000
+#   id 2: 108000 / 1.08 = 100000
+#   id 3:  50000 / 1.00 =  50000 (untaxed)
+# 2026-02-01: 100000 + 100000 + 50000 = 250000
+# Dividing the total by one rate gives 268000 / 1.10 = 243636.36... -> 243636, which is wrong.
+description: >-
+  Orders at 10, 8 and 0 percent VAT are each taken out of tax with their own rate.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 108000, tax_rate: 0.08, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 50000, tax_rate: 0, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-02-01", net_revenue: 250000}
+tolerance: {abs: 0}

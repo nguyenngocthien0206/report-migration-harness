@@ -221,7 +221,9 @@ def test_the_root_parity_block_of_ret001_resolves() -> None:
     """Solved when: `harness verify RET-001` is green; its parity block must resolve first."""
     project = Project.load(ROOT)
     parity = resolve(project, find_migration(project, MIGRATION))
-    assert parity.profile == "core/financial_amounts"
+    # The profile of the retail pack since `industry-packs`: equal, where core allows 1 VND.
+    assert parity.profile == "retail-ecommerce/retail_sales"
+    assert all(measure.abs_tolerance <= 1 for measure in parity.measures.values())
     assert {case.name for case in parity.cases} == {"h1_2026", "feb_boundary"}
     assert parity.keys == {"ReportMonth": "report_month", "Region": "region"}
     assert parity.measures["NetRevenueRaw"].column == "net_revenue"

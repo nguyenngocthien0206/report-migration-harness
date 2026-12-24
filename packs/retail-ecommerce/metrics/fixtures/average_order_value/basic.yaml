@@ -1,0 +1,13 @@
+# Normal case. Numerator net_revenue, denominator orders_count.
+# 2026-02-01: net_revenue = 110000 / 1.10 + 55000 / 1.10 = 100000 + 50000 = 150000; orders = 2
+#             150000 / 2 = 75000
+# Including VAT it would be 165000 / 2 = 82500 (the alternative in edge_cases).
+description: >-
+  Two orders on one day, excluding VAT.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HN, customer_id: 102, gross_amount_incl_tax: 55000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-02-01", average_order_value: 75000}
+tolerance: {abs: 0}

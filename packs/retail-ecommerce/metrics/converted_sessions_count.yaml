@@ -1,0 +1,33 @@
+# packs/retail-ecommerce/metrics/converted_sessions_count.yaml - canonical, tool-neutral definition (D-004).
+id: converted_sessions_count
+version: 1.0.0
+type: simple
+entity: web_sessions
+name_en: Converted sessions
+name_vi: Số phiên có đơn hàng
+description_en: >-
+  Number of visits, bots left out, in which at least one order was placed, by the date the visit started.
+description_vi: >-
+  Số phiên truy cập, không tính phiên của bot, có ít nhất một đơn hàng được đặt, theo ngày bắt đầu phiên.
+measure: {agg: count, expr: "case when has_order then session_id end"}
+filters:
+  - "not is_bot"
+time_dimension: session_date
+grain: day
+unit: count
+edge_cases:
+  - A visit with two orders counts once; orders_count has the orders.
+  - >-
+    A day with visits and no order gives a row with 0, so that conversion_rate is 0 there and not null.
+    A day without any visit of a person gives no row.
+  - >-
+    An order that is cancelled later still counts, because the visit did convert. The value therefore
+    does not match orders_count, which also has the orders placed in a store or by phone.
+  - The order counts on the day the visit started, also when it was placed after midnight.
+fixtures:
+  - fixtures/converted_sessions_count/basic.yaml
+  - fixtures/converted_sessions_count/month_boundary.yaml
+  - fixtures/converted_sessions_count/no_orders_and_bots.yaml
+synonyms_en: [sessions with an order, converting visits, sessions with purchase]
+synonyms_vi: [phiên chuyển đổi, lượt truy cập có đặt hàng, số phiên chuyển đổi]
+owner_sme: retail-sme@example.com

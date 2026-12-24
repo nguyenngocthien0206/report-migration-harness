@@ -1,0 +1,14 @@
+# Normal case. Line amounts in VND including VAT, after discounts.
+#   order 1: 120000 (2 units) + 80000 (1 unit)
+#   order 2:  55000 (1 unit)
+# 2026-04-10: 120000 + 80000 + 55000 = 255000 (the amount is of the whole line, not of one unit)
+description: >-
+  Three lines of two orders on one day.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 2, line_amount_incl_tax: 120000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 1, line_number: 2, order_date: "2026-04-10", product_code: P002, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 80000, unit_cost: 50000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-04-10", product_code: P003, category_code: HOME, store_code: S02, quantity: 1, line_amount_incl_tax: 55000, unit_cost: 30000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-04-10", gross_merchandise_value: 255000}
+tolerance: {abs: 0}

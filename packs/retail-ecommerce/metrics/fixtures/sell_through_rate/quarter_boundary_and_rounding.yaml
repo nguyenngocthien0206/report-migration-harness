@@ -1,0 +1,17 @@
+# Boundary: the last day of 2026Q2 and the first day of 2026Q3, and rounding to 4 decimals.
+# 2026-04-01: sold 5 (order of 06-30); left 15 -> 5 / (5 + 15) = 0.25
+# 2026-07-01: sold 10 (order of 07-01); left 5 -> 10 / (10 + 5) = 0.66666... -> 0.6667
+description: >-
+  Sales on both sides of a quarter edge are compared with the closing count of their own
+  quarter.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-06-30", product_code: P001, category_code: HOME, store_code: S01, quantity: 5, line_amount_incl_tax: 300000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-07-01", product_code: P001, category_code: HOME, store_code: S01, quantity: 10, line_amount_incl_tax: 600000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 20, opening_unit_cost: 40000, closing_quantity: 15, closing_unit_cost: 40000, currency_code: VND}
+    - {quarter_start: "2026-07-01", store_code: S01, product_code: P001, opening_quantity: 15, opening_unit_cost: 40000, closing_quantity: 5, closing_unit_cost: 40000, currency_code: VND}
+expected:
+  - {period_start: "2026-04-01", sell_through_rate: 0.25}
+  - {period_start: "2026-07-01", sell_through_rate: 0.6667}
+tolerance: {abs: 0}

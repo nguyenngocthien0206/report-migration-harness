@@ -1,0 +1,28 @@
+# Written by hand: the mart joins two inputs and leaves out closed stores, which no metric does. This is the
+# cost side; l2_inventory_turnover_stock.recon.yaml has the stock.
+id: rec.l2.retail.inventory_turnover
+level: L2
+description: Order lines tie out to the cost of goods sold by store and quarter.
+owner: retail-owner@example.com
+severity: high
+left: {ref: in.sales.order_lines}
+right: {ref: mart.retail.inventory_turnover, filter: "cost_of_goods_sold <> 0"}
+grain: [quarter_start_date, store_code]
+left_grain_expr:
+  quarter_start_date: date_trunc('quarter', order_date)
+counts: true
+measures:
+  - {name: cost_of_goods_sold, left_expr: sum(quantity * unit_cost), right_expr: sum(cost_of_goods_sold)}
+bridge:
+  - name: cancelled_orders
+    description: Cancelled orders are no sale.
+    predicate: order_status = 'cancelled'
+    expected: reduces
+  - name: deleted_orders
+    description: Orders that the source deleted are no sale. A cancelled one counts above.
+    predicate: is_deleted
+    expected: reduces
+  - name: closed_stores
+    description: Stores closed by the last day of the quarter are not in the report.
+    predicate: store_closed_date < date_add('month', 3, date_trunc('quarter', order_date))
+    expected: reduces

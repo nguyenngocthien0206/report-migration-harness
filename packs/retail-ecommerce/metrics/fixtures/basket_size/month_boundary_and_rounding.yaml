@@ -1,0 +1,21 @@
+# Boundary: each day is divided on its own, around the end of a month, and rounded to 4 decimals.
+# 2026-04-30: units 4 + 2 + 1 = 7; orders 3 -> 7 / 3 = 2.33333... -> 2.3333
+# 2026-05-01: units 4; orders 1 -> 4
+# Not expected: both days together, 11 / 4 = 2.75.
+description: >-
+  The last day of April and the first of May give one value per day.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-04-30", region: HN, customer_id: 101, gross_amount_incl_tax: 240000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-04-30", region: HN, customer_id: 102, gross_amount_incl_tax: 120000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, order_date: "2026-04-30", region: HN, customer_id: 103, gross_amount_incl_tax: 60000, tax_rate: 0.10, currency_code: VND, status: pending, is_deleted: false}
+    - {order_id: 4, order_date: "2026-05-01", region: HN, customer_id: 101, gross_amount_incl_tax: 240000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-30", product_code: P001, category_code: HOME, store_code: S01, quantity: 4, line_amount_incl_tax: 240000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-04-30", product_code: P001, category_code: HOME, store_code: S01, quantity: 2, line_amount_incl_tax: 120000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, line_number: 1, order_date: "2026-04-30", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 60000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: pending, is_deleted: false}
+    - {order_id: 4, line_number: 1, order_date: "2026-05-01", product_code: P001, category_code: HOME, store_code: S01, quantity: 4, line_amount_incl_tax: 240000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-04-30", basket_size: 2.3333}
+  - {order_date: "2026-05-01", basket_size: 4}
+tolerance: {abs: 0}

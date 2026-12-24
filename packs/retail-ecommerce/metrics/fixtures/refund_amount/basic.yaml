@@ -1,0 +1,12 @@
+# Normal case. Refunds in VND including VAT, positive.
+#   return 1: 60000; return 2: 110000 (2 units, the amount is of the whole return)
+# 2026-04-15: 60000 + 110000 = 170000
+description: >-
+  Two returns on one day.
+inputs:
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 60000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 2, line_number: 1, return_date: "2026-04-15", product_code: P002, store_code: S02, quantity: 2, refund_amount_incl_tax: 110000, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {return_date: "2026-04-15", refund_amount: 170000}
+tolerance: {abs: 0}

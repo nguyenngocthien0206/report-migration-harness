@@ -153,26 +153,31 @@ def _cumulative(metric: ResolvedMetric) -> str:
 
 
 def _parts(metric: ResolvedMetric) -> tuple[str, list[str]]:
-    """The CTEs of the parts and of their periods, and the part names."""
-    time = metric.time_dimension
+    """The CTEs of the parts and of their periods, and the part names.
+
+    The parts have the grain of the metric (`metrics.resolve`), but maybe another time column.
+    """
     names = list(metric.parts)
-    for part in metric.parts.values():
-        if part.time_dimension != time or part.metric.grain != metric.metric.grain:
-            raise ConfigError(
-                f"{metric.path}: part `{part.metric.id}` has time dimension "
-                f"`{part.time_dimension}` at grain `{part.metric.grain}`, but `{metric.metric.id}`"
-                f" has `{time}` at grain `{metric.metric.grain}`."
-            )
     ctes = [f"{name} as ({metric_sql(metric.parts[name])})" for name in names]
-    union = " union ".join(f"select {time} from {name}" for name in names)  # noqa: S608
+    union = " union ".join(
+        f"select {_time_of(metric, name)} from {name}"  # noqa: S608
+        for name in names
+    )
     ctes.append(f"periods as ({union})")
     return "with " + ", ".join(ctes), names
+
+
+def _time_of(metric: ResolvedMetric, name: str) -> str:
+    """The time column of a part, under the name of the metric's own."""
+    own, time = metric.parts[name].time_dimension, metric.time_dimension
+    return time if own == time else f"{own} as {time}"
 
 
 def _joined(metric: ResolvedMetric, names: list[str]) -> str:
     time = metric.time_dimension
     return "from periods " + " ".join(
-        f"left join {name} on {name}.{time} = periods.{time}" for name in names
+        f"left join {name} on {name}.{metric.parts[name].time_dimension} = periods.{time}"
+        for name in names
     )
 
 

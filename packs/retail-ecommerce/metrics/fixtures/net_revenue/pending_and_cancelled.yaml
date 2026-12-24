@@ -1,0 +1,17 @@
+# Edge case: status and soft delete, with include_pending at its default (true).
+#   id 1: fulfilled          110000 / 1.10 = 100000 -> counts
+#   id 2: pending            220000 / 1.10 = 200000 -> counts
+#   id 3: cancelled          330000                 -> excluded
+#   id 4: fulfilled, deleted 440000                 -> excluded
+# 2026-02-01: 100000 + 200000 = 300000 (with include_pending = false it would be 100000)
+description: >-
+  Pending orders count, cancelled and deleted orders do not.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 220000, tax_rate: 0.10, currency_code: VND, status: pending, is_deleted: false}
+    - {order_id: 3, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 330000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 4, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 440000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: true}
+expected:
+  - {order_date: "2026-02-01", net_revenue: 300000}
+tolerance: {abs: 0}

@@ -1,0 +1,45 @@
+# packs/retail-ecommerce/metrics/refund_amount.yaml - canonical, tool-neutral definition (D-004).
+id: refund_amount
+version: 1.0.0
+type: simple
+entity: returns
+name_en: Refund amount
+name_vi: Số tiền hoàn trả khách hàng
+description_en: >-
+  Sum of the amounts refunded for returned goods, including VAT, by the date of the return, for orders
+  that are not cancelled and not deleted. Amounts are positive.
+description_vi: >-
+  Tổng số tiền hoàn cho khách khi trả hàng, đã gồm VAT, tính theo ngày trả hàng, cho các đơn chưa hủy
+  và chưa bị xóa. Số tiền là số dương.
+measure: {agg: sum, expr: refund_amount_incl_tax}
+filters:
+  - "status <> 'cancelled'"
+  - "not is_deleted"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: return_date
+grain: day
+unit: currency
+currency: {column: currency_code}
+edge_cases:
+  - >-
+    A refund counts on the day the goods come back and the refund is booked, not on the day of the
+    order. Organizations that restate the month of the sale need the order date on the return.
+  - >-
+    The amount includes VAT, like gross_merchandise_value, so the two can be subtracted. Subtracting it
+    from net_revenue, which excludes VAT, mixes two bases.
+  - >-
+    It is the amount really refunded, which can be below the price paid, for example after a
+    restocking fee.
+  - >-
+    The money given back for a cancelled order is not here: that sale was never in the revenue. It is a
+    payment reversal, not a return.
+  - Rounding to 2 decimals happens after the sum, never per return.
+  - A day without a qualifying return gives no row, not a zero.
+fixtures:
+  - fixtures/refund_amount/basic.yaml
+  - fixtures/refund_amount/return_in_later_month.yaml
+  - fixtures/refund_amount/cancelled_and_partial.yaml
+  - fixtures/refund_amount/rounding_after_sum.yaml
+synonyms_en: [refunds, refund value, value of returned goods, money refunded]
+synonyms_vi: [tiền hoàn, tiền hoàn trả, giá trị hàng bán bị trả lại, số tiền hoàn lại]
+owner_sme: retail-sme@example.com

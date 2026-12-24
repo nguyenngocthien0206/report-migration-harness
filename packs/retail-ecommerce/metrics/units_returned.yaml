@@ -1,0 +1,38 @@
+# packs/retail-ecommerce/metrics/units_returned.yaml - canonical, tool-neutral definition (D-004).
+id: units_returned
+version: 1.0.0
+type: simple
+entity: returns
+name_en: Units returned
+name_vi: Số lượng hàng trả lại
+description_en: >-
+  Sum of the quantities returned, by the date of the return, for orders that are not cancelled and not
+  deleted.
+description_vi: >-
+  Tổng số lượng hàng khách trả lại, tính theo ngày trả hàng, cho các đơn chưa hủy và chưa bị xóa.
+measure: {agg: sum, expr: quantity}
+filters:
+  - "status <> 'cancelled'"
+  - "not is_deleted"
+time_dimension: return_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    A return counts on the day the goods come back, not on the day of the order. An order of 28 March
+    returned on 2 April is in the units sold of March and the units returned of April.
+  - >-
+    A return on a cancelled order is left out: the sale is not in units_sold, so its return must not
+    be here either. The same holds for deleted orders.
+  - A line returned in two parts has two rows, and both count.
+  - >-
+    A source that writes returned quantities as negative numbers maps them with abs() in the
+    project's input; otherwise the sum has the wrong sign.
+  - A day without a qualifying return gives no row, not a zero.
+fixtures:
+  - fixtures/units_returned/basic.yaml
+  - fixtures/units_returned/return_in_later_month.yaml
+  - fixtures/units_returned/cancelled_and_partial.yaml
+synonyms_en: [returned quantity, return volume, items returned]
+synonyms_vi: [số lượng trả hàng, số sản phẩm bị trả lại, lượng hàng hoàn]
+owner_sme: retail-sme@example.com

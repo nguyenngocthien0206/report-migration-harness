@@ -1,0 +1,12 @@
+# Edge case: a free gift is a line with amount 0.
+#   order 1, line 1: 2 units at 120000; line 2: 1 gift unit at 0
+# 2026-04-10: 2 + 1 = 3 (the pack counts gifts; a report that leaves out the gift category gives 2)
+description: >-
+  A free gift with a line amount of 0 still counts as a unit.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 2, line_amount_incl_tax: 120000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 1, line_number: 2, order_date: "2026-04-10", product_code: G001, category_code: GIFT, store_code: S01, quantity: 1, line_amount_incl_tax: 0, unit_cost: 5000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-04-10", units_sold: 3}
+tolerance: {abs: 0}

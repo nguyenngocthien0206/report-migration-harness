@@ -1,0 +1,30 @@
+# Reference entity `inventory_snapshots` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.inventory_snapshots
+name: inventory_snapshots
+version: 1.0.0
+status: active
+domain: inventory
+description:
+  purpose: >-
+    One row per quarter, store and product with the stock at the opening and at the closing of the
+    quarter, and the cost of one unit at each count.
+  limitations: >-
+    Opening is the count on the day before the quarter starts, closing the count on its last day, so
+    the closing of a quarter is the opening of the next one. A missing count is written as quantity 0
+    and cost 0, never null: a null would drop the other count of the row too. Counts within the
+    quarter are not here.
+schema:
+  - name: inventory_snapshots
+    physicalType: table
+    properties:
+      - {name: quarter_start, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, description: "First day of the calendar quarter, for example 2026-04-01 for 2026Q2."}
+      - {name: store_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, description: "Store or warehouse that holds the stock."}
+      - {name: product_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 3, description: Product code.}
+      - {name: opening_quantity, logicalType: integer, required: true, description: "Units on hand at the end of the day before the quarter (2026-03-31 for 2026Q2). 0 when there is no count. Can be negative when sales are booked before receipts."}
+      - {name: opening_unit_cost, logicalType: number, required: true, description: "Cost of one unit at the opening count, excluding VAT, in currency_code. 0 when there is no count."}
+      - {name: closing_quantity, logicalType: integer, required: true, description: "Units on hand at the end of the last day of the quarter (2026-06-30 for 2026Q2). 0 when there is no count."}
+      - {name: closing_unit_cost, logicalType: number, required: true, description: "Cost of one unit at the closing count, excluding VAT, in currency_code. 0 when there is no count."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of both costs."}

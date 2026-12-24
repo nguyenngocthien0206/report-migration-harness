@@ -1,0 +1,41 @@
+# packs/retail-ecommerce/metrics/stock_cover_days.yaml - canonical, tool-neutral definition (D-004).
+id: stock_cover_days
+version: 1.0.0
+type: derived
+name_en: Stock cover days
+name_vi: Số ngày tồn kho
+description_en: >-
+  How many days the average stock of a quarter would last at the pace of sale of that quarter: average
+  inventory value times the days in the period, divided by the cost of goods sold.
+description_vi: >-
+  Lượng hàng tồn kho bình quân của quý đủ bán trong bao nhiêu ngày nếu giữ tốc độ bán của quý đó: giá trị
+  tồn kho bình quân nhân với số ngày trong kỳ, chia cho giá vốn hàng bán.
+expression: "safe_divide(average_inventory_value * :days_in_period, cost_of_goods_sold)"
+rounding: {decimals: 1, apply: after_aggregation}
+time_dimension: period_start
+grain: quarter
+unit: days
+edge_cases:
+  - >-
+    Every quarter has 90 days by default, so quarters can be compared. A quarter really has 90 to 92
+    days, which changes the result by up to about 2 percent; set days_in_period for the exact number.
+  - >-
+    It looks back at the average stock of the quarter. Planners often divide the stock on hand today by
+    the expected daily sales instead; that needs a forecast and gives another number.
+  - >-
+    It is days_in_period divided by the inventory turnover, computed from the two amounts and not from
+    the rounded turnover.
+  - A quarter with stock and no sale gives null, not a very large number, because the stock would never run out.
+  - A quarter with sales and an average stock of 0 gives 0. A quarter with sales and no count at all gives null.
+parameters:
+  days_in_period:
+    type: integer
+    default: 90
+    description: Days in one quarter.
+fixtures:
+  - fixtures/stock_cover_days/basic.yaml
+  - fixtures/stock_cover_days/quarter_boundary_and_rounding.yaml
+  - fixtures/stock_cover_days/no_sales_or_no_stock.yaml
+synonyms_en: [days of inventory, days inventory outstanding, days of supply, DIO]
+synonyms_vi: [số ngày tồn kho bình quân, số ngày đủ bán, số ngày một vòng quay hàng tồn kho, DIO]
+owner_sme: retail-sme@example.com

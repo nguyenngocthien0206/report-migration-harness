@@ -1,0 +1,62 @@
+# Input contract: the curated staging model marts may read (input port of the target product).
+# Implements the pack entity `orders`, so that pack metrics and their fixtures can be mapped onto it.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.sales.orders
+name: stg_salesdb__sales_order
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Cleaned orders, one row per order, statuses decoded, soft-deleted rows flagged.
+  usage: Read by marts through the alias declared in their transform spec.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: stg_salesdb__sales_order
+    physicalName: stg_salesdb__sales_order
+    physicalType: view
+    quality:
+      - {id: stg_orders_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: stg_orders_pk, type: library, metric: duplicateValues, arguments: {properties: [order_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: order_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: Order identifier.}
+      - {name: ordered_at, logicalType: timestamp, required: true, classification: internal, description: Order time in UTC.}
+      - {name: order_date, logicalType: date, required: true, classification: internal, description: Business date of the order (local).}
+      - {name: region_code, logicalType: string, required: true, classification: internal, description: "Region code trimmed, one of HN, HCM, DN."}
+      - {name: customer_id, logicalType: integer, required: true, classification: confidential, description: Customer identifier.}
+      - name: gross_amount
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: Order total in VND including 10 percent VAT.
+      - name: order_status
+        logicalType: string
+        required: true
+        classification: internal
+        description: "Decoded status: fulfilled, pending, cancelled."
+      - {name: is_deleted, logicalType: boolean, required: true, classification: internal, description: Soft delete flag.}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.sales.stg_salesdb__sales_order
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: retail-ecommerce/orders@1
+  - property: harness.columnMap
+    value:
+      order_id: order_id
+      order_date: order_date
+      region: region_code
+      customer_id: customer_id
+      gross_amount_incl_tax: gross_amount
+      tax_rate: {const: 0.10}
+      currency_code: {const: VND}
+      status: order_status
+      is_deleted: is_deleted

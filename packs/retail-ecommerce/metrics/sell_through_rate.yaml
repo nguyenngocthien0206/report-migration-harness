@@ -1,0 +1,38 @@
+# packs/retail-ecommerce/metrics/sell_through_rate.yaml - canonical, tool-neutral definition (D-004).
+id: sell_through_rate
+version: 1.0.0
+type: derived
+name_en: Sell-through rate
+name_vi: Tỷ lệ bán hết hàng
+description_en: >-
+  Units sold in a quarter divided by the units sold plus the units left at the end of the quarter, as a
+  fraction: 0.8 means that 80 percent of the goods available were sold.
+description_vi: >-
+  Số lượng bán ra trong quý chia cho tổng của số lượng bán ra và số lượng còn tồn cuối quý, tính dưới
+  dạng phân số: 0,8 nghĩa là đã bán được 80 phần trăm lượng hàng có để bán.
+expression: "safe_divide(coalesce(units_sold, 0), coalesce(units_sold, 0) + closing_inventory_units)"
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: period_start
+grain: quarter
+unit: ratio
+edge_cases:
+  - >-
+    The goods available are taken as what was sold plus what is left. The other common definition
+    divides by the units received in the period; it needs the receipts, which no entity of this pack
+    has. The two agree when the period starts without stock and nothing is lost, returned or moved.
+  - >-
+    Returned units are not deducted from the units sold. Goods that came back and are on the shelf at
+    the end of the quarter are in both the sold and the closing units; the rate is then higher than
+    with net units.
+  - >-
+    A quarter with a count and no sale gives 0. A quarter with sales and no count at all gives null, so
+    a quarter that is still open does not look fully sold.
+  - Nothing sold and nothing left gives null (0 divided by 0).
+  - Negative closing stock can lift the rate above 1. Check negative_stock lists it.
+fixtures:
+  - fixtures/sell_through_rate/basic.yaml
+  - fixtures/sell_through_rate/quarter_boundary_and_rounding.yaml
+  - fixtures/sell_through_rate/zero_and_missing.yaml
+synonyms_en: [sell-through, sell through percentage, STR]
+synonyms_vi: [tỷ lệ sell-through, tỷ lệ hàng bán ra, tỷ lệ tiêu thụ hàng]
+owner_sme: retail-sme@example.com

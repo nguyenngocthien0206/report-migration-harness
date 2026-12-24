@@ -1,0 +1,13 @@
+# Normal case, 2026Q2: the counts of 2026-06-30.
+#   S01 P001: 80; S01 P002: 30; S02 P001: 12
+# 2026-04-01: 80 + 30 + 12 = 122 (the opening units, 100 + 20 + 10, play no part)
+description: >-
+  Two stores and two products in one quarter.
+inputs:
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 100, opening_unit_cost: 50000, closing_quantity: 80, closing_unit_cost: 50000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P002, opening_quantity: 20, opening_unit_cost: 100000, closing_quantity: 30, closing_unit_cost: 100000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S02, product_code: P001, opening_quantity: 10, opening_unit_cost: 50000, closing_quantity: 12, closing_unit_cost: 50000, currency_code: VND}
+expected:
+  - {quarter_start: "2026-04-01", closing_inventory_units: 122}
+tolerance: {abs: 0}

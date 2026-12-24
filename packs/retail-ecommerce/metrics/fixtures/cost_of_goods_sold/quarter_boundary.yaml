@@ -1,0 +1,14 @@
+# Boundary: quarter edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   order 1: 2026-06-30T16:59:00Z = 23:59 local on 2026-06-30 -> quarter 2: 3 x 50000 = 150000
+#   order 2: 2026-06-30T17:01:00Z = 00:01 local on 2026-07-01 -> quarter 3: 2 x 52000 = 104000
+# Each line has the cost it was delivered with: 50000 before the change, 52000 after it.
+description: >-
+  Lines on both sides of a quarter edge, with a cost change between them.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-06-30", product_code: P001, category_code: HOME, store_code: S01, quantity: 3, line_amount_incl_tax: 240000, unit_cost: 50000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-07-01", product_code: P001, category_code: HOME, store_code: S01, quantity: 2, line_amount_incl_tax: 160000, unit_cost: 52000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-06-30", cost_of_goods_sold: 150000}
+  - {order_date: "2026-07-01", cost_of_goods_sold: 104000}
+tolerance: {abs: 0}

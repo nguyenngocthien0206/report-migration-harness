@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
-from estate_project import Done, Project, create
+from estate_project import Done, Project, create, drop_waivers, keep_transforms
 from estate_support import ROOT, built
 
 # `ingestion_support` lives in the suite next to this one; pytest adds only its own folder.
@@ -83,10 +83,51 @@ PLAIN_NUMBER = re.compile(r"^(0|-?(0\.\d*[1-9]|[1-9]\d*(\.\d*[1-9])?))$")
 def recon_project(target: Path, *, estate: bool = True) -> Project:
     """A project whose RET-001 mart names its metrics. Nothing is loaded into the target yet."""
     project = create(target, estate=estate)
-    # The root gets a hand-written L2 with the generated id; this project proves the generated one.
-    shutil.rmtree(target / "reconciliations", ignore_errors=True)
+    only_ret001(target)
     shutil.copytree(FIXTURE, target, dirs_exist_ok=True)
     return project
+
+
+# The specs that this suite is about: RET-001, and two more sources for L0.
+SPECS = (
+    "ingestion/salesdb/sales_order.ingest.yaml",
+    "ingestion/adspend_drop/ad_spend.ingest.yaml",
+    "ingestion/web_analytics_api/touchpoint.ingest.yaml",
+    STAGING_SPEC,
+    MART_SPEC,
+)
+
+
+def only_ret001(target: Path) -> None:
+    """Drop the retail pack and what the other migrations of the repository add.
+
+    The test project has a retail pack of its own with two metrics, so contracts and transforms
+    that name others would point to nothing. The tests also list every recon that is generated.
+    """
+    shutil.rmtree(target / "packs" / "retail-ecommerce", ignore_errors=True)
+    kept = "\n".join((target / name).read_text(encoding="utf-8") for name in SPECS)
+    for path in sorted((target / "ingestion").rglob("*.ingest.yaml")):
+        if path.relative_to(target).as_posix() not in SPECS:
+            path.unlink()
+    keep_transforms(target, SPECS)
+    gone: set[str] = set()
+    for folder in ("landing", "input", "intermediate", "target"):
+        for path in sorted((target / "catalog" / "contracts" / folder).glob("*.odcs.yaml")):
+            if not re.search(rf"{re.escape(path.name.removesuffix('.odcs.yaml'))}\b", kept):
+                path.unlink()
+                gone.add(path.name.removesuffix(".odcs.yaml"))
+    # What points at the contracts that are gone goes too, or `harness lint` is red.
+    (target / "catalog" / "conformed_dimensions.yaml").unlink(missing_ok=True)
+    for path in sorted((target / "catalog" / "products" / "target").glob("*.odps.yaml")):
+        name = path.relative_to(target).as_posix()
+        Project(target).edit(name, lambda data: drop_ports(data, gone))
+    drop_waivers(Project(target), gone)
+
+
+def drop_ports(product: Any, gone: set[str]) -> None:
+    """Remove the ports of a data product whose contract is gone."""
+    for side in ("inputPorts", "outputPorts"):
+        product[side] = [port for port in product.get(side, []) if port["contractId"] not in gone]
 
 
 def loaded(project: Project) -> Project:

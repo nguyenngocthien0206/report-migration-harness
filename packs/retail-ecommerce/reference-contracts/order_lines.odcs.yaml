@@ -1,0 +1,33 @@
+# Reference entity `order_lines` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.order_lines
+name: order_lines
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: >-
+    One row per line of an order: one product, its quantity, its amount and the cost of one unit.
+    Each line carries the date, status and delete flag of its order, so that a metric reads one table.
+  limitations: >-
+    The lines of an order add up to its total, so order-level discounts and delivery fees are spread
+    over the lines or have a line of their own (check order_lines_sum_equals_order_total).
+schema:
+  - name: order_lines
+    physicalType: table
+    properties:
+      - {name: order_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 1, description: Order identifier.}
+      - {name: line_number, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, description: "Number of the line in its order, from 1."}
+      - {name: order_date, logicalType: date, required: true, description: "Business date of the order, the same as in orders."}
+      - {name: product_code, logicalType: string, required: true, description: "Product code, as in products."}
+      - {name: category_code, logicalType: string, required: true, description: "Product category code. The project says whether it is the category at the time of sale or today's."}
+      - {name: store_code, logicalType: string, required: true, description: "Store or warehouse that sold the goods, as in stores. A web shop is a store of its own."}
+      - {name: quantity, logicalType: integer, required: true, description: "Units sold, zero or positive. Returns are rows of returns, never negative lines."}
+      - {name: line_amount_incl_tax, logicalType: number, required: true, description: "Amount of the whole line including VAT, after discounts, before any return. 0 for a free gift. In currency_code."}
+      - {name: unit_cost, logicalType: number, required: true, description: "Cost of one unit excluding VAT, in currency_code. The project says which cost it is: at the time of sale, moving average, standard or today's. A null cost drops the line from cost of goods sold."}
+      - {name: tax_rate, logicalType: number, required: true, description: "VAT rate included in the line, as a fraction."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the amount and the cost."}
+      - {name: status, logicalType: string, required: true, description: "Status of the order: fulfilled, pending or cancelled."}
+      - {name: is_deleted, logicalType: boolean, required: true, description: Soft delete flag of the order.}

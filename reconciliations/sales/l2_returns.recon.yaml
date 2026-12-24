@@ -1,0 +1,15 @@
+# Written by hand: no metric covers the step from staging to the joined returns.
+id: rec.l2.sales.returns
+level: L2
+description: The join of returns and order lines keeps every return once.
+owner: retail-owner@example.com
+severity: high
+left: {ref: in.sales.sales_returns}
+right: {ref: in.sales.returns}
+grain: [return_month_date]
+left_grain_expr: {return_month_date: "date_trunc('month', return_date)"}
+right_grain_expr: {return_month_date: "date_trunc('month', return_date)"}
+counts: true
+measures:
+  - {name: quantity, left_expr: sum(quantity), right_expr: sum(quantity)}
+  - {name: refund_amount, left_expr: sum(refund_amount), right_expr: sum(refund_amount)}

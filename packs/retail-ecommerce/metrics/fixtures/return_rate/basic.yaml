@@ -1,0 +1,15 @@
+# Normal case. Numerator units_returned, denominator units_sold, both for the whole month.
+# April 2026: sold 12 + 8 = 20; returned 1 + 2 = 3
+#             3 / 20 = 0.15
+description: >-
+  A month with 20 units sold and 3 returned.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-05", product_code: P001, category_code: HOME, store_code: S01, quantity: 12, line_amount_incl_tax: 720000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-04-20", product_code: P002, category_code: HOME, store_code: S01, quantity: 8, line_amount_incl_tax: 440000, unit_cost: 30000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-04-12", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 60000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 2, line_number: 1, return_date: "2026-04-25", product_code: P002, store_code: S01, quantity: 2, refund_amount_incl_tax: 110000, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {period_start: "2026-04-01", return_rate: 0.15}
+tolerance: {abs: 0}

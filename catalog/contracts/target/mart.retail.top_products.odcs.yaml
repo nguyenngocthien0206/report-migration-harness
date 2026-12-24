@@ -1,0 +1,122 @@
+# Target contract: the output port that replaces RET-002. Its measures name no pack metric: months and quarters
+# overlap here, so they do not add up. mart.retail.product_sales_monthly has the metrics.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.retail.top_products
+name: mart_top_products
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Best-selling products of each month and quarter by revenue after returns. Replaces RET-002.
+  usage: Filter one period_type and one period_start_date, then rank_number up to the wanted number. Never add months and quarters.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_top_products
+    physicalName: mart_top_products
+    physicalType: table
+    quality:
+      - {id: top_products_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: top_products_pk, type: library, metric: duplicateValues, arguments: {properties: [period_type, period_start_date, product_code]}, mustBe: 0, severity: error}
+      - {id: top_products_rank, type: library, metric: duplicateValues, arguments: {properties: [period_type, period_start_date, rank_number]}, mustBe: 0, severity: error}
+    properties:
+      - name: period_type
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: Length of the period, month or quarter.
+        quality:
+          - {id: top_products_period_type, type: library, metric: invalidValues, arguments: {validValues: [month, quarter]}, mustBe: 0, severity: error}
+      - name: period_start_date
+        logicalType: date
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: First day of the period in local business time.
+      - name: product_code
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 3
+        semanticType: dimension
+        classification: internal
+        description: Product code.
+      - name: product_name
+        logicalType: string
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: Product name in Vietnamese.
+      - name: category_code
+        logicalType: string
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: Category code of the product today. Gift categories are left out.
+      - name: rank_number
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: rank, locale: en}
+          - {synonym: position, locale: en}
+          - {synonym: thứ hạng, locale: vi}
+          - {synonym: xếp hạng, locale: vi}
+        classification: internal
+        description: Place by revenue after returns within the period; equal revenue goes to the lower product code. Ranks count the gifts, so a hidden gift leaves a gap.
+      - name: quantity_net
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: net units, locale: en}
+          - {synonym: net quantity, locale: en}
+          - {synonym: số lượng bán thuần, locale: vi}
+          - {synonym: số lượng sau trả hàng, locale: vi}
+        classification: internal
+        description: Units sold by order date minus units returned by return date. It can be negative.
+      - name: revenue_net
+        logicalType: number
+        physicalType: decimal(38,2)
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: net sales including VAT, locale: en}
+          - {synonym: sales after returns, locale: en}
+          - {synonym: doanh thu sau trả hàng, locale: vi}
+          - {synonym: doanh số trừ hàng trả, locale: vi}
+        classification: internal
+        description: Order lines minus refunds, both including 10 percent VAT, in VND. It can be negative.
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.retail.ret_002_usp_export_top_products@1.0.0
+  - property: harness.transform
+    value: tr.mart.retail.top_products
+  - property: harness.retentionClass
+    value: standard_7y

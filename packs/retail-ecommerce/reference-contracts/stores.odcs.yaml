@@ -1,0 +1,22 @@
+# Reference entity `stores` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.stores
+name: stores
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: One row per store, web shop or warehouse, open or closed.
+  limitations: >-
+    Closed stores stay in the table, because their past sales and stock still count. No metric leaves
+    them out by itself; a report that hides them says so in its contract.
+schema:
+  - name: stores
+    physicalType: table
+    properties:
+      - {name: store_code, logicalType: string, required: true, primaryKey: true, description: Store code.}
+      - {name: store_name, logicalType: string, required: true, description: Store name.}
+      - {name: region, logicalType: string, required: true, description: "Sales region code, as in orders."}
+      - {name: closed_date, logicalType: date, required: false, description: "Date from which the store is closed. Null while it is open. A store counts as closed at the end of a period when closed_date is on or before its last day."}

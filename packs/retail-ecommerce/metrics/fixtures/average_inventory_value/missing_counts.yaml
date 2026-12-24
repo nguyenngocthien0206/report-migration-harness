@@ -1,0 +1,14 @@
+# Edge case: a missing count is quantity 0 and cost 0, and the sum is still divided by 2.
+#   P001 is new in the quarter, no opening count: (0 + 30 x 40000) / 2 = 600000
+#   P002 was sold out and dropped, no closing count: (50 x 40000 + 0) / 2 = 1000000
+# 2026-04-01: 600000 + 1000000 = 1600000
+# Averaging only the counts that exist gives 1200000 + 2000000 = 3200000, which is wrong here.
+description: >-
+  A product without an opening count and one without a closing count each count for half.
+inputs:
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 0, opening_unit_cost: 0, closing_quantity: 30, closing_unit_cost: 40000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P002, opening_quantity: 50, opening_unit_cost: 40000, closing_quantity: 0, closing_unit_cost: 0, currency_code: VND}
+expected:
+  - {quarter_start: "2026-04-01", average_inventory_value: 1600000}
+tolerance: {abs: 0}

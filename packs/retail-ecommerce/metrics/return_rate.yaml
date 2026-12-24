@@ -1,0 +1,37 @@
+# packs/retail-ecommerce/metrics/return_rate.yaml - canonical, tool-neutral definition (D-004).
+id: return_rate
+version: 1.0.0
+type: derived
+name_en: Return rate
+name_vi: Tỷ lệ trả hàng
+description_en: >-
+  Units returned in a month divided by the units sold in the same month, as a fraction: 0.05 is 5
+  percent. Returns count in the month the goods came back.
+description_vi: >-
+  Số lượng hàng trả lại trong tháng chia cho số lượng bán ra trong cùng tháng, tính dưới dạng phân số:
+  0,05 là 5 phần trăm. Hàng trả lại được tính vào tháng khách trả hàng.
+expression: "safe_divide(coalesce(units_returned, 0), units_sold)"
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: period_start
+grain: month
+unit: ratio
+edge_cases:
+  - >-
+    Returns count by return date, so part of the returns of a month belong to sales of earlier months,
+    and a month with few sales can have a rate above 1. The other common definition follows the orders
+    of a month and counts their returns whenever they come; its value keeps changing until the return
+    period is over.
+  - >-
+    It counts units. A rate by value divides refunds by revenue, and a rate by orders divides orders
+    with a return by all orders; both give other numbers.
+  - The month is computed from its totals, never as the average of daily rates.
+  - A month with returns and no sales gives null, not an error and not 0.
+  - A month with sales and no return gives 0, although units_returned has no row for it.
+fixtures:
+  - fixtures/return_rate/basic.yaml
+  - fixtures/return_rate/return_in_later_month.yaml
+  - fixtures/return_rate/month_from_totals.yaml
+  - fixtures/return_rate/no_sales_and_no_returns.yaml
+synonyms_en: [product return rate, returns ratio, unit return rate]
+synonyms_vi: [tỷ lệ hàng trả lại, tỷ lệ hoàn hàng, tỷ lệ đổi trả]
+owner_sme: retail-sme@example.com

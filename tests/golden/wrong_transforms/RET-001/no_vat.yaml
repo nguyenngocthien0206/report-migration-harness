@@ -16,4 +16,4 @@ replaces:
     where order_status <> 'cancelled'
         and not is_deleted
     group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
-expect: {step: V9, hint: units_currency}
+expect: {step: V9, hint: units_currency, first: V8}

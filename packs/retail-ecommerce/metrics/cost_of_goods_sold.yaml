@@ -1,0 +1,46 @@
+# packs/retail-ecommerce/metrics/cost_of_goods_sold.yaml - canonical, tool-neutral definition (D-004).
+id: cost_of_goods_sold
+version: 1.0.0
+type: simple
+entity: order_lines
+name_en: Cost of goods sold
+name_vi: Giá vốn hàng bán
+description_en: >-
+  Sum of quantity times unit cost of the order lines, excluding VAT, for orders that are not cancelled
+  and not deleted, by the date of the order. The cost of returned goods is not deducted.
+description_vi: >-
+  Tổng của số lượng nhân với giá vốn đơn vị trên các dòng đơn hàng, không gồm VAT, tính cho các đơn chưa
+  hủy và chưa bị xóa, theo ngày đặt hàng. Giá vốn của hàng trả lại chưa được trừ.
+measure: {agg: sum, expr: "quantity * unit_cost"}
+filters:
+  - "status <> 'cancelled'"
+  - "not is_deleted"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: order_date
+grain: day
+unit: currency
+currency: {column: currency_code}
+edge_cases:
+  - >-
+    The cost of returned goods is not deducted, so the value is above the accounting figure when goods
+    go back to stock. Deducting them needs the cost on the return, which the entity does not have.
+  - >-
+    The unit cost is what the project's input delivers: at the time of sale, moving average, standard
+    or today's cost. With today's cost, the value of a past quarter changes when the cost changes.
+  - >-
+    Goods given away for free have a cost and count.
+  - >-
+    A line with a null cost is dropped from the sum, which understates the cost without a warning. The
+    reference contract therefore requires the cost.
+  - >-
+    Pending orders are included, as in units_sold, although accounting books the cost on delivery.
+  - Rounding to 2 decimals happens after the sum, never per line.
+  - A day without a qualifying line gives no row, not a zero.
+fixtures:
+  - fixtures/cost_of_goods_sold/basic.yaml
+  - fixtures/cost_of_goods_sold/quarter_boundary.yaml
+  - fixtures/cost_of_goods_sold/pending_and_cancelled.yaml
+  - fixtures/cost_of_goods_sold/rounding_after_sum.yaml
+synonyms_en: [COGS, cost of sales, cost of merchandise sold]
+synonyms_vi: [COGS, giá vốn, trị giá vốn hàng bán]
+owner_sme: retail-sme@example.com

@@ -69,8 +69,14 @@ def catalog(project: Project, config: ProjectConfig) -> Catalog:
         except NotDerivable as reason:
             found.manual[name] = str(reason)
             continue
+        try:
+            spec = ReconSpec.model_validate(data)
+        except ValidationError as error:  # a bad name in a contract, which `harness lint` reports
+            places = ", ".join(".".join(map(str, item["loc"])) for item in error.errors())
+            found.manual[name] = f"its contracts give a spec that is not valid ({places})."
+            continue
         found.generated[name] = data
-        found.specs[name] = ReconSpec.model_validate(data)
+        found.specs[name] = spec
     found.specs |= written
     return found
 

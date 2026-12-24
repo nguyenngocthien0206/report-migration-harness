@@ -7,15 +7,128 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: inventoried
+status: implemented
 history:
 - from: null
   to: inventoried
   at: '2026-12-20T05:06:32Z'
   by: harness
   note: inventory plan --create
+- {from: inventoried, to: extracted, at: "2026-12-24T07:40:47Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
+- {from: extracted, to: analyzed, at: "2026-12-24T08:50:14Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:76b3784cacfde975d9b26aa291819dea42a0983525cd656c49d6e4a06ff8c54a", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-24T08:55:28Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-24T08:55:38Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:ab2e83449927829b72f3bdba0b9f9a2d58f21e99672135dacef12a96b7e9a829", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-24T08:55:47Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: salesdb
   tool: sqlserver_object
   object: SalesDB.dbo.usp_ExportTopProducts
   dataset: 0
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/top_san_pham.workbook.yaml]
+  contract: legacy.retail.ret_002_usp_export_top_products
+  oracle:
+    mode: emulated
+    emulation: legacy/emulation.sql
+    postfilter: CategoryCode <> 'GIFT'
+ingestion:
+- ingestion/salesdb/sales_order.ingest.yaml
+- ingestion/salesdb/sales_order_line.ingest.yaml
+- ingestion/salesdb/sales_return.ingest.yaml
+- ingestion/salesdb/product.ingest.yaml
+- ingestion/salesdb/store.ingest.yaml
+transforms:
+- transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+- transforms/staging/sales/stg_salesdb__sales_order_line.transform.yaml
+- transforms/staging/product/stg_salesdb__product.transform.yaml
+- transforms/staging/sales/stg_salesdb__store.transform.yaml
+- transforms/staging/sales/stg_salesdb__sales_return.transform.yaml
+- transforms/intermediate/sales/int_order_lines.transform.yaml
+- transforms/intermediate/sales/int_returns.transform.yaml
+- transforms/intermediate/product/int_gift_products.transform.yaml
+- transforms/mart/retail/mart_product_sales_monthly.transform.yaml
+- transforms/mart/retail/mart_top_products.transform.yaml
+target:
+  product: target.retail.revenue-reporting
+  contract: mart.retail.top_products
+  transform: tr.mart.retail.top_products
+  inputs:
+  - in.sales.order_lines
+  - in.sales.returns
+  - in.product.products
+  - in.product.gift_products
+  platforms:
+  - duckdb
+reconciliations:
+- rec.l0.salesdb.sales_order
+- rec.l0.salesdb.sales_order_line
+- rec.l0.salesdb.sales_return
+- rec.l0.salesdb.product
+- rec.l0.salesdb.store
+- rec.l1.sales.stg_salesdb__sales_order
+- rec.l1.sales.stg_salesdb__sales_order_line
+- rec.l1.product.stg_salesdb__product
+- rec.l1.sales.stg_salesdb__store
+- rec.l1.sales.stg_salesdb__sales_return
+- rec.l2.sales.order_lines
+- rec.l2.sales.returns
+- rec.l2.retail.product_sales_monthly
+- rec.l2.retail.product_sales_monthly_returns
+- rec.l2.retail.top_products_months
+- rec.l2.retail.top_products_quarters
+- rec.l4.retail.category_review
+parity:
+  profile: retail-ecommerce/retail_sales
+  keys:
+    ProductCode: product_code
+  measures:
+    RankNo:
+      column: rank_number
+      abs_tolerance: 0
+    QuantityNet:
+      column: quantity_net
+      abs_tolerance: 0
+    RevenueNetVND:
+      column: revenue_net
+      abs_tolerance: 0
+  attributes:
+    ProductName: product_name
+    CategoryCode: category_code
+  cases:
+  - name: q2_2026
+    legacy_params:
+      FromDate: '2026-04-01'
+      ToDate: '2026-06-30'
+      TopN: 20
+    target_filter: period_type = 'quarter' and period_start_date = date '2026-04-01' and rank_number <= 20
+  - name: mar_2026_boundary
+    legacy_params:
+      FromDate: '2026-03-01'
+      ToDate: '2026-03-31'
+      TopN: 10
+    target_filter: period_type = 'month' and period_start_date = date '2026-03-01' and rank_number <= 10
+presentation:
+- ref: workbook:top_san_pham/pivots/pvtProducts/values[0]
+  disposition: report
+  note: Shows quantity_net of mart.retail.top_products; units_sold minus units_returned of the pack
+- ref: workbook:top_san_pham/pivots/pvtProducts/values[1]
+  disposition: report
+  note: Shows revenue_net of mart.retail.top_products; gross_merchandise_value minus refund_amount of the pack
+- ref: workbook:top_san_pham/pivots/pvtProducts/filters[0]
+  disposition: refdata
+  target_ref: ref.retail.gift_category
+  note: The pivot hides the category GIFT after the ranking; the steward now keeps the list
+- ref: workbook:top_san_pham/pivots/pvtProducts/layout
+  disposition: report
+  note: One row per product with grand totals; for the report spec of report-layer
+distribution:
+- id: RET-002#dist-1
+  who_ran: role:retail_analyst
+  cadence: about once a week, and at the end of a month or quarter
+  parameters: a month or a quarter, with TopN 10 or 20
+  file_naming: Top san pham.xlsx
+  channel: share_folder
+  audience_groups: [group:retail-category-managers, group:retail-analysts]
+  evidence: [legacy/bundle.yaml#distribution_hints, analysis.md#distribution]
+  note: The delivery or the retirement is decided before G5 (DLV-001)
+accepted_differences: []

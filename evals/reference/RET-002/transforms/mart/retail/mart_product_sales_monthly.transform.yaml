@@ -1,0 +1,18 @@
+# RET-002: the additive mart whose columns name the pack metrics.
+id: tr.mart.retail.product_sales_monthly
+layer: mart
+pattern: fact_periodic_snapshot
+snapshot_period: month
+description: Units and value sold and returned, by product and month (RET-002).
+output:
+  contract: mart.retail.product_sales_monthly
+  name: mart_product_sales_monthly
+inputs:
+  order_lines: in.sales.order_lines
+  returns: in.sales.returns
+sql: mart_product_sales_monthly.sql
+materialization: table
+grain: [sales_month_date, product_code]
+owner: retail-owner@example.com
+binding_hints: 
+  dbt: {tags: [retail, ret_002]}

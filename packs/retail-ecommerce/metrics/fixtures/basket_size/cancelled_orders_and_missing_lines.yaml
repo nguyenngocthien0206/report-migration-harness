@@ -1,0 +1,23 @@
+# Edge case: orders that do not count, and orders without lines.
+# 2026-04-10: order 1 has 3 units; order 2 has no line but counts as an order; order 3 is cancelled and
+#             in neither part -> 3 / 2 = 1.5
+# 2026-04-11: order 4 has no line -> units_sold has no row; orders 1 -> null
+# 2026-04-12: order 5 is cancelled -> neither part has a row -> no row
+description: >-
+  A cancelled order is in neither part, an order without lines is in the denominator only, and a
+  day without any line gives null.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-04-10", region: HN, customer_id: 101, gross_amount_incl_tax: 180000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-04-10", region: HN, customer_id: 102, gross_amount_incl_tax: 60000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, order_date: "2026-04-10", region: HN, customer_id: 101, gross_amount_incl_tax: 540000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 4, order_date: "2026-04-11", region: HN, customer_id: 101, gross_amount_incl_tax: 60000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 5, order_date: "2026-04-12", region: HN, customer_id: 101, gross_amount_incl_tax: 60000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 3, line_amount_incl_tax: 180000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 9, line_amount_incl_tax: 540000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 5, line_number: 1, order_date: "2026-04-12", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 60000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+expected:
+  - {order_date: "2026-04-10", basket_size: 1.5}
+  - {order_date: "2026-04-11", basket_size: null}
+tolerance: {abs: 0}

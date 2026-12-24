@@ -1,0 +1,24 @@
+# Reference entity `web_sessions` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.web_sessions
+name: web_sessions
+version: 1.0.0
+status: active
+domain: digital
+description:
+  purpose: One row per visit to the web shop or app, with whether an order was placed in it.
+  limitations: >-
+    The measuring tool decides when a visit ends, commonly after 30 minutes without activity, and
+    which visits are bots. Visitors who refuse tracking are missing, so the visits are fewer than the
+    real ones and a conversion rate is higher.
+schema:
+  - name: web_sessions
+    physicalType: table
+    properties:
+      - {name: session_id, logicalType: string, required: true, primaryKey: true, description: "Visit identifier. One row per visit; a visit across midnight is not split."}
+      - {name: session_date, logicalType: date, required: true, description: "Business date on which the visit started."}
+      - {name: customer_id, logicalType: integer, required: false, description: "Customer, when the visitor signed in. Null for anonymous visits."}
+      - {name: has_order, logicalType: boolean, required: true, description: "True when at least one order was placed in the visit, whatever became of the order later."}
+      - {name: is_bot, logicalType: boolean, required: true, description: "True for crawlers, monitoring and other automatic traffic."}

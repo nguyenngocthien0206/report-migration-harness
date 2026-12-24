@@ -1,0 +1,14 @@
+# Boundary: the count of 2026-03-31 is the closing of 2026Q1 and only the opening of 2026Q2.
+# 2026-01-01: 60
+# 2026-04-01: 20
+# The quarters are not added: 80 units never were in stock at one time.
+description: >-
+  Each quarter has the count of its own last day.
+inputs:
+  inventory_snapshots:
+    - {quarter_start: "2026-01-01", store_code: S01, product_code: P001, opening_quantity: 40, opening_unit_cost: 50000, closing_quantity: 60, closing_unit_cost: 50000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 60, opening_unit_cost: 50000, closing_quantity: 20, closing_unit_cost: 52000, currency_code: VND}
+expected:
+  - {quarter_start: "2026-01-01", closing_inventory_units: 60}
+  - {quarter_start: "2026-04-01", closing_inventory_units: 20}
+tolerance: {abs: 0}

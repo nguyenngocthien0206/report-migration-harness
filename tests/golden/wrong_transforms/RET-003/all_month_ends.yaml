@@ -1,0 +1,46 @@
+# A plausible wrong transform of RET-003 (SPEC 15.5, quirk "average of quarter start and end" [SQL]).
+migration: RET-003
+description: >-
+  Takes every month end of the quarter as closing stock. The legacy procedure reads two counts only, the day
+  before the quarter and its last day, so the stock value is too high and the turnover too low.
+covers: []
+replaces:
+  transforms/intermediate/inventory/int_quarterly_stock.sql: |
+    -- Wrong on purpose (golden): the closing stock adds up all month ends of the quarter.
+    with both_ends as (
+        select
+            date_add('day', 1, count_date) as quarter_start_date,
+            store_id,
+            product_id,
+            quantity_on_hand as opening_quantity,
+            unit_cost as opening_unit_cost,
+            0 as closing_quantity,
+            cast(0 as number(18, 2)) as closing_unit_cost
+        from stock_counts
+        where date_add('day', 1, count_date) = date_trunc('quarter', date_add('day', 1, count_date))
+        union all
+        select
+            date_trunc('quarter', count_date) as quarter_start_date,
+            store_id,
+            product_id,
+            0 as opening_quantity,
+            cast(0 as number(18, 2)) as opening_unit_cost,
+            quantity_on_hand as closing_quantity,
+            unit_cost as closing_unit_cost
+        from stock_counts
+    )
+
+    select
+        b.quarter_start_date,
+        s.store_code,
+        p.product_code,
+        s.closed_date as store_closed_date,
+        sum(b.opening_quantity) as opening_quantity,
+        sum(b.opening_unit_cost) as opening_unit_cost,
+        sum(b.closing_quantity) as closing_quantity,
+        sum(b.closing_unit_cost) as closing_unit_cost
+    from both_ends as b
+    left join products as p on b.product_id = p.product_id
+    left join stores as s on b.store_id = s.store_id
+    group by b.quarter_start_date, s.store_code, p.product_code, s.closed_date
+expect: {step: V9, hint: filters}

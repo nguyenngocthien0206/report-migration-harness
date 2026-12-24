@@ -1,0 +1,55 @@
+# packs/retail-ecommerce/metrics/net_revenue.yaml - canonical, tool-neutral definition (D-004).
+id: net_revenue
+version: 1.0.0
+type: simple
+entity: orders
+name_en: Net revenue
+name_vi: Doanh thu thuần (chưa gồm VAT)
+description_en: >-
+  Sum of order totals excluding VAT, for orders that are not cancelled and not deleted, by the date
+  of the order. "Net" means net of tax and of discounts; returns are not deducted.
+description_vi: >-
+  Tổng giá trị đơn hàng không gồm thuế GTGT, tính cho các đơn chưa hủy và chưa bị xóa, theo ngày đặt
+  hàng. "Thuần" ở đây là đã trừ thuế và chiết khấu; hàng bán bị trả lại chưa được trừ.
+measure:
+  agg: sum
+  expr: "gross_amount_incl_tax / (1 + tax_rate)"
+filters:
+  - "status <> 'cancelled'"
+  - "(:include_pending or status <> 'pending')"
+  - "not is_deleted"
+rounding: {decimals: 0, apply: after_aggregation}
+time_dimension: order_date
+grain: day
+unit: currency
+currency: {column: currency_code}
+edge_cases:
+  - >-
+    Pending orders are included by default; set include_pending to false to count fulfilled orders
+    only, which is closer to accounting revenue, recognized on delivery.
+  - >-
+    Returns are not deducted here. In Vietnamese accounting, net revenue (doanh thu thuần) is after
+    returned goods, so this value is higher than the income statement when there are returns.
+    refund_amount has the refunds, including VAT.
+  - >-
+    The tax comes out of each order with the order's own rate, so orders at 8 and 10 percent can be
+    summed. Dividing the total by one rate is right only when every order has that rate.
+  - >-
+    Rounding to 0 decimals happens once, after the sum, never per order. It suits currencies without
+    minor units, such as VND; a report in a currency with cents needs 2 decimals.
+  - A day without a qualifying order gives no row, not a zero.
+parameters:
+  include_pending:
+    type: boolean
+    default: true
+    description: Count pending orders as well as fulfilled ones.
+fixtures:
+  - fixtures/net_revenue/basic.yaml
+  - fixtures/net_revenue/month_boundary.yaml
+  - fixtures/net_revenue/pending_and_cancelled.yaml
+  - fixtures/net_revenue/rounding_after_sum.yaml
+  - fixtures/net_revenue/mixed_tax_rates.yaml
+synonyms_en: [revenue, net revenue, revenue excluding VAT, revenue excluding tax]
+synonyms_vi: [doanh thu, doanh thu thuần, doanh thu chưa thuế, doanh thu chưa gồm VAT]
+owner_sme: retail-sme@example.com
+monitoring: {kpi_drift_max_relative_change: 0.35}

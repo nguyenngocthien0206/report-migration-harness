@@ -1,0 +1,16 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   id 1: 2026-01-31T16:59:00Z = 23:59 local on 2026-01-31 -> January
+#   id 2: 2026-01-31T17:00:00Z = 00:00 local on 2026-02-01 -> February
+#   id 3: 2026-02-01T03:00:00Z = 10:00 local on 2026-02-01 -> February
+# 2026-01-31: 1; 2026-02-01: 2
+description: >-
+  An order at local midnight belongs to the new day and the new month.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-01-31", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-01-31", orders_count: 1}
+  - {order_date: "2026-02-01", orders_count: 2}
+tolerance: {abs: 0}

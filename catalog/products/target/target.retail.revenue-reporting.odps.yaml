@@ -1,0 +1,63 @@
+# Target product on the modern platform. One product replaces the legacy exports of SalesDB, with one output
+# port per mart.
+apiVersion: v1.1.0
+kind: DataProduct
+id: target.retail.revenue-reporting
+name: Retail sales and stock reporting
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Governed marts of revenue, product sales and store inventory that replace the legacy SalesDB reports.
+  usage: Read through output ports or the semantic layer; never read landing tables directly.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+inputPorts:
+  - name: orders
+    version: 1.0.0
+    contractId: in.sales.orders
+  - name: order_lines
+    version: 1.0.0
+    contractId: in.sales.order_lines
+  - name: returns
+    version: 1.0.0
+    contractId: in.sales.returns
+  - name: products
+    version: 1.0.0
+    contractId: in.product.products
+  - name: gift_products
+    version: 1.0.0
+    contractId: in.product.gift_products
+  - name: stores
+    version: 1.0.0
+    contractId: in.sales.stores
+  - name: quarterly_stock
+    version: 1.0.0
+    contractId: in.inventory.quarterly_stock
+outputPorts:
+  - name: monthly_net_revenue
+    description: Net revenue by month and region (replaces RET-001)
+    type: tables
+    version: 1.0.0
+    contractId: mart.retail.monthly_net_revenue
+  - name: top_products
+    description: Best-selling products by month and quarter (replaces RET-002)
+    type: tables
+    version: 1.0.0
+    contractId: mart.retail.top_products
+  - name: product_sales_monthly
+    description: Units and value sold and returned by product and month
+    type: tables
+    version: 1.0.0
+    contractId: mart.retail.product_sales_monthly
+  - name: inventory_turnover
+    description: Inventory turnover by store and quarter (replaces RET-003)
+    type: tables
+    version: 1.0.0
+    contractId: mart.retail.inventory_turnover
+customProperties:
+  - property: harness.replaces
+    value: legacy.retail.salesdb-exports

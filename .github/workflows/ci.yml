@@ -39,8 +39,11 @@ jobs:
           - "tests/conformance/transform --ignore-glob=*/test_[a-o]* --ignore-glob=*/test_pa*"
           - "tests/conformance/verify"
           - "tests/conformance/recon"
-          # Wrong transforms and the root verify of `parity` copy and verify whole projects.
-          - "tests/parity"
+          # Wrong transforms, root verifies and the sign-off rehearsal copy and verify whole projects.
+          - "tests/parity/test_wrong_transforms.py"
+          - "tests/parity/test_signoff_rehearsal.py"
+          - "tests/parity/test_verify_root.py tests/parity/test_verify_root_ret002.py"
+          - "tests/parity --ignore-glob=*/test_wrong_transforms.py --ignore-glob=*/test_signoff_rehearsal.py --ignore-glob=*/test_verify_root.py --ignore-glob=*/test_verify_root_ret002.py"
           - "tests/integration"
           # Criterion 26 links the `.xls` workbook of MKT-001, so it needs LibreOffice too.
           - "tests/workbooks tests/acceptance"

@@ -1,0 +1,32 @@
+# packs/retail-ecommerce/metrics/web_sessions_count.yaml - canonical, tool-neutral definition (D-004).
+id: web_sessions_count
+version: 1.0.0
+type: simple
+entity: web_sessions
+name_en: Web sessions
+name_vi: Số phiên truy cập
+description_en: Number of visits to the web shop or app that are not made by bots, by the date the visit started.
+description_vi: >-
+  Số phiên truy cập trang web hoặc ứng dụng bán hàng, không tính phiên của bot, theo ngày bắt đầu phiên.
+measure: {agg: count, expr: session_id}
+filters:
+  - "not is_bot"
+time_dimension: session_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    Visits are counted, not visitors: one person who comes three times a day is three visits.
+  - A visit that runs across midnight counts once, on the day it started.
+  - Anonymous visits count; signing in is not needed.
+  - >-
+    Bots are left out as far as the measuring tool marks them. When the marking improves, the count
+    falls without any change in real traffic.
+  - A day with bots only gives no row, not a zero.
+fixtures:
+  - fixtures/web_sessions_count/basic.yaml
+  - fixtures/web_sessions_count/month_boundary.yaml
+  - fixtures/web_sessions_count/bots_only_day.yaml
+synonyms_en: [sessions, visits, web visits, traffic]
+synonyms_vi: [phiên truy cập, lượt truy cập, số lượt truy cập, lưu lượng truy cập]
+owner_sme: retail-sme@example.com

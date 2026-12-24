@@ -1,0 +1,10 @@
+# Edge case: a day without a qualifying order.
+#   id 1: cancelled -> excluded
+# 2026-02-01: nothing qualifies -> no row, not 0
+description: >-
+  A day with only cancelled orders gives no row.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+expected: []
+tolerance: {abs: 0}

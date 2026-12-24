@@ -1,0 +1,54 @@
+# Landing contract: the table as ingested on the target platform, with snake_case names. Columns that an
+# ingestion binding adds for itself are declared by that binding, not here. One server per platform.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.inventory.inventory_snapshot
+name: inventory_snapshot
+version: 1.0.0
+status: active
+domain: inventory
+description:
+  purpose: Raw copy of dbo.InventorySnapshot on the target platform, replaced as a whole every night.
+  usage: Read only by staging models. Never read from marts.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - server: duckdb-local
+    type: duckdb
+    database: .local/target.duckdb
+    schema: landing_salesdb
+  - server: databricks-dev
+    type: databricks
+    catalog: dev
+    schema: landing_salesdb
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: lh_landing
+    schema: landing_salesdb
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: inventory_snapshot
+    physicalName: inventory_snapshot
+    physicalType: table
+    quality:
+      - {id: land_inventory_snapshot_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: land_inventory_snapshot_pk, type: library, metric: duplicateValues, arguments: {properties: [snapshot_date, store_id, product_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: snapshot_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "From SnapshotDate."}
+      - {name: store_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "From StoreID."}
+      - {name: product_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 3, classification: internal, description: "From ProductID."}
+      - {name: quantity_on_hand, logicalType: integer, required: true, classification: internal, description: "From QuantityOnHand."}
+      - {name: unit_cost_vnd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "From UnitCostVND."}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: land
+  - property: harness.ingestionSpec
+    value: ing.salesdb.inventory_snapshot
+  - property: harness.retentionClass
+    value: landing_90d

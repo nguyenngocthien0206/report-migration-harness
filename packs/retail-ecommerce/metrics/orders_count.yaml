@@ -1,0 +1,35 @@
+# packs/retail-ecommerce/metrics/orders_count.yaml - canonical, tool-neutral definition (D-004).
+id: orders_count
+version: 1.0.0
+type: simple
+entity: orders
+name_en: Orders count
+name_vi: Số đơn hàng
+description_en: Number of orders that are not cancelled and not deleted, by the date of the order.
+description_vi: Số đơn hàng chưa hủy và chưa bị xóa, tính theo ngày đặt hàng.
+measure: {agg: count, expr: order_id}
+filters:
+  - "status <> 'cancelled'"
+  - "not is_deleted"
+time_dimension: order_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    Pending orders are included, as in net_revenue by default. Some organizations count fulfilled
+    orders only; this metric has no parameter for it.
+  - >-
+    Orders are counted, not payments, parcels or lines: one order shipped in three parcels is one
+    order. A system that splits an order per seller or warehouse needs the original order number as
+    order_id.
+  - An order that was returned in full still counts; only a cancelled order does not.
+  - An order with a total of 0, such as a free exchange, counts as one order.
+  - A day without a qualifying order gives no row, not a zero.
+fixtures:
+  - fixtures/orders_count/basic.yaml
+  - fixtures/orders_count/month_boundary.yaml
+  - fixtures/orders_count/pending_and_cancelled.yaml
+  - fixtures/orders_count/no_orders.yaml
+synonyms_en: [orders, number of orders, order count]
+synonyms_vi: [số đơn hàng, số lượng đơn hàng, số đơn]
+owner_sme: retail-sme@example.com

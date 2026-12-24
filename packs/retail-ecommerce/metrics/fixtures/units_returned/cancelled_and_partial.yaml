@@ -1,0 +1,18 @@
+# Edge case: a line returned in two parts, and returns of orders that do not count.
+#   returns 1 and 2: the same order line in two parts, 1 + 1 -> both count
+#   return 3: order cancelled 4 -> excluded
+#   return 4: order deleted   3 -> excluded
+# 2026-04-15: 1 + 1 = 2
+# 2026-04-16: return 5 is of a cancelled order -> no row
+description: >-
+  Both parts of a split return count; returns of cancelled and deleted orders do not.
+inputs:
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 60000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 1, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 60000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 3, order_id: 2, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 4, refund_amount_incl_tax: 240000, currency_code: VND, status: cancelled, is_deleted: false}
+    - {return_id: 4, order_id: 3, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 3, refund_amount_incl_tax: 180000, currency_code: VND, status: fulfilled, is_deleted: true}
+    - {return_id: 5, order_id: 2, line_number: 2, return_date: "2026-04-16", product_code: P002, store_code: S01, quantity: 1, refund_amount_incl_tax: 55000, currency_code: VND, status: cancelled, is_deleted: false}
+expected:
+  - {return_date: "2026-04-15", units_returned: 2}
+tolerance: {abs: 0}

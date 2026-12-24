@@ -154,16 +154,16 @@ Mỗi lỗi có một finding `V9/<loại>`. Các loại là của SPEC Phụ l�
 | `binding` | V5b cũng fail. | Renderer, không phải SQL. |
 | `time` | Hai kỳ kề nhau đổi ngược chiều và phần lớn bù trừ cho nhau. | Business timezone, ranh giới kỳ. |
 | `units_currency` | Target bằng legacy nhân một hệ số gần như không đổi (1.1, 1000, 100 hoặc nghịch đảo của chúng). | VAT, đơn vị, tiền tệ. |
-| `rounding` | Mọi chênh lệch đều nằm trong một đơn vị theo scale, hoặc trong 0.0001% của giá trị. | Làm tròn theo dòng hay theo tổng. |
+| `rounding` | Mọi chênh lệch đều nằm trong một đơn vị theo scale, hoặc trong 0.0001% của giá trị. Không bao giờ áp dụng khi chỉ có số nguyên, như số đếm và thứ hạng (Q-115). | Làm tròn theo dòng hay theo tổng. |
 | `nulls` | Một bên null, bên kia có giá trị. | `coalesce` và filter null. |
 | `reference_data` | Khóa chỉ có ở một bên, với `OTHER` hoặc `UNKNOWN`. | Mapping và bảng tham chiếu. |
-| `filters` | Mọi trường hợp còn lại: thiếu khóa, hoặc chênh lệch cùng một chiều. | Filter theo trạng thái, xóa mềm và ngày, rồi tới ingestion. |
+| `filters` | Mọi trường hợp còn lại: thiếu khóa, chênh lệch cùng một chiều, hoặc cùng các giá trị nhưng nằm ở khóa khác. | Filter theo trạng thái, xóa mềm và ngày, cách xếp hạng khi bằng điểm, rồi tới ingestion. |
 
 Harness không bao giờ tự kết luận báo cáo legacy sai. Khi chỉ còn một chênh lệch, hint sẽ nói: nếu tin legacy sai thì viết bằng chứng vào `analysis.md` và nhờ người duyệt một accepted difference. Không bao giờ nới tolerance để pass.
 
 Các finding khác: `V9/total` (một tổng vượt tolerance), `V9/accepted` (một accepted difference không đúng), `V9/oracle` (oracle không trả lời được case) và `V9/target` (target trả về nhiều hơn `max_rows` dòng). Khối parity ghi một cột không có trong oracle hay contract, một profile không tồn tại, hoặc một filter không phải canonical SQL thì thoát mã 2. Không kết nối được server legacy ở mode `live` thì thoát mã 3.
 
-Golden "transform sai" trong `tests/golden/wrong_transforms/<ID>/` kiểm rằng parity bắt được từng quirk của một báo cáo demo. Mỗi file thay một transform bằng bản sai và ghi step cùng hint hoặc rule phải fail đầu tiên (Q-085).
+Golden "transform sai" trong `tests/golden/wrong_transforms/<ID>/` kiểm rằng parity bắt được từng quirk của một báo cáo demo. Mỗi file thay một transform bằng bản sai và ghi step cùng hint hoặc rule phải fail (Q-085). Khi một step trước đó cũng bắt được lỗi này, `expect.first` ghi tên step đó: step đó phải fail đầu tiên, và step ghi trong `expect` vẫn phải fail đúng hint hoặc rule (Q-113).
 
 ## Ký duyệt
 
@@ -186,6 +186,8 @@ Bản ghi hợp lệ khi đủ các điều sau:
 - Phần kiểm theo profile đạt (bên dưới).
 
 Mặc định mỗi cổng xem những gì: G1 và G2 xem các file mà trạng thái của chúng bảo vệ, G1 xem thêm `analysis.md`. G3 xem `evidence/summary.json` và các file mà các bước của nó liệt kê. G4, G5 và G6 xem `evidence/uat/`, `evidence/shadow/` và `evidence/decommission/` (Q-062). Vì vậy file mới của một cổng không làm bản ghi của các cổng khác mất hiệu lực.
+
+Số liệu đối chứng (L4) chỉ được tính khi bản ghi trong `sign_off` của nó hợp lệ; trước đó V1 và V13 của migration sẽ fail (REC-003). Vì vậy migration nào có số liệu đối chứng thì qua G1, ký G2 (bao luôn các số đó), rồi mới chạy verify.
 
 `ingestion_ready` không có bản ghi riêng: chỉ con người được chuyển vào, và bản ghi G2 bao luôn các file của nó (Q-048). `retire_without_migration` cần G6 do riêng `data_owner` ký.
 

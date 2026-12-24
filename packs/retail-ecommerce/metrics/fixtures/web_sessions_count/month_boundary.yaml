@@ -1,0 +1,17 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   a1: starts 2026-01-31T16:50:00Z = 23:50 local on 2026-01-31, ends after midnight -> 2026-01-31 only
+#   a2: starts 2026-01-31T17:05:00Z = 00:05 local on 2026-02-01 -> 2026-02-01
+#   a3: the same customer comes back on 2026-02-01 -> a visit of its own
+# 2026-01-31: 1; 2026-02-01: 2
+description: >-
+  A visit across midnight counts once, on the day it started; two visits of one customer are
+  two.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-01-31", customer_id: 101, has_order: false, is_bot: false}
+    - {session_id: a2, session_date: "2026-02-01", customer_id: 102, has_order: false, is_bot: false}
+    - {session_id: a3, session_date: "2026-02-01", customer_id: 102, has_order: true, is_bot: false}
+expected:
+  - {session_date: "2026-01-31", web_sessions_count: 1}
+  - {session_date: "2026-02-01", web_sessions_count: 2}
+tolerance: {abs: 0}

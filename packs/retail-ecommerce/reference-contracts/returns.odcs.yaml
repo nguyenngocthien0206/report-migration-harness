@@ -1,0 +1,31 @@
+# Reference entity `returns` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.returns
+name: returns
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: >-
+    One row per return of goods from one order line on one day. A line returned in two parts has two
+    rows. Each row carries the status and delete flag of its order, so that a metric reads one table.
+  limitations: >-
+    Quantities and refunds are positive; a source that stores them as negative numbers maps them with
+    abs(). A return without a receipt has no order here and must be given one upstream or left out.
+schema:
+  - name: returns
+    physicalType: table
+    properties:
+      - {name: return_id, logicalType: integer, required: true, primaryKey: true, description: Return identifier.}
+      - {name: order_id, logicalType: integer, required: true, description: "Order the goods were sold on."}
+      - {name: line_number, logicalType: integer, required: true, description: "Line of that order."}
+      - {name: return_date, logicalType: date, required: true, description: "Business date on which the goods came back and the refund was booked. It can be in a later period than the order."}
+      - {name: product_code, logicalType: string, required: true, description: "Product code of the order line."}
+      - {name: store_code, logicalType: string, required: true, description: "Store that sold the goods, not the store that took them back when they differ."}
+      - {name: quantity, logicalType: integer, required: true, description: "Units returned, positive."}
+      - {name: refund_amount_incl_tax, logicalType: number, required: true, description: "Amount refunded including VAT, zero or positive. It can be lower than the price paid. In currency_code."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the refund."}
+      - {name: status, logicalType: string, required: true, description: "Status of the order: fulfilled, pending or cancelled."}
+      - {name: is_deleted, logicalType: boolean, required: true, description: Soft delete flag of the order.}

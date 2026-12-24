@@ -9,11 +9,12 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -154,6 +155,7 @@ def create(target: Path, estate: bool = True) -> Project:
     for name in FOLDERS:
         shutil.copytree(ROOT / name, target / name, ignore=ignore)
     shutil.copy(ROOT / "harness.yaml", target / "harness.yaml")
+    drop_waivers(Project(target))  # `migrations/` is not copied
     if estate:
         data = built()
         load_duckdb.write_csv(target, data)
@@ -163,6 +165,28 @@ def create(target: Path, estate: bool = True) -> Project:
         sources.write_api_rows(target, sources.api_rows(data))
         Record().save(target)
     return Project(target)
+
+
+def keep_transforms(root: Path, kept: Collection[str]) -> None:
+    """Remove every transform of a copy whose spec is not listed, with its SQL."""
+    for path in sorted((root / "transforms").rglob("*.transform.yaml")):
+        if path.relative_to(root).as_posix() not in kept:
+            path.unlink()
+            path.with_name(path.name.replace(".transform.yaml", ".sql")).unlink(missing_ok=True)
+
+
+def drop_waivers(project: Project, gone: Collection[str] = ()) -> None:
+    """Remove the waivers of migrations, which `create` does not copy, and of missing contracts."""
+
+    def change(data: Any) -> None:
+        targets = [str(waiver["target"]).partition("#")[0] for waiver in data["waivers"]]
+        data["waivers"] = [
+            waiver
+            for waiver, target in zip(data["waivers"], targets, strict=True)
+            if target not in gone and not re.fullmatch(r"[A-Z]{2,5}-\d{3}", target)
+        ]
+
+    project.edit("standards/waivers.yaml", change)
 
 
 @contextmanager

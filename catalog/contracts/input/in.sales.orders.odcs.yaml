@@ -1,5 +1,5 @@
 # Input contract: the curated staging model marts may read (input port of the target product).
-# The pack reference entity (`harness.implementsReference`, `harness.columnMap`) is added with `pack-framework`.
+# Implements the pack entity `orders`, so that pack metrics and their fixtures can be mapped onto it.
 apiVersion: v3.2.0
 kind: DataContract
 id: in.sales.orders
@@ -47,3 +47,16 @@ customProperties:
     value: tr.staging.sales.stg_salesdb__sales_order
   - property: harness.retentionClass
     value: standard_3y
+  - property: harness.implementsReference
+    value: retail-ecommerce/orders@1
+  - property: harness.columnMap
+    value:
+      order_id: order_id
+      order_date: order_date
+      region: region_code
+      customer_id: customer_id
+      gross_amount_incl_tax: gross_amount
+      tax_rate: {const: 0.10}
+      currency_code: {const: VND}
+      status: order_status
+      is_deleted: is_deleted

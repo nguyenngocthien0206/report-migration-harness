@@ -69,6 +69,11 @@ def two_landings(project: Project) -> None:
     )
 
 
+def bad_name(project: Project) -> None:
+    """`harness lint` reports the name; the other recons still have to be there."""
+    project.edit(MART_CONTRACT, lambda data: column(data, "order_count").update(name="Order_Count"))
+
+
 def own_grain(project: Project) -> None:
     """The mart also splits by a number that nothing maps to the orders. It only counts them."""
 
@@ -105,6 +110,7 @@ MANUAL: dict[str, tuple[Callable[[Project], None], str, tuple[str, ...]]] = {
         ("in.sales.orders", "in.sales.orders_copy"),
     ),
     "two landings": (two_landings, L1, ("land.marketing.touchpoint",)),
+    "a name that no recon accepts": (bad_name, L2, ("not valid", "measures.")),
 }
 CASES: dict[str, Callable[[Project], None]] = {
     "plain": lambda project: None,

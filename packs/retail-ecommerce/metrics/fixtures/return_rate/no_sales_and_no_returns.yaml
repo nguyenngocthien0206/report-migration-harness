@@ -1,0 +1,19 @@
+# Edge case: a missing part, and a rate above 1.
+# May 2026:  returned 2, nothing sold -> units_sold has no row -> null, no error
+# June 2026: sold 5, nothing returned -> units_returned has no row -> 0 / 5 = 0
+# July 2026: sold 2, returned 3 of older orders -> 3 / 2 = 1.5
+description: >-
+  A month without sales gives null, a month without returns 0; more returns than sales give a
+  rate above 1.
+inputs:
+  order_lines:
+    - {order_id: 2, line_number: 1, order_date: "2026-06-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 5, line_amount_incl_tax: 300000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, line_number: 1, order_date: "2026-07-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 2, line_amount_incl_tax: 120000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-05-08", product_code: P001, store_code: S01, quantity: 2, refund_amount_incl_tax: 120000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 1, line_number: 1, return_date: "2026-07-03", product_code: P001, store_code: S01, quantity: 3, refund_amount_incl_tax: 180000, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {period_start: "2026-05-01", return_rate: null}
+  - {period_start: "2026-06-01", return_rate: 0}
+  - {period_start: "2026-07-01", return_rate: 1.5}
+tolerance: {abs: 0}

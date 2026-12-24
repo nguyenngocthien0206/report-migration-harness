@@ -1,6 +1,5 @@
 # Target contract: the migrated output port. Agent drafts; owner approves; protected from state `specified`.
-# `harness.metricRef`, `harness.migratedFrom` and `harness.accessPolicy` are added by `semantic-layer`,
-# `legacy-oracle` and `access-and-privacy`, which create what they point to.
+# `harness.accessPolicy` is added by `access-and-privacy`, which creates what it points to.
 apiVersion: v3.2.0
 kind: DataContract
 id: mart.retail.monthly_net_revenue
@@ -69,6 +68,8 @@ schema:
         customProperties:
           - property: harness.controlTotal
             value: true
+          - property: harness.metricRef
+            value: retail-ecommerce/net_revenue@1
       - name: order_count
         logicalType: integer
         required: true
@@ -79,6 +80,9 @@ schema:
           - {synonym: số đơn hàng, locale: vi}
         classification: internal
         description: Number of orders included in net_revenue.
+        customProperties:
+          - property: harness.metricRef
+            value: retail-ecommerce/orders_count@1
 slaProperties:
   - {property: latency, value: 1, unit: d}
 customProperties:
@@ -88,6 +92,8 @@ customProperties:
     value: Asia/Ho_Chi_Minh                  # report months in local time (D-047)
   - property: harness.regulatory
     value: false
+  - property: harness.migratedFrom
+    value: legacy.retail.ret_001_vw_export_monthly_revenue@1.0.0
   - property: harness.transform
     value: tr.mart.retail.monthly_net_revenue
   - property: harness.retentionClass

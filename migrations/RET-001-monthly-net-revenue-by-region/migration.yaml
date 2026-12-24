@@ -7,13 +7,18 @@ reviewers:
 - platform-owner@example.com
 priority: high
 regulatory: false
-status: inventoried
+status: implemented
 history:
 - from: null
   to: inventoried
   at: '2026-12-20T05:06:32Z'
   by: harness
   note: inventory plan --create
+- {from: inventoried, to: extracted, at: "2026-12-24T07:40:39Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
+- {from: extracted, to: analyzed, at: "2026-12-24T08:50:10Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:06e9e89583b1f70d37197ff82657eea85668f689429d9585e0d474baab9b7110", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-24T08:55:24Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-24T08:55:34Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:9e291e688ae0869355588c11863d52717a0e007b9241a9a8b66a27f2da9b03ca", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-24T08:55:44Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: salesdb
   tool: sqlserver_object
@@ -21,6 +26,7 @@ legacy:
   dataset: 0
   bundle: legacy/bundle.yaml
   workbooks: [legacy/workbooks/doanh_thu_theo_thang.workbook.yaml]
+  contract: legacy.retail.ret_001_vw_export_monthly_revenue
   oracle:
     mode: emulated
     workbook_snapshot:
@@ -34,6 +40,7 @@ transforms:
 - transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
 - transforms/mart/retail/mart_monthly_net_revenue.transform.yaml
 target:
+  product: target.retail.revenue-reporting
   contract: mart.retail.monthly_net_revenue
   transform: tr.mart.retail.monthly_net_revenue
   inputs:
@@ -44,8 +51,9 @@ reconciliations:
 - rec.l0.salesdb.sales_order
 - rec.l1.sales.stg_salesdb__sales_order
 - rec.l2.retail.monthly_net_revenue
+- rec.l4.retail.finance_close
 parity:
-  profile: core/financial_amounts
+  profile: retail-ecommerce/retail_sales
   keys:
     ReportMonth: report_month
     Region: region
@@ -63,4 +71,31 @@ parity:
   - name: feb_boundary
     legacy_filter: ReportMonth = '2026-02'
     target_filter: report_month = '2026-02'
+presentation:
+- ref: workbook:doanh_thu_theo_thang/formulas[0]
+  disposition: mart
+  target_ref: mart.retail.monthly_net_revenue
+  note: "ROUND(NetRevenueRaw, 0) after the SQL sum; net_revenue is rounded after the sum too"
+- ref: workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[0]
+  disposition: semantic
+  target_ref: retail-ecommerce/net_revenue@1
+- ref: workbook:doanh_thu_theo_thang/pivots/pvtRevenue/values[1]
+  disposition: semantic
+  target_ref: retail-ecommerce/orders_count@1
+- ref: workbook:doanh_thu_theo_thang/pivots/pvtRevenue/layout
+  disposition: report
+  note: Regions in rows, months in columns, grand totals; for the report spec of report-layer
+- ref: workbook:doanh_thu_theo_thang/charts[0]
+  disposition: report
+  note: Column chart by region; for the report spec of report-layer
+distribution:
+- id: RET-001#dist-1
+  who_ran: role:retail_analyst
+  cadence: monthly, on the first business days
+  parameters: all months of the current year
+  file_naming: Doanh thu theo thang.xlsx
+  channel: share_folder
+  audience_groups: [group:retail-region-managers, group:retail-analysts]
+  evidence: [legacy/bundle.yaml#distribution_hints, analysis.md#distribution]
+  note: The delivery or the retirement is decided before G5 (DLV-001)
 accepted_differences: []

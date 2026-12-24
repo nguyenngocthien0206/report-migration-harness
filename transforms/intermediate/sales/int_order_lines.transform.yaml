@@ -1,0 +1,18 @@
+# RET-002 and RET-003: the order lines that every mart by product or store reads.
+id: tr.intermediate.sales.int_order_lines
+layer: intermediate
+pattern: select
+description: Order lines with the date and status of their order, the codes of product and store, and the current unit cost.
+output:
+  contract: in.sales.order_lines
+  name: int_order_lines
+inputs:
+  lines: in.sales.sales_order_lines
+  orders: in.sales.orders
+  products: in.product.products
+  stores: in.sales.stores
+sql: int_order_lines.sql
+materialization: table
+grain: [order_id, line_number]
+owner: retail-owner@example.com
+binding_hints: {}

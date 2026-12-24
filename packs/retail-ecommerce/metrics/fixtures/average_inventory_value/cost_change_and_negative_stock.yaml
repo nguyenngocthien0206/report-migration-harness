@@ -1,0 +1,14 @@
+# Edge case: a new cost, and stock below zero.
+#   P001: same 10 units, cost 50000 -> 60000: (500000 + 600000) / 2 = 550000
+#   P002: closing count -2 (sold before the receipt was booked): (10 x 30000 - 2 x 30000) / 2 = 120000
+# 2026-04-01: 550000 + 120000 = 670000
+# Setting negative stock to 0 gives 550000 + 150000 = 700000, which is wrong here.
+description: >-
+  Each count is valued at the cost of its own day, and negative stock lowers the value.
+inputs:
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 10, opening_unit_cost: 50000, closing_quantity: 10, closing_unit_cost: 60000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P002, opening_quantity: 10, opening_unit_cost: 30000, closing_quantity: -2, closing_unit_cost: 30000, currency_code: VND}
+expected:
+  - {quarter_start: "2026-04-01", average_inventory_value: 670000}
+tolerance: {abs: 0}

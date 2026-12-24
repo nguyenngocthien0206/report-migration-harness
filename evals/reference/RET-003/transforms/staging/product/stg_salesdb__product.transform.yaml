@@ -1,0 +1,15 @@
+# Staging of the landed dbo.Product, for RET-002 and RET-003.
+id: tr.staging.product.stg_salesdb__product
+layer: staging
+pattern: select
+description: Clean dbo.Product - rename, trim and cast. One row per product.
+output:
+  contract: in.product.products
+  name: stg_salesdb__product
+inputs:
+  product: land.product.product
+sql: stg_salesdb__product.sql
+materialization: view
+grain: [product_id]
+owner: retail-owner@example.com
+binding_hints: {}

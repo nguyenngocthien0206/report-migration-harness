@@ -204,6 +204,20 @@ def test_one_dropped_order_is_not_rounding() -> None:
     assert_category(run(spec(), legacy(*FEB), target(*right)), "filters")
 
 
+def test_whole_numbers_that_differ_by_one_are_not_rounding() -> None:
+    """Nobody rounds a count or a rank: one less is a row that went missing."""
+    right = [*FEB[:2], ("2026-02", "HN", Decimal("301250000"), 115)]
+    assert_category(run(spec(), legacy(*FEB), target(*right)), "filters")
+
+
+def test_values_that_changed_places_point_at_the_ties() -> None:
+    left = legacy(("2026-02", "DN", Decimal("5"), 1), ("2026-02", "HN", Decimal("5"), 2))
+    right = target(("2026-02", "DN", Decimal("5"), 2), ("2026-02", "HN", Decimal("5"), 1))
+    result = run(spec(), left, right)
+    assert_category(result, "filters")
+    assert any("breaks ties" in f.hint for f in errors(result)), show(result)
+
+
 # --- 6. nulls: null on one side, a value on the other --------------------------------------------
 
 

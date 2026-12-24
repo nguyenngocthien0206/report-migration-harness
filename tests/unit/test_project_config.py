@@ -175,7 +175,7 @@ def test_ci_runs_every_test_file_once(repo_root: Path) -> None:
         seen += [
             file
             for file in files
-            if any(file.startswith(f"{folder}/") for folder in folders)
+            if any(file == folder or file.startswith(f"{folder}/") for folder in folders)
             and not any(file == path or file.startswith(f"{path}/") for path in ignored)
             and not any(fnmatch(file, glob) for glob in globs)
         ]

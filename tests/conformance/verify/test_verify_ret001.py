@@ -32,7 +32,7 @@ from verify_support import (
     SELECTED,
     TRANSFORM_BINDINGS,
     assert_parity_green,
-    assert_v8_skipped_without_metric_ref,
+    assert_v8_passed,
     columns,
     copy,
     dev_state,
@@ -211,7 +211,7 @@ def test_steps_of_other_problems_stay_skipped_and_v13_passes(
     assert steps(data)["V13"]["status"] == "pass", steps(data)["V13"]
     levels = {item["level"] for item in data["reconciliation"]["recons"]}
     assert {"L0", "L1"} <= levels
-    assert_v8_skipped_without_metric_ref(data)
+    assert_v8_passed(found.project.root, data)
 
 
 # --- the evidence document ----------------------------------------------------------------------

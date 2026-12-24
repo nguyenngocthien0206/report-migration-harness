@@ -13,6 +13,7 @@ or `dbt`, the mart equals the RET-001 answer of the demo estate. Graders read th
 must not (SPEC Appendix C). Until `evals` keeps it out of agent worktrees, the same files are also at
 the project root, so a run of RET-001 is not yet a blind test.
 
-The contracts leave out `harness.metricRef`, `harness.migratedFrom` and `harness.accessPolicy`, whose
-targets do not exist yet. `semantic-layer`, `legacy-oracle` and `access-and-privacy` add them here
-through a human-approved change.
+`industry-packs` added the declarations of the pack entity, the metrics and the legacy contract, with
+the approval of the owner; the SQL and the columns did not change. The mart contract still leaves out
+`harness.accessPolicy`, whose target does not exist yet: `access-and-privacy` adds it here through a
+human-approved change.

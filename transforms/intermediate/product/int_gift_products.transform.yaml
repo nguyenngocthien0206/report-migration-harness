@@ -1,0 +1,16 @@
+# RET-002: the category that the workbook hides, from the reference table of the steward.
+id: tr.intermediate.product.int_gift_products
+layer: intermediate
+pattern: select
+description: Products whose category is a gift category, with the validity of that category.
+output:
+  contract: in.product.gift_products
+  name: int_gift_products
+inputs:
+  products: in.product.products
+  gift_category: ref.retail.gift_category
+sql: int_gift_products.sql
+materialization: view
+grain: [product_code, gift_from_date]
+owner: retail-owner@example.com
+binding_hints: {}

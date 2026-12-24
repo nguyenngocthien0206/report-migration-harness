@@ -1,0 +1,21 @@
+# ingestion/salesdb/product.ingest.yaml
+# Platform-neutral intent. Ingestion bindings render it for one platform.
+id: ing.salesdb.product
+system: salesdb
+description: Nightly full copy of dbo.Product to landing. The table is small and has no column that says when a row changed.
+source:
+  connection: salesdb
+  contract: sys.product.product
+  object: {schema: dbo, table: Product}
+landing:
+  contract: land.product.product
+  naming: {schema: landing_salesdb, table: product, column_case: snake}
+load:
+  mode: full
+  strategy: replace
+  primary_key: [ProductID]
+schedule: {cron: "15 1 * * *", timezone: "Asia/Ho_Chi_Minh"}
+schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
+quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
+sla: {latency: {value: 1, unit: d}}
+owner: platform-owner@example.com

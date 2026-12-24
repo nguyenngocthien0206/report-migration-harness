@@ -1,0 +1,45 @@
+# packs/retail-ecommerce/checks/negative_stock.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: negative_stock
+title_en: Stock on hand is not negative
+title_vi: Không có tồn kho âm
+description_en: >-
+  Returns the stores and products with an opening or closing count below zero, with both counts. The shelf
+  cannot hold fewer than 0 units: usually a sale was booked before the receipt of the goods, or a receipt
+  went to another store. Severity is warning, because many systems allow it for a few days; the metrics keep
+  the negative value, which lowers the inventory value and raises the turnover.
+description_vi: >-
+  Trả về các cửa hàng và mặt hàng có số tồn đầu kỳ hoặc cuối kỳ nhỏ hơn 0, kèm cả hai số tồn. Thực tế không
+  thể có số tồn âm: thường là đã ghi nhận bán hàng trước khi nhập phiếu nhập kho, hoặc phiếu nhập ghi nhầm
+  cửa hàng. Mức độ là cảnh báo vì nhiều hệ thống cho phép tồn âm trong vài ngày; các chỉ số giữ nguyên giá
+  trị âm, nên giá trị tồn kho giảm và vòng quay hàng tồn kho tăng.
+severity: warning
+inputs:
+  inventory_snapshots:
+    quarter_start: date
+    store_code: string
+    product_code: string
+    opening_quantity: integer
+    closing_quantity: integer
+params: {}
+sql: |
+  select quarter_start, store_code, product_code, opening_quantity, closing_quantity
+  from inventory_snapshots
+  where opening_quantity < 0
+    or closing_quantity < 0
+examples:
+  - description: Counts of 0 and above are fine.
+    inputs:
+      inventory_snapshots:
+        - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 0, closing_quantity: 12}
+        - {quarter_start: "2026-04-01", store_code: S02, product_code: P001, opening_quantity: 5, closing_quantity: 0}
+    violations: 0
+  - description: >-
+      S01 is negative at the closing, S02 at the opening and S03 at both, which is still one row. S04 is
+      fine. 3 rows.
+    inputs:
+      inventory_snapshots:
+        - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 3, closing_quantity: -2}
+        - {quarter_start: "2026-04-01", store_code: S02, product_code: P001, opening_quantity: -1, closing_quantity: 4}
+        - {quarter_start: "2026-04-01", store_code: S03, product_code: P001, opening_quantity: -1, closing_quantity: -1}
+        - {quarter_start: "2026-04-01", store_code: S04, product_code: P001, opening_quantity: 1, closing_quantity: 1}
+    violations: 3

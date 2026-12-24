@@ -154,16 +154,16 @@ Each failure carries a finding `V9/<category>`. The categories are those of SPEC
 | `binding` | V5b failed too. | The renderers, not the SQL. |
 | `time` | Two neighbouring periods change in opposite directions and mostly cancel out. | Business timezone, period boundaries. |
 | `units_currency` | The target is the legacy times a near-constant factor (1.1, 1000, 100 or their inverses). | VAT, units, currency. |
-| `rounding` | Every difference is within one unit of the scale, or within 0.0001% of the value. | Rounding per row or per total. |
+| `rounding` | Every difference is within one unit of the scale, or within 0.0001% of the value. Never for whole numbers only, such as counts and ranks (Q-115). | Rounding per row or per total. |
 | `nulls` | A null on one side, a value on the other. | `coalesce` and null filters. |
 | `reference_data` | A key only on one side, with `OTHER` or `UNKNOWN`. | Mappings and reference tables. |
-| `filters` | Anything else: missing keys, or differences in one direction. | Status, deletion and date filters, then ingestion. |
+| `filters` | Anything else: missing keys, differences in one direction, or the same values on other keys. | Status, deletion and date filters, how a ranking breaks ties, then ingestion. |
 
 The harness never decides that the legacy report is wrong. When a single difference is left, the hint says so: if you believe the legacy is wrong, write the proof in `analysis.md` and ask a human for an accepted difference. Never loosen a tolerance to pass.
 
 Other findings: `V9/total` (a total out of tolerance), `V9/accepted` (an accepted difference that does not hold), `V9/oracle` (the oracle cannot answer the case) and `V9/target` (the target returned more than `max_rows` rows). A parity block that names a column missing from the oracle or the contract, an unknown profile, or a filter that is not canonical SQL exits 2. A legacy server that cannot be reached in mode `live` exits 3.
 
-Golden "wrong transforms" in `tests/golden/wrong_transforms/<ID>/` check that parity catches each quirk of a demo report. Each file replaces a transform with a wrong one and names the step and the hint or rule that must fail first (Q-085).
+Golden "wrong transforms" in `tests/golden/wrong_transforms/<ID>/` check that parity catches each quirk of a demo report. Each file replaces a transform with a wrong one and names the step and the hint or rule that must fail (Q-085). When an earlier step catches the same mistake, `expect.first` names it: that step must fail first, and the step of `expect` must still fail with its hint or rule (Q-113).
 
 ## Sign-offs
 
@@ -186,6 +186,8 @@ A record is valid when all of these hold:
 - The profile check passes (below).
 
 What a gate reviews by default: G1 and G2 review the files that their states protect, and G1 also `analysis.md`. G3 reviews `evidence/summary.json` and the files its steps list. G4, G5 and G6 review `evidence/uat/`, `evidence/shadow/` and `evidence/decommission/` (Q-062). So a new file of one gate leaves the records of the other gates valid.
+
+A control figure (L4) counts only once the record in its `sign_off` is valid, and until then V1 and V13 of its migration fail (REC-003). So when a migration has control figures, pass G1, then sign G2, which covers the figures, and run verify after that.
 
 `ingestion_ready` needs no record of its own: only a human enters it, and the G2 record covers its files (Q-048). `retire_without_migration` needs G6 signed by `data_owner` only.
 

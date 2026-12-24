@@ -1,0 +1,15 @@
+# Staging of the landed dbo.SalesReturn, for RET-002 and RET-003.
+id: tr.staging.sales.stg_salesdb__sales_return
+layer: staging
+pattern: select
+description: Clean dbo.SalesReturn - rename, cast, split the local time into a UTC time and a business date.
+output:
+  contract: in.sales.sales_returns
+  name: stg_salesdb__sales_return
+inputs:
+  sales_return: land.sales.sales_return
+sql: stg_salesdb__sales_return.sql
+materialization: view
+grain: [return_id]
+owner: retail-owner@example.com
+binding_hints: {}

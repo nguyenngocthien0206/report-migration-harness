@@ -1,0 +1,14 @@
+# Edge case: rounding once, after the sum. A moving average cost has more than 2 decimals.
+#   three lines of 1 x 1000.004
+# 2026-04-10: 3 x 1000.004 = 3000.012 -> 3000.01
+# Rounding each line first gives 3 x 1000.00 = 3000.00, which is wrong.
+description: >-
+  The sum is rounded, not the lines.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 2200, unit_cost: 1000.004, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 1, line_number: 2, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 2200, unit_cost: 1000.004, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 2200, unit_cost: 1000.004, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-04-10", cost_of_goods_sold: 3000.01}
+tolerance: {abs: 0}

@@ -17,7 +17,7 @@ import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -91,16 +91,17 @@ SELECTED = CANONICAL[: CANONICAL.index("V7") + 1]  # what `--steps V1-V7` runs
 LATER = CANONICAL[len(SELECTED) :]
 # Owners of the steps that verify does not run yet, as the problem files name them: V10 to V12 in
 # `agent-runtime`, V14 in `report-layer`. V9 runs since the problem `parity`, V8 since
-# `semantic-layer`, V13 since `reconciliation` (tests/conformance/verify/test_verify_recon.py).
+# `semantic-layer` (at the root since `industry-packs`), V13 since
+# `reconciliation` (test_verify_recon.py).
 OWNERS = {
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
     "V14": "report-layer",
 }
-# V8 runs since `semantic-layer`, but no mart column of the root RET-001 has `harness.metricRef`
-# yet (the root retail pack gets its metrics with `industry-packs`), so V8 is skipped and says why.
-V8_ROOT_NOTE = "harness.metricRef"
+# Since `industry-packs` both measures of the root mart name a metric of the retail pack, so V8 runs
+# and passes there; before that it was skipped with a note.
+METRIC_REFS = ("retail-ecommerce/net_revenue@1", "retail-ecommerce/orders_count@1")
 # The parity cases of the RET-001 manifest (SPEC 5.8), and where V9 writes its reports.
 PARITY_CASES = ("h1_2026", "feb_boundary")
 # The oracle mode of the manifest, then the workbook snapshot that each case is also compared
@@ -138,6 +139,7 @@ WARNING_RULE: dict[str, Any] = {
 # Settings of this machine that must not reach a run.
 PRIVATE = ("DLT", "RUNTIME__", "DESTINATION__", "SOURCES__", "HARNESS_", "CLAUDE", "GIT_")
 SKIPPED_PARTS = {"src", "tests", ".github", ".claude", ".git"}
+WRONG_TRANSFORMS = "tests/golden/wrong_transforms/"  # LGC-003 reads them in V1
 TIMEOUT = 600  # one verify runs dlt and dbt; several run side by side
 
 
@@ -165,12 +167,18 @@ def git(root: Path, *args: str) -> str:
     return done.stdout
 
 
+WAIVERS = "standards/waivers.yaml"
+
+
 def copy_the_rest(target: Path) -> None:
     """Copy every file of the repository that `create` leaves out: migrations, packs.lock, ..."""
     listed = git(ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     for name in sorted(set(listed.split("\0")) - {""}):
         parts = Path(name).parts
-        if parts[0] in FOLDERS or parts[0] in SKIPPED_PARTS or "__pycache__" in parts:
+        rule_input = name.startswith(WRONG_TRANSFORMS)
+        if parts[0] in FOLDERS or "__pycache__" in parts:
+            continue
+        if parts[0] in SKIPPED_PARTS and not rule_input:
             continue
         if parts[0] == "migrations" and "evidence" in parts:
             continue  # what a verify at the root left there is no part of the repository
@@ -179,12 +187,16 @@ def copy_the_rest(target: Path) -> None:
             continue  # deleted in the working tree
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target / name)
+    # `create` dropped the waivers of migrations, which are here now.
+    shutil.copy2(ROOT / WAIVERS, target / WAIVERS)
 
 
-def setup(target: Path) -> Project:
+def setup(target: Path, *, drafts: bool = True) -> Project:
     """A repository copy as `harness demo setup` leaves it, with `dev_` landing and mart built."""
     project = create(target)
     copy_the_rest(target)
+    if drafts:
+        as_drafts(target)
     assert (target / FOLDER / "migration.yaml").is_file()
     assert (target / "packs.lock").is_file()
     harness(project, "ingest", "run", SALES).ok()
@@ -195,11 +207,38 @@ def setup(target: Path) -> Project:
     return project
 
 
-def workspace(factory: pytest.TempPathFactory, name: str) -> Iterator[Project]:
-    """A loaded project for one module; its folder, copies included, goes when the module ends."""
+def as_drafts(target: Path, *, figures: bool = False) -> None:
+    """Take every migration of a copy back to `inventoried`, without sign-offs and, unless
+    `figures` is set, without the recons that compare control figures.
+
+    Once the owner signed, the oracle of a migration may not change, and a figure counts only with
+    a signed commit, which a copy does not have. The tests on such a copy change contracts and
+    marts and expect the finding of that change alone. `tests/parity/test_signoff_rehearsal.py`
+    proves the gates and L4, and `tests/parity/test_verify_root*.py` the root as it is.
+    """
+    for path in sorted((target / "migrations").glob("*/migration.yaml")):
+        shutil.rmtree(path.parent / "signoffs", ignore_errors=True)
+
+        def change(data: Any) -> None:
+            del data["history"][1:]
+            data["status"] = data["history"][0]["to"]
+            if data.get("reconciliations") and not figures:
+                kept = [name for name in data["reconciliations"] if not name.startswith("rec.l4.")]
+                data["reconciliations"][:] = kept
+
+        Project(target).edit(path.relative_to(target).as_posix(), change)
+
+
+def workspace(
+    factory: pytest.TempPathFactory, name: str, *, drafts: bool = True
+) -> Iterator[Project]:
+    """A loaded project for one module; its folder, copies included, goes when the module ends.
+
+    Without `drafts`, the migrations keep the states and the sign-off records of the repository.
+    """
     folder = factory.mktemp(name)
     try:
-        yield setup(folder / "pristine")
+        yield setup(folder / "pristine", drafts=drafts)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 
@@ -235,9 +274,11 @@ def harness(
     return Done(done.returncode, done.stdout, done.stderr)
 
 
-def verify(project: Project, *args: str, env: Mapping[str, str] | None = None) -> Done:
-    """Run `harness verify RET-001 ... --json`."""
-    return harness(project, "verify", MIGRATION, *args, env=env)
+def verify(
+    project: Project, *args: str, env: Mapping[str, str] | None = None, migration: str = MIGRATION
+) -> Done:
+    """Run `harness verify <migration> ... --json`."""
+    return harness(project, "verify", migration, *args, env=env)
 
 
 # --- the evidence document ----------------------------------------------------------------------
@@ -254,7 +295,14 @@ def findings(data: Mapping[str, Any], step: str, rule: str | None = None) -> lis
     return [item for item in found if rule is None or item["rule"] == rule]
 
 
-def evidence(project: Project, done: Done) -> dict[str, Any]:
+def folder_of(root: Path, migration: str) -> str:
+    """`migrations/<ID>-<name>` of a migration."""
+    found = [path.name for path in sorted((root / "migrations").glob(f"{migration}-*"))]
+    assert len(found) == 1, f"{migration}: {found}"
+    return f"migrations/{found[0]}"
+
+
+def evidence(project: Project, done: Done, migration: str = MIGRATION) -> dict[str, Any]:
     """The document of a finished verify, checked for what every run must hold.
 
     - the exit code says the status: 0 pass, 1 fail;
@@ -266,12 +314,12 @@ def evidence(project: Project, done: Done) -> dict[str, Any]:
     assert "Traceback" not in done.text, done.text
     assert done.code in (0, 1), f"exit {done.code}: {done.text}"
     data = done.data
-    path = project.root / EVIDENCE
-    assert path.is_file(), f"{EVIDENCE} was not written: {done.text}"
+    path = project.root / folder_of(project.root, migration) / "evidence" / "summary.json"
+    assert path.is_file(), f"{path} was not written: {done.text}"
     assert json.loads(path.read_text(encoding="utf-8")) == data, "--json differs from the file"
     Evidence.model_validate(data)
     jsonschema.validate(data, schema())
-    assert data["migration"] == MIGRATION
+    assert data["migration"] == migration
     assert [step["id"] for step in data["steps"]] == list(CANONICAL)
     for step in data["steps"]:
         if step["status"] == "skipped":
@@ -294,13 +342,26 @@ def schema() -> dict[str, Any]:
     return found
 
 
-def assert_v8_skipped_without_metric_ref(data: Mapping[str, Any]) -> None:
-    """V8 at the root: skipped, and the note says that no mart column names a metric."""
+def assert_v8_passed(
+    root: Path, data: Mapping[str, Any], refs: Iterable[str] = METRIC_REFS
+) -> None:
+    """V8 ran and passed: no finding, both semantic bindings, and every metric compared.
+
+    V8 lists each fixture that it could not compare in its note. A metric whose fixtures are all in
+    there would pass whatever the mart gives.
+    """
     v8 = steps(data)["V8"]
-    assert v8["status"] == "skipped", v8
-    assert V8_ROOT_NOTE in (v8.get("note") or ""), v8
-    assert "semantic-layer" not in (v8.get("note") or ""), "V8 runs since `semantic-layer`"
+    assert v8["status"] == "pass", v8
     assert v8["findings"] == [], v8
+    note = v8.get("note") or ""
+    for binding in ("sql_views", "metricflow"):
+        assert binding in note, v8
+    for ref in refs:
+        pack, _, name = ref.partition("@")[0].partition("/")
+        folder = root / "packs" / pack / "metrics" / "fixtures" / name
+        cases = [path.stem for path in sorted(folder.glob("*.yaml"))]
+        compared = [case for case in cases if f"{ref} {case}:" not in note]
+        assert compared, f"V8 compared no fixture of {ref}: {note}"
 
 
 def statuses(data: Mapping[str, Any]) -> dict[str, str]:

@@ -1,0 +1,19 @@
+# Boundary: the last day of 2026Q2 and the first day of 2026Q3; the count of 2026-06-30 (10 units) closes
+# one quarter and opens the other.
+# 2026-04-01: cost 20 x 50000 = 1000000 (order of 06-30)
+#             inventory (30 x 50000 + 10 x 50000) / 2 = 1000000 -> 1000000 / 1000000 = 1
+# 2026-07-01: cost 10 x 50000 = 500000 (order of 07-01)
+#             inventory (10 x 50000 + 50 x 50000) / 2 = 1500000 -> 500000 / 1500000 = 0.33333... -> 0.3333
+description: >-
+  Sales on both sides of a quarter edge are divided by the inventory of their own quarter.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-06-30", product_code: P001, category_code: HOME, store_code: S01, quantity: 20, line_amount_incl_tax: 1760000, unit_cost: 50000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-07-01", product_code: P001, category_code: HOME, store_code: S01, quantity: 10, line_amount_incl_tax: 880000, unit_cost: 50000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 30, opening_unit_cost: 50000, closing_quantity: 10, closing_unit_cost: 50000, currency_code: VND}
+    - {quarter_start: "2026-07-01", store_code: S01, product_code: P001, opening_quantity: 10, opening_unit_cost: 50000, closing_quantity: 50, closing_unit_cost: 50000, currency_code: VND}
+expected:
+  - {period_start: "2026-04-01", inventory_turnover: 1}
+  - {period_start: "2026-07-01", inventory_turnover: 0.3333}
+tolerance: {abs: 0}

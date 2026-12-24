@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from pydantic import ValidationError
 
-from harness.core.artifacts.knowledge import Metric, MetricFixture
+from harness.core.artifacts.knowledge import Grain, Metric, MetricFixture
 from harness.core.project import Artifact, Project
 from harness.core.sql.expressions import column_names
 from harness.errors import ConfigError
 
 REFERENCE = "reference_contract"
+GRAINS = ("day", "week", "month", "quarter", "year")  # from fine to coarse
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,11 +56,20 @@ class ResolvedMetric:
 
     @property
     def time_dimension(self) -> str:
-        """The time column of the result; ratio and derived metrics take their parts' one."""
+        """The time column of the result; ratio and derived metrics take their parts' one.
+
+        Parts that count by different dates need a name for the period of the result.
+        """
         if self.metric.time_dimension:
             return self.metric.time_dimension
-        for part in self.parts.values():
-            return part.time_dimension
+        names = sorted({part.time_dimension for part in self.parts.values()})
+        if len(names) == 1:
+            return names[0]
+        if names:
+            raise ConfigError(
+                f"{self.path}: the parts of `{self.metric.id}` count by {', '.join(names)}, so it "
+                "needs its own `time_dimension`, the name of the period."
+            )
         raise ConfigError(f"{self.path}: `{self.metric.id}` names no `time_dimension`.")
 
     def entities(self) -> dict[str, Entity]:
@@ -115,11 +125,35 @@ def _resolve(
     if name in seen:
         raise ConfigError(f"{path}: the metrics refer to each other: {' -> '.join(seen)}.")
     parts = {
-        part: _resolve(project, pack, part, None, (*seen, name))
+        part: _at_grain(_resolve(project, pack, part, None, (*seen, name)), metric.grain, path)
         for part in _part_names(project, pack, metric)
     }
     entity = _entity(project, pack, metric.entity, path) if metric.entity else None
     return ResolvedMetric(pack, path, metric, entity, parts, _fixtures(project, pack, metric))
+
+
+def _at_grain(part: ResolvedMetric, grain: Grain, where: str) -> ResolvedMetric:
+    """The same metric by a coarser period, computed again from its rows (Q-111).
+
+    So a quarterly ratio divides quarterly totals, never an average or a sum of finer results.
+    """
+    own = part.metric.grain
+    if own == grain:
+        return part
+    if GRAINS.index(own) > GRAINS.index(grain):
+        raise ConfigError(
+            f"{where}: part `{part.metric.id}` is by {own}, which is coarser than {grain}."
+        )
+    if part.metric.type == "cumulative":
+        raise ConfigError(
+            f"{where}: part `{part.metric.id}` is cumulative by {own}; a cumulative part needs "
+            f"the grain of the metric, {grain}."
+        )
+    return replace(
+        part,
+        metric=part.metric.model_copy(update={"grain": grain}),
+        parts={name: _at_grain(item, grain, where) for name, item in part.parts.items()},
+    )
 
 
 def _part_names(project: Project, pack: str, metric: Metric) -> list[str]:

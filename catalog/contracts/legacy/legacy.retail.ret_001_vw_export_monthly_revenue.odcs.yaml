@@ -1,0 +1,59 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.retail.ret_001_vw_export_monthly_revenue
+name: ret_001_vw_export_monthly_revenue
+version: 1.0.0
+status: deprecated
+domain: retail
+description:
+  purpose: Result set of view dbo.vw_ExportMonthlyRevenue, exported monthly to the workbook "Doanh thu theo thang.xlsx".
+  limitations: Runs on the OLTP database with NOLOCK. Rounding of net revenue happens in the workbook, not in SQL.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: vw_ExportMonthlyRevenue
+    physicalName: vw_ExportMonthlyRevenue
+    physicalType: query                  # a result set, not the view itself (Q-003)
+    properties:
+      - name: ReportMonth
+        logicalType: string
+        required: true
+        classification: internal
+        description: Month as YYYY-MM from OrderDate (server local time).
+      - name: Region
+        logicalType: string
+        required: true
+        classification: internal
+        description: RegionCode with trailing spaces trimmed.
+      - name: NetRevenueRaw
+        logicalType: number
+        required: false
+        classification: internal
+        description: >
+          SUM(AmountVND / 1.1), not rounded. Includes pending orders, excludes cancelled orders and
+          soft-deleted rows. Users saw ROUND(NetRevenueRaw, 0) from a workbook formula.
+      - name: OrderCount
+        logicalType: integer
+        required: true
+        classification: internal
+        description: Count of orders with the same filters as NetRevenue.
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "SalesDB.dbo.vw_ExportMonthlyRevenue#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/Doanh thu theo thang.xlsx"]

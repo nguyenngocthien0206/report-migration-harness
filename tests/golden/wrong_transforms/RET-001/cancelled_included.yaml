@@ -15,4 +15,4 @@ replaces:
     from orders
     where not is_deleted
     group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
-expect: {step: V9, hint: filters}
+expect: {step: V9, hint: filters, first: V8}

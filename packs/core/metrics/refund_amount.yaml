@@ -1,6 +1,6 @@
 # packs/core/metrics/refund_amount.yaml - canonical, tool-neutral definition (D-004).
 id: refund_amount
-version: 1.0.0
+version: 1.0.1
 type: simple
 entity: transactions
 name_en: Refund amount
@@ -22,6 +22,7 @@ rounding: {decimals: 2, apply: after_aggregation}
 time_dimension: transaction_date
 grain: day
 unit: currency
+currency: {column: currency_code}
 edge_cases:
   - >-
     A refund counts on its own business date, not on the date of the sale it reverses, so a sale on

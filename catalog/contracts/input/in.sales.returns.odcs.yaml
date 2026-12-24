@@ -1,0 +1,57 @@
+# Input contract: the returns that marts read. Implements the pack entity `returns`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.sales.returns
+name: int_returns
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Returned goods with the product, the store and the status of the order they were sold on.
+  usage: One row per return. Count by return_date; filter on order_status and is_deleted like the sales.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: int_returns
+    physicalName: int_returns
+    physicalType: table
+    quality:
+      - {id: returns_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: returns_pk, type: library, metric: duplicateValues, arguments: {properties: [return_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: return_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Return identifier."}
+      - {name: order_id, logicalType: integer, required: true, classification: internal, description: "Order the goods were sold on."}
+      - {name: line_number, logicalType: integer, required: true, classification: internal, description: "Line of that order."}
+      - {name: return_date, logicalType: date, required: true, classification: internal, description: "Business date on which the goods came back (local). It can be in a later month than the order."}
+      - {name: product_code, logicalType: string, required: true, classification: internal, description: "Product code of the order line."}
+      - {name: category_code, logicalType: string, required: true, classification: internal, description: "Category of the product today."}
+      - {name: store_code, logicalType: string, required: true, classification: internal, description: "Store that sold the goods."}
+      - {name: quantity, logicalType: integer, required: true, classification: internal, description: "Units returned, positive."}
+      - {name: refund_amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount refunded including 10 percent VAT, positive, currency VND."}
+      - {name: order_status, logicalType: string, required: true, classification: internal, description: "Status of the order: fulfilled, pending or cancelled."}
+      - {name: is_deleted, logicalType: boolean, required: true, classification: internal, description: "Soft delete flag of the order."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.sales.int_returns
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: retail-ecommerce/returns@1
+  - property: harness.columnMap
+    value:
+      return_id: return_id
+      order_id: order_id
+      line_number: line_number
+      return_date: return_date
+      product_code: product_code
+      store_code: store_code
+      quantity: quantity
+      refund_amount_incl_tax: refund_amount
+      currency_code: {const: VND}
+      status: order_status
+      is_deleted: is_deleted

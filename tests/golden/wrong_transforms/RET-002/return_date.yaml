@@ -1,0 +1,26 @@
+# A plausible wrong transform of RET-002 (SPEC 15.5, quirk "returns netted by return date" [SQL]).
+migration: RET-002
+description: >-
+  Books a return on the date of the order. The legacy procedure books it on the day the goods come back, so
+  a return of an older order moves out of the period and the units and revenue of its product change.
+covers: []
+replaces:
+  transforms/intermediate/sales/int_returns.sql: |
+    -- Wrong on purpose (golden): a return counts on the date of its order.
+    select
+        r.return_id,
+        r.order_id,
+        r.line_number,
+        l.order_date as return_date,
+        l.product_code,
+        l.category_code,
+        l.store_code,
+        r.quantity,
+        r.refund_amount,
+        l.order_status,
+        l.is_deleted
+    from sales_returns as r
+    left join order_lines as l
+        on r.order_id = l.order_id
+            and r.line_number = l.line_number
+expect: {step: V9, hint: filters}

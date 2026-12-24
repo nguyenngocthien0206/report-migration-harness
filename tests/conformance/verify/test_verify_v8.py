@@ -9,8 +9,10 @@ build: the transform chain runs as canonical SQL on each fixture mapped onto the
 the mart column is compared with the fixture at fixture-total level. It also runs each metric
 through the semantic bindings like `harness metrics test`.
 
-The root RET-001 has no metricRef yet (it comes with `industry-packs`): its V8 is skipped, checked
-in `test_verify_ret001.py`, `test_verify_negative.py` and `tests/parity/test_verify_root.py`.
+The root migrations name the metrics of the root retail pack since `industry-packs`: their V8 is
+checked in `test_verify_ret001.py`, `test_verify_negative.py` and in
+`tests/parity/test_verify_root*.py`.
+A mart without `harness.metricRef` still skips V8 and says why, checked here.
 """
 
 from __future__ import annotations
@@ -39,7 +41,9 @@ from semantic_support import (  # noqa: E402
     harness,
     metric,
     order,
+    read_yaml,
     replace_in,
+    write_yaml,
 )
 
 MIGRATION = "RET-001"
@@ -165,6 +169,22 @@ def non_additive(root: Path) -> None:
     )
 
 
+def no_metric_ref(root: Path) -> None:
+    """No column of the mart names a metric any more."""
+    data = read_yaml(root / MART_CONTRACT)
+    removed = 0
+    for column in data["schema"][0]["properties"]:
+        entries = column.get("customProperties") or []
+        kept = [entry for entry in entries if entry["property"] != "harness.metricRef"]
+        removed += len(entries) - len(kept)
+        if kept:
+            column["customProperties"] = kept
+        elif entries:
+            del column["customProperties"]
+    assert removed == 2
+    write_yaml(root / MART_CONTRACT, data)
+
+
 SCENARIOS: dict[str, Callable[[Path], None]] = {
     item.__name__: item
     for item in (
@@ -180,6 +200,7 @@ SCENARIOS: dict[str, Callable[[Path], None]] = {
         unread_implementer,
         two_implementers,
         non_additive,
+        no_metric_ref,
     )
 }
 
@@ -416,3 +437,14 @@ def test_two_inputs_of_the_mart_implementing_one_entity_fail_v8(
     assert found.v8["status"] == "fail"
     named = found.findings("V8/metric")
     assert any("in.sales.orders_eu" in f["message"] for f in named), named
+
+
+# --- nothing to check -----------------------------------------------------------------------------
+
+
+def test_a_mart_without_a_metric_ref_skips_v8_with_a_note(outcomes: dict[str, Outcome]) -> None:
+    """Moved here from the root migrations, which name their metrics since `industry-packs`."""
+    found = outcomes["no_metric_ref"]
+    assert found.v8["status"] == "skipped", found.v8
+    assert found.findings() == []
+    assert "harness.metricRef" in found.note, found.note

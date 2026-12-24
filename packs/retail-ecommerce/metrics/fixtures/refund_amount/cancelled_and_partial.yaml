@@ -1,0 +1,20 @@
+# Edge case: a refund below the price paid, and returns of orders that do not count.
+#   return 1: goods sold for 100000, refunded 90000 after a restocking fee -> 90000 counts
+#   return 2: goods taken back without a refund -> 0
+#   return 3: order cancelled 240000 -> excluded
+#   return 4: order deleted   180000 -> excluded
+# 2026-04-15: 90000 + 0 = 90000
+# 2026-04-16: return 5 has no refund -> the row is there with 0, because a return qualifies
+description: >-
+  The amount really refunded counts, 0 included; returns of cancelled and deleted orders do not.
+inputs:
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 90000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 1, line_number: 2, return_date: "2026-04-15", product_code: P002, store_code: S01, quantity: 1, refund_amount_incl_tax: 0, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 3, order_id: 2, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 4, refund_amount_incl_tax: 240000, currency_code: VND, status: cancelled, is_deleted: false}
+    - {return_id: 4, order_id: 3, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 3, refund_amount_incl_tax: 180000, currency_code: VND, status: fulfilled, is_deleted: true}
+    - {return_id: 5, order_id: 4, line_number: 1, return_date: "2026-04-16", product_code: P002, store_code: S01, quantity: 1, refund_amount_incl_tax: 0, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {return_date: "2026-04-15", refund_amount: 90000}
+  - {return_date: "2026-04-16", refund_amount: 0}
+tolerance: {abs: 0}

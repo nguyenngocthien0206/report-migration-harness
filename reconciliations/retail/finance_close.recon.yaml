@@ -1,0 +1,12 @@
+# Written by hand: control figures come from the business (SPEC 25.3).
+id: rec.l4.retail.finance_close
+level: L4
+description: Mart net revenue equals the figures of the finance close.
+owner: retail-owner@example.com
+severity: critical
+left: {ref: mart.retail.monthly_net_revenue, filter: "report_month = '2026-02'"}
+right: {ref: reconciliations/control_figures/finance_close/2026-02.yaml}
+grain: [report_month, region]
+counts: false
+measures:
+  - {name: net_revenue, left_expr: sum(net_revenue), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}

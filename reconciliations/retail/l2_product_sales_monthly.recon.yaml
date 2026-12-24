@@ -1,0 +1,25 @@
+# Written by hand: the mart joins two inputs, and one recon compares one. This is the sales side;
+# l2_product_sales_monthly_returns.recon.yaml has the returns.
+id: rec.l2.retail.product_sales_monthly
+level: L2
+description: Order lines tie out to the units and value sold by product and month.
+owner: retail-owner@example.com
+severity: high
+left: {ref: in.sales.order_lines}
+right: {ref: mart.retail.product_sales_monthly, filter: "units_sold <> 0 or gross_merchandise_value <> 0"}
+grain: [sales_month_date, product_code]
+left_grain_expr:
+  sales_month_date: date_trunc('month', order_date)
+counts: true
+measures:
+  - {name: units_sold, left_expr: sum(quantity), right_expr: sum(units_sold)}
+  - {name: gross_merchandise_value, left_expr: sum(line_amount), right_expr: sum(gross_merchandise_value)}
+bridge:
+  - name: cancelled_orders
+    description: Cancelled orders are no sale.
+    predicate: order_status = 'cancelled'
+    expected: reduces
+  - name: deleted_orders
+    description: Orders that the source deleted are no sale. A cancelled one counts above.
+    predicate: is_deleted
+    expected: reduces

@@ -1,0 +1,13 @@
+# Boundary: quarter edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   order 1: 2026-06-30T16:59:00Z = 23:59 local on 2026-06-30 -> quarter 2: 4 units
+#   order 2: 2026-06-30T17:01:00Z = 00:01 local on 2026-07-01 -> quarter 3: 5 units
+description: >-
+  Lines on the last day of a quarter and the first day of the next one stay on their own day.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-06-30", product_code: P001, category_code: HOME, store_code: S01, quantity: 4, line_amount_incl_tax: 240000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-07-01", product_code: P001, category_code: HOME, store_code: S01, quantity: 5, line_amount_incl_tax: 300000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-06-30", units_sold: 4}
+  - {order_date: "2026-07-01", units_sold: 5}
+tolerance: {abs: 0}

@@ -1,0 +1,69 @@
+# System contract: operational table as-is. Structure from `harness discover salesdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.inventory.inventory_snapshot
+name: InventorySnapshot
+version: 1.0.0
+status: active
+domain: inventory
+description:
+  purpose: Stock counts of SalesDB (SQL Server). One row per store and product on the last day of every month.
+  limitations: A product without stock on a day can have no row.
+team:
+  name: sales-app
+  members:
+    - username: sales-app-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: InventorySnapshot
+    physicalName: dbo.InventorySnapshot
+    physicalType: table
+    properties:
+      - name: SnapshotDate
+        logicalType: date
+        physicalType: date
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        classification: internal
+        description: "Day of the count, the last day of a month."
+      - name: StoreID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        classification: internal
+        description: Store that holds the stock.
+      - name: ProductID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 3
+        classification: internal
+        description: Product counted.
+      - name: QuantityOnHand
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: Units on hand at the end of the day.
+      - name: UnitCostVND
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: "Cost of one unit on that day in VND, excluding VAT."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

@@ -1,0 +1,5 @@
+# Conformed dimensions (SPEC 32 rule 2): marts read the registered contract and do not build the dimension
+# again (TRF-006).
+dimensions:
+  - {dimension: product, product: target.retail.revenue-reporting, contract: in.product.products}
+  - {dimension: store, product: target.retail.revenue-reporting, contract: in.sales.stores}
