@@ -107,5 +107,6 @@ RET_003 = Root(
     ),
     contract="mart.retail.inventory_turnover",
     keys=("StoreCode",),
+    attributes=("StoreName",),
 )
 ROOTS = {root.id: root for root in (RET_001, RET_002, RET_003)}
