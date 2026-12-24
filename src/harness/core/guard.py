@@ -33,6 +33,7 @@ from harness.core.protection import (
     reached,
     reserved_ids,
 )
+from harness.core.recon.guarding import override_findings
 from harness.core.refdata.guarding import changed_tables, refdata_findings
 from harness.core.standards.breaking import breaking_findings
 from harness.errors import ConfigError
@@ -83,6 +84,7 @@ def check_changes(
     approved = LABEL in labels
     tables = changed_tables(before, after, changed)
     stewarded = {path for files in tables.values() for path in files}
+    variables = os.environ if env is None else env
     findings: list[Finding] = []
     for path in changed:
         if MANIFEST.match(path):
@@ -92,6 +94,9 @@ def check_changes(
             findings.append(_finding("guard/oracle", path, f"Approved file changed. {reason}"))
         else:
             findings.extend(_check_id(after, path, reserved))
+    known = {finding.location.partition(":")[0] for finding in findings}
+    others = [path for path in changed if path not in known]
+    findings.extend(override_findings(root, before, after, others, variables, HINT))
     if approved:
         findings = [replace(finding, severity="warning") for finding in findings]
     for path in changed:
@@ -100,7 +105,6 @@ def check_changes(
             findings.append(_finding("guard/generated", path, message, "Remove it from Git."))
     findings.extend(formula_findings(before, after, changed))
     findings.extend(breaking_findings(before, after, changed))
-    variables = os.environ if env is None else env
     findings.extend(refdata_findings(root, commit, before, after, tables, variables))
     findings.extend(signoff_findings(root, commit, before, after, changed, variables))
     return GuardReport(commit, approved, tuple(changed), tuple(findings))
