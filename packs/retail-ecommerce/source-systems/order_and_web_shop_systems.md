@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Order and web shop systems
 
 Generic notes on the systems that usually feed `orders`, `order_lines`, `returns` and `web_sessions`. They describe types of systems, not products. Treat every point as a question to ask about the source at hand, not as a fact about it.

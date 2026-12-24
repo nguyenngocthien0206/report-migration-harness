@@ -1,6 +1,5 @@
 # packs/retail-ecommerce/parity-profiles/inventory.yaml - defaults for parity specs of inventory reports with ratios.
 # A manifest names it in `parity.profile`; values set in the manifest win.
-# status: draft-needs-sme-review
 name: inventory
 description_en: >-
   Inventory reports keyed by store or product, with stock values, units and a ratio such as turnover

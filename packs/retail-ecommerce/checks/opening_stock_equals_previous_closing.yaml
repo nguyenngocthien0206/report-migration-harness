@@ -1,5 +1,4 @@
 # packs/retail-ecommerce/checks/opening_stock_equals_previous_closing.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: opening_stock_equals_previous_closing
 title_en: Opening stock equals the closing stock of the quarter before
 title_vi: Tồn đầu quý bằng tồn cuối quý trước

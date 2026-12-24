@@ -1,5 +1,4 @@
 # packs/retail-ecommerce/checks/order_lines_sum_equals_order_total.yaml - pack check (format owned by the harness).
-# status: draft-needs-sme-review
 # Canonical SQL over the declared input aliases that returns the rows breaking the rule; `examples` are
 # run on DuckDB by the tests and must include a case without violations and one with violations.
 id: order_lines_sum_equals_order_total

@@ -1,5 +1,4 @@
 # packs/retail-ecommerce/checks/order_line_without_product.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: order_line_without_product
 title_en: Every order line has a known product
 title_vi: Mọi dòng hàng đều có sản phẩm trong danh mục

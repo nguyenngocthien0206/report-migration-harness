@@ -1,6 +1,5 @@
 # packs/retail-ecommerce/parity-profiles/retail_sales.yaml - defaults for parity specs of retail sales reports.
 # A manifest names it in `parity.profile`; values set in the manifest win.
-# status: draft-needs-sme-review
 name: retail_sales
 description_en: >-
   Sales reports keyed by period, region, store or product, with money amounts in VND, units and order

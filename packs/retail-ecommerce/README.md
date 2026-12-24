@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Retail and e-commerce pack
 
 This pack holds what retail and e-commerce reports share: terms, metrics with fixtures, reference

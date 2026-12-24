@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Warehouse and stock counts
 
 Generic notes on the systems that usually feed `inventory_snapshots`, `products` and `stores`. They describe types of systems, not products. Treat every point as a question to ask about the source at hand, not as a fact about it.

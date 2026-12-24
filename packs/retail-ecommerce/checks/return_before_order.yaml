@@ -1,5 +1,4 @@
 # packs/retail-ecommerce/checks/return_before_order.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: return_before_order
 title_en: No return is dated before its order
 title_vi: Ngày trả hàng không sớm hơn ngày đặt hàng

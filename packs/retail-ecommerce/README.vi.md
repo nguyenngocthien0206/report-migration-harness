@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Gói bán lẻ và thương mại điện tử
 
 Gói này chứa phần tri thức dùng chung cho các báo cáo bán lẻ và thương mại điện tử: thuật ngữ, chỉ số có

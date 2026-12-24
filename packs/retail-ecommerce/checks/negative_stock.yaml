@@ -1,5 +1,4 @@
 # packs/retail-ecommerce/checks/negative_stock.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: negative_stock
 title_en: Stock on hand is not negative
 title_vi: Không có tồn kho âm

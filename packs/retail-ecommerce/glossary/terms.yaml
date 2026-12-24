@@ -1,7 +1,6 @@
 # packs/retail-ecommerce/glossary/terms.yaml - bilingual glossary of the pack. Sorted by id.
 # Agents search it before naming columns; `related` names other terms of the same file. General data terms
 # (business date, snapshot, reporting currency) are in packs/core.
-# status: draft-needs-sme-review
 terms:
   - id: average_inventory
     term_en: Average inventory

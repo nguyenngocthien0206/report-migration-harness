@@ -1,5 +1,4 @@
 # packs/retail-ecommerce/checks/return_quantity_exceeds_sold.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: return_quantity_exceeds_sold
 title_en: No line returns more units than it sold
 title_vi: Số lượng trả không vượt quá số lượng đã bán
