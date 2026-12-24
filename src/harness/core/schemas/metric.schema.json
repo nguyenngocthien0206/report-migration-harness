@@ -29,6 +29,16 @@
       "title": "Duration",
       "type": "object"
     },
+    "Grain": {
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ],
+      "type": "string"
+    },
     "Identifier": {
       "pattern": "^[a-z][a-z0-9_]*$",
       "type": "string"
@@ -73,6 +83,38 @@
         "expr"
       ],
       "title": "Measure",
+      "type": "object"
+    },
+    "MetricCurrency": {
+      "additionalProperties": false,
+      "description": "The currency of the amounts a metric adds: a column of its entity, or one fixed code.",
+      "properties": {
+        "column": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "const": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Const"
+        }
+      },
+      "title": "MetricCurrency",
       "type": "object"
     },
     "MetricMonitoring": {
@@ -163,6 +205,17 @@
   "additionalProperties": false,
   "description": "`packs/<pack>/metrics/<id>.yaml`: the canonical, tool-neutral definition (D-004).",
   "properties": {
+    "currency": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MetricCurrency"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "denominator": {
       "anyOf": [
         {
@@ -225,15 +278,7 @@
       "type": "array"
     },
     "grain": {
-      "enum": [
-        "day",
-        "week",
-        "month",
-        "quarter",
-        "year"
-      ],
-      "title": "Grain",
-      "type": "string"
+      "$ref": "#/$defs/Grain"
     },
     "id": {
       "$ref": "#/$defs/Identifier"

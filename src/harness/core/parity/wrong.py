@@ -11,6 +11,9 @@ replaces: {transforms/mart/retail/mart_monthly_net_revenue.sql: "select ..."}
 expect: {step: V9, hint: rounding}          # or {step: V7, rule: <quality rule id>}
 ```
 
+A mistake in a pack metric fails V8 before parity sees it. `first: V8` says so: V8 must fail first,
+and the step with its hint must fail as well.
+
 The runner copies the project, writes the replacements and runs `harness verify` on the copy.
 """
 
@@ -20,7 +23,7 @@ import shutil
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import Field, ValidationError, model_validator
 
@@ -41,11 +44,16 @@ class Expect(Model):
     step: Annotated[str, Field(pattern=r"^V\d+b?$")]
     hint: str | None = None
     rule: str | None = None
+    first: str | None = None  # the step that fails before `step`, when it is not `step` itself
 
     @model_validator(mode="after")
     def _one_kind(self) -> Expect:
         if self.step not in ORDER:
             raise ValueError(f"`{self.step}` is not a verify step")
+        if self.first is not None and (
+            self.first not in ORDER or ORDER.index(self.first) >= ORDER.index(self.step)
+        ):
+            raise ValueError(f"`first` is a verify step before {self.step}")
         if (self.hint is None) == (self.rule is None):
             raise ValueError("give either `hint` (a category of step V9) or `rule`")
         if self.hint is not None and (self.step != "V9" or self.hint not in CATEGORIES):
@@ -102,6 +110,12 @@ def load_wrong(path: Path) -> WrongTransform:
     )
 
 
+def _errors(step: Mapping[str, Any]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The rules and the messages of the errors of a step."""
+    errors = [f for f in step.get("findings", []) if f.get("severity") == "error"]
+    return tuple(str(f.get("rule")) for f in errors), tuple(str(f.get("message")) for f in errors)
+
+
 def check_wrong(
     root: Path, wrong: WrongTransform, *, workdir: Path, environ: Mapping[str, str]
 ) -> WrongOutcome:
@@ -119,11 +133,12 @@ def check_wrong(
     failed = next((step for step in steps if step["status"] == "fail"), None)
     if failed is None:
         return WrongOutcome(None, (), (), False)
-    errors = [f for f in failed.get("findings", []) if f.get("severity") == "error"]
-    rules = tuple(str(f.get("rule")) for f in errors)
-    messages = tuple(str(f.get("message")) for f in errors)
     expect = wrong.expect
-    if failed["id"] != expect.step:
+    if failed["id"] != (expect.first or expect.step):
+        return WrongOutcome(failed["id"], *_errors(failed), False)
+    judged = next(step for step in steps if step["id"] == expect.step)
+    rules, messages = _errors(judged)
+    if judged["status"] != "fail":
         return WrongOutcome(failed["id"], rules, messages, False)
     if expect.hint is not None:
         matched = f"V9/{expect.hint}" in rules

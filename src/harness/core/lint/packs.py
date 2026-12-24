@@ -1,7 +1,7 @@
 """PCK-001 and PCK-002 (SPEC 14): a pack is what it says it provides, and metrics have fixtures.
 
 PCK-003, a formula change without a major bump, needs the base branch, so the guard checks it.
-Sums of mixed currencies (D-038) are not checked: a metric names no currency yet (Q-051).
+The currency of a metric (PCK-001 too) is in `currency.py`.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from typing import Any
 
+from harness.core.lint.currency import check_currency
 from harness.core.lint.findings import finding
 from harness.core.project import Artifact, Project, find
 from harness.core.sql.check import SqlContext, check_sql
@@ -252,6 +253,12 @@ def check_metric_fixtures(project: Project, metric: Artifact) -> Iterator[Findin
             )
 
 
+def check_metric(project: Project, metric: Artifact) -> Iterator[Finding]:
+    """PCK-002, and PCK-001 for the currency."""
+    yield from check_metric_fixtures(project, metric)
+    yield from check_currency(project, metric)
+
+
 def _project_families(project: Project) -> set[str]:
     """Return the families of the rule ids the project's rule files define."""
     return {
@@ -312,7 +319,7 @@ def _mapping(value: object) -> dict[str, Any]:
 PACK_CHECKS: dict[str, Callable[[Project, Artifact], Iterator[Finding]]] = {
     "glossary": check_glossary,
     "manifest": check_manifest_prefix,
-    "metric": check_metric_fixtures,
+    "metric": check_metric,
     "pack": check_pack,
     "pack_check": check_pack_check,
     "parity_profile": check_profile,

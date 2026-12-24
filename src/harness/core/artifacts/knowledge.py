@@ -98,10 +98,26 @@ class Rounding(Model):
     apply: Literal["after_aggregation"]
 
 
+class MetricCurrency(Model):
+    """The currency of the amounts a metric adds: a column of its entity, or one fixed code."""
+
+    column: Identifier | None = None
+    const: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
+
+    @model_validator(mode="after")
+    def _one_kind(self) -> Self:
+        if (self.column is None) == (self.const is None):
+            raise ValueError("give either `column` or `const`")
+        return self
+
+
 class MetricMonitoring(Model):
     """Hints for the KPI drift monitor."""
 
     kpi_drift_max_relative_change: Annotated[int | float, Field(gt=0)]
+
+
+type Grain = Literal["day", "week", "month", "quarter", "year"]
 
 
 class Metric(Model):
@@ -123,8 +139,9 @@ class Metric(Model):
     window: Duration | None = None
     rounding: Rounding | None = None
     time_dimension: Identifier | None = None
-    grain: Literal["day", "week", "month", "quarter", "year"]
+    grain: Grain
     unit: Text
+    currency: MetricCurrency | None = None  # Q-051
     edge_cases: list[Text]
     parameters: dict[Identifier, Parameter] = {}
     fixtures: list[Text]

@@ -68,8 +68,14 @@ def formula_findings(before: Project, after: Project, changed: Sequence[str]) ->
 
 
 def changed_fields(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
-    """Return the formula fields whose values differ, in the order of `FORMULA`."""
-    return [name for name in FORMULA if old.get(name) != new.get(name)]
+    """Return the formula fields whose values differ, in the order of `FORMULA`.
+
+    A metric that names its currency for the first time returns what it returned before.
+    """
+    found = [name for name in FORMULA if old.get(name) != new.get(name)]
+    if old.get("currency") is not None and old["currency"] != new.get("currency"):
+        found.append("currency")
+    return found
 
 
 def _major(data: dict[str, Any]) -> int | None:

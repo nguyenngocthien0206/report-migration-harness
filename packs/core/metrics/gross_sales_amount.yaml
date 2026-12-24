@@ -1,7 +1,7 @@
 # packs/core/metrics/gross_sales_amount.yaml - canonical, tool-neutral definition (D-004).
 # Bindings (sql_views, metricflow, ossie) are generated from this; reference SQL is generated, not hand-written.
 id: gross_sales_amount
-version: 1.0.0
+version: 1.0.1
 type: simple
 entity: transactions
 name_en: Gross sales amount
@@ -23,6 +23,7 @@ rounding: {decimals: 2, apply: after_aggregation}
 time_dimension: transaction_date
 grain: day
 unit: currency
+currency: {column: currency_code}
 edge_cases:
   - >-
     Pending sales are excluded by default. Some organizations book a sale when it is authorized

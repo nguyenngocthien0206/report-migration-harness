@@ -18,6 +18,7 @@ rounding: {decimals: 0, apply: after_aggregation}
 time_dimension: order_date
 grain: day
 unit: currency
+currency: {const: VND}                 # every amount of the entity is in VND (D-038)
 edge_cases:
   - Pending orders are included unless parameter include_pending is false.
   - Rounding happens after aggregation, never per row.

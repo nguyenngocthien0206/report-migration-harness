@@ -4,8 +4,8 @@ Besides the rules, every example of every check of every pack (`packs/*/checks/*
 repository and of the example project) runs on DuckDB, the reference engine, and returns the number
 of violations it declares: the canonical SQL is rendered as a binding would render it.
 
-Core is 1.2.0 since `modeling-patterns`, which adds the reference contracts of the calendar and its
-holidays; the version pinned here was 1.1.0 (`semantic-layer`).
+Core is 1.3.0 since `industry-packs`, which names the currency of its money metrics (Q-051). It was
+1.2.0 since `modeling-patterns`, with the reference contracts of the calendar and its holidays.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ KINDS = {
     "metric_fixture",
     "reference_contract",
 }
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 REFERENCE_CONTRACTS = ["calendar", "holidays", "transactions"]
 
 
@@ -78,7 +78,7 @@ def test_pck_rules_pass_on_packs_core(run_tool: RunTool, repo_root: Path, core: 
     assert payload["checked"] == len(files)
 
 
-def test_core_is_stable_1_2_0_and_provides_its_content(core: Path) -> None:
+def test_core_is_stable_1_3_0_and_provides_its_content(core: Path) -> None:
     pack = load(core / "pack.yaml")
     assert pack["version"] == VERSION
     assert pack["status"] == "stable"
@@ -217,6 +217,8 @@ def examples_of(root: Path) -> list[tuple[str, int]]:
 def test_runner_finds_the_checks_of_core_and_of_the_example_project() -> None:
     files = check_files(ROOT)
     assert {f"{CORE}/checks/{name}.yaml" for name in CHECKS} <= set(files)
+    # `industry-packs`: the checks of the root retail pack run here as well.
+    assert "packs/retail-ecommerce/checks/order_lines_sum_equals_order_total.yaml" in files
     example = f"{EXAMPLES}/packs/retail-ecommerce/checks/order_lines_sum_equals_order_total.yaml"
     assert example in files
     indexes = [index for path, index in examples_of(ROOT) if path == example]

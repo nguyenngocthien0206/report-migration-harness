@@ -1,6 +1,6 @@
 # packs/core/metrics/gross_sales_amount_7d.yaml - canonical, tool-neutral definition (D-004).
 id: gross_sales_amount_7d
-version: 1.0.0
+version: 1.0.1
 type: cumulative
 entity: transactions
 name_en: Gross sales amount, trailing 7 days
@@ -23,6 +23,7 @@ rounding: {decimals: 2, apply: after_aggregation}
 time_dimension: transaction_date
 grain: day
 unit: currency
+currency: {column: currency_code}
 edge_cases:
   - >-
     The window is 7 calendar days by business date, the day itself included: the value on 2026-03-08
