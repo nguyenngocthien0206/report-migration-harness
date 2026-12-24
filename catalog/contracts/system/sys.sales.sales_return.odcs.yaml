@@ -1,0 +1,71 @@
+# System contract: operational table as-is. Structure from `harness discover salesdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.sales.sales_return
+name: SalesReturn
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Returned goods as booked in SalesDB (SQL Server). One row per returned order line and day.
+  limitations: Refunds include 10 percent VAT. The order can be older than the period of the return.
+team:
+  name: sales-app
+  members:
+    - username: sales-app-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: SalesReturn
+    physicalName: dbo.SalesReturn
+    physicalType: table
+    properties:
+      - name: ReturnID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: Surrogate key of the return.
+      - name: OrderID
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: Order the goods were sold on.
+      - name: LineNumber
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: Line of that order.
+      - name: ReturnDate
+        logicalType: timestamp
+        physicalType: datetime
+        required: true
+        classification: internal
+        description: "Time the goods came back, server local time (UTC+7)."
+      - name: Quantity
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: "Units returned, positive."
+      - name: RefundAmountVND
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: "Amount refunded in VND including 10 percent VAT, positive."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

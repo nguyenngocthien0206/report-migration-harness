@@ -1,0 +1,65 @@
+# System contract: operational table as-is. Structure from `harness discover salesdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.product.product
+name: Product
+version: 1.0.0
+status: active
+domain: product
+description:
+  purpose: Products as kept by the catalog screens of SalesDB (SQL Server). One row per product.
+  limitations: UnitCostVND is the cost of today; the table keeps no history of cost or category.
+team:
+  name: sales-app
+  members:
+    - username: sales-app-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: Product
+    physicalName: dbo.Product
+    physicalType: table
+    properties:
+      - name: ProductID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: Surrogate key of the product.
+      - name: ProductCode
+        logicalType: string
+        physicalType: varchar(20)
+        required: true
+        classification: internal
+        description: Product code that people and reports use.
+      - name: ProductName
+        logicalType: string
+        physicalType: nvarchar(100)
+        required: true
+        classification: internal
+        description: Product name in Vietnamese.
+      - name: CategoryCode
+        logicalType: string
+        physicalType: varchar(20)
+        required: true
+        classification: internal
+        description: Category code; GIFT marks free gifts.
+      - name: UnitCostVND
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: "Current cost of one unit in VND, excluding VAT."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

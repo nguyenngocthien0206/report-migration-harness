@@ -1,0 +1,55 @@
+# Landing contract: the table as ingested on the target platform, with snake_case names. Columns that an
+# ingestion binding adds for itself are declared by that binding, not here. One server per platform.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.sales.sales_order_line
+name: sales_order_line
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Raw copy of dbo.SalesOrderLine on the target platform, replaced as a whole every night.
+  usage: Read only by staging models. Never read from marts.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - server: duckdb-local
+    type: duckdb
+    database: .local/target.duckdb
+    schema: landing_salesdb
+  - server: databricks-dev
+    type: databricks
+    catalog: dev
+    schema: landing_salesdb
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: lh_landing
+    schema: landing_salesdb
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: sales_order_line
+    physicalName: sales_order_line
+    physicalType: table
+    quality:
+      - {id: land_sales_order_line_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: land_sales_order_line_pk, type: library, metric: duplicateValues, arguments: {properties: [order_id, line_number]}, mustBe: 0, severity: error}
+    properties:
+      - {name: order_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "From OrderID."}
+      - {name: line_number, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "From LineNumber."}
+      - {name: product_id, logicalType: integer, required: true, classification: internal, description: "From ProductID."}
+      - {name: store_id, logicalType: integer, required: true, classification: internal, description: "From StoreID."}
+      - {name: quantity, logicalType: integer, required: true, classification: internal, description: "From Quantity."}
+      - {name: line_amount_vnd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "From LineAmountVND (includes VAT)."}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: land
+  - property: harness.ingestionSpec
+    value: ing.salesdb.sales_order_line
+  - property: harness.retentionClass
+    value: landing_90d

@@ -1,0 +1,46 @@
+# Input contract: the products, one row per product. Implements the pack entity `products`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.product.products
+name: stg_salesdb__product
+version: 1.0.0
+status: active
+domain: product
+description:
+  purpose: Products with their code, name, category and the cost of today.
+  usage: Conformed dimension `product`. The cost and category are those of today; there is no history.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: stg_salesdb__product
+    physicalName: stg_salesdb__product
+    physicalType: view
+    quality:
+      - {id: products_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: products_pk, type: library, metric: duplicateValues, arguments: {properties: [product_id]}, mustBe: 0, severity: error}
+      - {id: products_code, type: library, metric: duplicateValues, arguments: {properties: [product_code]}, mustBe: 0, severity: error}
+    properties:
+      - {name: product_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Product identifier of the source."}
+      - {name: product_code, logicalType: string, required: true, classification: internal, description: "Product code that people and reports use."}
+      - {name: product_name, logicalType: string, required: true, classification: internal, description: "Product name in Vietnamese."}
+      - {name: category_code, logicalType: string, required: true, classification: internal, description: "Category code; GIFT marks free gifts."}
+      - {name: unit_cost, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Current cost of one unit excluding VAT, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.product.stg_salesdb__product
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: retail-ecommerce/products@1
+  - property: harness.columnMap
+    value:
+      product_code: product_code
+      product_name: product_name
+      category_code: category_code
+      unit_cost: unit_cost
+      currency_code: {const: VND}

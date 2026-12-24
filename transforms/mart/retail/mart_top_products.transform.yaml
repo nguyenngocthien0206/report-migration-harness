@@ -1,0 +1,19 @@
+# RET-002 reference transform: the mart that replaces the legacy report.
+id: tr.mart.retail.top_products
+layer: mart
+pattern: select
+description: Products ranked by revenue after returns, per month and per quarter, without gifts (replaces RET-002).
+output:
+  contract: mart.retail.top_products
+  name: mart_top_products
+inputs:
+  order_lines: in.sales.order_lines
+  returns: in.sales.returns
+  products: in.product.products
+  gift_products: in.product.gift_products
+sql: mart_top_products.sql
+materialization: table
+grain: [period_type, period_start_date, product_code]
+owner: retail-owner@example.com
+binding_hints: 
+  dbt: {tags: [retail, ret_002]}

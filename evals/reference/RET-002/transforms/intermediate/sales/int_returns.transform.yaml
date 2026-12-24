@@ -1,0 +1,16 @@
+# RET-002: the returns, as the marts by product read them.
+id: tr.intermediate.sales.int_returns
+layer: intermediate
+pattern: select
+description: Returns with the product, store and order status of the order line they belong to.
+output:
+  contract: in.sales.returns
+  name: int_returns
+inputs:
+  sales_returns: in.sales.sales_returns
+  order_lines: in.sales.order_lines
+sql: int_returns.sql
+materialization: table
+grain: [return_id]
+owner: retail-owner@example.com
+binding_hints: {}

@@ -1,0 +1,69 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.retail.ret_002_usp_export_top_products
+name: ret_002_usp_export_top_products
+version: 1.0.0
+status: deprecated
+domain: retail
+description:
+  purpose: Result set of procedure dbo.usp_ExportTopProducts, pasted into the workbook "Top san pham.xlsx".
+  limitations: >-
+    Runs on the OLTP database with NOLOCK. The procedure returns gifts; a pivot filter of the workbook
+    hides them, so people see fewer rows than TopN and gaps in RankNo.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: usp_ExportTopProducts
+    physicalName: usp_ExportTopProducts
+    physicalType: query                  # a result set, not a table (Q-003)
+    properties:
+      - name: RankNo
+        logicalType: integer
+        required: true
+        classification: internal
+        description: Place by RevenueNetVND, highest first; equal revenue goes to the lower ProductCode. Gifts are counted.
+      - name: ProductCode
+        logicalType: string
+        required: true
+        classification: internal
+        description: Product code.
+      - name: ProductName
+        logicalType: string
+        required: true
+        classification: internal
+        description: Product name in Vietnamese.
+      - name: CategoryCode
+        logicalType: string
+        required: true
+        classification: internal
+        description: Category of the product today. The pivot leaves out GIFT.
+      - name: QuantityNet
+        logicalType: integer
+        required: true
+        classification: internal
+        description: Units sold by order date minus units returned by return date. Can be negative.
+      - name: RevenueNetVND
+        logicalType: number
+        required: true
+        classification: internal
+        description: Line amounts minus refunds, both including 10 percent VAT, in VND. Can be negative.
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "SalesDB.dbo.usp_ExportTopProducts#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/Top san pham.xlsx"]

@@ -1,0 +1,120 @@
+# Target contract: sales and returns by product and month, which add up (RET-002).
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.retail.product_sales_monthly
+name: mart_product_sales_monthly
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Units and value sold and returned per product and month, gifts included. The metrics behind RET-002.
+  usage: Every measure adds up over months and products. Net of returns is sold minus returned.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_product_sales_monthly
+    physicalName: mart_product_sales_monthly
+    physicalType: table
+    quality:
+      - {id: product_sales_monthly_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: product_sales_monthly_pk, type: library, metric: duplicateValues, arguments: {properties: [sales_month_date, product_code]}, mustBe: 0, severity: error}
+    properties:
+      - name: sales_month_date
+        logicalType: date
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: First day of the month in local business time.
+      - name: product_code
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: Product code.
+      - name: units_sold
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: units sold, locale: en}
+          - {synonym: quantity sold, locale: en}
+          - {synonym: số lượng bán ra, locale: vi}
+          - {synonym: sản lượng bán, locale: vi}
+        classification: internal
+        description: Units of orders that are not cancelled and not deleted, by order date.
+        customProperties:
+          - {property: harness.metricRef, value: retail-ecommerce/units_sold@1}
+      - name: gross_merchandise_value
+        logicalType: number
+        physicalType: decimal(38,2)
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: GMV, locale: en}
+          - {synonym: gross merchandise value, locale: en}
+          - {synonym: tổng giá trị hàng hóa, locale: vi}
+          - {synonym: tổng giá trị giao dịch, locale: vi}
+        classification: internal
+        description: Order lines including 10 percent VAT, before returns, in VND, by order date.
+        customProperties:
+          - {property: harness.metricRef, value: retail-ecommerce/gross_merchandise_value@1}
+          - {property: harness.controlTotal, value: true}
+      - name: units_returned
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: units returned, locale: en}
+          - {synonym: returned quantity, locale: en}
+          - {synonym: số lượng hàng trả lại, locale: vi}
+          - {synonym: số lượng trả hàng, locale: vi}
+        classification: internal
+        description: Units returned, by the date they came back.
+        customProperties:
+          - {property: harness.metricRef, value: retail-ecommerce/units_returned@1}
+      - name: refund_amount
+        logicalType: number
+        physicalType: decimal(38,2)
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: refunds, locale: en}
+          - {synonym: refund amount, locale: en}
+          - {synonym: tiền hoàn, locale: vi}
+          - {synonym: số tiền hoàn trả, locale: vi}
+        classification: internal
+        description: Money refunded including 10 percent VAT, currency VND, by the date of the return.
+        customProperties:
+          - {property: harness.metricRef, value: retail-ecommerce/refund_amount@1}
+          - {property: harness.controlTotal, value: true}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.retail.ret_002_usp_export_top_products@1.0.0
+  - property: harness.transform
+    value: tr.mart.retail.product_sales_monthly
+  - property: harness.retentionClass
+    value: standard_7y

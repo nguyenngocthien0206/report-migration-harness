@@ -1,0 +1,24 @@
+# Written by hand: the second input of the mart, see l2_product_sales_monthly.recon.yaml.
+id: rec.l2.retail.product_sales_monthly_returns
+level: L2
+description: Returns tie out to the units returned and refunds by product and month.
+owner: retail-owner@example.com
+severity: high
+left: {ref: in.sales.returns}
+right: {ref: mart.retail.product_sales_monthly, filter: "units_returned <> 0 or refund_amount <> 0"}
+grain: [sales_month_date, product_code]
+left_grain_expr:
+  sales_month_date: date_trunc('month', return_date)
+counts: true
+measures:
+  - {name: units_returned, left_expr: sum(quantity), right_expr: sum(units_returned)}
+  - {name: refund_amount, left_expr: sum(refund_amount), right_expr: sum(refund_amount)}
+bridge:
+  - name: cancelled_orders
+    description: Cancelled orders are no sale.
+    predicate: order_status = 'cancelled'
+    expected: reduces
+  - name: deleted_orders
+    description: Orders that the source deleted are no sale. A cancelled one counts above.
+    predicate: is_deleted
+    expected: reduces

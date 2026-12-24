@@ -1,0 +1,34 @@
+# Input contract: the products of the categories in ref.retail.gift_category.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.product.gift_products
+name: int_gift_products
+version: 1.0.0
+status: active
+domain: product
+description:
+  purpose: Products that count as free gifts, with the days on which they do.
+  usage: Match product_code within gift_from_date and gift_to_date, both days included.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: int_gift_products
+    physicalName: int_gift_products
+    physicalType: view
+    quality:
+      - {id: gift_products_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: gift_products_pk, type: library, metric: duplicateValues, arguments: {properties: [product_code, gift_from_date]}, mustBe: 0, severity: error}
+    properties:
+      - {name: product_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Product code."}
+      - {name: gift_from_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "First day the product counts as a gift."}
+      - {name: gift_to_date, logicalType: date, required: false, classification: internal, description: "Last day it does. Empty means still a gift."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.product.int_gift_products
+  - property: harness.retentionClass
+    value: standard_3y

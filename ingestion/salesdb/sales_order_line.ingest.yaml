@@ -1,0 +1,21 @@
+# ingestion/salesdb/sales_order_line.ingest.yaml
+# Platform-neutral intent. Ingestion bindings render it for one platform.
+id: ing.salesdb.sales_order_line
+system: salesdb
+description: Nightly full copy of dbo.SalesOrderLine to landing. No column says when a line changed, so a load of new lines only would miss corrections.
+source:
+  connection: salesdb
+  contract: sys.sales.sales_order_line
+  object: {schema: dbo, table: SalesOrderLine}
+landing:
+  contract: land.sales.sales_order_line
+  naming: {schema: landing_salesdb, table: sales_order_line, column_case: snake}
+load:
+  mode: full
+  strategy: replace
+  primary_key: [OrderID, LineNumber]
+schedule: {cron: "30 1 * * *", timezone: "Asia/Ho_Chi_Minh"}
+schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
+quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
+sla: {latency: {value: 1, unit: d}}
+owner: platform-owner@example.com

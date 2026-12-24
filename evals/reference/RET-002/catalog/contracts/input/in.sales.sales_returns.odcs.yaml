@@ -1,0 +1,38 @@
+# Input contract: the cleaned returns, before they get the product and status of their order line.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.sales.sales_returns
+name: stg_salesdb__sales_return
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Returned goods as booked, one row per returned order line and day.
+  usage: Read by intermediate models. Marts read in.sales.returns, which has the product and the order status.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: stg_salesdb__sales_return
+    physicalName: stg_salesdb__sales_return
+    physicalType: view
+    quality:
+      - {id: sales_returns_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: sales_returns_pk, type: library, metric: duplicateValues, arguments: {properties: [return_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: return_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Return identifier."}
+      - {name: order_id, logicalType: integer, required: true, classification: internal, description: "Order the goods were sold on."}
+      - {name: line_number, logicalType: integer, required: true, classification: internal, description: "Line of that order."}
+      - {name: returned_at, logicalType: timestamp, required: true, classification: internal, description: "Time the goods came back, in UTC."}
+      - {name: return_date, logicalType: date, required: true, classification: internal, description: "Business date on which the goods came back (local)."}
+      - {name: quantity, logicalType: integer, required: true, classification: internal, description: "Units returned, positive."}
+      - {name: refund_amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount refunded including 10 percent VAT, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.sales.stg_salesdb__sales_return
+  - property: harness.retentionClass
+    value: standard_3y

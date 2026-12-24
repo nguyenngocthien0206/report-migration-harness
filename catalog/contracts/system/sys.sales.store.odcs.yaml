@@ -1,0 +1,65 @@
+# System contract: operational table as-is. Structure from `harness discover salesdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.sales.store
+name: Store
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Stores as kept by the store screens of SalesDB (SQL Server). One row per store, open or closed.
+  limitations: A closed store stays in the table with its ClosedDate.
+team:
+  name: sales-app
+  members:
+    - username: sales-app-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: Store
+    physicalName: dbo.Store
+    physicalType: table
+    properties:
+      - name: StoreID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: Surrogate key of the store.
+      - name: StoreCode
+        logicalType: string
+        physicalType: varchar(10)
+        required: true
+        classification: internal
+        description: Store code that people and reports use.
+      - name: StoreName
+        logicalType: string
+        physicalType: nvarchar(100)
+        required: true
+        classification: internal
+        description: Store name in Vietnamese.
+      - name: RegionCode
+        logicalType: string
+        physicalType: char(3)
+        required: true
+        classification: internal
+        description: "Sales region code, values HN, HCM, DN (padded to 3 chars)."
+      - name: ClosedDate
+        logicalType: date
+        physicalType: date
+        required: false
+        classification: internal
+        description: Date from which the store is closed. Empty while it is open.
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system
