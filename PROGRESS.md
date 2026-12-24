@@ -65,6 +65,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Decisions taken within the spec's freedom
 - 2026-12-24 (owner, `industry-packs`): the problem is split into retail (here), `telco-pack` and `marketing-pack`; the goal is the state `implemented`, because `verified` waits for V10 to V12 and V14; the owner signs G1 and G2 of the three retail migrations at the end; `evals/reference/RET-001` may get declarations only.
+- 2026-12-24 (owner, `industry-packs`): all 18 retail metric definitions are approved. `return_rate` and `inventory_turnover` give 0, not null, when only the numerator has no row. RET-003 stays in mode `snapshot` with one case, with a PAR-003 waiver.
+- 2026-12-24 (`industry-packs`): RET-002 has two marts. `top_products` holds one ranking per period type (month, quarter), period and product, which is what the procedure answers; `product_sales_monthly` holds the additive amounts and names the metrics, because adding a month row and a quarter row would count sales twice in V8. Ranks are made before gift products are hidden, as in the legacy.
+- 2026-12-24 (`industry-packs`): in RET-003 the stock count at the end of a quarter is the closing stock of that quarter and the opening stock of the next, so `in.inventory.quarterly_stock` holds one row per store, product and quarter with both. The report filters closed stores after the mart.
+- 2026-12-24 (`industry-packs`): hints of the new wrong transforms: `return_date` gives `filters`, because the parity key of RET-002 holds no period, so parity cannot see that rows moved between periods; `all_month_ends` gives `filters`, because it averages extra counts; `tie_by_id` gives `filters` with a text about ties (Q-115).
+- 2026-12-24 (`industry-packs`): `docs/examples/metric.net_revenue.yaml` got the field `currency`, because the examples must stay valid.
+- 2026-12-24 (`industry-packs`): control figures count only with a valid G2, and an unsigned one fails V1 and V13. So the order for a migration with an L4 is G1, G2, then verify and the states up to `implemented`.
 - 2026-12-24 (`reconciliation`): a generated L2 comes from the metric definition, never from the SQL of the mart; what cannot be derived is listed with the reason and REC-001 asks for a hand-written spec. Replacing a generated spec is `guard/override` in every state and needs the owner's label (SPEC 25.2).
 - 2026-12-24 (`reconciliation`): L0 leaves out rows that changed after the last load on both sides, so waiting rows are no break; `ingestion_gap` is only named when the lost rows explain the whole difference. A break exists per partition and measure, so the 5 orders of `--gap` give two breaks (row count and amount) in one partition.
 - 2026-12-24 (`reconciliation`): nothing compared is never green: an L2 or L4 with two empty sides fails, a spec has to compare something, `recon run` without a comparison exits 2. A recon that cannot run does not take the breaks of the others with it.
@@ -191,6 +197,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-111 (parts of a ratio at another grain), Q-112 (the currency field of a metric, answers Q-051), Q-113 (`expect.first`), Q-114 (PAR-003 against a procedure snapshot, with Q-078), Q-115 (hints for ranks and whole numbers), Q-116 (switched-off filters in a bridge), Q-117 (one target product per legacy product), from `industry-packs`, each with a default in use. SPEC changes to propose: 15.2 (`currency`, grain of the parts), 5.3 (one snapshot per case).
 - Q-104 (`counts` on L2 and L4), Q-105 (overlapping bridge items), Q-106 (who accepts a break), Q-107 (partitions of L0), Q-108 (when a deadline starts again), Q-110 (rounding of doubles), from `reconciliation`, each with a default in use. Q-109 (an acceptance of a break is not signed) is for the owner, before `operations`.
 - Q-100 (null in a CSV), Q-101 (both ends of a range), Q-102 (who approves, and when the data owner is added), Q-103 (what "before" means and the check against consumers), from `reference-data`, each with a default in use.
 - Q-091 (materialization of patterns that keep rows), Q-092 (validity columns of `snapshot`, version keys), Q-093 (null milestones), Q-094 (bridge weights), Q-095 (`:unknown_member`), Q-096 (detection of TRF-006 and TRF-007), Q-097 (run time of a history), Q-098 (calendar and holidays columns, fiscal year name), Q-099 (histories in V8), from `modeling-patterns`, each with a default in use. Q-043 is answered for weeks (`week_start` of the calendar); Q-080 moves to `industry-packs`.
@@ -215,8 +222,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `industry-packs`:
+- SPEC 24 criterion 12 for all demo migrations is complete only when TEL and MKT have their recons and signed control figures (`telco-pack`, `marketing-pack`); the three retail migrations have L0 to L2 and one shared L4.
+- V8 compares totals per fixture (Q-088). Three fixtures of `inventory_turnover` are not compared because their rows do not fit the mart, and RET-001 leaves out the fixture `mixed_tax_rates`. The metric itself runs on every fixture in `harness metrics test`.
+- `include_pending` is a parameter of `net_revenue` only. A project that turns it off gets an `average_order_value` whose two parts count different orders.
+- `inventory_turnover` of a quarter that is not closed yet takes the missing closing count as 0, as the legacy report does, so its average stock is half of what it will be.
+- The retail source has no currency column, so `in.sales.orders` maps the currency of the metrics to the constant VND. The conversion of amounts comes with `marketing-pack` (Q-112).
+- The three target outputs share one data product because `harness.replacedBy` holds one id (Q-117).
 From `reconciliation`:
-- `industry-packs`: replace the hand-written `reconciliations/retail/l2_monthly_net_revenue.recon.yaml` by the generated one when the mart names a metric; add recons for the other seven migrations and signed control figures at the root. SPEC 24 criterion 12 for all demo migrations is complete only then; today it holds for RET-001 (L0 to L2 at the root, L4 in a test project).
 - The break store is outside Git, so CI does not see it. A critical break blocks a gate only on the machine that has the store.
 - `orchestration`: recon nodes in pipelines and `schedule` of a recon spec are not run. `monitoring-and-alerting`: nobody is told about an overdue break; `breaks list` shows it.
 - An acceptance of a break is neither signed nor in Git (Q-109). The store also keeps an unkeyed hash of masked values, so somebody who can read the file could guess small ones.
@@ -229,7 +242,6 @@ From `reference-data`:
 - The `valid_from` dates of the four demo tables come from no legacy source; the owner accepted them because they cover all demo data.
 - CI has no landing data, so the guard cannot compute the totals of an approval again. It checks the hashes, the signature or review, the list of marts, and that the record does not deny a move behind a control figure. In `solo`, `approve` computes the impact again; in `enterprise` nothing does, so reviewers run `harness refdata impact` themselves.
 - An approval record holds no values of groups, because they could name customers. Only `build/refdata/<id>/impact.md` has them.
-- No root transform reads a reference table yet; `industry-packs` adds them. The impact is proven on the test project `tests/fixtures/refdata/tel003`.
 - Conditions of a reference data approval stay in the record, but no command closes or enforces them.
 - When the old data no longer fit the current SQL, the before side is built from the whole base project, so other changes of the branch are in the difference. The report says so.
 - The `dbt` binding does not quote column names in a model contract, so a column named by a reserved word such as `at` fails there and builds with `plain_sql`. Found here, there since `transforms`.
@@ -237,7 +249,6 @@ From `reference-data`:
 From `modeling-patterns`:
 - 2026-12-23: the owner reviewed the reference tables `ref.telco.recharge_channel_map`, `ref.telco.test_sim_prefix`, `ref.marketing.fx_rate_monthly` and `ref.retail.gift_category` and accepted them as they are: the `valid_from` dates; one USD rate per month with `rate_type` as a note outside the key; `KIOSK9` and `GW-TEST` without a row, so reports count them as OTHER. The draft markers are removed.
 - 2026-12-23: the owner reviewed the `calendar` and `holidays` reference contracts (core 1.2.0) and accepted the four choices: a fiscal year is named by the year in which it ends; Saturday and Sunday are the weekend, and there is no working-day column; twelve whole fiscal months only (no 4-4-5 weeks); one holiday list per calendar. The draft markers are removed, `packs.lock` and the root RET-001 evidence are regenerated.
-- The root project has no `catalog/conformed_dimensions.yaml` yet, so TRF-006 has nothing to check there; `industry-packs` registers the first dimension.
 - New goldens `tests/golden/modeling/tel002_subscriber_status_history.csv` (6 loads) and `ret003_inventory_snapshot.csv` (stores 3, 6 and 9; the test compares every store), computed by `modeling_goldens.py` from the estate.
 - Histories run on DuckDB only; `platform-rendering` brings other platforms.
 - A run that changes nothing leaves no time in the history, so an earlier `--run-at` after it is accepted; `strategy: timestamp` does not check the order of runs (Q-097).
@@ -247,7 +258,6 @@ From `modeling-patterns`:
 
 From `semantic-layer`:
 - 2026-12-23: the owner reviewed the six `packs/core` metrics, the `transactions` reference contract and the 19 fixtures and kept all six (the plan said four); the draft markers are removed and `packs.lock` is regenerated.
-- Root RET-001 V8 is `skipped`: no root mart column names a `harness.metricRef` (its contract must equal `evals/reference`); `industry-packs` adds it, and the wrong-transform goldens may then fail at V8 first.
 - No test runs V8 and V9 together with V8 active; the example project has no V9 oracle.
 - MetricFlow runs on DuckDB only (`platform-rendering`); the example template `binding_templates/metricflow/orders.yml` (a copy of `docs/examples`) is not read and its header still says the syntax is unverified.
 - V8 findings carry no Appendix D category (Q-085); an error that cancels out across mart dimensions goes unseen (Q-088).
@@ -255,7 +265,6 @@ From `semantic-layer`:
 
 From `parity`:
 - The aggregate/bucket-hash mode for large reports (stretch) is not built; `max_rows` bounds every case.
-- Wrong-transform goldens exist for RET-001 only; RET-002 and RET-003 come with their reference solutions in `industry-packs`.
 - RET-001's untrimmed-region quirk is caught by V7 (`mart_rev_region_valid`), because the profile's `trim_strings` hides it from parity (Q-085).
 - The root RET-001 evidence is committed while RET-001 stays `inventoried`; its `legacy.oracle` and `parity` block wait for the owner's review. Re-run `harness verify RET-001` when tool versions change.
 - Pushing `legacy_filter` into the legacy SQL is still not done (Q-075).
