@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "73b4c616649848e0b27d22235451d35a",
-  "git_sha": "e0703d8c0b077c5da9c328452b47396b02488269",
-  "started_at": "2026-12-23T11:32:46Z",
-  "finished_at": "2026-12-23T11:33:17Z",
+  "run_id": "7d39517ab6a8428893123d3b322f37c2",
+  "git_sha": "a61e9fe4b421880d4a277594a194fedd9e82d0c8",
+  "started_at": "2026-12-24T02:46:59Z",
+  "finished_at": "2026-12-24T02:47:32Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -76,7 +76,7 @@
   },
   "hashes": {
     "oracle": "sha256:1afd7f1be06bc5273e84bf3bf953042eb763b39dbb65ba852304a95262c9002a",
-    "inputs": "sha256:5bbe4918c57aa28893b219ff4854f69d0b60169e16187e552ab55d6d969c0043",
+    "inputs": "sha256:56456a25fed47a52d86c7f925c307c264065934f31f2bf14b171c0ebed23d8c3",
     "rendered": "sha256:ce777692bb026de365d63fc9229fd58b78fdee6bc74c93bd6d8c91f28a9d6670"
   },
   "steps": [
@@ -84,7 +84,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 2405,
+      "duration_ms": 1889,
       "findings": [],
       "artifacts": []
     },
@@ -92,7 +92,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 205,
+      "duration_ms": 153,
       "findings": [],
       "artifacts": [],
       "note": "No legacy bundle yet, so the postfilter is checked from `extracted` on."
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 6811,
+      "duration_ms": 6451,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 366,
+      "duration_ms": 413,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 18162,
+      "duration_ms": 20779,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 171,
+      "duration_ms": 172,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 58,
+      "duration_ms": 59,
       "findings": [],
       "artifacts": []
     },
@@ -159,7 +159,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 632,
+      "duration_ms": 688,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -199,11 +199,13 @@
     {
       "id": "V13",
       "name": "reconciliation",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 871,
       "findings": [],
-      "artifacts": [],
-      "note": "Comes with the problem `reconciliation`."
+      "artifacts": [
+        "evidence/recon.md"
+      ],
+      "note": "No reconciliation for L4."
     },
     {
       "id": "V14",
@@ -300,6 +302,31 @@
             "target": 340
           }
         }
+      }
+    ]
+  },
+  "reconciliation": {
+    "recons": [
+      {
+        "id": "rec.l0.salesdb.sales_order",
+        "level": "L0",
+        "passed": true,
+        "compared": 1992,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.sales.stg_salesdb__sales_order",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.retail.monthly_net_revenue",
+        "level": "L2",
+        "passed": true,
+        "compared": 37,
+        "failed": 0
       }
     ]
   }
