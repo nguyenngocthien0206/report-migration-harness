@@ -10,21 +10,11 @@ from typing import Any
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.ingestion.evolution import Change, evolve
 from harness.core.ingestion.job import compile_job, read_spec, read_typemap
-from harness.core.ingestion.l0 import Check, compare, newest_per_key, summarize
+from harness.core.ingestion.l0 import Check
 from harness.core.ingestion.models import Job
 from harness.core.ingestion.observe import Landing, observe
-from harness.core.ingestion.sources import (
-    api_rows,
-    cursor_parameter,
-    cursor_place,
-    highest_cursor,
-    list_files,
-    open_source,
-    read_file,
-    select_statement,
-    since_text,
-    table_rows,
-)
+from harness.core.ingestion.sides import Sides, partition_of, read_sides
+from harness.core.ingestion.sources import highest_cursor
 from harness.core.ingestion.types import difference, parse_type
 from harness.core.planner import choose, preferences
 from harness.core.project import Project
@@ -59,6 +49,8 @@ class RunReport:
     checks: list[Check] = field(default_factory=list)
     quality: list[Quality] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    preferred: bool = True  # loaded with the planned binding, not one that is only compared
+    sides: Sides | None = None
 
     @property
     def reconciled(self) -> bool:
@@ -130,6 +122,7 @@ def run_ingestion(
         relation=f"{job.target.schema_name}.{job.target.table}",
         build=build.as_posix(),
         result=result,
+        preferred=chosen == first,
         changes=changes,
         warnings=[
             f"`{column.source}` is rounded to {column.scale} decimals, as `type_overrides` says."
@@ -139,7 +132,10 @@ def run_ingestion(
         + [f"{c.detail} Policy: {c.policy}." for c in changes if c.policy == "ignore"]
         + [*missing, *(item.message for item in result.findings)],
     )
-    _reconcile(job, root, secrets, report, highest)
+    # Rows that came during the load are not missing: they come with the next run.
+    report.sides = read_sides(job, root, secrets, partition_of(project, job), highest)
+    report.checks = report.sides.checks
+    report.warnings += report.sides.warnings
     _check_quality(job, root, spec.quality_on_land, report)
     return report
 
@@ -201,89 +197,6 @@ def _own_columns(info: BindingInfo, job: Job) -> set[str]:
         for name in info.landing_columns
         if job.source.type == "file" or not name.startswith("_source_")
     }
-
-
-def _reconcile(
-    job: Job, root: Path, secrets: Mapping[str, str], report: RunReport, highest: Any
-) -> None:
-    """Read both sides again and compare them. No landing table counts as an empty one.
-
-    `highest` is the highest cursor value that the source had before the load.
-    """
-    with Landing(job, root) as landing:
-        if job.source.type == "file":
-            _reconcile_files(job, root, secrets, landing, report)
-            return
-        here = summarize(job, landing.rows())
-        if job.source.type == "api":
-            since = since_text(job, job.initial) if job.mode == "incremental" else None
-            rows = api_rows(job, secrets, since, strict=False)
-            report.checks = compare(job, summarize(job, rows), here)
-            return
-        # Rows that came during the load are not missing: they come with the next run.
-        # They are left out here and not in the query: landing cuts a time to microseconds, so the
-        # last row of a finer source would be above its own limit.
-        last = max((v for v in (highest, here.highest) if v is not None), default=None)
-        conditions, params = [], {}
-        if job.mode == "incremental" and job.initial is not None:
-            # A row without a cursor value never loads, so it has to show up here.
-            conditions.append(f"({{cursor}} >= {cursor_place(job, 'first')} or {{cursor}} is null)")
-            params["first"] = cursor_parameter(job, job.initial)
-        source = open_source(job, root, secrets)
-        try:
-            rows = table_rows(job, source, select_statement(job, *conditions), params)
-            cursor = job.cursor if job.mode == "incremental" and last is not None else None
-            if cursor:
-                rows = (row for row in rows if row[cursor] is None or row[cursor] <= last)
-            report.checks = compare(job, summarize(job, rows), here)
-        finally:
-            source.close()
-
-
-def _reconcile_files(
-    job: Job, root: Path, secrets: Mapping[str, str], landing: Landing, report: RunReport
-) -> None:
-    """Compare per file. A file that left the folder cannot be compared any more."""
-    key = job.files.key
-    landed = landing.files()
-    names = {checksum: name for name, checksum in sorted(landed, reverse=True)}
-    rows: list[Mapping[str, Any]] = []
-    checksums: dict[str, tuple[str, list[str]]] = {}
-    seen = set()
-    for file in list_files(job, root, secrets):
-        if file.identity(key) in seen:
-            continue  # a copy of a file that counts once
-        seen.add(file.identity(key))
-        # Without the name in the key, landing may know this file under an older name.
-        label = file.name if "name" in key else names.get(file.checksum, file.name)
-        found = [{**row, "_source_file": label} for row in read_file(job, file)[1]]
-        rows += found
-        if found:
-            there = [c for name, c in landed if name == label]
-            if "checksum" in key:
-                there = [c for c in there if c == file.checksum]
-            checksums[label] = (file.checksum, there)
-    if gone := {name for name, _ in landed} - set(checksums):
-        report.warnings.append(f"{len(gone)} loaded files are not in the folder any more.")
-    if "name" in key and "checksum" in key:
-        old = {pair for pair in landed if pair[0] in checksums and pair[1] != checksums[pair[0]][0]}
-        if old:
-            report.warnings.append(
-                f"Landing keeps older versions of files ({len(old)}). L0 does not compare them."
-            )
-    if job.strategy == "merge":
-        rows = newest_per_key(job, rows)
-        kept = {str(row["_source_file"]) for row in rows}
-        checksums = {name: pair for name, pair in checksums.items() if name in kept}
-    here = (
-        row
-        for row in landing.rows(["_source_file", "_source_checksum"])
-        if row["_source_file"] in checksums
-        and ("checksum" not in key or row["_source_checksum"] == checksums[row["_source_file"]][0])
-    )
-    report.checks = compare(
-        job, summarize(job, rows, "_source_file"), summarize(job, here, "_source_file"), checksums
-    )
 
 
 def _check_quality(job: Job, root: Path, wanted: list[Any], report: RunReport) -> None:

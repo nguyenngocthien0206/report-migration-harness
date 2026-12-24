@@ -4,18 +4,23 @@ from __future__ import annotations
 
 import os
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
 from harness.cli_common import JsonOption, RootOption, handles_errors, print_json
+from harness.cli_recon import print_result
 from harness.cli_transform import plan_command
 from harness.core.config import load_config
 from harness.core.discovery import Request, discover
 from harness.core.ingestion.run import RunReport, run_ingestion
 from harness.core.planner import PlatformPlan, as_mapping, plan_ingestion
 from harness.core.project import Project, find_root
+from harness.core.recon.breaks import Changes
+from harness.core.recon.model import Result
+from harness.core.recon.run import run_after_load
 from harness.errors import CheckFailedError
 
 ingest_app = typer.Typer(no_args_is_help=True, help="Load source objects into landing.")
@@ -134,15 +139,16 @@ def run(
     project = Project.load(folder)
     config = load_config(folder, os.environ)
     report = run_ingestion(project, config, os.environ, spec, binding=binding, env=env)
+    result, changes = run_after_load(project, config, os.environ, report, datetime.now(UTC))
     if json_output:
-        print_json(_as_mapping(report))
+        print_json(_as_mapping(report, result, changes))
     else:
-        _print_report(report)
-    if not report.passed:
+        _print_report(report, result, changes)
+    if not report.passed or not (result is None or result.passed):
         raise typer.Exit(CheckFailedError.exit_code)
 
 
-def _as_mapping(report: RunReport) -> dict[str, Any]:
+def _as_mapping(report: RunReport, result: Result | None, changes: Changes) -> dict[str, Any]:
     def plain(value: Any) -> Any:
         return value if value is None or isinstance(value, int | str) else str(value)
 
@@ -153,7 +159,7 @@ def _as_mapping(report: RunReport) -> dict[str, Any]:
         "env": report.env,
         "relation": report.relation,
         "build": report.build,
-        "status": "ok" if report.passed else "failed",
+        "status": "ok" if report.passed and (result is None or result.passed) else "failed",
         "rows": {"loaded": report.result.rows},
         "files": list(report.result.items),
         "schema_changes": [asdict(change) for change in report.changes],
@@ -170,13 +176,15 @@ def _as_mapping(report: RunReport) -> dict[str, Any]:
                 }
                 for item in report.checks
             ],
+            "partitions": [line.as_mapping() for line in result.failed] if result else [],
+            "breaks": changes.as_mapping(),
         },
         "quality": [asdict(item) for item in report.quality],
         "warnings": report.warnings,
     }
 
 
-def _print_report(report: RunReport) -> None:
+def _print_report(report: RunReport, result: Result | None, changes: Changes) -> None:
     typer.echo(f"{report.spec}: {report.result.rows} rows into {report.relation}")
     typer.echo(f"Binding {report.binding} on {report.platform}, rendered in {report.build}")
     for name in report.result.items:
@@ -191,5 +199,9 @@ def _print_report(report: RunReport) -> None:
         where = f" of {item.scope}" if item.scope else ""
         typer.echo(f"  {item.check}{where}: source {item.source}, landing {item.landing}")
     for quality in report.quality:
-        result = "ok" if quality.passed else f"failed ({quality.detail or 'see L0'})"
-        typer.echo(f"  {quality.check}: {result}")
+        outcome = "ok" if quality.passed else f"failed ({quality.detail or 'see L0'})"
+        typer.echo(f"  {quality.check}: {outcome}")
+    if result is not None and not result.passed:
+        print_result(result)
+    if new := len(changes.opened) + len(changes.reopened):
+        typer.echo(f"{new} new breaks. See: harness breaks list --env {report.env}")

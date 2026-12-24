@@ -128,8 +128,20 @@ class ApprovalsBinding(Component, Protocol):
         ...
 
 
-class BreakStoreBinding(Binding, Protocol):
-    """Stores reconciliation breaks and incidents."""
+class BreakStoreBinding(Component, Protocol):
+    """Stores reconciliation breaks. A record is only ever added, never changed (SPEC 25.4)."""
+
+    def environments(self) -> Sequence[str]:
+        """Return the environments that have records, sorted."""
+        ...
+
+    def read(self, env: str) -> Sequence[Mapping[str, Any]]:
+        """Return every record of an environment, oldest first."""
+        ...
+
+    def append(self, env: str, records: Sequence[Mapping[str, Any]]) -> None:
+        """Add records. The last record of a break is its current state."""
+        ...
 
 
 class DeliveryBinding(Binding, Protocol):

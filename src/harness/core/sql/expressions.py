@@ -56,21 +56,35 @@ def strip_catalog(sql: str, catalog: str, dialect: str) -> str:
     return tree.sql(dialect=dialect)
 
 
-def inline_columns(expression: str, parts: dict[str, str]) -> str:
-    """A canonical expression with each column named in `parts` replaced by its expression."""
+def inline_columns(expression: str, parts: dict[str, str], *, bare: bool = False) -> str:
+    """A canonical expression with each column named in `parts` replaced by its expression.
+
+    `bare` leaves out the parentheses around a column or a constant.
+    """
     tree = sqlglot.parse_one(f"select {expression}", dialect=Canonical)
 
     def swap(node: exp.Expr) -> exp.Expr:
         if isinstance(node, exp.Column) and node.name in parts:
-            return exp.Paren(this=sqlglot.parse_one(parts[node.name], dialect=Canonical))
+            part = sqlglot.parse_one(parts[node.name], dialect=Canonical)
+            plain = isinstance(part, exp.Column | exp.Literal | exp.Boolean)
+            return part if bare and plain else exp.Paren(this=part)
         return node
 
     select = tree.transform(swap)
     return ", ".join(item.sql(dialect=Canonical) for item in select.expressions)
 
 
+def bind_canonical(expression: str, values: dict[str, object]) -> str:
+    """A canonical expression with `:name` parameters replaced by literals, still canonical."""
+    return ", ".join(item.sql(dialect=Canonical) for item in _bound(expression, values))
+
+
 def bind_literals(expression: str, values: dict[str, object]) -> str:
     """A canonical expression with `:name` parameters replaced by literals, as generic SQL."""
+    return ", ".join(item.sql() for item in _bound(expression, values))
+
+
+def _bound(expression: str, values: dict[str, object]) -> list[exp.Expr]:
     try:
         tree = sqlglot.parse_one(f"select {expression}", dialect=Canonical)
     except (ParseError, TokenError) as error:
@@ -86,8 +100,7 @@ def bind_literals(expression: str, values: dict[str, object]) -> str:
             return exp.Literal.string(str(value))
         return node
 
-    select = tree.transform(literal)
-    return ", ".join(item.sql() for item in select.expressions)
+    return list(tree.transform(literal).expressions)
 
 
 OPERATORS = (exp.Connector, exp.Binary, exp.Unary, exp.Case, exp.If, exp.Cast)

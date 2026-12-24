@@ -31,6 +31,7 @@ from harness.cli_inventory import extract, inventory_app
 from harness.cli_metrics import metrics_app
 from harness.cli_oracle import oracle_app
 from harness.cli_packs import packs_app
+from harness.cli_recon import breaks_app, recon_app
 from harness.cli_refdata import refdata_app
 from harness.cli_sql import sql_app
 from harness.cli_standards import standards_app
@@ -301,6 +302,8 @@ app.command()(plan)
 app.add_typer(ingest_app, name="ingest")
 app.add_typer(transform_app, name="transform")
 app.add_typer(signoff_app, name="signoff")
+app.add_typer(recon_app, name="recon")
+app.add_typer(breaks_app, name="breaks")
 app.add_typer(refdata_app, name="refdata")
 app.add_typer(oracle_app, name="oracle")
 app.add_typer(governance_app, name="governance")
