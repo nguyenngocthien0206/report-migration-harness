@@ -71,10 +71,16 @@ def update_break(
         if current.status == "resolved":
             raise CheckFailedError("Both sides agree now. Only a run that differs opens it again.")
         changed |= {"status": item.status, "accepted_by": [], "approvals": []}
+    elif item.resolution is not None or item.root_cause is not None:
+        if current.status == "accepted":
+            raise CheckFailedError(
+                "Somebody accepted the break for this reason. To change it, open the break again "
+                "with --status investigating."
+            )
+        changed["approvals"] = []  # who said yes so far said it to another reason
     if not changed:
         raise ConfigError("Nothing to change. Name a status, cause, owner, resolution or incident.")
-    record = current.model_copy(update=changed)
-    record = Break.model_validate(record.model_dump(mode="json"))
+    record = Break.model_validate({**current.model_dump(mode="json"), **changed})
     store.append(env, [record.model_dump(mode="json")])
     return record
 

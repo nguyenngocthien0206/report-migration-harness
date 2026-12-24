@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from harness.core.artifacts.breaks import Break
 from harness.errors import CheckFailedError
 
 FOLDER = ".harness/breaks"
@@ -38,13 +39,12 @@ class FileBreakStore:
                 continue
             try:
                 record = json.loads(line)
-            except ValueError:
-                record = None
-            if not isinstance(record, dict) or not isinstance(record.get("id"), str):
+                Break.model_validate(record)
+            except ValueError as error:  # also a record that is not valid
                 raise CheckFailedError(
                     f"{FOLDER}/{path.name}:{number}: this line is no break record. Restore the "
                     "file: it is append-only and only `harness` writes it."
-                )
+                ) from error
             found.append(record)
         return found
 
