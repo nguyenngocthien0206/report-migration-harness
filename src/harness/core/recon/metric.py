@@ -1,8 +1,8 @@
 """Derives the L2 of a mart from the metrics that its columns name (SPEC 25.1).
 
 The measure, the filters and the time column come from the pack metric, mapped onto the `in.*`
-contract that implements its entity (`harness.columnMap`, D-054). Every filter becomes a bridge
-item: the rows that it drops explain the difference between the input and the mart.
+contract that implements its entity (`harness.columnMap`, D-054). Every filter that can drop a row
+becomes a bridge item: those rows explain the difference between the input and the mart.
 """
 
 from __future__ import annotations
@@ -14,7 +14,12 @@ from typing import Any
 from harness.core.project import Artifact, Project, custom_property, find
 from harness.core.semantic.conformance import COLUMN_MAP, METRIC_REF, implementers
 from harness.core.semantic.metrics import ResolvedMetric, resolve
-from harness.core.sql.expressions import bind_canonical, column_names, inline_columns
+from harness.core.sql.expressions import (
+    always_true,
+    bind_canonical,
+    column_names,
+    inline_columns,
+)
 from harness.errors import ConfigError
 
 TOTALS = {"sum": "sum", "count": "sum", "min": "min", "max": "max"}  # agg -> over mart rows
@@ -118,9 +123,12 @@ def _measured(project: Project, transform: str, column: str, ref: str) -> Measur
             raise NotDerivable(f"`{COLUMN_MAP}` of `{found[0]}` does not map `{missing[0]}`.")
         return inline_columns(bind_canonical(expression, values), dict(mapping), bare=True)
 
+    # A filter that the defaults of the parameters switch off drops no row, so it is no bridge.
+    conditions = [mapped(item) for item in metric.metric.filters]
     filters = tuple(
-        (_first_column(mapped(item)) or f"filter_{number}", mapped(item))
-        for number, item in enumerate(metric.metric.filters, 1)
+        (_first_column(item) or f"filter_{number}", item)
+        for number, item in enumerate(conditions, 1)
+        if not always_true(item)
     )
     return Measured(
         column,

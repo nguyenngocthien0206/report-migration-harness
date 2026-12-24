@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ParseError, TokenError
+from sqlglot.optimizer.simplify import simplify
 
 from harness.core.sql.parse import Canonical
 from harness.errors import ConfigError
@@ -104,6 +105,12 @@ def _bound(expression: str, values: dict[str, object]) -> list[exp.Expr]:
 
 
 OPERATORS = (exp.Connector, exp.Binary, exp.Unary, exp.Case, exp.If, exp.Cast)
+
+
+def always_true(expression: str) -> bool:
+    """Whether a canonical condition holds for every row, such as `true or status <> 'P'`."""
+    tree = simplify(sqlglot.parse_one(expression, dialect=Canonical))
+    return isinstance(tree, exp.Boolean) and bool(tree.this)
 
 
 def function_names(expression: str) -> list[str]:

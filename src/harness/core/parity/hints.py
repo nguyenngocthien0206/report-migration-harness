@@ -245,6 +245,8 @@ def _units(pairs: Sequence[Difference], masked: Collection[str]) -> str:
 
 
 def _rounding(pairs: Sequence[Difference], masked: Collection[str]) -> str:
+    if all(isinstance(value, int) for pair in pairs for value in (pair.legacy, pair.target)):
+        return ""  # nobody rounds a count or a rank: one more is a row, or another order
     largest = Decimal(0)
     for pair in pairs:
         a, b = _number(pair.legacy), _number(pair.target)
@@ -298,6 +300,11 @@ def _direction(
 ) -> str:
     if missing or extra:
         return f"{len(missing)} keys only in the legacy and {len(extra)} only in the target"
+    if column := _swapped(pairs):
+        return (
+            f"`{column}` has the same values on other keys, so the order differs: check how a "
+            "ranking breaks ties"
+        )
     signs = set()
     for pair in pairs:
         a, b = _number(pair.legacy), _number(pair.target)
@@ -308,6 +315,14 @@ def _direction(
     if signs == {False}:
         return "the target is lower on every differing value: it drops rows the legacy keeps"
     return "no pattern in the differences"
+
+
+def _swapped(pairs: Sequence[Difference]) -> str:
+    """The only column that differs, when both sides hold the same values on other keys."""
+    columns = {pair.column for pair in pairs}
+    legacy = sorted(str(pair.legacy) for pair in pairs)
+    target = sorted(str(pair.target) for pair in pairs)
+    return pairs[0].column if len(columns) == 1 and legacy == target else ""
 
 
 VALUE_TESTS = (("units_currency", _units), ("rounding", _rounding), ("nulls", _nulls))
