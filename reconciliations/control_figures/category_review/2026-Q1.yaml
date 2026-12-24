@@ -1,0 +1,17 @@
+# reconciliations/control_figures/category_review/2026-Q1.yaml (ORACLE, signed by the data owner)
+# Synthetic: computed in Python from the demo estate (`demo/estate/expected_retail.py`), never from a mart.
+# Parity has no case for this quarter.
+source: category_review
+period: "2026-Q1"
+provided_by: category-manager@example.com
+provided_at: "2026-04-06T09:00:00+07:00"
+figures:
+  - {grain: {period_start_date: "2026-01-01", category_code: DIENTU}, measure: quantity_net, value: 881, unit: units}
+  - {grain: {period_start_date: "2026-01-01", category_code: DIENTU}, measure: revenue_net, value: 965363165, unit: VND}
+  - {grain: {period_start_date: "2026-01-01", category_code: GIADUNG}, measure: quantity_net, value: 799, unit: units}
+  - {grain: {period_start_date: "2026-01-01", category_code: GIADUNG}, measure: revenue_net, value: 1596603909, unit: VND}
+  - {grain: {period_start_date: "2026-01-01", category_code: MYPHAM}, measure: quantity_net, value: 905, unit: units}
+  - {grain: {period_start_date: "2026-01-01", category_code: MYPHAM}, measure: revenue_net, value: 392225441, unit: VND}
+  - {grain: {period_start_date: "2026-01-01", category_code: THOITRANG}, measure: quantity_net, value: 842, unit: units}
+  - {grain: {period_start_date: "2026-01-01", category_code: THOITRANG}, measure: revenue_net, value: 477330213, unit: VND}
+sign_off: migrations/RET-002-best-selling-products/signoffs/G2.yaml

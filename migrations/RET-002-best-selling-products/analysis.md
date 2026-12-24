@@ -59,6 +59,7 @@ The workbook has no row-level filter and no personal data. The target keeps this
 ## Risks and open questions
 - The procedure accepts any range of days. The usage log does not keep the parameters, so nobody can prove that only months and quarters were used. The owner confirms it with G1.
 - A gift counts as a gift when its category is one on the last day of the period. The reference table has validity dates, the pivot had none; today both give the same.
+- Parity compares March and the second quarter. The other periods are covered by reconciliations: every month and quarter of the ranking ties out to `mart.retail.product_sales_monthly`, and the first quarter equals the control figure `category_review`. That figure is synthetic, computed in Python from the demo estate.
 - The category and the name are those of today, so an old period changes when a product moves to another category. The legacy does the same.
 
 ## Parity diagnosis log

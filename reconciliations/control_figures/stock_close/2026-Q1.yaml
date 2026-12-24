@@ -1,0 +1,25 @@
+# reconciliations/control_figures/stock_close/2026-Q1.yaml (ORACLE, signed by the data owner)
+# Synthetic: computed in Python from the demo estate (`demo/estate/expected_retail.py`), never from a mart.
+# Parity has no case for this quarter.
+source: stock_close
+period: "2026-Q1"
+provided_by: supply-controller@example.com
+provided_at: "2026-04-06T10:00:00+07:00"
+figures:
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH01}, measure: cost_of_goods_sold, value: 418476400, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH01}, measure: average_inventory_value, value: 295957700, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH02}, measure: cost_of_goods_sold, value: 522528100, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH02}, measure: average_inventory_value, value: 307866400, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH04}, measure: cost_of_goods_sold, value: 576705600, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH04}, measure: average_inventory_value, value: 276484050, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH05}, measure: cost_of_goods_sold, value: 658890500, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH05}, measure: average_inventory_value, value: 344285250, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH06}, measure: cost_of_goods_sold, value: 662887900, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH06}, measure: average_inventory_value, value: 369744950, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH07}, measure: cost_of_goods_sold, value: 171132200, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH07}, measure: average_inventory_value, value: 254339250, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH08}, measure: cost_of_goods_sold, value: 206115700, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH08}, measure: average_inventory_value, value: 263352100, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH09}, measure: cost_of_goods_sold, value: 158105300, unit: VND}
+  - {grain: {quarter_start_date: "2026-01-01", store_code: CH09}, measure: average_inventory_value, value: 357021650, unit: VND}
+sign_off: migrations/RET-003-inventory-turnover-by-store/signoffs/G2.yaml

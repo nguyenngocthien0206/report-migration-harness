@@ -65,8 +65,13 @@ reconciliations:
 - rec.l1.product.stg_salesdb__product
 - rec.l1.sales.stg_salesdb__store
 - rec.l1.sales.stg_salesdb__sales_return
+- rec.l2.sales.order_lines
+- rec.l2.sales.returns
 - rec.l2.retail.product_sales_monthly
 - rec.l2.retail.product_sales_monthly_returns
+- rec.l2.retail.top_products_months
+- rec.l2.retail.top_products_quarters
+- rec.l4.retail.category_review
 parity:
   profile: retail-ecommerce/retail_sales
   keys:

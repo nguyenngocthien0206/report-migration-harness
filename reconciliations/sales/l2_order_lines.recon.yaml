@@ -1,0 +1,13 @@
+# Written by hand: no metric covers the step from staging to the joined lines.
+id: rec.l2.sales.order_lines
+level: L2
+description: The join of lines, orders, products and stores keeps every order line once.
+owner: retail-owner@example.com
+severity: high
+left: {ref: in.sales.sales_order_lines}
+right: {ref: in.sales.order_lines}
+grain: []
+counts: true
+measures:
+  - {name: quantity, left_expr: sum(quantity), right_expr: sum(quantity)}
+  - {name: line_amount, left_expr: sum(line_amount), right_expr: sum(line_amount)}

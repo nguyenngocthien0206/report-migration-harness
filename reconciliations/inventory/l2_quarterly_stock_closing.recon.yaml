@@ -1,0 +1,16 @@
+# Written by hand: the other side of l2_quarterly_stock_opening.recon.yaml.
+id: rec.l2.inventory.quarterly_stock_closing
+level: L2
+description: The counts of the last day of a quarter tie out to the closing stock of that quarter.
+owner: retail-owner@example.com
+severity: high
+left:
+  ref: in.inventory.stock_counts
+  filter: "date_add('day', 1, count_date) = date_trunc('quarter', date_add('day', 1, count_date))"
+right: {ref: in.inventory.quarterly_stock, filter: "closing_quantity <> 0"}
+grain: [quarter_start_date]
+left_grain_expr: {quarter_start_date: "date_trunc('quarter', count_date)"}
+counts: false
+measures:
+  - {name: closing_quantity, left_expr: sum(quantity_on_hand), right_expr: sum(closing_quantity)}
+  - {name: closing_value, left_expr: sum(quantity_on_hand * unit_cost), right_expr: sum(closing_quantity * closing_unit_cost)}

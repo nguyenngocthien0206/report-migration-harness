@@ -1,0 +1,20 @@
+# Written by hand: the ranking holds months and quarters, so it names no metric. Parity compares only the
+# periods of its cases; this covers every quarter.
+id: rec.l2.retail.top_products_quarters
+level: L2
+description: Sales minus returns by product tie out to the ranked products of every quarter.
+owner: retail-owner@example.com
+severity: high
+left: {ref: mart.retail.product_sales_monthly}
+right: {ref: mart.retail.top_products, filter: "period_type = 'quarter'"}
+grain: [period_start_date]
+left_grain_expr: {period_start_date: "date_trunc('quarter', sales_month_date)"}
+counts: false
+measures:
+  - {name: quantity_net, left_expr: sum(units_sold - units_returned), right_expr: sum(quantity_net)}
+  - {name: revenue_net, left_expr: sum(gross_merchandise_value - refund_amount), right_expr: sum(revenue_net)}
+bridge:
+  - name: gifts
+    description: Gift products keep their rank and are not shown.
+    predicate: category_code = 'GIFT'
+    expected: reduces

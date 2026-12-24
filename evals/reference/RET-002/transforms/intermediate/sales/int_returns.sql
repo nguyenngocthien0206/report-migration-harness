@@ -5,6 +5,7 @@ select
     r.line_number,
     r.return_date,
     l.product_code,
+    l.category_code,
     l.store_code,
     r.quantity,
     r.refund_amount,

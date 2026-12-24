@@ -1,0 +1,13 @@
+# Written by hand: control figures come from the business (SPEC 25.3). The quarter has no parity case.
+id: rec.l4.retail.category_review
+level: L4
+description: The best-selling products of a quarter add up to the category review of the business.
+owner: retail-owner@example.com
+severity: critical
+left: {ref: mart.retail.top_products, filter: "period_type = 'quarter' and period_start_date = date '2026-01-01'"}
+right: {ref: reconciliations/control_figures/category_review/2026-Q1.yaml}
+grain: [period_start_date, category_code]
+counts: false
+measures:
+  - {name: quantity_net, left_expr: sum(quantity_net), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}
+  - {name: revenue_net, left_expr: sum(revenue_net), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}

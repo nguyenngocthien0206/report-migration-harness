@@ -68,8 +68,12 @@ reconciliations:
 - rec.l1.product.stg_salesdb__product
 - rec.l1.sales.stg_salesdb__store
 - rec.l1.inventory.stg_salesdb__inventory_snapshot
+- rec.l2.sales.order_lines
+- rec.l2.inventory.quarterly_stock_opening
+- rec.l2.inventory.quarterly_stock_closing
 - rec.l2.retail.inventory_turnover
 - rec.l2.retail.inventory_turnover_stock
+- rec.l4.retail.stock_close
 parity:
   profile: retail-ecommerce/inventory
   keys:

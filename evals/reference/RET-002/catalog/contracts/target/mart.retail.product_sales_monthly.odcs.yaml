@@ -47,6 +47,12 @@ schema:
         semanticType: dimension
         classification: internal
         description: Product code.
+      - name: category_code
+        logicalType: string
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: Category of the product today, so gifts can be told apart.
       - name: units_sold
         logicalType: integer
         required: true

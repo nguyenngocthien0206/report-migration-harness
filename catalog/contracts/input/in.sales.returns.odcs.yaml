@@ -27,6 +27,7 @@ schema:
       - {name: line_number, logicalType: integer, required: true, classification: internal, description: "Line of that order."}
       - {name: return_date, logicalType: date, required: true, classification: internal, description: "Business date on which the goods came back (local). It can be in a later month than the order."}
       - {name: product_code, logicalType: string, required: true, classification: internal, description: "Product code of the order line."}
+      - {name: category_code, logicalType: string, required: true, classification: internal, description: "Category of the product today."}
       - {name: store_code, logicalType: string, required: true, classification: internal, description: "Store that sold the goods."}
       - {name: quantity, logicalType: integer, required: true, classification: internal, description: "Units returned, positive."}
       - {name: refund_amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount refunded including 10 percent VAT, positive, currency VND."}
