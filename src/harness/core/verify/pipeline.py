@@ -21,6 +21,7 @@ from harness.core.config import load_config
 from harness.core.ingestion.job import compile_job as compile_ingestion
 from harness.core.oracle import find_migration
 from harness.core.project import Artifact, Project
+from harness.core.recon.relations import Schemas
 from harness.core.registry import discover_bindings, is_installed
 from harness.core.transform.job import compile_job
 from harness.core.transform.schemas import Prefixes
@@ -31,6 +32,7 @@ from harness.core.verify.evidence import check_versions, compose, secret_values,
 from harness.core.verify.landing import ENV, Landed, ingest
 from harness.core.verify.metric import metric_step
 from harness.core.verify.parity import parity_step
+from harness.core.verify.recon import recon_step
 from harness.core.verify.sandbox import PLATFORM, clear
 from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform_ids
 from harness.core.verify.static import canonical_sql, integrity, standards
@@ -39,8 +41,9 @@ from harness.errors import ConfigError
 from harness.interfaces import Finding
 
 BUILT = ("V5", "V5b", "V6", "V7")
-ON_BUILD = ("V6", "V7", "V9")  # they read what was built, whatever failed before
-NEEDS_BUILD = (*BUILT, "V9")  # an unselected V4 or V5 reports its failures to the first of these
+ON_BUILD = ("V6", "V7", "V9", "V13")  # they read what was built, whatever failed before
+# An unselected V4 or V5 reports its failures to the first of these.
+NEEDS_BUILD = (*BUILT, "V9", "V13")
 ON_FIXTURES = ("V8",)  # it runs canonical SQL on fixtures: only V1 to V3 failures stop it
 STATIC = ("V1", "V2", "V3")
 
@@ -98,6 +101,7 @@ def run_verify(
         datetime.now(UTC),
         secret_values(config, environ),
         run.parity,
+        run.recons,
     )
     return Outcome(document, write(project, manifest, document))
 
@@ -124,6 +128,7 @@ class _Run:
         self.pending: list[Finding] = []  # failures of V4 or V5 run without a step of their own
         self.base = sandbox_prefix(config, str(manifest.data.get("id")))
         self.parity: list[dict[str, Any]] = []  # the cases of V9, for the evidence
+        self.recons: list[dict[str, Any]] = []  # the reconciliations of V13, too
 
     def step(
         self, step: str, work: Callable[[], StepResult], stops: Callable[[], bool] | None = None
@@ -210,7 +215,7 @@ class _Run:
         self.step("V5b", build_second)
 
     def later(self) -> None:
-        """V6, V7 and V9 on the build, V8 on fixtures; the other later steps belong to others."""
+        """V6, V7, V9 and V13 on the build, V8 on fixtures; the other steps belong to others."""
         self.step("V6", lambda: schema_step(self.project, self.made["first"]))
         self.step(
             "V7", lambda: quality_step(self.project, self.made["first"], f"{self.base}checks")
@@ -220,6 +225,8 @@ class _Run:
                 self.step("V8", lambda: metric_step(self.project, self.config, self.manifest))
             elif step == "V9":
                 self.step("V9", self._parity)
+            elif step == "V13":
+                self.step("V13", self._reconcile)
             else:
                 note = f"Comes with the problem `{OWNERS[step]}`."
                 self.results[step] = StepResult(step).skip(note)
@@ -232,19 +239,31 @@ class _Run:
         )
         return step
 
+    def _reconcile(self) -> StepResult:
+        """V13 on the sandbox: the landing of V4 and the build of the first transform binding."""
+        binding = self.made["first"].binding
+        schemas = Schemas(ENV, self.base, self._prefixes(binding), binding)
+        step, self.recons = recon_step(
+            self.project, self.config, self.manifest, schemas, self.environ
+        )
+        return step
+
+    def _prefixes(self, binding: str) -> Prefixes:
+        """The schemas that a transform binding reads and writes in the sandbox."""
+        return Prefixes(outputs=f"{self.base}{binding}_", tables=self.base)
+
     @property
     def builds(self) -> list[Built]:
         """What each transform binding built."""
         return list(self.made.values())
 
     def _build(self, binding: str) -> Built:
-        prefixes = Prefixes(outputs=f"{self.base}{binding}_", tables=self.base)
         return build(
             self.project,
             self.config,
             transform_ids(self.project, self.manifest),
             binding,
-            prefixes,
+            self._prefixes(binding),
             str(self.manifest.data.get("id")),
             self.run_at,
         )
@@ -255,11 +274,9 @@ class _Run:
         for path in ingestion_files(self.project, self.manifest):
             spec = str(self.project.artifacts[path].data.get("id"))
             found.append(compile_ingestion(self.project, self.config, spec, ENV).target.database)
-        prefixes = Prefixes(outputs=f"{self.base}{binding}_", tables=self.base)
+        prefix = self._prefixes(binding)
         for name in transform_ids(self.project, self.manifest):
-            job = compile_job(
-                self.project, self.config, name, ENV, binding=binding, prefix=prefixes
-            )
+            job = compile_job(self.project, self.config, name, ENV, binding=binding, prefix=prefix)
             found.append(job.database)
         return found
 
