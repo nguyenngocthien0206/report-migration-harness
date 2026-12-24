@@ -25,6 +25,7 @@ from harness.core.oracle import (
 )
 from harness.core.project import Artifact, Project, texts
 from harness.core.protection import main_state, reached
+from harness.core.recon.gate import BREAK_STATES, break_problems, ingestion_problems
 from harness.core.verify.scope import verify_ran
 from harness.core.writing import parsed, write_bytes
 from harness.errors import CheckFailedError, ConfigError
@@ -47,10 +48,9 @@ GATES = {
 }
 # Criteria of SPEC 9 that nothing can check yet -> the problems that add the check.
 PENDING = {
-    "ingestion_ready": ("ingestion conformance and the L0/L1 reconciliation", "`reconciliation`"),
     "verified": (
-        "that verify V8 to V14 is green (V10 to V14 are not built yet)",
-        "`agent-runtime`, `reconciliation` and `report-layer`",
+        "that verify V8 to V14 is green (V10 to V12 and V14 are not built yet)",
+        "`agent-runtime` and `report-layer`",
     ),
     "uat": ("the promotion to `uat`", "`uat-and-environments`"),
     "approved": ("that the business reviewed the UAT cases", "`uat-and-environments`"),
@@ -117,10 +117,14 @@ def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
             yield f"`{manifest.folder}/analysis.md` is missing or empty."
         yield from _valid(project, _contracts(project, manifest, "legacy"), "legacy contract")
         yield from (reason for _, reason in outside_legacy(project, manifest))
+    elif to == "ingestion_ready":
+        yield from ingestion_problems(project, manifest)
     elif to == "specified":
         yield from _valid(project, _contracts(project, manifest, "target"), "target contract")
     elif to == "implemented" and (reason := verify_ran(project, manifest)):
         yield reason
+    if to in BREAK_STATES:
+        yield from break_problems(project, manifest, os.environ)
 
 
 def _contracts(project: Project, manifest: Artifact, side: str) -> list[str]:

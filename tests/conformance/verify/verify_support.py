@@ -90,13 +90,12 @@ CANONICAL = (
 SELECTED = CANONICAL[: CANONICAL.index("V7") + 1]  # what `--steps V1-V7` runs
 LATER = CANONICAL[len(SELECTED) :]
 # Owners of the steps that verify does not run yet, as the problem files name them: V10 to V12 in
-# `agent-runtime`, V13 in `reconciliation` (moved from `parity` by the owner, 2026-12-23), V14 in
-# `report-layer`. V9 runs since the problem `parity`, V8 since `semantic-layer`.
+# `agent-runtime`, V14 in `report-layer`. V9 runs since the problem `parity`, V8 since
+# `semantic-layer`, V13 since `reconciliation` (tests/conformance/verify/test_verify_recon.py).
 OWNERS = {
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
-    "V13": "reconciliation",
     "V14": "report-layer",
 }
 # V8 runs since `semantic-layer`, but no mart column of the root RET-001 has `harness.metricRef`

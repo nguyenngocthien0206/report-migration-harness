@@ -1,0 +1,23 @@
+# Test project of `reconciliation`: the same tie-out as the generated `rec.l2.retail.monthly_net_revenue`,
+# written by a person, per month and not per region.
+id: rec.l2.retail.monthly_net_revenue_by_hand
+level: L2
+description: Staging gross amounts tie out to mart net revenue after explained exclusions.
+owner: retail-owner@example.com
+severity: critical
+left:  {ref: in.sales.orders, filter: "true"}
+right: {ref: mart.retail.monthly_net_revenue, filter: "true"}
+grain: [report_month]
+left_grain_expr: {report_month: "format_year_month(order_date)"}
+counts: true
+measures:
+  - name: net_revenue
+    left_expr: "sum(gross_amount / 1.1)"
+    right_expr: "sum(net_revenue)"
+    abs_tolerance: 1.5
+    rel_tolerance: 0
+    reason: The mart rounds three regions per month, half a VND each; the left side sums unrounded values.
+  - {name: order_count, left_expr: "count(*)", right_expr: "sum(order_count)", abs_tolerance: 0, rel_tolerance: 0}
+bridge:
+  - {name: cancelled_orders, description: Cancelled orders are not revenue, predicate: "order_status = 'cancelled'", expected: reduces}
+  - {name: deleted_orders, description: Soft-deleted rows are excluded, predicate: "is_deleted", expected: reduces}

@@ -391,12 +391,13 @@ def test_a_condition_is_closed_once(ready: Path) -> None:
 
 
 def test_ingestion_ready_needs_no_record_of_its_own(repo: Path, keys: Keys) -> None:
-    """Q-048: only `reconciliation` (PENDING) blocks it, never a missing G2 record."""
+    """Q-048: only the missing verify evidence (V4, L0, L1) blocks it, never a missing G2 record."""
     approve_g1(repo)
     commit(repo, keys.signoff)
     move(repo, "analyzed")
     message = move(repo, "ingestion_ready", 1)
-    assert "reconciliation" in message
+    assert "harness verify" in message
+    assert "is solved" not in message, "nothing waits for another problem any more"
     assert "G2" not in message
 
 

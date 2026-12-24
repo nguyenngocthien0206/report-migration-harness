@@ -5,11 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterator
+from typing import Any
 
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.oracle import file_digest
 from harness.core.project import Artifact, Project, files_of, texts
 from harness.core.protection import used_files
+from harness.core.recon.scope import migration_recons
 from harness.core.refdata.data import refdata_files, refdata_named
 from harness.core.transform.graph import build_order
 from harness.errors import ConfigError
@@ -65,9 +68,19 @@ def migration_files(project: Project, manifest: Artifact) -> list[str]:
         found.update(files_of(spec.data, "sql", spec.folder))
         found.update(_contract_paths(project, texts(spec.data, "output.contract")))
     found.update(_contract_paths(project, texts(manifest.data, "target.contract")))
+    found.update(_recon_files(project, manifest))
     for name in _refdata_read(project, transform_ids(project, manifest)):
         found.update(refdata_files(project, name))
     return sorted(path for path in found if (project.root / path).is_file())
+
+
+def _recon_files(project: Project, manifest: Artifact) -> Iterator[str]:
+    """The hand-written recons that V13 runs, listed or not, and their control figures."""
+    for name in migration_recons(project, manifest):
+        for recon in project.named("recon", name):
+            yield recon.path
+            refs = [*texts(recon.data, "left.ref"), *texts(recon.data, "right.ref")]
+            yield from (ref for ref in refs if ref in project.artifacts)
 
 
 def _refdata_read(project: Project, ids: list[str]) -> list[str]:
@@ -113,28 +126,45 @@ def sandbox_prefix(config: ProjectConfig, migration: str) -> str:
     return f"{config.sandbox.pattern.format(id_lower=id_lower)}_"
 
 
-def verify_ran(project: Project, manifest: Artifact) -> str | None:
-    """Return why the migration has no evidence of a verify run on its current files, or None."""
+def current_evidence(
+    project: Project, manifest: Artifact
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Return the evidence of the last verify run, or why it says nothing about the files now."""
     path = f"{manifest.folder}/{EVIDENCE}/{SUMMARY}"
     file = project.root / path
+    run = f"Run: harness verify {manifest.data.get('id')}"
     if not file.is_file():
-        return f"`{path}` is missing. Run: harness verify {manifest.data.get('id')}"
+        return None, f"`{path}` is missing. {run}"
     try:
         data = json.loads(file.read_text("utf-8"))
     except ValueError:
-        return f"`{path}` is no JSON. Run: harness verify {manifest.data.get('id')}"
-    run = f"Run: harness verify {manifest.data.get('id')}"
+        return None, f"`{path}` is no JSON. {run}"
     if not isinstance(data, dict):
-        return f"`{path}` is no verify evidence. {run}"
+        return None, f"`{path}` is no verify evidence. {run}"
     if (data.get("hashes") or {}).get("inputs") != inputs_hash(project, manifest):
-        return f"`{path}` was written for other files than the migration has now. {run}"
-    # Q-060 (owner, 2026-12-22): "verify ran" means a run in which V1 to V7 and V5b passed.
-    statuses = {
+        return None, f"`{path}` was written for other files than the migration has now. {run}"
+    return data, None
+
+
+def step_statuses(data: dict[str, Any]) -> dict[str, Any]:
+    """Return the status of every step in the evidence."""
+    return {
         str(step.get("id")): step.get("status")
         for step in data.get("steps") or []
         if isinstance(step, dict)
     }
+
+
+def verify_ran(project: Project, manifest: Artifact) -> str | None:
+    """Return why the migration has no evidence of a verify run on its current files, or None."""
+    data, reason = current_evidence(project, manifest)
+    if data is None:
+        return reason
+    # Q-060 (owner, 2026-12-22): "verify ran" means a run in which V1 to V7 and V5b passed.
+    statuses = step_statuses(data)
     missing = [step for step in REQUIRED if statuses.get(step) != "pass"]
     if missing:
-        return f"`{path}` does not show {', '.join(missing)} passing. {run} --steps V1-V7"
+        path = f"{manifest.folder}/{EVIDENCE}/{SUMMARY}"
+        run = f"Run: harness verify {manifest.data.get('id')} --steps V1-V7"
+        return f"`{path}` does not show {', '.join(missing)} passing. {run}"
     return None

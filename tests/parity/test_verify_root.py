@@ -1,7 +1,7 @@
 """`harness verify RET-001` is green at the root, with committed evidence (Solved when, bullet 1).
 
 "Green" means no step fails (owner decision 3 of the plan): V10 to V12 and V14 belong to other
-problems and stay skipped, V13 moved to `reconciliation`. V8 runs since `semantic-layer`, but the
+problems and stay skipped, V13 runs since `reconciliation`. V8 runs since `semantic-layer`, but the
 root RET-001 has no `harness.metricRef` yet (it comes with `industry-packs`), so V8 is skipped with
 a note that says so. V9 passes with the cases `h1_2026` and
 `feb_boundary`, each compared with the emulated oracle and with the workbook snapshot (SPEC 6.6),
@@ -62,7 +62,6 @@ SKIPPED = {
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
-    "V13": "reconciliation",
     "V14": "report-layer",
 }
 
@@ -98,7 +97,7 @@ def test_root_evidence_validates_against_the_evidence_model() -> None:
 
 def test_root_evidence_is_committed() -> None:
     tracked = set(git(ROOT, "ls-files", "--", f"{FOLDER}/evidence").splitlines())
-    wanted = {f"{FOLDER}/evidence/{name}" for name in ("summary.json", "parity.md")}
+    wanted = {f"{FOLDER}/evidence/{name}" for name in ("summary.json", "parity.md", "recon.md")}
     wanted |= {f"{FOLDER}/evidence/diffs/{diff_file(*entry)}" for entry in ENTRIES}
     assert wanted <= tracked, sorted(wanted - tracked)
 
@@ -114,7 +113,7 @@ def test_no_step_of_the_root_evidence_failed() -> None:
     assert data["status"] == "pass"
     failed = {step: status for step, status in statuses(data).items() if status == "fail"}
     assert failed == {}
-    for step in ("V1", "V2", "V3", "V4", "V5", "V5b", "V6", "V7", "V9"):
+    for step in ("V1", "V2", "V3", "V4", "V5", "V5b", "V6", "V7", "V9", "V13"):
         assert statuses(data)[step] == "pass", step
 
 
@@ -128,6 +127,21 @@ def test_steps_of_other_problems_are_skipped_and_name_their_owner() -> None:
 def test_v8_is_skipped_because_no_root_mart_column_names_a_metric() -> None:
     """Until `industry-packs` adds the retail metrics and the root `harness.metricRef`."""
     assert_v8_skipped_without_metric_ref(committed())
+
+
+def test_v13_passed_with_l0_l1_and_the_hand_written_l2() -> None:
+    """Criterion 12 at the root. L2 is written by hand until `industry-packs`; L4 has no figure."""
+    data = committed()
+    v13 = steps(data)["V13"]
+    assert [f for f in v13["findings"] if f["severity"] == "error"] == []
+    assert v13["artifacts"] == ["evidence/recon.md"]
+    assert (EVIDENCE_DIR / "recon.md").is_file()
+    recons = data["reconciliation"]["recons"]
+    assert {item["id"]: (item["level"], item["passed"], item["failed"]) for item in recons} == {
+        "rec.l0.salesdb.sales_order": ("L0", True, 0),
+        "rec.l1.sales.stg_salesdb__sales_order": ("L1", True, 0),
+        "rec.l2.retail.monthly_net_revenue": ("L2", True, 0),
+    }
 
 
 def test_v9_passed_with_both_cases_against_oracle_and_workbook_and_every_key_matched() -> None:
@@ -200,6 +214,9 @@ def stable(data: dict[str, Any]) -> dict[str, Any]:
         "statuses": statuses(data),
         # V1 warnings may depend on the date (waivers, review dates); V9 findings may not.
         "v9": sorted((f["rule"], f["severity"]) for f in steps(data)["V9"]["findings"]),
+        "recons": sorted(
+            (data.get("reconciliation") or {}).get("recons", []), key=lambda item: str(item["id"])
+        ),
         "parity": sorted(
             data["parity"]["cases"], key=lambda case: (str(case["name"]), case["oracle_mode"])
         ),

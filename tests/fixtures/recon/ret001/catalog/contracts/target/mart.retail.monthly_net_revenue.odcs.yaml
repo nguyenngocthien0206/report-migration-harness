@@ -1,0 +1,97 @@
+# Target contract: the migrated output port. Agent drafts; owner approves; protected from state `specified`.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.retail.monthly_net_revenue
+name: mart_monthly_net_revenue
+version: 1.0.0
+status: draft
+domain: retail
+description:
+  purpose: Net revenue excluding VAT by month and region. Replaces RET-001.
+  usage: Revenue is net_revenue. Keeps legacy definition (pending included, cancelled and deleted excluded).
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_monthly_net_revenue
+    physicalName: mart_monthly_net_revenue
+    physicalType: table
+    quality:
+      - {id: mart_rev_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - id: mart_rev_grain
+        type: sql
+        query: >
+          select count(*) from (select report_month, region from ${table}
+          group by report_month, region having count(*) > 1)
+        mustBe: 0
+        severity: error
+    properties:
+      - name: report_month
+        logicalType: string
+        required: true
+        primaryKey: true
+        semanticType: dimension
+        classification: internal
+        description: Month as YYYY-MM in local business time.
+      - name: region
+        logicalType: string
+        required: true
+        primaryKey: true
+        semanticType: dimension
+        classification: internal
+        description: Region code HN, HCM or DN.
+        quality:
+          - {id: mart_rev_region_valid, type: library, metric: invalidValues, arguments: {validValues: [HN, HCM, DN]}, mustBe: 0, severity: error}
+      - name: net_revenue
+        logicalType: number
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: net revenue, locale: en}
+          - {synonym: revenue, locale: en}
+          - {synonym: doanh thu thuần, locale: vi}
+          - {synonym: doanh thu, locale: vi}
+        classification: internal
+        description: Sum of order totals excluding 10 percent VAT, VND, rounded to 0 decimals after summing.
+        customProperties:
+          - property: harness.metricRef
+            value: retail-ecommerce/net_revenue@1
+          - property: harness.controlTotal
+            value: true
+      - name: order_count
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: orders, locale: en}
+          - {synonym: number of orders, locale: en}
+          - {synonym: số đơn hàng, locale: vi}
+        classification: internal
+        description: Number of orders included in net_revenue.
+        customProperties:
+          - property: harness.metricRef
+            value: retail-ecommerce/orders_count@1
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # report months in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.transform
+    value: tr.mart.retail.monthly_net_revenue
+  - property: harness.retentionClass
+    value: standard_7y

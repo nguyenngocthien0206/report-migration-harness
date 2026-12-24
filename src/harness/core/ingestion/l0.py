@@ -1,13 +1,13 @@
 """L0 reconciliation: the source against landing (SPEC 25.1).
 
-Both sides are read whole and summed up in the same way. `reconciliation` adds partitions, breaks
-and reports on top of this.
+Both sides are read whole and summed up in the same way, per partition. `harness.core.recon` turns
+the partitions into lines, breaks and reports.
 """
 
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -44,29 +44,74 @@ class Summary:
 
 def summarize(job: Job, rows: Iterable[Mapping[str, Any]], file_column: str = "") -> Summary:
     """Sum up converted rows. `file_column` is the column that names the file of a row."""
-    summary = Summary(
+    return merge(job, split(job, rows, None, file_column))
+
+
+def split(
+    job: Job,
+    rows: Iterable[Mapping[str, Any]],
+    partition: Callable[[Mapping[str, Any]], str | None] | None,
+    file_column: str = "",
+) -> dict[str | None, Summary]:
+    """Sum up converted rows per partition. Without `partition` there is one, `None`."""
+    found: dict[str | None, Summary] = {}
+    for row in rows:
+        part = partition(row) if partition else None
+        if part not in found:
+            found[part] = empty(job)
+        _add(job, found[part], row, file_column)
+    return found
+
+
+def empty(job: Job) -> Summary:
+    """Return the figures of no rows."""
+    return Summary(
         totals={column.name: Decimal(0) for column in job.columns if _summed(column)},
         checksums={column.name: 0 for column in job.columns if not column.lost},
     )
-    for row in rows:
-        summary.count += 1
-        for name in summary.totals:
-            summary.totals[name] += row[name] or 0
-        key = [row[name] for name in job.keys]
-        for name in summary.checksums:
-            # The key is part of it, so values that moved to another row show.
-            text = repr([*key, name, row[name]]).encode("utf-8", "surrogatepass")
-            digest = int.from_bytes(hashlib.sha256(text).digest()[:8])
-            summary.checksums[name] = (summary.checksums[name] + digest) % 2**64
-        if job.cursor and row[job.cursor] is not None:
-            value = row[job.cursor]
-            summary.highest = value if summary.highest is None else max(summary.highest, value)
-        if job.soft_delete and row[job.soft_delete]:
-            summary.deleted += 1
-        if file_column:
-            name = str(row[file_column])
-            summary.files[name] = summary.files.get(name, 0) + 1
-    return summary
+
+
+def merge(job: Job, parts: Mapping[str | None, Summary]) -> Summary:
+    """Return the figures of all partitions together."""
+    whole = empty(job)
+    for part in parts.values():
+        whole.count += part.count
+        whole.deleted += part.deleted
+        for name, total in part.totals.items():
+            whole.totals[name] += total
+        for name, digest in part.checksums.items():
+            whole.checksums[name] = (whole.checksums[name] + digest) % 2**64
+        for name, count in part.files.items():
+            whole.files[name] = whole.files.get(name, 0) + count
+        if part.highest is not None:
+            known = whole.highest
+            whole.highest = part.highest if known is None else max(known, part.highest)
+    return whole
+
+
+def key_of(job: Job, row: Mapping[str, Any]) -> tuple[Any, ...]:
+    """Return the primary key of a row, empty when the spec has none."""
+    return tuple(row[name] for name in job.keys)
+
+
+def _add(job: Job, summary: Summary, row: Mapping[str, Any], file_column: str) -> None:
+    summary.count += 1
+    for name in summary.totals:
+        summary.totals[name] += row[name] or 0
+    key = list(key_of(job, row))
+    for name in summary.checksums:
+        # The key is part of it, so values that moved to another row show.
+        text = repr([*key, name, row[name]]).encode("utf-8", "surrogatepass")
+        digest = int.from_bytes(hashlib.sha256(text).digest()[:8])
+        summary.checksums[name] = (summary.checksums[name] + digest) % 2**64
+    if job.cursor and row[job.cursor] is not None:
+        value = row[job.cursor]
+        summary.highest = value if summary.highest is None else max(summary.highest, value)
+    if job.soft_delete and row[job.soft_delete]:
+        summary.deleted += 1
+    if file_column:
+        name = str(row[file_column])
+        summary.files[name] = summary.files.get(name, 0) + 1
 
 
 def _summed(column: Any) -> bool:
@@ -105,4 +150,4 @@ def compare(
 
 def newest_per_key(job: Job, rows: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
     """Return the last row of every key: what a merge of files in order leaves."""
-    return list({tuple(row[name] for name in job.keys): row for row in rows}.values())
+    return list({key_of(job, row): row for row in rows}.values())

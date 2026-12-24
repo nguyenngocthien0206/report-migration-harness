@@ -188,6 +188,66 @@
       "pattern": "^sha256:[0-9a-f]{64}$",
       "type": "string"
     },
+    "ReconId": {
+      "pattern": "^rec\\.l[0-4](\\.[a-z0-9_-]+)+$",
+      "type": "string"
+    },
+    "ReconOutcome": {
+      "additionalProperties": false,
+      "description": "Result of one reconciliation in the sandbox.",
+      "properties": {
+        "compared": {
+          "$ref": "#/$defs/Count"
+        },
+        "failed": {
+          "$ref": "#/$defs/Count"
+        },
+        "id": {
+          "$ref": "#/$defs/ReconId"
+        },
+        "level": {
+          "enum": [
+            "L0",
+            "L1",
+            "L2",
+            "L4"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "level",
+        "passed",
+        "compared",
+        "failed"
+      ],
+      "title": "ReconOutcome",
+      "type": "object"
+    },
+    "ReconSummary": {
+      "additionalProperties": false,
+      "description": "Every reconciliation of V13. The breaks of an environment are not here.",
+      "properties": {
+        "recons": {
+          "items": {
+            "$ref": "#/$defs/ReconOutcome"
+          },
+          "title": "Recons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "recons"
+      ],
+      "title": "ReconSummary",
+      "type": "object"
+    },
     "Sha256": {
       "pattern": "^[0-9a-f]{64}$",
       "type": "string"
@@ -427,6 +487,17 @@
     },
     "platform": {
       "$ref": "#/$defs/Identifier"
+    },
+    "reconciliation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReconSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "reference_engine": {
       "$ref": "#/$defs/Identifier"

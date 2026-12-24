@@ -14,6 +14,7 @@ from harness.core.artifacts.base import (
     Model,
     Number,
     PrefixedSha256,
+    ReconId,
     Sha256,
     Slug,
     Text,
@@ -124,6 +125,22 @@ class ParitySummary(Model):
     cases: list[ParityResult]
 
 
+class ReconOutcome(Model):
+    """Result of one reconciliation in the sandbox."""
+
+    id: ReconId
+    level: Literal["L0", "L1", "L2", "L4"]
+    passed: bool
+    compared: Count
+    failed: Count
+
+
+class ReconSummary(Model):
+    """Every reconciliation of V13. The breaks of an environment are not here."""
+
+    recons: list[ReconOutcome]
+
+
 class Evidence(Model):
     """One verification run."""
 
@@ -140,3 +157,4 @@ class Evidence(Model):
     hashes: Hashes
     steps: Annotated[list[Step], Field(min_length=1)]
     parity: ParitySummary
+    reconciliation: ReconSummary | None = None

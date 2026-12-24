@@ -48,6 +48,7 @@ def compose(
     finished: datetime,
     secrets: Iterable[str] = (),
     parity: Sequence[Mapping[str, Any]] = (),
+    recons: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Return the evidence document, validated against its model, with secrets masked."""
     failed = any(step.status == "fail" for step in steps.values())
@@ -79,6 +80,7 @@ def compose(
         },
         "steps": [_step(steps[step]) for step in ORDER if step in steps],
         "parity": {"cases": [dict(case) for case in parity]},
+        "reconciliation": {"recons": [dict(item) for item in recons]},
     }
     masked = mask(document, [value for value in secrets if value])
     return Evidence.model_validate(masked).model_dump(mode="json", exclude_none=True)

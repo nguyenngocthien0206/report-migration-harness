@@ -93,7 +93,14 @@ FREE = (ANALYSIS, MART, MART_SQL, PIPELINE, DELIVERY, REPORT, "waves/wave-1.yaml
 # migration has passed that gate, a change of the file invalidates the record: SGN-001 (signoff).
 G1_RECORD = f"{FOLDER}/signoffs/G1.yaml"
 G2_RECORD = f"{FOLDER}/signoffs/G2.yaml"
-SIGNED = {ANALYSIS: (G1_RECORD, "analyzed"), TARGET: (G2_RECORD, "specified")}
+SIGNED = {
+    ANALYSIS: (G1_RECORD, "analyzed"),
+    TARGET: (G2_RECORD, "specified"),
+    FIGURES: (G2_RECORD, "specified"),  # REC-003: signed by the data owner with its hash
+}
+# Hand-written specs with the id of a generated recon. SPEC 25.2: an override needs the approval of
+# the owner, so a change of one is reported in every state, before `specified` as `guard/override`.
+OVERRIDES = (RECON_L2,)
 
 
 @pytest.fixture(scope="module")
@@ -126,6 +133,17 @@ def errors(report: GuardReport) -> set[str]:
     failed = [f for f in report.findings if f.severity == "error"]
     assert report.passed == (not failed)
     return {f.location.partition(":")[0] for f in failed if not f.rule.startswith("SGN-")}
+
+
+def protection(report: GuardReport) -> list[tuple[str, str]]:
+    """Return rule and file of every `guard/*` error, sorted. Each file may be there once."""
+    found = [
+        (f.rule, f.location.partition(":")[0])
+        for f in report.findings
+        if f.severity == "error" and f.rule.startswith("guard/")
+    ]
+    assert len({file for _, file in found}) == len(found), found
+    return sorted(found)
 
 
 def signed(report: GuardReport) -> set[str]:
@@ -172,13 +190,16 @@ def test_protection_starts_at_the_state_of_the_spec(
     repo = repo_at(draft)
     repo.append(file)
     report = guard(repo)
-    assert errors(report) == set(), draft
+    expected = [("guard/override", file)] if file in OVERRIDES else []
+    assert protection(report) == expected, draft
     assert signed(report) == invalidated(draft, file)
     repo.root.rename(tmp_path / "draft")
     repo = repo_at(protected)
     repo.append(file)
     report = guard(repo)
     assert errors(report) == {file}, protected
+    # Once, and as an approved file: `guard/override` does not repeat what `guard/oracle` says.
+    assert protection(report) == [("guard/oracle", file)], protected
     assert signed(report) == invalidated(protected, file)
 
 
@@ -186,7 +207,10 @@ def test_some_files_are_protected_in_every_state(repo_at: RepoAt) -> None:
     repo = repo_at("inventoried")
     for file in PROTECTED:
         repo.append(file)
-    assert errors(guard(repo)) == {REPORTED_AT.get(file, file) for file in ALWAYS}
+    report = guard(repo)
+    assert errors(report) == {REPORTED_AT.get(file, file) for file in (*ALWAYS, *OVERRIDES)}
+    found = [file for rule, file in protection(report) if rule == "guard/override"]
+    assert found == list(OVERRIDES)
 
 
 def test_deleted_oracles_are_blocked(repo: GitRepo) -> None:

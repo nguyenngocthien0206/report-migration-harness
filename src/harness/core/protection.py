@@ -35,6 +35,7 @@ HARNESS_ONLY = {
     "build/**": "build/ holds rendered artifacts. Change the neutral spec and render again.",
     "migrations/*/evidence/**": "Evidence is written only by `harness verify`.",
     "migrations/*/signoffs/**": "Sign-off records are written only by `harness signoff`.",
+    ".harness/**": "Breaks and the audit log are written only by harness commands.",
     "reference_data/*/*.approval.yaml": "Approvals are written only by `harness refdata`.",
 }
 # Protected when a manifest cannot be read, because then nobody knows the state.

@@ -54,6 +54,7 @@ EXPECTED_PLUGINS = frozenset(
     + ["LGC-001", "LGC-002"]  # legacy-oracle
     + ["PAR-004"]  # parity
     + ["TRF-006", "TRF-007"]  # modeling-patterns
+    + ["REC-001", "REC-003"]  # reconciliation
 )
 EXPECTED_ELSEWHERE = {
     "PCK-003": "harness guard",
@@ -66,8 +67,6 @@ EXPECTED_ELSEWHERE = {
     "SEC-003": "pytest",
 }
 EXPECTED_OWNED_BY = {
-    "REC-001": "reconciliation",
-    "REC-003": "reconciliation",
     "SEC-001": "agent-runtime",
     "NEU-004": "docs-and-ci",
     "PHY-001": "platform-rendering",

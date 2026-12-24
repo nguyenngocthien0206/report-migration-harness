@@ -1,0 +1,6 @@
+description: A day with only cancelled orders gives no row.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", status: cancelled, is_deleted: false}
+expected: []
+tolerance: {abs: 0}

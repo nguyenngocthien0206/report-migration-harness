@@ -72,4 +72,6 @@ Waiver có hiệu lực tới hết ngày `expires`. Trong thời gian đó find
 - **MOD-005:** kiểm `packs.lock`, file sinh ra mà dựng lại được khi không có mạng; CODEOWNERS là GOV-004, còn `build/` không bao giờ được commit.
 - **GOV-003:** policy quá `review_date` là cảnh báo, quá 30 ngày thì thành lỗi.
 - **NAM-002:** để dành. SPEC 14 có bốn id cho ba check đặt tên (Q-054).
+- **REC-001:** tính cả spec tự sinh. Rule này đỏ khi một spec không tự sinh được mà cũng chưa ai viết tay, và ghi rõ lý do.
+- **REC-003:** chỉ đọc file: một bản ghi sign-off từ G2 trở đi có hash hiện tại của số liệu đối chứng, do data owner duyệt. `harness recon run` còn xét phần duyệt đó có được tính không.
 - **SQL-001:** chạy sqlfluff với `standards/sql/.sqlfluff` như một chương trình riêng. Cài bằng `uv sync --extra sqlfluff`.

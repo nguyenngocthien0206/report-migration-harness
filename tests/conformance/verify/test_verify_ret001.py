@@ -198,7 +198,7 @@ def test_v9_passes_with_each_transform_binding(runs: Results[str, Any], binding:
 
 
 @pytest.mark.parametrize("binding", TRANSFORM_BINDINGS)
-def test_steps_of_other_problems_stay_skipped_and_v13_names_reconciliation(
+def test_steps_of_other_problems_stay_skipped_and_v13_passes(
     runs: Results[str, Any], binding: str
 ) -> None:
     found = run_of(runs, f"all-{binding}")
@@ -206,7 +206,11 @@ def test_steps_of_other_problems_stay_skipped_and_v13_names_reconciliation(
     for step, owner in OWNERS.items():
         assert steps(data)[step]["status"] == "skipped", step
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
-    assert "reconciliation" in steps(data)["V13"]["note"]
+    # V13 runs since `reconciliation`, on the mart that this transform binding built.
+    assert "V13" not in OWNERS
+    assert steps(data)["V13"]["status"] == "pass", steps(data)["V13"]
+    levels = {item["level"] for item in data["reconciliation"]["recons"]}
+    assert {"L0", "L1"} <= levels
     assert_v8_skipped_without_metric_ref(data)
 
 

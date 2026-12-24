@@ -49,7 +49,6 @@ OWNERS = {
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
-    "V13": "reconciliation",
     "V14": "report-layer",
 }
 

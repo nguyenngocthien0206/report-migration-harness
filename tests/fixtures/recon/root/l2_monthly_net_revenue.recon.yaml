@@ -1,0 +1,22 @@
+# Stands in for the hand-written L2 of the root RET-001 until the repository has its own (see
+# tests/conformance/verify/test_verify_recon.py).
+id: rec.l2.retail.monthly_net_revenue
+level: L2
+description: Staging gross amounts tie out to mart net revenue after explained exclusions.
+owner: retail-owner@example.com
+severity: high
+left:  {ref: in.sales.orders, filter: "true"}
+right: {ref: mart.retail.monthly_net_revenue, filter: "true"}
+grain: [report_month]
+left_grain_expr: {report_month: "format_year_month(order_date)"}
+counts: true
+measures:
+  - name: net_revenue
+    left_expr: "sum(gross_amount / 1.1)"
+    right_expr: "sum(net_revenue)"
+    abs_tolerance: 1.5
+    rel_tolerance: 0
+    reason: The mart rounds three regions per month, half a VND each; the left side sums unrounded values.
+bridge:
+  - {name: cancelled_orders, description: Cancelled orders are not revenue, predicate: "order_status = 'cancelled'", expected: reduces}
+  - {name: deleted_orders, description: Soft-deleted rows are excluded, predicate: "is_deleted", expected: reduces}

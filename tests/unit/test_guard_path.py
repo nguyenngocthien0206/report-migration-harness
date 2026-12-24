@@ -64,6 +64,7 @@ NEVER = (
     f"{FOLDER}/evidence/parity/diffs/feb.csv",
     f"{FOLDER}/signoffs/G5.yaml",
     "migrations/RET-009-new/signoffs/G1.yaml",
+    ".harness/breaks/dev.jsonl",  # an agent never accepts a break, whichever tool it uses
 )
 ALLOWED = (
     MANIFEST, ANALYSIS, MART, MART_SQL, "transforms/intermediate/retail/int_orders.sql", PIPELINE,

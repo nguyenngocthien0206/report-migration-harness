@@ -71,7 +71,7 @@ Cột mới chỉ có giá trị ở những dòng được nạp từ lúc này
 
 ## L0: so nguồn với landing
 
-Sau mỗi lần chạy, harness đọc lại cả hai bên rồi so số dòng, tổng tiền, checksum từng cột, giá trị cursor lớn nhất, số dòng đã xóa và checksum từng file. Có khác biệt thì mã thoát là 1 và không có gì bị sửa. Với database, giá trị cursor lớn nhất được đọc trước khi nạp, nên dòng mà binding bỏ sót vẫn lộ ra, kể cả khi không nạp được dòng nào.
+Sau mỗi lần chạy, harness đọc lại cả hai bên rồi so số dòng, tổng tiền, checksum từng cột, giá trị cursor lớn nhất, số dòng đã xóa và checksum từng file, cả tổng lẫn theo từng partition. Có khác biệt thì mã thoát là 1, một [break](pipelines.md#chỗ-lệch) ghi rõ partition được mở ra, và dữ liệu không bị sửa gì. Với database, giá trị cursor lớn nhất được đọc trước khi nạp, nên dòng mà binding bỏ sót vẫn lộ ra, kể cả khi không nạp được dòng nào.
 
 Cả hai bên được đọc toàn bộ, nên với nguồn lớn, bước này lâu bằng một lần nạp đủ. API được đọc thêm một lần trước khi nạp để thấy mọi field. Nguồn thay đổi trong lúc chạy có thể làm L0 đỏ; lần chạy sau sẽ khớp lại.
 

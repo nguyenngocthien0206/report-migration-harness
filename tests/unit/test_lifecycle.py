@@ -250,10 +250,10 @@ def test_analyzed_needs_its_documents(project: Path, file: str, word: str) -> No
 
 
 # SPEC 9 criteria that a later problem checks. The message says which one. `implemented` is
-# checked since `verify-pipeline` (tests/unit/test_lifecycle_verify.py).
+# checked since `verify-pipeline` (tests/unit/test_lifecycle_verify.py), `ingestion_ready` since
+# `reconciliation` (tests/unit/test_recon_lifecycle.py).
 NOT_YET = {
-    "ingestion_ready": ("analyzed", ("ingestion", "reconciliation")),
-    "verified": ("implemented", ("agent-runtime", "reconciliation", "report-layer")),
+    "verified": ("implemented", ("agent-runtime", "report-layer")),
     "uat": ("verified", ("uat-and-environments",)),
     "approved": ("uat", ("uat-and-environments",)),
     "shadow": ("approved", ("uat-and-environments",)),
@@ -268,6 +268,8 @@ def test_unchecked_criteria_refuse_and_name_the_problem(project: Path, to: str) 
     put_at_state(project, start)
     message = refused(project, to, gates=Gates())
     assert all(problem in message for problem in problems)
+    # V13, L0 and L1 are checked since `reconciliation`: nothing waits for it any more.
+    assert "`reconciliation`" not in message
 
 
 # --- gates ----------------------------------------------------------------------------------------
@@ -309,7 +311,8 @@ def test_ingestion_ready_is_blocked_by_its_criteria_not_by_a_record(
     put_at_state(project, "analyzed")
     (project / "migrations/RET-001-monthly-net-revenue/signoffs/G2.yaml").unlink()
     message = refused(project, "ingestion_ready")
-    assert "reconciliation" in message
+    assert "harness verify RET-001" in message, "the evidence of the example is of other files"
+    assert "is solved" not in message
     assert "G2" not in message
     assert "sign-off" not in message.lower()
 
