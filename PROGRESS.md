@@ -25,7 +25,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `reconciliation` | solved | 2026-12-24 | merged in PR #24 |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
-| `industry-packs` | in-progress | 2026-12-24 | branch `problem/industry-packs`; retail only since the split |
+| `industry-packs` | solved | 2026-12-24 | branch `problem/industry-packs`, not merged yet; retail only since the split |
 | `telco-pack` | open | 2026-12-24 | new, split from `industry-packs` |
 | `marketing-pack` | open | 2026-12-24 | new, split from `industry-packs` |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
@@ -60,7 +60,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `industry-packs` (branch `problem/industry-packs`): the retail pack and RET-001 to RET-003. Then `telco-pack` and `marketing-pack`.
+- `industry-packs` is solved and waits for its merge. Next: `/next-problem`; `telco-pack` and `marketing-pack` follow the retail pack.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -395,6 +395,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-24, `industry-packs`: `retail-ecommerce` 1.0.0 with 18 metrics, RET-001 to RET-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, five new wrong transforms, Q-111 to Q-118. spec-guardian blocked once, then passed with follow-ups; all fixed with tests or recorded. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
 - 2026-12-24, `reconciliation`: recon engine for L0, L1, L2 and L4 with generated specs, bridges and signed control figures, `file` break store, `harness recon` and `harness breaks`, V13, `ingestion_ready`, gate block by critical breaks, `guard/override`, REC-001 and REC-003, root L2 of RET-001, Q-104 to Q-110. spec-guardian blocked once (dates and empty sides were green, one bad recon lost the breaks of the run), then passed with follow-ups; all fixed with tests or recorded (Q-109). Full suite 8981 passed, 2 skipped, live tests included. The owner marked it solved. Next: `/next-problem`.
 - 2026-12-23, `reference-data`: loading in both bindings, RDM-001, `harness refdata impact|request|approve|status`, the steward's approval in `harness guard`, four draft demo tables, Q-100 to Q-103. spec-guardian blocked once (two tables of one name, a table moved to another domain, a draft edited before the approval, group numbers above 100,000 values, a transform in place of a reference table); all nine findings are fixed with a test each. The owner reviewed the four tables, signed their approvals and marked the problem solved.
 - 2026-12-23, `modeling-patterns`: every SPEC 32 pattern in `plain_sql` and `dbt`, `--run-at`, `:unknown_member`, TRF-006 and TRF-007, core pack 1.2.0 with draft calendar and holidays contracts, TEL-002 and RET-003 goldens, Q-091 to Q-099. spec-guardian blocked once (a change of the preferred binding lost a history; keys checked before the cast; a run that stopped halfway), then passed with follow-ups; all fixed with tests or recorded. Full suite 8404 passed, 2 skipped; after the last small dbt fix the transform, verify and related unit tests ran again, all green. The owner reviewed the calendar and holidays contracts and marked it solved. Next: `/next-problem`.
