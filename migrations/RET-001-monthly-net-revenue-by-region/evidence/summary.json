@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "7d39517ab6a8428893123d3b322f37c2",
-  "git_sha": "a61e9fe4b421880d4a277594a194fedd9e82d0c8",
-  "started_at": "2026-12-24T02:46:59Z",
-  "finished_at": "2026-12-24T02:47:32Z",
+  "run_id": "498fc18b1b2141e5a93b255af87c9f89",
+  "git_sha": "e97c7b8f2156d465eceac868eb72fd8f07465e66",
+  "started_at": "2026-12-24T03:15:37Z",
+  "finished_at": "2026-12-24T03:16:05Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -84,7 +84,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 1889,
+      "duration_ms": 1459,
       "findings": [],
       "artifacts": []
     },
@@ -92,7 +92,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 153,
+      "duration_ms": 140,
       "findings": [],
       "artifacts": [],
       "note": "No legacy bundle yet, so the postfilter is checked from `extracted` on."
@@ -101,7 +101,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 10,
+      "duration_ms": 5,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 6451,
+      "duration_ms": 5337,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 413,
+      "duration_ms": 320,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 20779,
+      "duration_ms": 18078,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 172,
+      "duration_ms": 202,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 59,
+      "duration_ms": 68,
       "findings": [],
       "artifacts": []
     },
@@ -159,7 +159,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 688,
+      "duration_ms": 672,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -200,7 +200,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 871,
+      "duration_ms": 727,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"

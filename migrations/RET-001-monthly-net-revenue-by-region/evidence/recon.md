@@ -20,95 +20,95 @@
 
 | Partition | Measure | Step | Amount | Rows | Result | Cause |
 | --- | --- | --- | --- | --- | --- | --- |
-| report_month=2026-01, region=DN | net_revenue | left | 313926145.454545 |  |  |  |
-| report_month=2026-01, region=DN | net_revenue | cancelled_orders | -30793492.727272 | -7 |  |  |
-| report_month=2026-01, region=DN | net_revenue | deleted_orders | -5545156.363637 | -2 |  |  |
-| report_month=2026-01, region=DN | net_revenue | unexplained | -0.363636 |  | tolerance 0.5 |  |
+| report_month=2026-01, region=DN | net_revenue | left | 313926145.455 |  |  |  |
+| report_month=2026-01, region=DN | net_revenue | cancelled_orders | -30793492.728 | -7 |  |  |
+| report_month=2026-01, region=DN | net_revenue | deleted_orders | -5545156.363 | -2 |  |  |
+| report_month=2026-01, region=DN | net_revenue | unexplained | -0.364 |  | tolerance 0.5 |  |
 | report_month=2026-01, region=DN | net_revenue | right | 277587496 |  | pass |  |
-| report_month=2026-01, region=HCM | net_revenue | left | 904271219.090909 |  |  |  |
-| report_month=2026-01, region=HCM | net_revenue | cancelled_orders | -86594419.090909 | -16 |  |  |
-| report_month=2026-01, region=HCM | net_revenue | deleted_orders | -6008849.090909 | -3 |  |  |
-| report_month=2026-01, region=HCM | net_revenue | unexplained | 0.090909 |  | tolerance 0.5 |  |
+| report_month=2026-01, region=HCM | net_revenue | left | 904271219.091 |  |  |  |
+| report_month=2026-01, region=HCM | net_revenue | cancelled_orders | -86594419.091 | -16 |  |  |
+| report_month=2026-01, region=HCM | net_revenue | deleted_orders | -6008849.091 | -3 |  |  |
+| report_month=2026-01, region=HCM | net_revenue | unexplained | 0.091 |  | tolerance 0.5 |  |
 | report_month=2026-01, region=HCM | net_revenue | right | 811667951 |  | pass |  |
-| report_month=2026-01, region=HN | net_revenue | left | 628765616.363636 |  |  |  |
-| report_month=2026-01, region=HN | net_revenue | cancelled_orders | -72717637.272727 | -18 |  |  |
-| report_month=2026-01, region=HN | net_revenue | deleted_orders | -3813741.818182 | -3 |  |  |
-| report_month=2026-01, region=HN | net_revenue | unexplained | -0.272727 |  | tolerance 0.5 |  |
+| report_month=2026-01, region=HN | net_revenue | left | 628765616.364 |  |  |  |
+| report_month=2026-01, region=HN | net_revenue | cancelled_orders | -72717637.273 | -18 |  |  |
+| report_month=2026-01, region=HN | net_revenue | deleted_orders | -3813741.818 | -3 |  |  |
+| report_month=2026-01, region=HN | net_revenue | unexplained | -0.273 |  | tolerance 0.5 |  |
 | report_month=2026-01, region=HN | net_revenue | right | 552234237 |  | pass |  |
-| report_month=2026-02, region=DN | net_revenue | left | 140507618.181818 |  |  |  |
-| report_month=2026-02, region=DN | net_revenue | cancelled_orders | -17445204.545454 | -8 |  |  |
-| report_month=2026-02, region=DN | net_revenue | deleted_orders | -2612413.636364 | -1 |  |  |
+| report_month=2026-02, region=DN | net_revenue | left | 140507618.182 |  |  |  |
+| report_month=2026-02, region=DN | net_revenue | cancelled_orders | -17445204.546 | -8 |  |  |
+| report_month=2026-02, region=DN | net_revenue | deleted_orders | -2612413.636 | -1 |  |  |
 | report_month=2026-02, region=DN | net_revenue | unexplained | 0 |  | tolerance 0.5 |  |
 | report_month=2026-02, region=DN | net_revenue | right | 120450000 |  | pass |  |
-| report_month=2026-02, region=HCM | net_revenue | left | 586401052.727273 |  |  |  |
-| report_month=2026-02, region=HCM | net_revenue | cancelled_orders | -71423202.727273 | -26 |  |  |
+| report_month=2026-02, region=HCM | net_revenue | left | 586401052.727 |  |  |  |
+| report_month=2026-02, region=HCM | net_revenue | cancelled_orders | -71423202.727 | -26 |  |  |
 | report_month=2026-02, region=HCM | net_revenue | deleted_orders | -2177850 | -1 |  |  |
 | report_month=2026-02, region=HCM | net_revenue | unexplained | 0 |  | tolerance 0.5 |  |
 | report_month=2026-02, region=HCM | net_revenue | right | 512800000 |  | pass |  |
-| report_month=2026-02, region=HN | net_revenue | left | 333557975.454545 |  |  |  |
-| report_month=2026-02, region=HN | net_revenue | cancelled_orders | -15244465.454545 | -9 |  |  |
+| report_month=2026-02, region=HN | net_revenue | left | 333557975.455 |  |  |  |
+| report_month=2026-02, region=HN | net_revenue | cancelled_orders | -15244465.455 | -9 |  |  |
 | report_month=2026-02, region=HN | net_revenue | deleted_orders | -17063510 | -5 |  |  |
 | report_month=2026-02, region=HN | net_revenue | unexplained | 0 |  | tolerance 0.5 |  |
 | report_month=2026-02, region=HN | net_revenue | right | 301250000 |  | pass |  |
-| report_month=2026-03, region=DN | net_revenue | left | 256237272.727273 |  |  |  |
-| report_month=2026-03, region=DN | net_revenue | cancelled_orders | -13458163.636364 | -4 |  |  |
+| report_month=2026-03, region=DN | net_revenue | left | 256237272.727 |  |  |  |
+| report_month=2026-03, region=DN | net_revenue | cancelled_orders | -13458163.636 | -4 |  |  |
 | report_month=2026-03, region=DN | net_revenue | deleted_orders | 0 | 0 |  |  |
-| report_month=2026-03, region=DN | net_revenue | unexplained | -0.090909 |  | tolerance 0.5 |  |
+| report_month=2026-03, region=DN | net_revenue | unexplained | -0.091 |  | tolerance 0.5 |  |
 | report_month=2026-03, region=DN | net_revenue | right | 242779109 |  | pass |  |
-| report_month=2026-03, region=HCM | net_revenue | left | 1125115258.181818 |  |  |  |
-| report_month=2026-03, region=HCM | net_revenue | cancelled_orders | -85311439.090909 | -20 |  |  |
-| report_month=2026-03, region=HCM | net_revenue | deleted_orders | -5118670.909091 | -1 |  |  |
-| report_month=2026-03, region=HCM | net_revenue | unexplained | -0.181818 |  | tolerance 0.5 |  |
+| report_month=2026-03, region=HCM | net_revenue | left | 1125115258.18 |  |  |  |
+| report_month=2026-03, region=HCM | net_revenue | cancelled_orders | -85311439.09 | -20 |  |  |
+| report_month=2026-03, region=HCM | net_revenue | deleted_orders | -5118670.91 | -1 |  |  |
+| report_month=2026-03, region=HCM | net_revenue | unexplained | -0.18 |  | tolerance 0.5 |  |
 | report_month=2026-03, region=HCM | net_revenue | right | 1034685148 |  | pass |  |
-| report_month=2026-03, region=HN | net_revenue | left | 613420186.363636 |  |  |  |
-| report_month=2026-03, region=HN | net_revenue | cancelled_orders | -89579572.727272 | -16 |  |  |
+| report_month=2026-03, region=HN | net_revenue | left | 613420186.364 |  |  |  |
+| report_month=2026-03, region=HN | net_revenue | cancelled_orders | -89579572.728 | -16 |  |  |
 | report_month=2026-03, region=HN | net_revenue | deleted_orders | 0 | 0 |  |  |
-| report_month=2026-03, region=HN | net_revenue | unexplained | 0.363636 |  | tolerance 0.5 |  |
+| report_month=2026-03, region=HN | net_revenue | unexplained | 0.364 |  | tolerance 0.5 |  |
 | report_month=2026-03, region=HN | net_revenue | right | 523840614 |  | pass |  |
-| report_month=2026-04, region=DN | net_revenue | left | 306806571.818182 |  |  |  |
-| report_month=2026-04, region=DN | net_revenue | cancelled_orders | -26810971.818182 | -7 |  |  |
+| report_month=2026-04, region=DN | net_revenue | left | 306806571.818 |  |  |  |
+| report_month=2026-04, region=DN | net_revenue | cancelled_orders | -26810971.818 | -7 |  |  |
 | report_month=2026-04, region=DN | net_revenue | deleted_orders | 0 | 0 |  |  |
 | report_month=2026-04, region=DN | net_revenue | unexplained | 0 |  | tolerance 0.5 |  |
 | report_month=2026-04, region=DN | net_revenue | right | 279995600 |  | pass |  |
-| report_month=2026-04, region=HCM | net_revenue | left | 861064867.272727 |  |  |  |
-| report_month=2026-04, region=HCM | net_revenue | cancelled_orders | -100490761.818181 | -20 |  |  |
-| report_month=2026-04, region=HCM | net_revenue | deleted_orders | -29313466.363637 | -4 |  |  |
-| report_month=2026-04, region=HCM | net_revenue | unexplained | -0.090909 |  | tolerance 0.5 |  |
+| report_month=2026-04, region=HCM | net_revenue | left | 861064867.273 |  |  |  |
+| report_month=2026-04, region=HCM | net_revenue | cancelled_orders | -100490761.818 | -20 |  |  |
+| report_month=2026-04, region=HCM | net_revenue | deleted_orders | -29313466.364 | -4 |  |  |
+| report_month=2026-04, region=HCM | net_revenue | unexplained | -0.091 |  | tolerance 0.5 |  |
 | report_month=2026-04, region=HCM | net_revenue | right | 731260639 |  | pass |  |
-| report_month=2026-04, region=HN | net_revenue | left | 737477771.818182 |  |  |  |
-| report_month=2026-04, region=HN | net_revenue | cancelled_orders | -58843555.454546 | -13 |  |  |
-| report_month=2026-04, region=HN | net_revenue | deleted_orders | -22888751.818182 | -4 |  |  |
-| report_month=2026-04, region=HN | net_revenue | unexplained | 0.454546 |  | tolerance 0.5 |  |
+| report_month=2026-04, region=HN | net_revenue | left | 737477771.818 |  |  |  |
+| report_month=2026-04, region=HN | net_revenue | cancelled_orders | -58843555.454 | -13 |  |  |
+| report_month=2026-04, region=HN | net_revenue | deleted_orders | -22888751.819 | -4 |  |  |
+| report_month=2026-04, region=HN | net_revenue | unexplained | 0.455 |  | tolerance 0.5 |  |
 | report_month=2026-04, region=HN | net_revenue | right | 655745465 |  | pass |  |
-| report_month=2026-05, region=DN | net_revenue | left | 385102729.090909 |  |  |  |
-| report_month=2026-05, region=DN | net_revenue | cancelled_orders | -15831122.727273 | -3 |  |  |
-| report_month=2026-05, region=DN | net_revenue | deleted_orders | -17849886.363636 | -2 |  |  |
+| report_month=2026-05, region=DN | net_revenue | left | 385102729.091 |  |  |  |
+| report_month=2026-05, region=DN | net_revenue | cancelled_orders | -15831122.727 | -3 |  |  |
+| report_month=2026-05, region=DN | net_revenue | deleted_orders | -17849886.364 | -2 |  |  |
 | report_month=2026-05, region=DN | net_revenue | unexplained | 0 |  | tolerance 0.5 |  |
 | report_month=2026-05, region=DN | net_revenue | right | 351421720 |  | pass |  |
-| report_month=2026-05, region=HCM | net_revenue | left | 1044793231.818182 |  |  |  |
-| report_month=2026-05, region=HCM | net_revenue | cancelled_orders | -73672711.818182 | -12 |  |  |
-| report_month=2026-05, region=HCM | net_revenue | deleted_orders | -19582210.909091 | -3 |  |  |
-| report_month=2026-05, region=HCM | net_revenue | unexplained | -0.090909 |  | tolerance 0.5 |  |
+| report_month=2026-05, region=HCM | net_revenue | left | 1044793231.82 |  |  |  |
+| report_month=2026-05, region=HCM | net_revenue | cancelled_orders | -73672711.82 | -12 |  |  |
+| report_month=2026-05, region=HCM | net_revenue | deleted_orders | -19582210.91 | -3 |  |  |
+| report_month=2026-05, region=HCM | net_revenue | unexplained | -0.09 |  | tolerance 0.5 |  |
 | report_month=2026-05, region=HCM | net_revenue | right | 951538309 |  | pass |  |
 | report_month=2026-05, region=HN | net_revenue | left | 702352960 |  |  |  |
-| report_month=2026-05, region=HN | net_revenue | cancelled_orders | -79677117.272728 | -15 |  |  |
-| report_month=2026-05, region=HN | net_revenue | deleted_orders | -9636681.818181 | -2 |  |  |
-| report_month=2026-05, region=HN | net_revenue | unexplained | 0.090909 |  | tolerance 0.5 |  |
+| report_month=2026-05, region=HN | net_revenue | cancelled_orders | -79677117.273 | -15 |  |  |
+| report_month=2026-05, region=HN | net_revenue | deleted_orders | -9636681.818 | -2 |  |  |
+| report_month=2026-05, region=HN | net_revenue | unexplained | 0.091 |  | tolerance 0.5 |  |
 | report_month=2026-05, region=HN | net_revenue | right | 613039161 |  | pass |  |
-| report_month=2026-06, region=DN | net_revenue | left | 341028499.090909 |  |  |  |
-| report_month=2026-06, region=DN | net_revenue | cancelled_orders | -43677640.909091 | -8 |  |  |
-| report_month=2026-06, region=DN | net_revenue | deleted_orders | -11595534.545454 | -1 |  |  |
-| report_month=2026-06, region=DN | net_revenue | unexplained | 0.363636 |  | tolerance 0.5 |  |
+| report_month=2026-06, region=DN | net_revenue | left | 341028499.091 |  |  |  |
+| report_month=2026-06, region=DN | net_revenue | cancelled_orders | -43677640.909 | -8 |  |  |
+| report_month=2026-06, region=DN | net_revenue | deleted_orders | -11595534.546 | -1 |  |  |
+| report_month=2026-06, region=DN | net_revenue | unexplained | 0.364 |  | tolerance 0.5 |  |
 | report_month=2026-06, region=DN | net_revenue | right | 285755324 |  | pass |  |
-| report_month=2026-06, region=HCM | net_revenue | left | 945678385.454546 |  |  |  |
-| report_month=2026-06, region=HCM | net_revenue | cancelled_orders | -99642382.727273 | -18 |  |  |
+| report_month=2026-06, region=HCM | net_revenue | left | 945678385.455 |  |  |  |
+| report_month=2026-06, region=HCM | net_revenue | cancelled_orders | -99642382.728 | -18 |  |  |
 | report_month=2026-06, region=HCM | net_revenue | deleted_orders | 0 | 0 |  |  |
-| report_month=2026-06, region=HCM | net_revenue | unexplained | 0.272727 |  | tolerance 0.5 |  |
+| report_month=2026-06, region=HCM | net_revenue | unexplained | 0.273 |  | tolerance 0.5 |  |
 | report_month=2026-06, region=HCM | net_revenue | right | 846036003 |  | pass |  |
-| report_month=2026-06, region=HN | net_revenue | left | 654010604.545454 |  |  |  |
-| report_month=2026-06, region=HN | net_revenue | cancelled_orders | -47396191.818182 | -11 |  |  |
-| report_month=2026-06, region=HN | net_revenue | deleted_orders | -23529145.454545 | -3 |  |  |
-| report_month=2026-06, region=HN | net_revenue | unexplained | -0.272727 |  | tolerance 0.5 |  |
+| report_month=2026-06, region=HN | net_revenue | left | 654010604.545 |  |  |  |
+| report_month=2026-06, region=HN | net_revenue | cancelled_orders | -47396191.818 | -11 |  |  |
+| report_month=2026-06, region=HN | net_revenue | deleted_orders | -23529145.454 | -3 |  |  |
+| report_month=2026-06, region=HN | net_revenue | unexplained | -0.273 |  | tolerance 0.5 |  |
 | report_month=2026-06, region=HN | net_revenue | right | 583085267 |  | pass |  |
 | report_month=2026-01, region=DN | order_count | left | 64 |  |  |  |
 | report_month=2026-01, region=DN | order_count | cancelled_orders | -7 | -7 |  |  |
