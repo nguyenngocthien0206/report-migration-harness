@@ -1,0 +1,189 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G2
+migration: RET-002
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-24T08:50:32Z'
+review_bundle: build/signoff/RET-002/G2/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:50:35Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.product.gift_products.odcs.yaml
+    sha256: 92e82abb19072bd7900173be4c7bd6e280a1669196cee21c0d3fd941d15584c1
+  - path: catalog/contracts/input/in.product.products.odcs.yaml
+    sha256: 461419faf78fdb2dc8df3aa4d770eca2ad39f9ce50ed535c607302d9945cbe04
+  - path: catalog/contracts/input/in.sales.order_lines.odcs.yaml
+    sha256: 7904a4ddd3b80a1b124ea0b597f69d880cfc9002e3c68e447eb7af4775400a9b
+  - path: catalog/contracts/input/in.sales.orders.odcs.yaml
+    sha256: 86571f9f0de720e8de9417af92b631b14fd581a2ce7766151f81f3ec56bd675f
+  - path: catalog/contracts/input/in.sales.returns.odcs.yaml
+    sha256: 465f7b452a5fc9ba5db2e0349d09b6b3466e38656ad95ab1f920f42d98006c5c
+  - path: catalog/contracts/input/in.sales.sales_order_lines.odcs.yaml
+    sha256: d0f264d2c4d273a30cefcd40ad5ee84ccfd5a81d7dec4db969aabb4047bd95af
+  - path: catalog/contracts/input/in.sales.sales_returns.odcs.yaml
+    sha256: a46208e6008e4c7d9a85f046675db43de7004a78862e22ee2a2e3c47466f6330
+  - path: catalog/contracts/input/in.sales.stores.odcs.yaml
+    sha256: b8a2d270f7f3e92212816af4378344c0dde402d93b184357de0c49c7cfbbb6c8
+  - path: catalog/contracts/landing/land.product.product.odcs.yaml
+    sha256: 0c9f0160e034ecbcb8dccd33c780c113a98fd339209281e10463564727f4dac1
+  - path: catalog/contracts/landing/land.sales.sales_order.odcs.yaml
+    sha256: cd1cc0f5d51deaf688065298b32d03dfa2026b29c89130b175fdc0cd140a9fa4
+  - path: catalog/contracts/landing/land.sales.sales_order_line.odcs.yaml
+    sha256: cc0fde5f99ce5b5ecf0e24ce1b583823c1180ab08cba90fca25e330b4ad08590
+  - path: catalog/contracts/landing/land.sales.sales_return.odcs.yaml
+    sha256: b6b95fff602007615dfe1555a4d7b7e07b30c7293ce60c871f6ca3b05f9800b3
+  - path: catalog/contracts/landing/land.sales.store.odcs.yaml
+    sha256: a99f5968e055531335cf28a9651a4d9b0869048e84e4701117f47c4a8c2af100
+  - path: catalog/contracts/system/sys.product.product.odcs.yaml
+    sha256: efb9e0ba27fd5391023bbe3c35b8712d550caf4a568711c046db2b8e8c2b8f79
+  - path: catalog/contracts/system/sys.sales.sales_order.odcs.yaml
+    sha256: 223838652520f5bb1106533e6cb89f2134cd87e278608510b5314f8a3cf07109
+  - path: catalog/contracts/system/sys.sales.sales_order_line.odcs.yaml
+    sha256: 030a51ba125139992e161127f0560fd76ab5b7760e159ab228059862f531385d
+  - path: catalog/contracts/system/sys.sales.sales_return.odcs.yaml
+    sha256: 432a366df3af08aa8061cfa3a6b766fc8427343b1d546bd1d394eba222a0f435
+  - path: catalog/contracts/system/sys.sales.store.odcs.yaml
+    sha256: 324e8ef37f8a753af50dbe2a577847f54d3fd655571ff125a422dde6af7799e8
+  - path: catalog/contracts/target/mart.retail.top_products.odcs.yaml
+    sha256: 6b7927316b2fb671482e05037305bfefdb66176b147518f40e40bf447994366f
+  - path: ingestion/salesdb/product.ingest.yaml
+    sha256: 9518772352766b34e54543b5c006fe92d13776b12b909bac5aaad47ff6e8e3ab
+  - path: ingestion/salesdb/sales_order.ingest.yaml
+    sha256: 42046619e021d75000c56026ef2fc739e2b38159594fada1ed8226432a81e139
+  - path: ingestion/salesdb/sales_order_line.ingest.yaml
+    sha256: 3f8dcb40dce08053fd57a9a0f23a8bbc6a91ee889b7c80b635a314d3c8a9edb4
+  - path: ingestion/salesdb/sales_return.ingest.yaml
+    sha256: 25b827e87590ac2787798a16658699cad4965d28e5e21868b7df123b02662ca1
+  - path: ingestion/salesdb/store.ingest.yaml
+    sha256: 86a707500d7e627dda81e451aa7256abae22e1e4d948fb9b1b43d1755abb120a
+  - path: reconciliations/control_figures/category_review/2026-Q1.yaml
+    sha256: 11989954b1dc33d439ea8cabb2bbadcbade0ae06a08e795516142bd4f30ca465
+  - path: reconciliations/retail/category_review.recon.yaml
+    sha256: 45307db00ad790ec1c2f6a5a6995bf0989c14792201b8dce5e3f4e57c7c8def8
+  - path: reconciliations/retail/l2_product_sales_monthly.recon.yaml
+    sha256: 5fd254d80716fc7993b7c4bfbcdeaec2b630891d3eda31cc67f0bdca42cbae18
+  - path: reconciliations/retail/l2_product_sales_monthly_returns.recon.yaml
+    sha256: baaaf7f33f271d8c64ea1e45f0a8279b5196c274553db7e6a90735023b6b153b
+  - path: reconciliations/retail/l2_top_products_months.recon.yaml
+    sha256: e54f5204a88fcce40561e98903e41f7034fd8a98bd0202ecc4ff8a522668ce66
+  - path: reconciliations/retail/l2_top_products_quarters.recon.yaml
+    sha256: 74af6befadb817f30204f68250a5a2899e04c4cc0dd6bde66338049aa56b6a68
+  - path: reconciliations/sales/l2_order_lines.recon.yaml
+    sha256: 8e790646b7a98b7a6693c5caa118fa9067c97e8e9b5b5197125c87a5bfdcf103
+  - path: reconciliations/sales/l2_returns.recon.yaml
+    sha256: 13b466dca157209ef604e5bfe66ad467b9f0815b14aec9c5d4f8aa9abe862fdd
+  - path: transforms/staging/product/stg_salesdb__product.sql
+    sha256: b31b8ec2f6addcd2e5e9a3b28a49446005d8d40767810b2ceb8a84506e841283
+  - path: transforms/staging/product/stg_salesdb__product.transform.yaml
+    sha256: 49f5c8231f8f16a652fa2260e86a6c925b6c7b63015e8c3c152120a6c1706673
+  - path: transforms/staging/sales/stg_salesdb__sales_order.sql
+    sha256: 665303324f24234e79c2401c749302e969560d599ea43690f1d47ec71d1b8072
+  - path: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+    sha256: 109efd4cefa3b3bf8e2463fad2985d8b2b815fa32ce2bf148be1c1445ea1c9fd
+  - path: transforms/staging/sales/stg_salesdb__sales_order_line.sql
+    sha256: 0b054dbf9faf5233f731f2a97edb4243ea6676569ae2870a95b40f927415200d
+  - path: transforms/staging/sales/stg_salesdb__sales_order_line.transform.yaml
+    sha256: 2bacbf46a2e3304e9945ccc18a11461cf26495f3156bc69ff38418b74aaedb9f
+  - path: transforms/staging/sales/stg_salesdb__sales_return.sql
+    sha256: b4cdc4e2e9faf255e23b444596f44f044d96b46f47602eb152eb9a8db839797b
+  - path: transforms/staging/sales/stg_salesdb__sales_return.transform.yaml
+    sha256: 61ee80d4847b3a1b3229bb0018b74891281729cd04763b42f19c3e6e50c9b0ea
+  - path: transforms/staging/sales/stg_salesdb__store.sql
+    sha256: 8d22c226b96b5f3d1923a1e532c956e600feb4bae6454ae86a20fb7d042b46e7
+  - path: transforms/staging/sales/stg_salesdb__store.transform.yaml
+    sha256: 87d175b5fb2dc6d3b7b580b5300802c64603738f47ef8bb17e71dfe88540d1a4
+- role: platform_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:50:39Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.product.gift_products.odcs.yaml
+    sha256: 92e82abb19072bd7900173be4c7bd6e280a1669196cee21c0d3fd941d15584c1
+  - path: catalog/contracts/input/in.product.products.odcs.yaml
+    sha256: 461419faf78fdb2dc8df3aa4d770eca2ad39f9ce50ed535c607302d9945cbe04
+  - path: catalog/contracts/input/in.sales.order_lines.odcs.yaml
+    sha256: 7904a4ddd3b80a1b124ea0b597f69d880cfc9002e3c68e447eb7af4775400a9b
+  - path: catalog/contracts/input/in.sales.orders.odcs.yaml
+    sha256: 86571f9f0de720e8de9417af92b631b14fd581a2ce7766151f81f3ec56bd675f
+  - path: catalog/contracts/input/in.sales.returns.odcs.yaml
+    sha256: 465f7b452a5fc9ba5db2e0349d09b6b3466e38656ad95ab1f920f42d98006c5c
+  - path: catalog/contracts/input/in.sales.sales_order_lines.odcs.yaml
+    sha256: d0f264d2c4d273a30cefcd40ad5ee84ccfd5a81d7dec4db969aabb4047bd95af
+  - path: catalog/contracts/input/in.sales.sales_returns.odcs.yaml
+    sha256: a46208e6008e4c7d9a85f046675db43de7004a78862e22ee2a2e3c47466f6330
+  - path: catalog/contracts/input/in.sales.stores.odcs.yaml
+    sha256: b8a2d270f7f3e92212816af4378344c0dde402d93b184357de0c49c7cfbbb6c8
+  - path: catalog/contracts/landing/land.product.product.odcs.yaml
+    sha256: 0c9f0160e034ecbcb8dccd33c780c113a98fd339209281e10463564727f4dac1
+  - path: catalog/contracts/landing/land.sales.sales_order.odcs.yaml
+    sha256: cd1cc0f5d51deaf688065298b32d03dfa2026b29c89130b175fdc0cd140a9fa4
+  - path: catalog/contracts/landing/land.sales.sales_order_line.odcs.yaml
+    sha256: cc0fde5f99ce5b5ecf0e24ce1b583823c1180ab08cba90fca25e330b4ad08590
+  - path: catalog/contracts/landing/land.sales.sales_return.odcs.yaml
+    sha256: b6b95fff602007615dfe1555a4d7b7e07b30c7293ce60c871f6ca3b05f9800b3
+  - path: catalog/contracts/landing/land.sales.store.odcs.yaml
+    sha256: a99f5968e055531335cf28a9651a4d9b0869048e84e4701117f47c4a8c2af100
+  - path: catalog/contracts/system/sys.product.product.odcs.yaml
+    sha256: efb9e0ba27fd5391023bbe3c35b8712d550caf4a568711c046db2b8e8c2b8f79
+  - path: catalog/contracts/system/sys.sales.sales_order.odcs.yaml
+    sha256: 223838652520f5bb1106533e6cb89f2134cd87e278608510b5314f8a3cf07109
+  - path: catalog/contracts/system/sys.sales.sales_order_line.odcs.yaml
+    sha256: 030a51ba125139992e161127f0560fd76ab5b7760e159ab228059862f531385d
+  - path: catalog/contracts/system/sys.sales.sales_return.odcs.yaml
+    sha256: 432a366df3af08aa8061cfa3a6b766fc8427343b1d546bd1d394eba222a0f435
+  - path: catalog/contracts/system/sys.sales.store.odcs.yaml
+    sha256: 324e8ef37f8a753af50dbe2a577847f54d3fd655571ff125a422dde6af7799e8
+  - path: catalog/contracts/target/mart.retail.top_products.odcs.yaml
+    sha256: 6b7927316b2fb671482e05037305bfefdb66176b147518f40e40bf447994366f
+  - path: ingestion/salesdb/product.ingest.yaml
+    sha256: 9518772352766b34e54543b5c006fe92d13776b12b909bac5aaad47ff6e8e3ab
+  - path: ingestion/salesdb/sales_order.ingest.yaml
+    sha256: 42046619e021d75000c56026ef2fc739e2b38159594fada1ed8226432a81e139
+  - path: ingestion/salesdb/sales_order_line.ingest.yaml
+    sha256: 3f8dcb40dce08053fd57a9a0f23a8bbc6a91ee889b7c80b635a314d3c8a9edb4
+  - path: ingestion/salesdb/sales_return.ingest.yaml
+    sha256: 25b827e87590ac2787798a16658699cad4965d28e5e21868b7df123b02662ca1
+  - path: ingestion/salesdb/store.ingest.yaml
+    sha256: 86a707500d7e627dda81e451aa7256abae22e1e4d948fb9b1b43d1755abb120a
+  - path: reconciliations/control_figures/category_review/2026-Q1.yaml
+    sha256: 11989954b1dc33d439ea8cabb2bbadcbade0ae06a08e795516142bd4f30ca465
+  - path: reconciliations/retail/category_review.recon.yaml
+    sha256: 45307db00ad790ec1c2f6a5a6995bf0989c14792201b8dce5e3f4e57c7c8def8
+  - path: reconciliations/retail/l2_product_sales_monthly.recon.yaml
+    sha256: 5fd254d80716fc7993b7c4bfbcdeaec2b630891d3eda31cc67f0bdca42cbae18
+  - path: reconciliations/retail/l2_product_sales_monthly_returns.recon.yaml
+    sha256: baaaf7f33f271d8c64ea1e45f0a8279b5196c274553db7e6a90735023b6b153b
+  - path: reconciliations/retail/l2_top_products_months.recon.yaml
+    sha256: e54f5204a88fcce40561e98903e41f7034fd8a98bd0202ecc4ff8a522668ce66
+  - path: reconciliations/retail/l2_top_products_quarters.recon.yaml
+    sha256: 74af6befadb817f30204f68250a5a2899e04c4cc0dd6bde66338049aa56b6a68
+  - path: reconciliations/sales/l2_order_lines.recon.yaml
+    sha256: 8e790646b7a98b7a6693c5caa118fa9067c97e8e9b5b5197125c87a5bfdcf103
+  - path: reconciliations/sales/l2_returns.recon.yaml
+    sha256: 13b466dca157209ef604e5bfe66ad467b9f0815b14aec9c5d4f8aa9abe862fdd
+  - path: transforms/staging/product/stg_salesdb__product.sql
+    sha256: b31b8ec2f6addcd2e5e9a3b28a49446005d8d40767810b2ceb8a84506e841283
+  - path: transforms/staging/product/stg_salesdb__product.transform.yaml
+    sha256: 49f5c8231f8f16a652fa2260e86a6c925b6c7b63015e8c3c152120a6c1706673
+  - path: transforms/staging/sales/stg_salesdb__sales_order.sql
+    sha256: 665303324f24234e79c2401c749302e969560d599ea43690f1d47ec71d1b8072
+  - path: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+    sha256: 109efd4cefa3b3bf8e2463fad2985d8b2b815fa32ce2bf148be1c1445ea1c9fd
+  - path: transforms/staging/sales/stg_salesdb__sales_order_line.sql
+    sha256: 0b054dbf9faf5233f731f2a97edb4243ea6676569ae2870a95b40f927415200d
+  - path: transforms/staging/sales/stg_salesdb__sales_order_line.transform.yaml
+    sha256: 2bacbf46a2e3304e9945ccc18a11461cf26495f3156bc69ff38418b74aaedb9f
+  - path: transforms/staging/sales/stg_salesdb__sales_return.sql
+    sha256: b4cdc4e2e9faf255e23b444596f44f044d96b46f47602eb152eb9a8db839797b
+  - path: transforms/staging/sales/stg_salesdb__sales_return.transform.yaml
+    sha256: 61ee80d4847b3a1b3229bb0018b74891281729cd04763b42f19c3e6e50c9b0ea
+  - path: transforms/staging/sales/stg_salesdb__store.sql
+    sha256: 8d22c226b96b5f3d1923a1e532c956e600feb4bae6454ae86a20fb7d042b46e7
+  - path: transforms/staging/sales/stg_salesdb__store.transform.yaml
+    sha256: 87d175b5fb2dc6d3b7b580b5300802c64603738f47ef8bb17e71dfe88540d1a4
+status: approved

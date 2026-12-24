@@ -1,0 +1,57 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G2
+migration: RET-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-24T08:50:22Z'
+review_bundle: build/signoff/RET-001/G2/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:50:25Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.sales.orders.odcs.yaml
+    sha256: 86571f9f0de720e8de9417af92b631b14fd581a2ce7766151f81f3ec56bd675f
+  - path: catalog/contracts/landing/land.sales.sales_order.odcs.yaml
+    sha256: cd1cc0f5d51deaf688065298b32d03dfa2026b29c89130b175fdc0cd140a9fa4
+  - path: catalog/contracts/system/sys.sales.sales_order.odcs.yaml
+    sha256: 223838652520f5bb1106533e6cb89f2134cd87e278608510b5314f8a3cf07109
+  - path: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+    sha256: e0532f75c2bf923c8da47ba6c077ba9075a3cc7b91487c5742f7cffbf61188ee
+  - path: ingestion/salesdb/sales_order.ingest.yaml
+    sha256: 42046619e021d75000c56026ef2fc739e2b38159594fada1ed8226432a81e139
+  - path: reconciliations/control_figures/finance_close/2026-02.yaml
+    sha256: 8a031a98aad55361836b655c8d70e3370b230bcd5cfd457bd1e1e57677888f2c
+  - path: reconciliations/retail/finance_close.recon.yaml
+    sha256: 151f9e90e240b73c62a36acee4cec58b28fb3cb840ec04dbddc0ac1bec5d33c9
+  - path: transforms/staging/sales/stg_salesdb__sales_order.sql
+    sha256: 665303324f24234e79c2401c749302e969560d599ea43690f1d47ec71d1b8072
+  - path: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+    sha256: 109efd4cefa3b3bf8e2463fad2985d8b2b815fa32ce2bf148be1c1445ea1c9fd
+- role: platform_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:50:28Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.sales.orders.odcs.yaml
+    sha256: 86571f9f0de720e8de9417af92b631b14fd581a2ce7766151f81f3ec56bd675f
+  - path: catalog/contracts/landing/land.sales.sales_order.odcs.yaml
+    sha256: cd1cc0f5d51deaf688065298b32d03dfa2026b29c89130b175fdc0cd140a9fa4
+  - path: catalog/contracts/system/sys.sales.sales_order.odcs.yaml
+    sha256: 223838652520f5bb1106533e6cb89f2134cd87e278608510b5314f8a3cf07109
+  - path: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml
+    sha256: e0532f75c2bf923c8da47ba6c077ba9075a3cc7b91487c5742f7cffbf61188ee
+  - path: ingestion/salesdb/sales_order.ingest.yaml
+    sha256: 42046619e021d75000c56026ef2fc739e2b38159594fada1ed8226432a81e139
+  - path: reconciliations/control_figures/finance_close/2026-02.yaml
+    sha256: 8a031a98aad55361836b655c8d70e3370b230bcd5cfd457bd1e1e57677888f2c
+  - path: reconciliations/retail/finance_close.recon.yaml
+    sha256: 151f9e90e240b73c62a36acee4cec58b28fb3cb840ec04dbddc0ac1bec5d33c9
+  - path: transforms/staging/sales/stg_salesdb__sales_order.sql
+    sha256: 665303324f24234e79c2401c749302e969560d599ea43690f1d47ec71d1b8072
+  - path: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+    sha256: 109efd4cefa3b3bf8e2463fad2985d8b2b815fa32ce2bf148be1c1445ea1c9fd
+status: approved

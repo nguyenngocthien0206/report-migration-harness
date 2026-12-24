@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: extracted
+status: analyzed
 history:
 - from: null
   to: inventoried
@@ -15,6 +15,7 @@ history:
   by: harness
   note: inventory plan --create
 - {from: inventoried, to: extracted, at: "2026-12-24T07:40:56Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
+- {from: extracted, to: analyzed, at: "2026-12-24T08:50:18Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:022d8a3f4cc54a2e0721e939cbbd81e84a61dfdb13fd14db31d87628beae4857", signoff: "signoffs/G1.yaml"}
 legacy:
   system: salesdb
   tool: sqlserver_object
