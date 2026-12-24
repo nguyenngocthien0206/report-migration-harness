@@ -241,7 +241,12 @@ class _Run:
 
     def _reconcile(self) -> StepResult:
         """V13 on the sandbox: the landing of V4 and the build of the first transform binding."""
-        binding = self.made["first"].binding
+        first = self.made["first"]
+        wanted = transform_ids(self.project, self.manifest)
+        if missing := [name for name in wanted if name not in first.built]:
+            note = f"Not run: {', '.join(f'`{name}`' for name in missing)} was not built."
+            return StepResult("V13").skip(note)
+        binding = first.binding
         schemas = Schemas(ENV, self.base, self._prefixes(binding), binding)
         step, self.recons = recon_step(
             self.project, self.config, self.manifest, schemas, self.environ

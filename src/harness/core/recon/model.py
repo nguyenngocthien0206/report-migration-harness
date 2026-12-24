@@ -16,6 +16,7 @@ from harness.core.parity.values import number_of
 # A float carries noise far below any amount: values are compared with this many decimals.
 DECIMALS = Decimal(1).scaleb(-6)
 DIGITS = 12
+EXACT = 24  # digits before the point that decimal arithmetic still takes as they are
 NO_NUMBER = "A value is no finite number, so both sides have to be the same."
 
 
@@ -24,7 +25,9 @@ def number(value: Any) -> Decimal | None:
     found = number_of(value)
     if found is None or not found.is_finite():
         return None
-    return found.quantize(DECIMALS) if isinstance(value, float) else found
+    if isinstance(value, float) and found.adjusted() < DIGITS:
+        return found.quantize(DECIMALS)
+    return found
 
 
 def settled(values: Sequence[Any]) -> list[Any]:
@@ -36,7 +39,10 @@ def settled(values: Sequence[Any]) -> list[Any]:
     numbers = [item for item in map(number_of, values) if item is not None and item.is_finite()]
     largest = max(map(abs, numbers), default=Decimal(0))
     before = largest.adjusted() + 1 if largest else 0
-    step = Decimal(1).scaleb(-min(8, max(0, DIGITS - max(0, before))))
+    places = min(8, max(0, DIGITS - max(0, before)))
+    if before > EXACT:
+        places = DIGITS - before  # whole numbers of this size have more digits than a decimal
+    step = Decimal(1).scaleb(-places)
     return [
         Decimal(repr(item)).quantize(step)
         if isinstance(item, float) and math.isfinite(item)

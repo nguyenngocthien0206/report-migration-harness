@@ -120,6 +120,15 @@ def forget_l2(project: Project) -> None:
     project.edit(MANIFEST, change)
 
 
+def cast_a_status(project: Project) -> None:
+    """The recon asks for a cast that the engine refuses at the first value."""
+
+    def change(data: Any) -> None:
+        data["measures"][0]["left_expr"] = "sum(cast(order_status as integer))"
+
+    project.edit(L2_FILE, change)
+
+
 ONLY = ("--steps", "V13")
 SCENARIOS: dict[str, tuple[Callable[[Project], None], tuple[str, ...]]] = {
     "every step": (lambda project: None, ()),
@@ -127,6 +136,7 @@ SCENARIOS: dict[str, tuple[Callable[[Project], None], tuple[str, ...]]] = {
     "wrong mart, accepted": (accept_everything, ONLY),
     "lost orders": (lose_orders, ONLY),
     "no L2 in the manifest": (forget_l2, ONLY),
+    "bad cast": (cast_a_status, ONLY),
 }
 
 
@@ -237,6 +247,18 @@ def test_orders_lost_in_staging_fail_l1_only(outcomes: Outcomes) -> None:
         L1: False,
         L2: True,
     }
+
+
+def test_a_failing_cast_puts_no_value_in_the_evidence(outcomes: Outcomes) -> None:
+    """DuckDB repeats the value that it cannot convert. The evidence is committed (SPEC 23.2)."""
+    data = document(outcomes, "bad cast")
+    assert statuses(data)["V13"] == "fail"
+    assert broken_rules(data) == {f"V13/{L2}"}
+    assert set(recons(data)) == {L0, L1}, "the others still ran"
+    found = findings(data, "V13")
+    shown = [f["message"] + f["hint"] for f in found] + [outcomes["bad cast"].done.text]
+    for value in ("fulfilled", "cancelled", "pending"):
+        assert not [text for text in shown if f"'{value}'" in text], value
 
 
 # --- the sandbox and the store --------------------------------------------------------------------

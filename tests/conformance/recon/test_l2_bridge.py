@@ -42,6 +42,7 @@ from recon_support import (
     ran,
     recon,
     recon_project,
+    unit,
     waterfall,
 )
 
@@ -168,7 +169,7 @@ def unexplained(runs: Runs, name: str, bridged: tuple[str, ...]) -> None:
         rows = of_partition(orders(), line["partition"])
         left, taken = waterfall(rows, line["measure"], bridged)
         rest = mart_total(project, line) - left - sum(taken, Fraction(0))
-        assert near(line["unexplained"], rest), line
+        assert near(line["unexplained"], rest, line), line
         assert line["passed"] == (abs(rest) <= number(line["tolerance"])), line
         if line["measure"] == "order_count":
             gone = [r for r in rows if any(r[item] for item in BOTH)]
@@ -191,10 +192,11 @@ def test_the_bridge_explains_the_difference_exactly(runs: Runs, name: str) -> No
     assert {line["measure"] for line in lines} == set(MEASURES)
     for line in lines:
         left, taken = waterfall(of_partition(orders(), line["partition"]), line["measure"])
-        assert near(line["left"], left), line
+        assert near(line["left"], left, line), line
         assert [len(line["bridge"])] == [len(BOTH)]
         for item, value in zip(line["bridge"], taken, strict=True):
-            assert near(item["contribution"], value), (line["partition"], item, float(value))
+            found = near(item["contribution"], value, line, line)
+            assert found, (line["partition"], item, float(value))
             assert item["passed"]
         assert number(line["right"]) == mart_total(project, line)
         if line["measure"] == "order_count":
@@ -221,7 +223,8 @@ def test_the_first_item_takes_the_rows_that_match_two(runs: Runs) -> None:
         _, taken = waterfall(rows, line["measure"], ("deleted", "cancelled"))
         shown = [(item["name"], item["contribution"]) for item in line["bridge"]]
         assert [name for name, _ in shown] == ["deleted_orders", "cancelled_orders"]
-        assert all(near(text, value) for (_, text), value in zip(shown, taken, strict=True)), line
+        for (_, text), value in zip(shown, taken, strict=True):
+            assert near(text, value, line, line), line
 
 
 def test_the_generated_and_the_hand_written_recon_agree(runs: Runs) -> None:
@@ -236,10 +239,12 @@ def test_the_generated_and_the_hand_written_recon_agree(runs: Runs) -> None:
                 if line["measure"] == measure and line["partition"]["report_month"] == month
             ]
             other = by_hand[key_of({"report_month": month}), measure]
-            assert near(other["left"], sum((number(x["left"]) for x in parts), Fraction(0)))
+            whole = sum((number(x["left"]) for x in parts), Fraction(0))
+            assert near(other["left"], whole, other, *parts)
             for index, item in enumerate(other["bridge"]):
                 total = sum((number(x["bridge"][index]["contribution"]) for x in parts), Fraction())
-                assert near(item["contribution"], total), (month, measure, item["name"])
+                rounded = [x for x in (other, *parts) for _ in range(2)]
+                assert near(item["contribution"], total, *rounded), (month, measure, item["name"])
 
 
 def test_a_tied_out_mart_makes_no_break(runs: Runs) -> None:
@@ -342,8 +347,9 @@ def test_the_generated_bridge_explains_a_null_that_the_mart_filter_drops(runs: R
             line["partition"].get("region", UNKNOWN["region"]) == UNKNOWN["region"]
         )
         value = UNKNOWN["net"] if line["measure"] == "net_revenue" else Fraction(1)
-        assert abs(extra + (value if here else 0)) <= Fraction(1, 500), (key, float(extra))
-        assert near(line["left"], number(old["left"]))
+        allowed = Fraction(1, 500) + unit(line) + unit(old)
+        assert abs(extra + (value if here else 0)) <= allowed, (key, float(extra))
+        assert near(line["left"], number(old["left"]), line, old)
 
 
 def test_a_predicate_that_is_unknown_explains_nothing(runs: Runs) -> None:

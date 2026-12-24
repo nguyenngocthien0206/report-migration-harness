@@ -140,7 +140,8 @@ def ran(done: Done, code: int) -> dict[str, Any]:
     assert "Traceback" not in done.text, done.text
     assert done.code == code, f"exit {done.code}, not {code}: {done.text[:3000]}"
     data = done.data
-    assert set(data) >= {"env", "status", "recons", "breaks", "skipped"}, sorted(data)
+    assert set(data) >= {"env", "status", "recons", "breaks", "skipped", "errors"}, sorted(data)
+    assert data["errors"] == []
     assert data["env"] == "dev"
     failed = [item["id"] for item in data["recons"] if not item["passed"]]
     assert data["status"] == ("failed" if failed else "ok"), failed
@@ -220,9 +221,23 @@ def number(text: str | None) -> Fraction:
     return Fraction(Decimal(text))
 
 
-def near(text: str | None, value: Fraction) -> bool:
-    """Tell whether a number is a value, apart from the noise of doubles."""
-    return abs(number(text) - value) <= NOISE
+def unit(line: Line) -> Fraction:
+    """The last digit that a total of doubles keeps: the twelfth of the largest value of the line,
+    and never more than eight decimals."""
+    shown = [line["left"], line["right"], *(item["contribution"] for item in line["bridge"])]
+    largest = max((abs(Decimal(value)) for value in shown if value is not None), default=Decimal(0))
+    digits = largest.adjusted() - 11 if largest else -8
+    return Fraction(10) ** min(max(digits, -8), 0)
+
+
+def near(text: str | None, value: Fraction, *lines: Line) -> bool:
+    """Tell whether a number is a value, apart from the noise of doubles and from rounding.
+
+    Give the lines whose rounded totals are in the number, one for each time: half a unit is
+    allowed for each. A contribution is the difference of two totals, so its line comes twice.
+    """
+    allowed = NOISE + sum((unit(line) / 2 for line in lines), Fraction(0))
+    return abs(number(text) - value) <= allowed
 
 
 def no_breaks(data: Mapping[str, Any]) -> bool:

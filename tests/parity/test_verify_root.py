@@ -214,7 +214,9 @@ def stable(data: dict[str, Any]) -> dict[str, Any]:
         "statuses": statuses(data),
         # V1 warnings may depend on the date (waivers, review dates); V9 findings may not.
         "v9": sorted((f["rule"], f["severity"]) for f in steps(data)["V9"]["findings"]),
-        "recons": sorted((data.get("reconciliation") or {}).get("recons", []), key=str),
+        "recons": sorted(
+            (data.get("reconciliation") or {}).get("recons", []), key=lambda item: str(item["id"])
+        ),
         "parity": sorted(
             data["parity"]["cases"], key=lambda case: (str(case["name"]), case["oracle_mode"])
         ),

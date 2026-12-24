@@ -38,6 +38,8 @@ measures:
   - {{name: gross, left_expr: "sum(gross_amount)", right_expr: "sum(net_revenue)"}}
   - {{name: orders, left_expr: "count(*)", right_expr: "sum(order_count)"}}
 """
+GROSS = '  - {name: gross, left_expr: "sum(gross_amount)", right_expr: "sum(net_revenue)"}\n'
+ORDERS = '  - {name: orders, left_expr: "count(*)", right_expr: "sum(order_count)"}\n'
 POLICY = "governance/policies/change.yaml"
 CHANGE_POLICY = """\
 owner: governance@example.com
@@ -144,3 +146,36 @@ def moment(text: str) -> dt.datetime:
     found = dt.datetime.fromisoformat(text)
     assert found.tzinfo is not None, text
     return found
+
+
+def spec_with(*changes: tuple[str, str], name: str = RECON) -> str:
+    """The recon of the small project with other text. Every text must be there once."""
+    text = SPEC
+    for old, new in (*changes, (f"id: {RECON}\n", f"id: {name}\n")):
+        assert text.count(old) == 1, (old, text.count(old))
+        text = text.replace(old, new)
+    return text
+
+
+def write(root: Path, file: str, text: str) -> None:
+    path = root / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def run_tiny(root: Path, code: int) -> dict[str, Any]:
+    """Run the recon of the small project and return it. Its breaks are under `changes`."""
+    data = harness(root, "recon", "run", "--id", RECON, code=code).data
+    (found,) = data["recons"]
+    result: dict[str, Any] = {**found, "changes": data["breaks"]}
+    return result
+
+
+def staging(root: Path, select: str) -> None:
+    """Replace the staging table. `{old}` is the one that was there."""
+    execute(
+        Project(root),
+        f"create temp table old_staging as select * from {STAGING}",  # noqa: S608
+        f"drop table {STAGING}",
+        f"create table {STAGING} as {select.format(old='old_staging')}",
+    )
