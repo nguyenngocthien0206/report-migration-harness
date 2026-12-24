@@ -18,7 +18,7 @@ Packs turn domain experience into tests.
 
 ## Solved when
 - `uv run harness verify RET-001`, `RET-002` and `RET-003` pass V1 to V9 and V13 on the reference engine with both transform bindings, with V8 active
-- Every metric of `retail-ecommerce` and `core` passes its fixtures through both semantic bindings (`uv run harness metrics test`)
+- Every metric of `retail-ecommerce` and `core` passes its fixtures through both semantic bindings (`uv run harness metrics test --all`)
 - Every quirk of RET-001 to RET-003 has a wrong transform that fails at its intended step with its intended hint
 - RET-001 to RET-003 are `implemented`, with valid G1 and G2 records
 
