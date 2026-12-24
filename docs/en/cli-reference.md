@@ -161,7 +161,7 @@ All commands take `--root DIR` and `--json`.
 | Command | Does |
 | --- | --- |
 | `harness recon generate` | Write the L0, L1 and L2 specs that nobody has to write to `build/recon/`. Lists what has to be written by hand, with the reason. |
-| `harness recon run [--id R \| --migration ID \| --wave W] [--level L0\|L1\|L2\|L4] [--env dev]` | Compare the two sides of each reconciliation and update the breaks of the environment. `--level` also narrows `--migration` and `--wave`. Default: all; data that is not there yet is listed as skipped. Exit 1 on a difference or a control figure without a valid sign-off, 2 when something asked for by name has no data. |
+| `harness recon run [--id R \| --migration ID \| --wave W] [--level L0\|L1\|L2\|L4] [--env dev]` | Compare the two sides of each reconciliation and update the breaks of the environment. `--level` also narrows `--migration` and `--wave`. Default: all; data that is not there yet is listed as skipped. One that cannot run does not stop the others. Exit 1 on a difference or a control figure without a valid sign-off, 2 when a spec does not fit, when something asked for by name has no data or when nothing was compared; the highest code counts. |
 | `harness recon report [--env dev]` | Write the last results to `build/recon/report.<env>.md` and `.html`. Exit 2 when nothing ran yet. |
 
 Details: [Pipelines](pipelines.md#reconciliation).

@@ -72,6 +72,9 @@ def l0_result(project: Project, spec: ReconSpec, sides: Sides) -> Result:
     masked = masked_columns(project, contract)
     result = Result(spec.id, spec.level, spec.severity, spec.owner, warnings=[*sides.warnings])
     result.lines = [*_whole(sides, masked), *_partitions(spec, sides, masked)]
+    if not sides.source and not sides.landing:
+        result.lines.append(Line((), "row_count", 0, 0, passed=True))
+        result.warnings.append("Neither the source nor landing has a row to compare.")
     return result
 
 

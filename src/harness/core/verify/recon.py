@@ -50,13 +50,16 @@ def recon_step(
             continue
         results.append(result)
         step.extend(_findings(result))
+    path = f"{EVIDENCE}/{REPORT}"
+    if not results and not step.findings:
+        (project.root / manifest.folder / path).unlink(missing_ok=True)
+        return step.skip("The migration has no reconciliation, so nothing was compared."), []
     levels = {result.level for result in results}
     failed = {finding.rule.split(".")[1].upper() for finding in step.findings}
     if missing := [level for level in LEVELS if level not in levels | failed]:
         step.notes.append(f"No reconciliation for {', '.join(missing)}.")
     title = f"Reconciliation of {manifest.data.get('id')}"
     text = markdown(title, [result.as_mapping() for result in results])
-    path = f"{EVIDENCE}/{REPORT}"
     write_text(project.root / manifest.folder / path, f"{HEADER}\n\n{text}")
     step.artifacts.append(path)
     return step, [_evidence(result) for result in results]

@@ -23,7 +23,7 @@ from harness.core.recon.model import Result
 from harness.core.recon.relations import MissingRelationError, Schemas, relation_of
 from harness.core.recon.scope import migration_recons
 from harness.core.writing import write_text
-from harness.errors import ConfigError
+from harness.errors import CheckFailedError, ConfigError, HarnessError
 
 LEVELS = ("L0", "L1", "L2", "L4")
 PARITY = "L3 is the parity of a migration. Run: harness verify <ID> --steps V9"
@@ -46,12 +46,20 @@ class Run:
     env: str
     results: list[Result] = field(default_factory=list)
     skipped: list[tuple[str, str]] = field(default_factory=list)
+    errors: list[tuple[str, HarnessError]] = field(default_factory=list)
     changes: Changes = field(default_factory=Changes)
 
     @property
     def passed(self) -> bool:
-        """Tell whether everything that ran ties out."""
-        return all(result.passed for result in self.results)
+        """Tell whether everything ran that was asked for, and ties out."""
+        return self.exit_code == 0
+
+    @property
+    def exit_code(self) -> int:
+        """Return the worst thing that happened."""
+        codes = [error.exit_code for _, error in self.errors]
+        codes += [CheckFailedError.exit_code for result in self.results if not result.passed]
+        return max(codes, default=0)
 
 
 def run_recons(
@@ -64,7 +72,8 @@ def run_recons(
 ) -> Run:
     """Run the chosen reconciliations, write their breaks and keep the results for the report.
 
-    What was asked for by name must run. Otherwise data that is not there yet is only listed.
+    What was asked for by name must run. Otherwise data that is not there yet is only listed. One
+    that cannot run never takes the results of the others with it.
     """
     found = catalog(project, config)
     names, strict = _chosen(project, found, selection)
@@ -73,16 +82,22 @@ def run_recons(
         if name in found.manual and not strict:
             run.skipped.append((name, f"It needs a hand-written spec: {found.manual[name]}"))
             continue
-        spec = found.get(name)
-        if spec.level == "L3":
-            run.skipped.append((name, PARITY))
-            continue
         try:
+            spec = found.get(name)
+            if spec.level == "L3":
+                run.skipped.append((name, PARITY))
+                continue
             run.results.append(run_one(project, config, environ, spec, Schemas(env=env)))
-        except MissingRelationError as error:
-            if strict:
+        except HarnessError as error:
+            if selection.recon:
                 raise
-            run.skipped.append((name, str(error)))
+            if isinstance(error, MissingRelationError) and not strict:
+                run.skipped.append((name, str(error)))
+            else:
+                run.errors.append((name, error))
+    if not run.results and not run.errors:
+        why = run.skipped[0][1] if run.skipped else "There is no such reconciliation."
+        raise ConfigError(f"Nothing was compared. {why}")
     run.changes = record_results(open_store(project, config), env, run.results, now)
     for result in run.results:
         keep_result(project.root, env, result, now)

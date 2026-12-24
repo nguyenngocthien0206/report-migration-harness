@@ -19,7 +19,7 @@ from harness.core.recon.model import Line, Result
 from harness.core.recon.report import write_report
 from harness.core.recon.run import Run, Selection, run_recons
 from harness.core.recon.settle import Update, update_break
-from harness.errors import CheckFailedError, ConfigError
+from harness.errors import ConfigError
 
 recon_app = typer.Typer(
     no_args_is_help=True, help="Compare every hop of the data, and marts with control figures."
@@ -92,12 +92,15 @@ def run(
                 "recons": [result.as_mapping() for result in done.results],
                 "breaks": done.changes.as_mapping(),
                 "skipped": [{"id": name, "reason": why} for name, why in done.skipped],
+                "errors": [{"id": name, "message": str(error)} for name, error in done.errors],
             }
         )
     else:
         _print_run(done)
+    for name, error in done.errors:
+        typer.echo(f"Error: {name}: {error}", err=True)
     if not done.passed:
-        raise typer.Exit(CheckFailedError.exit_code)
+        raise typer.Exit(done.exit_code)
 
 
 def _print_run(done: Run) -> None:
@@ -116,6 +119,8 @@ def print_result(result: Result) -> None:
     status = "pass" if result.passed else "FAIL"
     agree = len(result.lines) - len(result.failed)
     typer.echo(f"{result.id}: {status}, {agree} of {len(result.lines)} comparisons agree")
+    for warning in result.warnings:
+        typer.echo(f"  warning: {warning}")
     for line in result.failed[:SHOWN]:
         typer.echo(f"  {_line_text(line)}")
     if len(result.failed) > SHOWN:

@@ -150,6 +150,12 @@ class ReconSpec(Model):
             raise ValueError(f"level is `{self.level}`, but the id is `{self.id}`")
         return self
 
+    @model_validator(mode="after")
+    def _something_is_compared(self) -> Self:
+        if not (self.measures or self.counts or self.checksums):
+            raise ValueError("nothing is compared: name `measures`, `checksums` or `counts: true`")
+        return self
+
 
 class Figure(Model):
     """One number provided by the business."""

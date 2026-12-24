@@ -27,8 +27,11 @@ class Governance:
         """`solo` or `enterprise` (D-041)."""
         return self.roles.profile
 
-    def owners(self, role: str, domain: str | None = None) -> list[str]:
-        """Return the forge owners of a role: the domain's own first, else every group's."""
+    def owners(self, role: str, domain: str | None = None, *, strict: bool = False) -> list[str]:
+        """Return the forge owners of a role: the domain's own first, else every group's.
+
+        With `strict` the owners of other domains never stand in.
+        """
         groups: dict[str, dict[str, list[str]]] = {
             str(group): {str(name): list(owners) for name, owners in members.items()}
             for group, members in self.roles.roles.items()
@@ -45,7 +48,7 @@ class Governance:
             for owner in groups[name].get(role) or groups[name].get(ANY) or []:
                 if owner not in owners:
                     owners.append(owner)
-        if not owners and domain is not None:
+        if not owners and domain is not None and not strict:
             return self.owners(role)
         return owners
 

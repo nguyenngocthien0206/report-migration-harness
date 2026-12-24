@@ -161,7 +161,7 @@ Mọi lệnh nhận `--root DIR` và `--json`.
 | Lệnh | Việc |
 | --- | --- |
 | `harness recon generate` | Ghi các spec L0, L1, L2 tự sinh vào `build/recon/`. Liệt kê những gì phải viết tay kèm lý do. |
-| `harness recon run [--id R \| --migration ID \| --wave W] [--level L0\|L1\|L2\|L4] [--env dev]` | So hai bên của từng đối soát và cập nhật các break của môi trường. `--level` cũng thu hẹp được `--migration` và `--wave`. Mặc định: tất cả; dữ liệu chưa có thì được liệt kê là bỏ qua. Mã thoát 1 khi có khác biệt hoặc số liệu đối chứng thiếu chữ ký hợp lệ, 2 khi thứ được gọi đích danh chưa có dữ liệu. |
+| `harness recon run [--id R \| --migration ID \| --wave W] [--level L0\|L1\|L2\|L4] [--env dev]` | So hai bên của từng đối soát và cập nhật các break của môi trường. `--level` cũng thu hẹp được `--migration` và `--wave`. Mặc định: tất cả; dữ liệu chưa có thì được liệt kê là bỏ qua. Cái nào không chạy được thì không làm dừng những cái khác. Mã thoát 1 khi có khác biệt hoặc số liệu đối chứng thiếu chữ ký hợp lệ, 2 khi spec không khớp, khi thứ được gọi đích danh chưa có dữ liệu hoặc khi không so được gì; lấy mã lớn nhất. |
 | `harness recon report [--env dev]` | Ghi kết quả gần nhất vào `build/recon/report.<env>.md` và `.html`. Mã thoát 2 khi chưa chạy gì. |
 
 Chi tiết: [Pipeline](pipelines.md#đối-soát).

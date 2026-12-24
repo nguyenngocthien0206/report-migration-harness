@@ -148,13 +148,14 @@ def _seen(
 
 
 def _worse(old: Break, line: Line) -> bool:
-    """Tell whether an accepted difference grew. One that cannot be measured must be the same."""
+    """Tell whether an accepted difference grew or changed sides, or cannot be measured."""
     if old.fingerprint == line.fingerprint:
         return False
     if line.masked or line.unexplained is None or line.left is None or line.right is None:
         return True
     try:
-        return abs(line.unexplained) > abs(Decimal(old.unexplained or ""))
+        before = Decimal(old.unexplained or "")
+        return line.unexplained * before < 0 or abs(line.unexplained) > abs(before)
     except InvalidOperation:
         return True
 

@@ -11,14 +11,18 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, get_args
 
+from pydantic import ValidationError
+
 from harness.core.artifacts.breaks import Break, BreakStatus, RootCause
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.governance import ArtifactType
 from harness.core.governance.gate import open_forge
+from harness.core.governance.judge import domain_of
 from harness.core.governance.model import Governance, load_governance
 from harness.core.governance.rules import is_agent, needed
 from harness.core.project import Project
 from harness.core.recon.breaks import latest, open_store, stamp
+from harness.core.recon.generate import catalog
 from harness.core.recon.scope import migration_recons
 from harness.errors import CheckFailedError, ConfigError
 
@@ -80,7 +84,11 @@ def update_break(
         changed["approvals"] = []  # who said yes so far said it to another reason
     if not changed:
         raise ConfigError("Nothing to change. Name a status, cause, owner, resolution or incident.")
-    record = Break.model_validate({**current.model_dump(mode="json"), **changed})
+    try:
+        record = Break.model_validate({**current.model_dump(mode="json"), **changed})
+    except ValidationError as error:
+        first = error.errors(include_url=False)[0]
+        raise ConfigError(f"`{first['loc'][0]}`: {first['msg']}.") from error
     store.append(env, [record.model_dump(mode="json")])
     return record
 
@@ -125,7 +133,9 @@ def _accepted(
         raise CheckFailedError(f"Role `{item.role}` cannot accept it: {', '.join(need.roles)}.")
     _check_holder(project, config, environ, governance, item, current)
     mine = {"role": item.role, "principal": item.by, "at": stamp(now)}
-    said = [one.model_dump(mode="json") for one in current.approvals if one.role != item.role]
+    # Who said yes so far said it to the reason in the record.
+    earlier = current.approvals if item.resolution == current.resolution else []
+    said = [one.model_dump(mode="json") for one in earlier if one.role != item.role]
     said.append(mine)
     if need.missing({str(one["role"]) for one in said}):
         return {"approvals": said}
@@ -151,8 +161,12 @@ def _check_holder(
     login = governance.login_of(item.by)
     if login is None:
         raise CheckFailedError(f"governance/principals.yaml does not know `{item.by}`.")
-    domain = current.recon_id.split(".")[2]
-    owners = governance.owners(str(item.role), domain)
+    domains = _domains(project, config, current.recon_id) or {""}  # unknown: the common groups
+    owners = [
+        owner
+        for domain in sorted(domains)
+        for owner in governance.owners(str(item.role), domain, strict=True)
+    ]
     if f"@{login}" in owners:
         return
     reader = open_forge(config, environ)
@@ -160,6 +174,26 @@ def _check_holder(
         raise CheckFailedError(
             f"`{login}` is not in {', '.join(owners) or 'any owner'} of role `{item.role}`."
         )
+
+
+def _domains(project: Project, config: ProjectConfig, recon: str) -> set[str]:
+    """Return the domains of the migrations that use a recon, else that of its contract."""
+    used = {
+        domain
+        for manifest in project.of("manifest")
+        if recon in migration_recons(project, manifest) and (domain := domain_of(manifest))
+    }
+    if used:
+        return used
+    contracts = project.by_id("contract")
+    try:
+        spec = catalog(project, config).get(recon)
+    except ConfigError:
+        return set()
+    for ref in (spec.right.ref, spec.left.ref):
+        if ref in contracts:
+            return {str(contracts[ref].data.get("domain") or "")}
+    return set()
 
 
 def _regulatory(project: Project, recon: str) -> bool:

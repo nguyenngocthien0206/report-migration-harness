@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import closing
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
@@ -20,8 +20,9 @@ from harness.core.artifacts.operations import BridgeItem, ReconSpec
 from harness.core.connect import open_database
 from harness.core.parity.report import masked_columns
 from harness.core.project import Project, custom_property
+from harness.core.recon.explain import explained, told
 from harness.core.recon.figures import FOLDER, check_signed, read_figures, rows_of
-from harness.core.recon.model import Contribution, Line, Result, compared, number, text
+from harness.core.recon.model import Contribution, Line, Result, compared, number, settled, text
 from harness.core.recon.relations import (
     REASON,
     Relation,
@@ -39,6 +40,7 @@ ALIAS = "recon_side"
 ROWS = "rows_found"
 ROW_COUNT = "row_count"
 PARTITIONS = "partitions"
+NOTHING = "Neither side has a row, so nothing was compared."
 COUNTING = re.compile(r"\s*count\s*\(", re.IGNORECASE)
 
 type Key = tuple[str | None, ...]
@@ -54,10 +56,6 @@ class Totals:
     def value(self, key: Key, measure: str) -> Any:
         """Return a value, None when the partition is not there."""
         return self.values.get(key, {}).get(measure)
-
-    def amount(self, key: Key, measure: str) -> Decimal:
-        """Return a value as a number, 0 when there is none."""
-        return number(self.value(key, measure)) or Decimal(0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,7 +143,18 @@ class _Run:
         elif spec.counts:
             sides = (len(_present(stages[-1])), len(_present(here)))
             result.lines.append(compared(Line((), PARTITIONS, *sides, passed=True)))
+        if not _present(stages[0]) and not _present(here):
+            self._nothing(result)
         return result
+
+    def _nothing(self, result: Result) -> None:
+        """Both sides are empty: fine for a hop, but a total or a figure was not compared."""
+        if self.spec.level != "L1":
+            result.lines = [Line((), PARTITIONS, 0, 0, passed=False, detail=NOTHING)]
+            return
+        result.warnings.append(NOTHING)
+        if not result.lines:
+            result.lines = [Line((), ROW_COUNT, 0, 0, passed=True)]
 
     # Queries
 
@@ -185,9 +194,9 @@ class _Run:
         except InfrastructureError as error:
             if not refused(error):
                 raise
-            raise ConfigError(f"{self.spec.id}: the engine refuses the comparison: {error}") from (
-                error
-            )
+            raise ConfigError(
+                f"{self.spec.id}: the engine refuses the comparison: {told(error)}"
+            ) from None
         found = Totals()
         width = len(side.grain)
         for row in rows:
@@ -248,28 +257,38 @@ class _Run:
     def _line(self, name: str, key: Key, stages: list[Totals], right: Totals) -> Line:
         rule = self.measures[name]
         counts = COUNTING.match(_aggregate(rule.left_expr, rule.agg)) is not None
+        steps = [stage.value(key, name) for stage in stages]
+        *steps, there = settled([*steps, right.value(key, name)])
         line = Line(
             tuple(zip(self.spec.grain, key, strict=True)),
             name,
-            stages[0].value(key, name),
-            right.value(key, name),
+            steps[0],
+            there,
             passed=True,
             tolerance=Decimal(str(rule.abs_tolerance)),
-            bridge=self._bridge(key, name, stages, counts=counts),
+            bridge=self._bridge(key, steps, stages, counts=counts),
             masked=name in self.masked,
             masked_keys=self.masked,
         )
-        emptied = key in stages[0].rows and not stages[-1].rows.get(key)
-        found = compared(line, Decimal(str(rule.rel_tolerance)), emptied=emptied)
-        return _explained(found, self.spec.bridge)
+        had, kept, has = (side.rows.get(key, 0) > 0 for side in (stages[0], stages[-1], right))
+        missing = "right" if kept and not has else "left" if has and not had else None
+        found = compared(
+            line,
+            Decimal(str(rule.rel_tolerance)),
+            emptied=had and not kept,
+            one_side=missing is not None,
+        )
+        return explained(found, self.spec.bridge, missing)
 
     def _bridge(
-        self, key: Key, measure: str, stages: list[Totals], *, counts: bool
+        self, key: Key, steps: list[Any], stages: list[Totals], *, counts: bool
     ) -> tuple[Contribution, ...]:
         found = []
-        for item, before, after in zip(self.spec.bridge, stages, stages[1:], strict=False):
-            rows = before.rows.get(key, 0) - after.rows.get(key, 0)
-            amount = after.amount(key, measure) - before.amount(key, measure)
+        left = [stage.rows.get(key, 0) for stage in stages]
+        totals = [number(step) or Decimal(0) for step in steps]
+        for index, item in enumerate(self.spec.bridge):
+            rows = left[index] - left[index + 1]
+            amount = totals[index + 1] - totals[index]
             # Without some rows a count can only go down, whatever the item does to an amount.
             down = item.expected == "reduces" or counts
             passed = amount <= 0 if down else amount >= 0
@@ -353,21 +372,6 @@ def _without_reason(engine: Any, table: Relation) -> int:
     if REASON in {column.name for column in engine.describe(table.schema, table.name)}:
         sql += f" where {REASON} is null or trim(cast({REASON} as varchar)) = ''"
     return int(engine.query(sql, max_rows=1).rows[0][0])
-
-
-def _explained(line: Line, bridge: Sequence[BridgeItem]) -> Line:
-    """Say in words why a line failed."""
-    if line.passed:
-        return line
-    wrong = [item.name for item in line.bridge if not item.passed]
-    if wrong:
-        expected = next(item.expected for item in bridge if item.name == wrong[0])
-        detail = f"The bridge item `{wrong[0]}` was expected to be one that {expected} the total."
-    elif line.left is None or line.right is None:
-        detail = f"The partition is missing on the {'left' if line.left is None else 'right'} side."
-    else:
-        detail = "The bridge does not explain the difference." if bridge else "The totals differ."
-    return replace(line, detail=detail)
 
 
 def _present(totals: Totals) -> set[Key]:

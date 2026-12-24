@@ -64,6 +64,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 ## Decisions taken within the spec's freedom
 - 2026-12-24 (`reconciliation`): a generated L2 comes from the metric definition, never from the SQL of the mart; what cannot be derived is listed with the reason and REC-001 asks for a hand-written spec. Replacing a generated spec is `guard/override` in every state and needs the owner's label (SPEC 25.2).
 - 2026-12-24 (`reconciliation`): L0 leaves out rows that changed after the last load on both sides, so waiting rows are no break; `ingestion_gap` is only named when the lost rows explain the whole difference. A break exists per partition and measure, so the 5 orders of `--gap` give two breaks (row count and amount) in one partition.
+- 2026-12-24 (`reconciliation`): nothing compared is never green: an L2 or L4 with two empty sides fails, a spec has to compare something, `recon run` without a comparison exits 2. A recon that cannot run does not take the breaks of the others with it.
 - 2026-12-24 (`reconciliation`): V13 never reads or writes the break store; `ingestion_ready` needs V4 and every L0 and L1 passed in current evidence. The verify inputs hash now covers the hand-written recons that a migration uses without listing them, and their control figures.
 - 2026-12-24 (owner, `reconciliation`): the root gets a hand-written L2 for RET-001 until `industry-packs` binds the mart to a metric; L4 is proven in a test project and the root gets a signed control figure with G2; an accepted break stops the SLA clock and the gate block, but V13 stays red until the data, a tolerance or a bridge changes.
 - 2026-12-23 (owner, `reference-data`): a steward approves a change with the record `reference_data/<domain>/<name>.approval.yaml`, which counts like a gate sign-off; the label `oracle-change-approved` does not replace it. A new table needs one too. The four demo tables live at the root. The impact shows totals, changed rows and the difference per grouping column.
@@ -187,7 +188,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
-- Q-104 (`counts` on L2 and L4), Q-105 (overlapping bridge items), Q-106 (who accepts a break), Q-107 (partitions of L0), Q-108 (when a deadline starts again), from `reconciliation`, each with a default in use.
+- Q-104 (`counts` on L2 and L4), Q-105 (overlapping bridge items), Q-106 (who accepts a break), Q-107 (partitions of L0), Q-108 (when a deadline starts again), Q-110 (rounding of doubles), from `reconciliation`, each with a default in use. Q-109 (an acceptance of a break is not signed) is for the owner, before `operations`.
 - Q-100 (null in a CSV), Q-101 (both ends of a range), Q-102 (who approves, and when the data owner is added), Q-103 (what "before" means and the check against consumers), from `reference-data`, each with a default in use.
 - Q-091 (materialization of patterns that keep rows), Q-092 (validity columns of `snapshot`, version keys), Q-093 (null milestones), Q-094 (bridge weights), Q-095 (`:unknown_member`), Q-096 (detection of TRF-006 and TRF-007), Q-097 (run time of a history), Q-098 (calendar and holidays columns, fiscal year name), Q-099 (histories in V8), from `modeling-patterns`, each with a default in use. Q-043 is answered for weeks (`week_start` of the calendar); Q-080 moves to `industry-packs`.
 - Q-088 (V8 at fixture-total level), Q-089 (MetricFlow adaptations, native design), Q-090 (Ossie folding and unsupported constructs), from `semantic-layer`, each with a default in use. Q-004, Q-005 and Q-015 are resolved.
@@ -214,6 +215,7 @@ From `reconciliation`:
 - `industry-packs`: replace the hand-written `reconciliations/retail/l2_monthly_net_revenue.recon.yaml` by the generated one when the mart names a metric; add recons for the other seven migrations and signed control figures at the root. SPEC 24 criterion 12 for all demo migrations is complete only then; today it holds for RET-001 (L0 to L2 at the root, L4 in a test project).
 - The break store is outside Git, so CI does not see it. A critical break blocks a gate only on the machine that has the store.
 - `orchestration`: recon nodes in pipelines and `schedule` of a recon spec are not run. `monitoring-and-alerting`: nobody is told about an overdue break; `breaks list` shows it.
+- An acceptance of a break is neither signed nor in Git (Q-109). The store also keeps an unkeyed hash of masked values, so somebody who can read the file could guess small ones.
 - L1 reads a quarantine table when there is one; no staging transform writes one yet.
 - L0 reads the source whole, twice when rows are missing. Page counts of APIs are not compared (from `ingestion`).
 - `ingest run` keeps the rows it landed when L0 fails.

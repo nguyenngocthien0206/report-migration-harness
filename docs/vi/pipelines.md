@@ -38,7 +38,7 @@ uv run harness recon report
 
 - Partition là cột partition đầu tiên của contract landing, tính theo ngày nếu là ngày hoặc giờ. Không có thì lấy ngày của cursor, còn nguồn file thì lấy từng file.
 - Mỗi partition so số dòng, tổng của từng cột có `harness.controlTotal`, số dòng đã xóa và checksum từng cột. Khi số dòng đã lệch thì bỏ checksum, vì chắc chắn nó cũng lệch.
-- Dòng thay đổi ở nguồn sau lần nạp cuối không phải là bị mất, chỉ là chưa tới lượt. L0 bỏ chúng ra ở cả hai bên. Lần nạp sau sẽ mang chúng về.
+- Dòng thay đổi ở nguồn sau lần nạp cuối không phải là bị mất, chúng chờ lần nạp sau. L0 bỏ chúng ra ở cả hai bên và cảnh báo có bao nhiêu dòng như vậy.
 - Khi có khóa thiếu ở landing dù cursor của nó thấp hơn mốc cao nhất đã nạp, không lần nạp nào sau đó mang nó về nữa. L0 khi đó ghi nguyên nhân `ingestion_gap`.
 
 ### L2: bridge
@@ -57,6 +57,9 @@ bridge:
 - Phần không mục nào giải thích được phải nằm trong dung sai. Dung sai lớn hơn 0 thì phải có `reason`.
 - Mục nào làm tổng đi ngược với `expected` thì fail.
 - `counts: true` so số partition của hai bên. Số dòng của input và số dòng của mart không so với nhau được.
+- Khi cả hai bên đều trống thì L2 và L4 fail, vì một filter gõ sai cũng cho ra kết quả y như vậy.
+
+Tổng của các số double thay đổi ở vài chữ số cuối khi thứ tự dòng khác đi. Vì vậy số double chỉ giữ 12 chữ số, tính từ số lớn nhất trong dòng so sánh: tổng cỡ một tỷ vẫn đúng tới hai chữ số lẻ. Cột kiểu decimal thì giữ chính xác.
 
 `harness recon report` vẽ mỗi bridge thành dạng thác nước, từ tổng bên trái tới tổng bên phải.
 
@@ -77,8 +80,9 @@ uv run harness breaks update brk-0123456789ab --status investigating --owner me@
 - Cùng đối soát, môi trường, partition và số đo thì luôn là cùng một break. Chạy lại thì tăng `occurrences`.
 - Chỉ một lần chạy mới đóng được break, khi hai bên khớp lại. Nếu lệch trở lại thì break mở lại và hạn xử lý tính từ đầu.
 - `governance/policies/change.yaml` đặt số giờ cho từng mức nghiêm trọng ở `break_sla_hours`. `breaks list` cho thấy hạn và break nào đã trễ.
-- `accepted` cần `--role`, `--resolution` và các vai trò mà ma trận duyệt đòi cho `accepted_difference`. Agent bị từ chối. Chấp nhận rồi thì không còn tính hạn và không còn chặn cổng. Độ lệch lớn thêm thì break mở lại.
+- `accepted` cần `--role`, `--resolution` và các vai trò mà ma trận duyệt đòi cho `accepted_difference`. Agent bị từ chối. Break đã chấp nhận thì không còn hạn và không chặn cổng nào. Độ lệch lớn thêm hoặc đổi dấu thì break mở lại.
 - Break đã chấp nhận không làm V13 xanh. Muốn vậy thì sửa dữ liệu, hoặc ghi dung sai hay một mục bridge kèm lý do vào spec để được review.
 - Break critical chưa ai xử lý thì giữ migration ở ngoài `verified`, `approved` và `cut_over`. Việc này chỉ có tác dụng trên máy có kho break, vì CI không thấy kho đó.
+- Chấp nhận break yếu hơn ký duyệt ở cổng: không có chữ ký nào, và harness tin tên trong `--by` nếu không có biến môi trường của agent. Hook không cho agent sửa `.harness/`. Điều gì bên nghiệp vụ thật sự chấp nhận thì nên ghi vào spec, dưới dạng dung sai hoặc mục bridge (Q-109).
 
 Gặp break thì làm gì: [Xử lý sự cố](troubleshooting.md#đối-soát-bị-lệch).

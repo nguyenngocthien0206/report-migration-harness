@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
-from collections.abc import Mapping
+import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any
@@ -14,6 +15,8 @@ from harness.core.parity.values import number_of
 
 # A float carries noise far below any amount: values are compared with this many decimals.
 DECIMALS = Decimal(1).scaleb(-6)
+DIGITS = 12
+NO_NUMBER = "A value is no finite number, so both sides have to be the same."
 
 
 def number(value: Any) -> Decimal | None:
@@ -22,6 +25,24 @@ def number(value: Any) -> Decimal | None:
     if found is None or not found.is_finite():
         return None
     return found.quantize(DECIMALS) if isinstance(value, float) else found
+
+
+def settled(values: Sequence[Any]) -> list[Any]:
+    """Round the doubles among the values of one line to digits that do not depend on row order.
+
+    A sum of doubles changes in its last digits when the rows come in another order. So a double
+    keeps 12 digits, counted from the largest value of the line. Exact decimals stay as they are.
+    """
+    numbers = [item for item in map(number_of, values) if item is not None and item.is_finite()]
+    largest = max(map(abs, numbers), default=Decimal(0))
+    before = largest.adjusted() + 1 if largest else 0
+    step = Decimal(1).scaleb(-min(8, max(0, DIGITS - max(0, before))))
+    return [
+        Decimal(repr(item)).quantize(step)
+        if isinstance(item, float) and math.isfinite(item)
+        else item
+        for item in values
+    ]
 
 
 def text(value: Any) -> str | None:
@@ -62,6 +83,7 @@ class Line:
     diff: Decimal | None = None
     unexplained: Decimal | None = None
     tolerance: Decimal = Decimal(0)
+    relative: bool = False  # the tolerance is a share of `right`, so it shows what `right` is
     root_cause: str | None = None
     detail: str = ""
     bridge: tuple[Contribution, ...] = ()
@@ -96,7 +118,7 @@ class Line:
             "right": self.shown(self.right),
             "diff": self.shown(self.diff),
             "unexplained": self.shown(self.unexplained),
-            "tolerance": text(self.tolerance),
+            "tolerance": self.shown(self.tolerance) if self.relative else text(self.tolerance),
             "passed": self.passed,
             "root_cause": self.root_cause,
             "detail": self.detail,
@@ -131,8 +153,8 @@ class Result:
 
     @property
     def passed(self) -> bool:
-        """Tell whether both sides tie out."""
-        return not self.failed
+        """Tell whether both sides tie out. Nothing compared is nothing proven."""
+        return bool(self.lines) and not self.failed
 
     def as_mapping(self) -> dict[str, Any]:
         """Return the result for JSON: every line of L2 and L4, else only those that failed."""
@@ -151,19 +173,49 @@ class Result:
         }
 
 
-def compared(line: Line, rel_tolerance: Decimal = Decimal(0), *, emptied: bool = False) -> Line:
+def compared(
+    line: Line,
+    rel_tolerance: Decimal = Decimal(0),
+    *,
+    emptied: bool = False,
+    one_side: bool = False,
+) -> Line:
     """Return a line of numbers with its difference and whether it is within tolerance.
 
     A side without a value is `None`: the partition exists on one side only, which fails. With
     `emptied` the bridge takes away every row of the left side, so the right one has none.
+    `one_side` says that a side has no rows of the partition, whatever its values are.
     """
     left, right = number(line.left), number(line.right)
+    if any(
+        value is not None and found is None
+        for value, found in ((line.left, left), (line.right, right))
+    ):
+        return _same(line)
     moved = sum((item.amount for item in line.bridge), Decimal(0))
     zero = Decimal(0)
     diff = (right or zero) - (left or zero)
     unexplained = diff - moved
     allowed = max(line.tolerance, abs(rel_tolerance * (right or zero)))
     bridged = all(item.passed for item in line.bridge)
-    one_side = (line.left is None) != (line.right is None) and not (emptied and line.right is None)
-    passed = bridged and not one_side and abs(unexplained) <= allowed
-    return replace(line, diff=diff, unexplained=unexplained, tolerance=allowed, passed=passed)
+    alone = one_side or (
+        (line.left is None) != (line.right is None) and not (emptied and line.right is None)
+    )
+    return replace(
+        line,
+        diff=diff,
+        unexplained=unexplained,
+        tolerance=allowed,
+        relative=allowed > line.tolerance,
+        passed=bridged and not alone and abs(unexplained) <= allowed,
+    )
+
+
+def _same(line: Line) -> Line:
+    """Compare what cannot be subtracted: a date, a text, or a number that is not finite."""
+    finite = all(
+        found is None or found.is_finite() for found in map(number_of, (line.left, line.right))
+    )
+    passed = finite and not line.bridge and type(line.left) is type(line.right)
+    passed = passed and line.left == line.right
+    return replace(line, passed=passed, detail="" if passed else NO_NUMBER)

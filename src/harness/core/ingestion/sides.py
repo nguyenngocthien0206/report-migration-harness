@@ -135,6 +135,8 @@ def read_sides(
         checksums = reader.checksums
         checks = compare(job, merge(job, source), merge(job, here), checksums)
         found = Sides(job, partition, source, here, checks, checksums, warnings=reader.warnings)
+        if later and reader.waiting:
+            found.warnings.append(f"{reader.waiting} rows of the source wait for the next load.")
         differ = {name for name in {*source, *here} if not _same(job, source, here, name)}
         if job.source.type == "file":
             differ &= set(here)  # a file that landing does not know may simply wait for its load
@@ -192,6 +194,7 @@ class _Reader:
         self.job, self.root, self.secrets, self.table = job, root, secrets, landing
         self.checksums: dict[str, tuple[str, list[str]]] = {}
         self.warnings: list[str] = []
+        self.waiting = 0  # rows of the source that came after the last load
 
     def source(self) -> Iterable[Row]:
         """Yield the rows that landing must have."""
@@ -226,13 +229,15 @@ class _Rows(_Reader):
 
     def source(self) -> Iterator[Row]:
         """Yield the rows up to the highest cursor. A row without one never loads, so it counts."""
-        cursor = self.job.cursor
+        cursor, self.waiting = self.job.cursor, 0
         for row in self._read():
             value = row[cursor] if cursor and self.last is not None else None
             if value is None or value <= self.last:
                 yield row
-            elif self.job.keys:
-                self.late.add(key_of(self.job, row))
+            else:
+                self.waiting += 1
+                if self.job.keys:
+                    self.late.add(key_of(self.job, row))
 
     def landing(self) -> Iterator[Row]:
         """Yield the rows of landing, without those that a newer row will replace."""
