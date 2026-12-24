@@ -59,7 +59,7 @@ uv run harness state set RET-001 blocked --note "Waiting for the owner."
 
 A state written by hand is only partly detected: CI sees a step back, and lint sees a missing `oracle_hash`. `harness signoff status` shows a gate passed without a valid record.
 
-Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today `extracted`, `analyzed` (with a valid G1 record), `implemented` (after `harness verify` ran on the current files), `blocked`, `retire_without_migration` and moving back work.
+Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today `extracted`, `analyzed` (with a valid G1 record), `ingestion_ready` (after `harness verify` showed V4 and every L0 and L1 passing on the current files), `implemented` (after `harness verify` ran on the current files), `blocked`, `retire_without_migration` and moving back work.
 
 ## Verify
 
@@ -83,9 +83,10 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V7 quality | The ODCS quality rules of the contracts and the pack checks they name. Only findings of severity `error` fail the step. |
 | V8 metric conformance | For every mart column with `harness.metricRef`, on every fixture of the metric: the fixture rows go into the `in.*` contracts that implement the metric's entity (`harness.implementsReference`, mapped through `harness.columnMap`), the transforms up to the mart run as canonical SQL in memory, and the mart column is compared with `expected` at fixture-total level (Q-088). The metric also runs through `bindings.semantic.default`. Only the `in.*` inputs the mart reads count: exactly one per entity, with the major of the reference contract. Findings: `V8/fixture`, `V8/binding`, `V8/metric`; a binding whose tool is not installed gives a `V8/binding` warning and is left out. Needs no build. `skipped` when no mart column names a metric. |
 | V9 parity | The legacy oracle of every case of `parity.cases` against the built mart, as SPEC 11.1 describes. See [Parity](#parity). |
-| V10 to V14 | `skipped` for now. The note names the problem that adds the step. |
+| V13 reconciliation | L0, L1, L2 and L4 of the migration on what V4 landed and V5 built. The note names a level that has no reconciliation. It never reads or writes the [breaks](pipelines.md#breaks) of an environment, so an accepted break does not turn it green. |
+| V10 to V12, V14 | `skipped` for now. The note names the problem that adds the step. |
 
-- V1 to V4 stop at the first failing step; the steps after it are `skipped` with a note. V5 stops V5b only when the build itself failed; a transform left out fails V5 but V5b still compares the rest. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061). V8 runs on fixtures, so it needs no build: it runs after V1 to V3 passed, also when V4 or V5 failed, and before V9, so a changed mart formula fails V8 first. V9 runs when the target transform was built; otherwise it is `skipped`.
+- V1 to V4 stop at the first failing step; the steps after it are `skipped` with a note. V5 stops V5b only when the build itself failed; a transform left out fails V5 but V5b still compares the rest. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061). V8 runs on fixtures, so it needs no build: it runs after V1 to V3 passed, also when V4 or V5 failed, and before V9, so a changed mart formula fails V8 first. V9 and V13 run when the transforms were built; otherwise they are `skipped`.
 - When V4 or V5 is not selected, it still runs for the steps that need it, and its failures are reported by the first of those steps.
 - `--steps` takes `V1-V7`, `V3,V6` or `V5b`. A range follows the order above, so `V1-V7` includes V5b.
 - `--binding transform=<b>` chooses the binding of V5; V5b uses the other full binding that is installed.
@@ -112,10 +113,13 @@ Verify writes `migrations/<folder>/evidence/summary.json`, checked against `evid
 | `hashes` | `oracle` (the recorded oracle hash), `inputs` (the neutral files the migration uses) and `rendered` (the renders of the transform bindings). |
 | `steps` | Status, findings, duration, artifacts and notes of each step. |
 | `parity` | `cases`: for each case its oracle mode, the rows on each side, matched keys, missing keys on each side, measure failures, accepted differences applied and the totals per measure. |
+| `reconciliation` | `recons`: for each one its level, whether it passed, and how many comparisons it made and failed. Details are in `evidence/recon.md`. |
 
 No secret is written (SEC-003): the value of every variable that a `*_secret_ref` of `harness.yaml` names is masked.
 
-`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `verified` waits for V8 and V10 to V14.
+`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `ingestion_ready` needs the same hash, with V4 and every L0 and L1 of the migration passed. `verified` waits for V8 and V10 to V14.
+
+A critical [break](pipelines.md#breaks) that nobody settled blocks `verified`, `approved` and `cut_over`.
 
 ### Parity
 

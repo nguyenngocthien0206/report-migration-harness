@@ -60,7 +60,7 @@ Details: [Ingestion](ingestion.md#bindings), [Transforms](transforms.md#bindings
 
 | Command | Does |
 | --- | --- |
-| `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Load what is new into `.local/target.duckdb`, then compare source and landing (L0). `--binding` runs another binding in a schema of its own. Exit 1 on a difference. |
+| `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Load what is new into `.local/target.duckdb`, then compare source and landing (L0) per partition and update the breaks. `--binding` runs another binding in a schema of its own. Exit 1 on a difference. |
 
 Details: [Ingestion](ingestion.md).
 
@@ -85,7 +85,7 @@ Details: [Canonical SQL](canonical-sql.md).
 
 | Command | Does |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V10 to V14 `skipped`; V8 is `skipped` when no mart column has `harness.metricRef`. V1 to V5 stop at the first failure. V9 writes `evidence/parity.md` and `evidence/diffs/`. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, a platform other than `duckdb` or a parity block that does not fit the oracle or the contract, 3 when the legacy server cannot be reached in mode `live`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V10 to V12 and V14 `skipped`; V8 is `skipped` when no mart column has `harness.metricRef`. V1 to V5 stop at the first failure. V9 writes `evidence/parity.md` and `evidence/diffs/`, V13 writes `evidence/recon.md`. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, a platform other than `duckdb` or a parity block that does not fit the oracle or the contract, 3 when the legacy server cannot be reached in mode `live`. |
 
 Details: [Lifecycle](lifecycle.md#verify).
 
@@ -153,6 +153,30 @@ All commands take `--root DIR` and `--json`. `--base REF` names the branch or co
 | `harness refdata status [<id>]...` | Show whether the version of each table is approved, and why not. Exit 1 when one is not. |
 
 Details: [Transforms](transforms.md#reference-data).
+
+## harness recon
+
+All commands take `--root DIR` and `--json`.
+
+| Command | Does |
+| --- | --- |
+| `harness recon generate` | Write the L0, L1 and L2 specs that nobody has to write to `build/recon/`. Lists what has to be written by hand, with the reason. |
+| `harness recon run [--id R \| --migration ID \| --wave W] [--level L0\|L1\|L2\|L4] [--env dev]` | Compare the two sides of each reconciliation and update the breaks of the environment. `--level` also narrows `--migration` and `--wave`. Default: all; data that is not there yet is listed as skipped. Exit 1 on a difference or a control figure without a valid sign-off, 2 when something asked for by name has no data. |
+| `harness recon report [--env dev]` | Write the last results to `build/recon/report.<env>.md` and `.html`. Exit 2 when nothing ran yet. |
+
+Details: [Pipelines](pipelines.md#reconciliation).
+
+## harness breaks
+
+All commands take `--root DIR` and `--json`.
+
+| Command | Does |
+| --- | --- |
+| `harness breaks list [--env E] [--status S] [--recon R] [--open]` | List breaks, those with the closest deadline first. `--open` leaves out what is resolved or accepted. |
+| `harness breaks show <id> [--env dev]` | Show one break and everything that happened to it. |
+| `harness breaks update <id> [--env dev] [--status S] [--root-cause C] [--owner O] [--resolution T] [--incident I] [--role R] [--by P]` | Record a cause, an owner or a decision, also in the audit log. `accepted` needs `--role` and `--resolution` and is refused for agents (exit 1). `resolved` is refused for everybody: only a run resolves a break. |
+
+Details: [Pipelines](pipelines.md#breaks).
 
 ## harness signoff
 

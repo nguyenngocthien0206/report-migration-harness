@@ -60,7 +60,7 @@ Chi tiết: [Ingestion](ingestion.md#binding), [Transforms](transforms.md#bindin
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Nạp phần mới vào `.local/target.duckdb`, rồi so nguồn với landing (L0). `--binding` chạy binding khác trong schema riêng. Mã thoát 1 khi có khác biệt. |
+| `harness ingest run <spec> [--binding B] [--env dev] [--root DIR] [--json]` | Nạp phần mới vào `.local/target.duckdb`, rồi so nguồn với landing (L0) theo từng partition và cập nhật các break. `--binding` chạy binding khác trong schema riêng. Mã thoát 1 khi có khác biệt. |
 
 Chi tiết: [Ingestion](ingestion.md).
 
@@ -85,7 +85,7 @@ Chi tiết: [Canonical SQL](canonical-sql.md).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V10 tới V14 ghi `skipped`; V8 ghi `skipped` khi không cột mart nào có `harness.metricRef`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V10 tới V12 và V14 ghi `skipped`; V8 ghi `skipped` khi không cột mart nào có `harness.metricRef`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`, V13 ghi `evidence/recon.md`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
 
 Chi tiết: [Vòng đời](lifecycle.md#verify).
 
@@ -153,6 +153,30 @@ Mọi lệnh nhận `--root DIR` và `--json`. `--base REF` là nhánh hoặc co
 | `harness refdata status [<id>]...` | Cho biết phiên bản của từng bảng đã được duyệt chưa và vì sao. Mã thoát 1 khi còn bảng chưa được duyệt. |
 
 Chi tiết: [Transforms](transforms.md#dữ-liệu-tham-chiếu).
+
+## harness recon
+
+Mọi lệnh nhận `--root DIR` và `--json`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness recon generate` | Ghi các spec L0, L1, L2 tự sinh vào `build/recon/`. Liệt kê những gì phải viết tay kèm lý do. |
+| `harness recon run [--id R \| --migration ID \| --wave W] [--level L0\|L1\|L2\|L4] [--env dev]` | So hai bên của từng đối soát và cập nhật các break của môi trường. `--level` cũng thu hẹp được `--migration` và `--wave`. Mặc định: tất cả; dữ liệu chưa có thì được liệt kê là bỏ qua. Mã thoát 1 khi có khác biệt hoặc số liệu đối chứng thiếu chữ ký hợp lệ, 2 khi thứ được gọi đích danh chưa có dữ liệu. |
+| `harness recon report [--env dev]` | Ghi kết quả gần nhất vào `build/recon/report.<env>.md` và `.html`. Mã thoát 2 khi chưa chạy gì. |
+
+Chi tiết: [Pipeline](pipelines.md#đối-soát).
+
+## harness breaks
+
+Mọi lệnh nhận `--root DIR` và `--json`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness breaks list [--env E] [--status S] [--recon R] [--open]` | Liệt kê các break, hạn gần nhất đứng trước. `--open` bỏ ra những gì đã đóng hoặc đã chấp nhận. |
+| `harness breaks show <id> [--env dev]` | Cho xem một break và mọi việc đã xảy ra với nó. |
+| `harness breaks update <id> [--env dev] [--status S] [--root-cause C] [--owner O] [--resolution T] [--incident I] [--role R] [--by P]` | Ghi nguyên nhân, người phụ trách hoặc quyết định, ghi cả vào audit log. `accepted` cần `--role` và `--resolution`, agent bị từ chối (mã thoát 1). `resolved` thì ai cũng bị từ chối: chỉ một lần chạy mới đóng được break. |
+
+Chi tiết: [Pipeline](pipelines.md#chỗ-lệch).
 
 ## harness signoff
 

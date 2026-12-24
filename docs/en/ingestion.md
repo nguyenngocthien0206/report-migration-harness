@@ -71,7 +71,7 @@ A new column is only filled in rows that load from now on. Older rows stay null,
 
 ## L0: source against landing
 
-After every run the harness reads both sides again and compares row count, money totals, a checksum per column, the highest cursor value, deleted rows and the checksum of every file. A difference gives exit code 1 and changes nothing. For databases, the highest cursor value is read before the load, so rows that a binding missed show up even when nothing loaded.
+After every run the harness reads both sides again and compares row count, money totals, a checksum per column, the highest cursor value, deleted rows and the checksum of every file, in total and per partition. A difference gives exit code 1, opens a [break](pipelines.md#breaks) that names the partition, and changes nothing in the data. For databases, the highest cursor value is read before the load, so rows that a binding missed show up even when nothing loaded.
 
 Both sides are read whole, so on a large source this takes as long as a full load. An API is read once more before the load, to see every field. A source that changes during the run can make L0 red; the next run settles it.
 

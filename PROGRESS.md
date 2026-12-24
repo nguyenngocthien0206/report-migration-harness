@@ -62,6 +62,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-24 (`reconciliation`): a generated L2 comes from the metric definition, never from the SQL of the mart; what cannot be derived is listed with the reason and REC-001 asks for a hand-written spec. Replacing a generated spec is `guard/override` in every state and needs the owner's label (SPEC 25.2).
+- 2026-12-24 (`reconciliation`): L0 leaves out rows that changed after the last load on both sides, so waiting rows are no break; `ingestion_gap` is only named when the lost rows explain the whole difference. A break exists per partition and measure, so the 5 orders of `--gap` give two breaks (row count and amount) in one partition.
+- 2026-12-24 (`reconciliation`): V13 never reads or writes the break store; `ingestion_ready` needs V4 and every L0 and L1 passed in current evidence. The verify inputs hash now covers the hand-written recons that a migration uses without listing them, and their control figures.
 - 2026-12-24 (owner, `reconciliation`): the root gets a hand-written L2 for RET-001 until `industry-packs` binds the mart to a metric; L4 is proven in a test project and the root gets a signed control figure with G2; an accepted break stops the SLA clock and the gate block, but V13 stays red until the data, a tolerance or a bridge changes.
 - 2026-12-23 (owner, `reference-data`): a steward approves a change with the record `reference_data/<domain>/<name>.approval.yaml`, which counts like a gate sign-off; the label `oracle-change-approved` does not replace it. A new table needs one too. The four demo tables live at the root. The impact shows totals, changed rows and the difference per grouping column.
 - 2026-12-23 (`reference-data`): the core reads and checks a CSV once and gives both bindings the same rows, as a job with `rows` instead of SQL; `plain_sql` inserts them, `dbt` loads a seed with every value in quotes, because DuckDB guesses the quote and comment characters. An empty cell is null and the word null is refused (Q-100); ranges hold both ends (Q-101).
@@ -184,6 +187,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-104 (`counts` on L2 and L4), Q-105 (overlapping bridge items), Q-106 (who accepts a break), Q-107 (partitions of L0), Q-108 (when a deadline starts again), from `reconciliation`, each with a default in use.
 - Q-100 (null in a CSV), Q-101 (both ends of a range), Q-102 (who approves, and when the data owner is added), Q-103 (what "before" means and the check against consumers), from `reference-data`, each with a default in use.
 - Q-091 (materialization of patterns that keep rows), Q-092 (validity columns of `snapshot`, version keys), Q-093 (null milestones), Q-094 (bridge weights), Q-095 (`:unknown_member`), Q-096 (detection of TRF-006 and TRF-007), Q-097 (run time of a history), Q-098 (calendar and holidays columns, fiscal year name), Q-099 (histories in V8), from `modeling-patterns`, each with a default in use. Q-043 is answered for weeks (`week_start` of the calendar); Q-080 moves to `industry-packs`.
 - Q-088 (V8 at fixture-total level), Q-089 (MetricFlow adaptations, native design), Q-090 (Ossie folding and unsupported constructs), from `semantic-layer`, each with a default in use. Q-004, Q-005 and Q-015 are resolved.
@@ -206,6 +210,15 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `reconciliation`:
+- `industry-packs`: replace the hand-written `reconciliations/retail/l2_monthly_net_revenue.recon.yaml` by the generated one when the mart names a metric; add recons for the other seven migrations and signed control figures at the root. SPEC 24 criterion 12 for all demo migrations is complete only then; today it holds for RET-001 (L0 to L2 at the root, L4 in a test project).
+- The break store is outside Git, so CI does not see it. A critical break blocks a gate only on the machine that has the store.
+- `orchestration`: recon nodes in pipelines and `schedule` of a recon spec are not run. `monitoring-and-alerting`: nobody is told about an overdue break; `breaks list` shows it.
+- L1 reads a quarantine table when there is one; no staging transform writes one yet.
+- L0 reads the source whole, twice when rows are missing. Page counts of APIs are not compared (from `ingestion`).
+- `ingest run` keeps the rows it landed when L0 fails.
+- `governance/policies/change.yaml` has no freeze windows; the owner adds them, and `operations` will read them.
+
 From `reference-data`:
 - The `valid_from` dates of the four demo tables come from no legacy source; the owner accepted them because they cover all demo data.
 - CI has no landing data, so the guard cannot compute the totals of an approval again. It checks the hashes, the signature or review, the list of marts, and that the record does not deny a move behind a control figure. In `solo`, `approve` computes the impact again; in `enterprise` nothing does, so reviewers run `harness refdata impact` themselves.
@@ -259,7 +272,7 @@ From `excel-logic-extraction`:
 From `verify-pipeline`:
 - No shipped contract uses a pack-check rule: the fixture and `evals/reference` mart contracts are oracle-hashed, and the root contracts must equal them. The format is shown in the docs and the tests.
 - `hashes.rendered` covers the transform renders only; ingestion renders are not hashed yet.
-- No step lists `artifacts` yet, so G3 reviews `summary.json` only; `parity` and `reconciliation` must list their `evidence/...` files.
+- No step lists `artifacts` yet, so G3 reviews `summary.json` only; `parity` and `reconciliation` must list their `evidence/...` files. (Solved: V9 lists `parity.md` and the diffs, V13 lists `recon.md`.)
 - The root `migrations/RET-001-…/evidence/summary.json` is not committed: it changes with every run and RET-001 is still `inventoried`. (Committed by `parity`, owner's decision 2026-12-23.)
 - SPEC ties persona tests (V10) to access policies, but the problem files give V10 to V12 to `agent-runtime`; verify follows the problem files. Worth a look at the next `/change-request`. V13 now belongs to `reconciliation`, as SPEC says (owner, 2026-12-23).
 - The full verify of RET-001 takes about 30 s (plain_sql) and the heavy verify tests about 4 minutes; they run in their own CI part.
@@ -300,7 +313,7 @@ From `transforms`:
 
 From `ingestion`:
 - `platform-rendering`: native bindings are chosen by `harness plan`, but none can be rendered. Their `maturity` is `unknown` in the profiles where no page gave a status (Q-006). `harness.physical` is checked and not rendered. The Fabric profile describes the Warehouse, not the Lakehouse.
-- `reconciliation`: L0 reads both sides whole after every run. Partitions, breaks and page counts of APIs are missing. A run that fails L0 has already landed its rows.
+- L0 reads both sides whole after every run, and a run that fails L0 has already landed its rows. (Partitions and breaks solved by `reconciliation`; page counts of APIs are still missing.)
 - An API whose filter means "later than" never returns a record that arrives late with exactly the last time. The demo API works like this. L0 shows the gap.
 - Not supported by any binding that runs here: `cdc`, `deletes: hard`, `scd2`, `xlsx`, SFTP, object storage, `archive_after_load`, and `stream` and `saas` sources. `harness plan` says so.
 - `dlt` only runs against DuckDB here. Its other destinations are accepted by `harness plan`, but nobody has run them.
@@ -347,7 +360,7 @@ From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 From `artifact-validation`, for later problems:
 - `report-layer`: `replaces` in a report spec is not resolved to a workbook.
 - `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only. (Solved by `pack-framework`: PCK-001 compares them both ways.)
-- `reconciliation`: `provided_at` in the control figure example has the offset +07:00, against D-038.
+- `provided_at` in the control figure example has the offset +07:00, against D-038. It is an oracle that the business writes, and nothing computes with the time, so `reconciliation` left it. A change of the example needs the owner.
 - `monitoring-and-alerting`: argument names of ODCS `library` checks are not validated, and custom quality engines in a contract could carry tool syntax.
 - `${VAR}` in `harness.yaml` only works in free text values, not in fields with a fixed list or a number.
 

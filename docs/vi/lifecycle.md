@@ -59,7 +59,7 @@ uv run harness state set RET-001 blocked --note "Đang chờ chủ báo cáo."
 
 Trạng thái ghi bằng tay chỉ bị phát hiện một phần: CI thấy việc lùi trạng thái, lint thấy thiếu `oracle_hash`. `harness signoff status` cho thấy cổng nào đã qua mà không có bản ghi hợp lệ.
 
-Một số điều kiện hiện chưa kiểm tra được. Cho tới khi problem phụ trách phần đó được giải, harness từ chối chuyển sang các trạng thái này thay vì tin lời người dùng. Hiện chạy được `extracted`, `analyzed` (khi có bản ghi G1 hợp lệ), `implemented` (sau khi `harness verify` đã chạy trên các file hiện tại), `blocked`, `retire_without_migration`, và lùi trạng thái.
+Một số điều kiện hiện chưa kiểm tra được. Cho tới khi problem phụ trách phần đó được giải, harness từ chối chuyển sang các trạng thái này thay vì tin lời người dùng. Hiện chạy được `extracted`, `analyzed` (khi có bản ghi G1 hợp lệ), `ingestion_ready` (sau khi `harness verify` cho thấy V4 và mọi L0, L1 đều đạt trên các file hiện tại), `implemented` (sau khi `harness verify` đã chạy trên các file hiện tại), `blocked`, `retire_without_migration`, và lùi trạng thái.
 
 ## Verify
 
@@ -83,9 +83,10 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V7 quality | Các quality rule ODCS của contract và các pack check mà chúng gọi. Chỉ finding có severity `error` mới làm bước này fail. |
 | V8 metric conformance | Với mỗi cột mart có `harness.metricRef`, trên mỗi fixture của metric: các dòng fixture được đổ vào những contract `in.*` hiện thực entity của metric (`harness.implementsReference`, map qua `harness.columnMap`), các transform tới mart chạy bằng canonical SQL trong bộ nhớ, rồi cột mart được so với `expected` ở mức tổng của fixture (Q-088). Metric cũng được chạy qua `bindings.semantic.default`. Chỉ tính các input `in.*` mà mart đọc: mỗi entity đúng một input, cùng major với reference contract. Finding: `V8/fixture`, `V8/binding`, `V8/metric`; binding nào chưa cài tool thì cho một cảnh báo `V8/binding` và bị bỏ ra. Không cần build. Ghi `skipped` khi không cột mart nào trỏ tới metric. |
 | V9 parity | Oracle legacy của mọi case trong `parity.cases` so với mart đã build, như SPEC 11.1 mô tả. Xem [Parity](#parity). |
-| V10 tới V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
+| V13 reconciliation | L0, L1, L2 và L4 của migration trên những gì V4 đã nạp và V5 đã build. Note ghi tên mức nào chưa có đối soát. Bước này không đọc và không ghi các [break](pipelines.md#chỗ-lệch) của môi trường, nên break đã chấp nhận không làm nó xanh. |
+| V10 tới V12, V14 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
 
-- V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061). V8 chạy trên fixture nên không cần build: nó chạy khi V1 tới V3 đã đạt, kể cả khi V4 hay V5 fail, và chạy trước V9, nên công thức mart bị sửa thì V8 fail trước. V9 chạy khi transform target đã được build; nếu không thì ghi `skipped`.
+- V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061). V8 chạy trên fixture nên không cần build: nó chạy khi V1 tới V3 đã đạt, kể cả khi V4 hay V5 fail, và chạy trước V9, nên công thức mart bị sửa thì V8 fail trước. V9 và V13 chạy khi các transform đã được build; nếu không thì ghi `skipped`.
 - Khi V4 hoặc V5 không được chọn, nó vẫn chạy cho các bước cần nó, và lỗi của nó được báo ở bước đầu tiên trong các bước đó.
 - `--steps` nhận `V1-V7`, `V3,V6` hoặc `V5b`. Một khoảng đi theo thứ tự ở bảng trên, nên `V1-V7` có cả V5b.
 - `--binding transform=<b>` chọn binding cho V5; V5b dùng binding full còn lại đã được cài.
@@ -112,10 +113,13 @@ Verify ghi `migrations/<thư mục>/evidence/summary.json`, được kiểm theo
 | `hashes` | `oracle` (oracle hash đã ghi), `inputs` (các file neutral mà migration dùng) và `rendered` (bản render của các transform binding). |
 | `steps` | Trạng thái, finding, thời gian, artifact và note của từng bước. |
 | `parity` | `cases`: với mỗi case là oracle mode, số dòng mỗi bên, số khóa khớp, số khóa thiếu ở mỗi bên, số measure lệch, số accepted difference đã áp và tổng theo từng measure. |
+| `reconciliation` | `recons`: với mỗi đối soát là mức, có đạt không, đã so bao nhiêu và lệch bao nhiêu. Chi tiết nằm ở `evidence/recon.md`. |
 
 Không secret nào được ghi ra (SEC-003): giá trị của mọi biến mà một `*_secret_ref` trong `harness.yaml` trỏ tới đều bị che.
 
-`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại, và trong đó V1 tới V7 cùng V5b đều đã chạy và đạt (Q-060). Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. Bản ghi sign-off và `status`, `history` của manifest không nằm trong hash, nên việc yêu cầu ký duyệt hay chuyển trạng thái không làm evidence cũ đi. `verified` còn chờ V8 và V10 tới V14.
+`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại, và trong đó V1 tới V7 cùng V5b đều đã chạy và đạt (Q-060). Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. Bản ghi sign-off và `status`, `history` của manifest không nằm trong hash, nên việc yêu cầu ký duyệt hay chuyển trạng thái không làm evidence cũ đi. `ingestion_ready` cũng cần đúng hash đó, với V4 và mọi L0, L1 của migration đều đạt. `verified` còn chờ V8 và V10 tới V14.
+
+[Break](pipelines.md#chỗ-lệch) critical chưa ai xử lý thì chặn `verified`, `approved` và `cut_over`.
 
 ### Parity
 

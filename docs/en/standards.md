@@ -72,4 +72,6 @@ The meaning of each rule is written in its catalog entry (`src/harness/core/stan
 - **MOD-005:** checks `packs.lock`, the generated file that can be rebuilt offline; CODEOWNERS is GOV-004, and `build/` is never committed.
 - **GOV-003:** a policy past its `review_date` is a warning, and an error after 30 days.
 - **NAM-002:** reserved. SPEC 14 counts four ids for three naming checks (Q-054).
+- **REC-001:** counts generated specs. It is red when a spec cannot be generated and nobody wrote it, and gives the reason.
+- **REC-003:** reads files only: a sign-off record of G2 or later holds the current hash of the control figures, approved by the data owner. `harness recon run` also judges whether that approval counts.
 - **SQL-001:** runs sqlfluff with `standards/sql/.sqlfluff` as a separate program. Install it with `uv sync --extra sqlfluff`.
