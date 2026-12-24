@@ -17,6 +17,7 @@ from harness.core.parity.values import number_of
 DECIMALS = Decimal(1).scaleb(-6)
 DIGITS = 12
 EXACT = 24  # digits before the point that decimal arithmetic still takes as they are
+MOVED = "The bridge takes rows away, and what that does to a value that is no number is unknown."
 NO_NUMBER = "A value is no finite number, so both sides have to be the same."
 
 
@@ -30,11 +31,13 @@ def number(value: Any) -> Decimal | None:
     return found
 
 
-def settled(values: Sequence[Any]) -> list[Any]:
+def settled(values: Sequence[Any]) -> tuple[list[Any], Decimal]:
     """Round the doubles among the values of one line to digits that do not depend on row order.
 
     A sum of doubles changes in its last digits when the rows come in another order. So a double
     keeps 12 digits, counted from the largest value of the line. Exact decimals stay as they are.
+    The last two values are the ones that are compared. Return also how far the rounding can move
+    their difference: half a step for each of the two that is a double.
     """
     numbers = [item for item in map(number_of, values) if item is not None and item.is_finite()]
     largest = max(map(abs, numbers), default=Decimal(0))
@@ -43,12 +46,13 @@ def settled(values: Sequence[Any]) -> list[Any]:
     if before > EXACT:
         places = DIGITS - before  # whole numbers of this size have more digits than a decimal
     step = Decimal(1).scaleb(-places)
-    return [
+    found = [
         Decimal(repr(item)).quantize(step)
         if isinstance(item, float) and math.isfinite(item)
         else item
         for item in values
     ]
+    return found, step / 2 * sum(isinstance(item, float) for item in values[-2:])
 
 
 def text(value: Any) -> str | None:
@@ -185,12 +189,14 @@ def compared(
     *,
     emptied: bool = False,
     one_side: bool = False,
+    slack: Decimal = Decimal(0),
 ) -> Line:
     """Return a line of numbers with its difference and whether it is within tolerance.
 
     A side without a value is `None`: the partition exists on one side only, which fails. With
     `emptied` the bridge takes away every row of the left side, so the right one has none.
-    `one_side` says that a side has no rows of the partition, whatever its values are.
+    `one_side` says that a side has no rows of the partition, whatever its values are. `slack` is
+    how far the rounding of doubles can move the difference, on top of the tolerance.
     """
     left, right = number(line.left), number(line.right)
     if any(
@@ -213,7 +219,7 @@ def compared(
         unexplained=unexplained,
         tolerance=allowed,
         relative=allowed > line.tolerance,
-        passed=bridged and not alone and abs(unexplained) <= allowed,
+        passed=bridged and not alone and abs(unexplained) <= allowed + slack,
     )
 
 
@@ -222,6 +228,7 @@ def _same(line: Line) -> Line:
     finite = all(
         found is None or found.is_finite() for found in map(number_of, (line.left, line.right))
     )
-    passed = finite and not line.bridge and type(line.left) is type(line.right)
+    moved = any(item.rows for item in line.bridge)  # by how much, nobody can say
+    passed = finite and not moved and type(line.left) is type(line.right)
     passed = passed and line.left == line.right
-    return replace(line, passed=passed, detail="" if passed else NO_NUMBER)
+    return replace(line, passed=passed, detail="" if passed else MOVED if moved else NO_NUMBER)

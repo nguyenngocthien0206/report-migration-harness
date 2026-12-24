@@ -131,7 +131,7 @@ def _chosen(project: Project, found: Catalog, item: Selection) -> tuple[list[str
         raise ConfigError("--id names one reconciliation already. Leave out --level.")
     if item.recon:
         return [found.get(item.recon).id], True
-    everything = {*found.specs, *found.manual}
+    everything = {*found.specs, *found.manual, *found.invalid}
     if item.migration:
         names = set(migration_recons(project, find_migration(project, item.migration)))
     elif item.wave:
@@ -163,9 +163,9 @@ def run_after_load(
     """Return the L0 of a load. Only the planned binding in an environment writes breaks."""
     found = catalog(project, config)
     name = f"rec.l0.{report.spec.removeprefix('ing.')}"
-    if report.sides is None or name not in found.specs:
+    if report.sides is None or name in found.manual:
         return None, Changes()
-    spec, sides = found.specs[name], report.sides
+    spec, sides = found.get(name), report.sides
     if ([sides.partition.name] if sides.partition else []) != list(spec.grain):
         result = run_l0(project, config, environ, spec, report.env)  # an override has its own grain
     else:

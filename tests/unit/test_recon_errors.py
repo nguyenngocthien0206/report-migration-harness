@@ -111,6 +111,25 @@ def test_one_bad_recon_does_not_stop_the_others(root: Path) -> None:
     assert results == {L2, BY_HAND, RECON}
 
 
+def test_an_invalid_file_does_not_stop_the_others(root: Path) -> None:
+    """A break that nobody records because of a typing error elsewhere would be lost."""
+    january(root, 10)
+    (root / BAD_FILE).write_text(spec_with(("counts: false", "counts: maybe"), name=BAD), "utf-8")
+    run = harness(root, "recon", "run", "--level", "L2", code=2)
+    assert {item["id"]: BAD_FILE in item["message"] for item in run.data["errors"]} == {BAD: True}
+    assert RECON in ids(run.data)
+    january(root, 10)  # one that is named runs as well
+    assert BAD_FILE in harness(root, "recon", "run", "--id", BAD, code=2).message
+
+
+def test_an_invalid_override_is_never_replaced_by_the_generated_one(root: Path) -> None:
+    text = spec_with(("counts: false", "counts: maybe"), name=L2)
+    (root / BAD_FILE).write_text(text, "utf-8")
+    run = harness(root, "recon", "run", "--level", "L2", code=2)
+    assert [item["id"] for item in run.data["errors"]] == [L2]
+    assert L2 not in ids(run.data)
+
+
 def test_the_named_recon_stays_one_plain_error(root: Path) -> None:
     write(root, BAD_FILE, spec_with((GROSS, BAD_COLUMN), name=BAD))
     run = harness(root, "recon", "run", "--id", BAD, code=2)

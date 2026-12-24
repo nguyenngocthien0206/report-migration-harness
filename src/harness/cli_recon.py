@@ -40,6 +40,8 @@ def generate(root: RootOption = None, json_output: JsonOption = False) -> None:
     folder = _folder(root)
     project = Project.load(folder)
     found = catalog(project, load_config(folder, os.environ))
+    for why in found.invalid.values():
+        raise ConfigError(why)
     paths = write_catalog(project, found)
     if json_output:
         print_json(

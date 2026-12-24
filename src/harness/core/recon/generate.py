@@ -35,12 +35,15 @@ class Catalog:
     generated: dict[str, dict[str, Any]] = field(default_factory=dict)
     overridden: list[str] = field(default_factory=list)
     manual: dict[str, str] = field(default_factory=dict)
+    invalid: dict[str, str] = field(default_factory=dict)  # written, but `harness lint` is red
     sources: dict[str, str] = field(default_factory=dict)  # generated id -> file it comes from
 
     def get(self, name: str) -> ReconSpec:
         """Return a spec by id, or explain why there is none."""
         if name in self.specs:
             return self.specs[name]
+        if name in self.invalid:
+            raise ConfigError(self.invalid[name])
         if name in self.manual:
             raise ConfigError(f"`{name}` needs a hand-written spec: {self.manual[name]}")
         known = ", ".join(sorted(self.specs)) or "none"
@@ -50,10 +53,15 @@ class Catalog:
 def catalog(project: Project, config: ProjectConfig) -> Catalog:
     """Return the specs of a project. A hand-written one replaces the generated one of its id."""
     found = Catalog()
-    written = {name: _parsed(artifact) for name, artifact in sorted(project.by_id("recon").items())}
+    written = {}
+    for name, artifact in sorted(project.by_id("recon").items()):
+        try:
+            written[name] = ReconSpec.model_validate(artifact.data)
+        except ValidationError:
+            found.invalid[name] = f"{artifact.path} is not valid. Run: harness lint"
     for name, path, make in _wanted(project, config):
         found.sources[name] = path
-        if name in written:
+        if name in written or name in found.invalid:  # never the generated one instead
             found.overridden.append(name)
             continue
         try:
@@ -89,13 +97,6 @@ def write_catalog(project: Project, found: Catalog) -> dict[str, str]:
     for name, path in paths.items():
         write_text(project.root / path, to_yaml(found.generated[name], HEADER))
     return paths
-
-
-def _parsed(artifact: Artifact) -> ReconSpec:
-    try:
-        return ReconSpec.model_validate(artifact.data)
-    except ValidationError as error:
-        raise ConfigError(f"{artifact.path} is not valid. Run: harness lint") from error
 
 
 type Wanted = tuple[str, str, Any]

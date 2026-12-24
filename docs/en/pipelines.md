@@ -38,7 +38,7 @@ uv run harness recon report
 
 - The partition is the first partition column of the landing contract, by day for dates and times. Without one it is the day of the cursor, and for files it is the file.
 - Each partition compares the row count, the sum of each `harness.controlTotal` column, the deleted rows and a checksum per column. Checksums are left out when the row counts differ, because they would always differ too.
-- Rows that changed in the source after the last load are not lost, they wait for the next one. L0 leaves them out on both sides and warns how many there are.
+- Rows that changed in the source after the last load are not lost, they wait for the next one. L0 leaves them out on both sides and warns how many there are. A new file in a folder is different: `recon run` reports it as a break until it is loaded, because nothing in it tells whether a load missed it.
 - When keys are missing in landing although their cursor value is below the highest landed one, no later load brings them. L0 then names the cause `ingestion_gap`.
 
 ### L2: the bridge
@@ -59,7 +59,7 @@ bridge:
 - `counts: true` compares how many partitions both sides have. Rows of an input and rows of a mart cannot be compared.
 - When both sides are empty, L2 and L4 fail, because a filter with a typing error looks the same.
 
-A total of doubles changes in its last digits when the rows come in another order. So a double keeps 12 digits, counted from the largest number of its line: a total of a billion is exact to the cent. Decimal columns stay exact.
+A total of doubles changes in its last digits when the rows come in another order. So a double keeps 12 digits, counted from the largest number of its line: a total of a billion is exact to the cent, one of ten billion to ten cents. What that rounding can move is allowed on top of the tolerance. Decimal columns stay exact.
 
 `harness recon report` shows each bridge as a waterfall, from the left total to the right one.
 
@@ -83,6 +83,6 @@ uv run harness breaks update brk-0123456789ab --status investigating --owner me@
 - `accepted` needs `--role`, `--resolution` and the roles that the approval matrix asks for an `accepted_difference`. An agent is refused. An accepted break has no deadline and blocks no gate. It opens again when the difference grows or changes its sign.
 - An accepted break does not turn V13 green. For that, fix the data, or put a tolerance or a bridge item with its reason in the spec, where it is reviewed.
 - A critical break that nobody settled keeps the migration out of `verified`, `approved` and `cut_over`. This works on the machine that has the break store, since CI does not see it.
-- Accepting a break is weaker than a gate sign-off: nothing is signed, and the harness believes the name in `--by` when no agent variable is set. The hook keeps agents from editing `.harness/`. What the business really accepts belongs in the spec, as a tolerance or a bridge item (Q-109).
+- Accepting a break is weaker than a gate sign-off: nothing is signed, and the harness believes the name in `--by` when no agent variable is set. Outside build mode, the hook keeps agents from editing `.harness/`. What the business really accepts belongs in the spec, as a tolerance or a bridge item (Q-109).
 
 What to do with a break: [Troubleshooting](troubleshooting.md#a-reconciliation-breaks).

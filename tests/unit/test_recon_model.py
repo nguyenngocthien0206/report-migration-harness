@@ -134,11 +134,14 @@ def test_a_number_that_is_not_finite_never_ties_out(
     assert line["detail"]
 
 
-def test_a_bridge_cannot_explain_a_date(root: Path) -> None:
+@pytest.mark.parametrize(("named", "code"), [("true", 1), ("false", 0)])
+def test_a_bridge_cannot_explain_a_date(root: Path, named: str, code: int) -> None:
     """The items of a bridge are amounts, so nobody could tell what they did to a date."""
-    line = one_total(root, "max(order_date)", ALL, 1, BRIDGE)
-    assert not line["passed"]
-    assert line["detail"]
+    bridge = "bridge:\n  - {name: some, description: Some orders.,"
+    bridge += f' predicate: "{named}", expected: reduces}}\n'
+    line = one_total(root, "max(order_date)", ALL, code, bridge)
+    assert line["passed"] is (code == 0)
+    assert ("bridge" in line["detail"]) is (code == 1), "it says why two equal dates fail"
 
 
 # --- a partition on one side only -----------------------------------------------------------------
@@ -328,6 +331,24 @@ def test_noise_ties_out_and_a_small_difference_does_not(root: Path, amount: str,
         f"select * replace (case order_id when 1 then '{amount}' when 2 then '0'"  # noqa: S608
         " else '400' end::double as gross_amount) from {old}",
     )
+    run_tiny(root, code)
+
+
+@pytest.mark.parametrize(("off", "code"), [("0", 0), ("0.2", 1)])
+def test_a_large_total_with_cents_ties_out(root: Path, off: str, code: int) -> None:
+    """Ten billion keep one decimal, and that rounding must not eat a tolerance of half a cent."""
+    amount = "(order_id * 11111111111.13)::decimal(18,2) as gross_amount"
+    staging(root, f"select * replace ({amount}) from {{old}}")  # noqa: S608
+    execute(
+        Project(root),
+        "alter table dev_marts.mart_monthly_net_revenue alter net_revenue type decimal(18,2)",
+        "update dev_marts.mart_monthly_net_revenue m set net_revenue = (select"  # noqa: S608
+        f" round(sum(gross_amount / 1.1), 2) + {off} from dev_staging.stg_salesdb__sales_order s"
+        " where strftime(s.order_date, '%Y-%m') = m.report_month)",
+    )
+    gross = GROSS.replace("sum(gross_amount)", "sum(gross_amount / 1.1)")
+    gross = gross.replace("}\n", ", abs_tolerance: 0.005, reason: Rounded to cents.}\n")
+    write(root, RECON_FILE, spec_with((GROSS, gross)))
     run_tiny(root, code)
 
 

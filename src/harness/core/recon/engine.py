@@ -258,7 +258,7 @@ class _Run:
         rule = self.measures[name]
         counts = COUNTING.match(_aggregate(rule.left_expr, rule.agg)) is not None
         steps = [stage.value(key, name) for stage in stages]
-        *steps, there = settled([*steps, right.value(key, name)])
+        (*steps, there), slack = settled([*steps, right.value(key, name)])
         line = Line(
             tuple(zip(self.spec.grain, key, strict=True)),
             name,
@@ -277,6 +277,7 @@ class _Run:
             Decimal(str(rule.rel_tolerance)),
             emptied=had and not kept,
             one_side=missing is not None,
+            slack=slack,
         )
         return explained(found, self.spec.bridge, missing)
 
