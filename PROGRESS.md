@@ -58,7 +58,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `reconciliation` (SPEC 25) on branch `problem/reconciliation`: plan approved by the owner on 2026-12-24. `reference-data` is merged (PR #23).
+- `reconciliation` (SPEC 25) on branch `problem/reconciliation`: built and reviewed, waiting for the owner to mark it solved. `reference-data` is merged (PR #23).
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -378,6 +378,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-24, `reconciliation`: recon engine for L0, L1, L2 and L4 with generated specs, bridges and signed control figures, `file` break store, `harness recon` and `harness breaks`, V13, `ingestion_ready`, gate block by critical breaks, `guard/override`, REC-001 and REC-003, root L2 of RET-001, Q-104 to Q-110. spec-guardian blocked once (dates and empty sides were green, one bad recon lost the breaks of the run), then passed with follow-ups; all fixed with tests or recorded (Q-109). Full suite 8981 passed, 2 skipped (live tests not run). Next: the owner marks it solved, then `/next-problem`.
 - 2026-12-23, `reference-data`: loading in both bindings, RDM-001, `harness refdata impact|request|approve|status`, the steward's approval in `harness guard`, four draft demo tables, Q-100 to Q-103. spec-guardian blocked once (two tables of one name, a table moved to another domain, a draft edited before the approval, group numbers above 100,000 values, a transform in place of a reference table); all nine findings are fixed with a test each. The owner reviewed the four tables, signed their approvals and marked the problem solved.
 - 2026-12-23, `modeling-patterns`: every SPEC 32 pattern in `plain_sql` and `dbt`, `--run-at`, `:unknown_member`, TRF-006 and TRF-007, core pack 1.2.0 with draft calendar and holidays contracts, TEL-002 and RET-003 goldens, Q-091 to Q-099. spec-guardian blocked once (a change of the preferred binding lost a history; keys checked before the cast; a run that stopped halfway), then passed with follow-ups; all fixed with tests or recorded. Full suite 8404 passed, 2 skipped; after the last small dbt fix the transform, verify and related unit tests ran again, all green. The owner reviewed the calendar and holidays contracts and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `semantic-layer`: metric compiler and fixture runner in `harness.core.semantic`, `harness metrics test|render`, bindings `sql_views`, native `metricflow` and render-only `ossie` 0.1.1, V8 in `harness verify`, `packs/core` 1.1.0 with six draft metrics, reference contracts checked as ODCS 3.2.0, semantic bindings in the profiles. spec-guardian passed with follow-ups; the owner chose native MetricFlow; the findings are fixed with tests or recorded (Q-088 to Q-090). The owner reviewed the core metrics, kept all six and marked it solved. Next: `/next-problem`.
