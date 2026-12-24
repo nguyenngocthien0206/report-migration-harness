@@ -1,7 +1,7 @@
 # `evals`: We cannot tell whether a new model or prompt makes agents better or worse
 
 - **Status:** open
-- **Depends on:** [`agent-runtime`](agent-runtime.md)
+- **Depends on:** [`agent-runtime`](agent-runtime.md), [`telco-pack`](telco-pack.md), [`marketing-pack`](marketing-pack.md)
 - **SPEC:** 17
 
 ## Problem

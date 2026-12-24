@@ -22,10 +22,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `modeling-patterns` | solved | 2026-12-23 | merged in PR #22 |
 | `reference-data` | solved | 2026-12-23 | merged in PR #23 |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
-| `reconciliation` | solved | 2026-12-24 | branch `problem/reconciliation` |
+| `reconciliation` | solved | 2026-12-24 | merged in PR #24 |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
-| `industry-packs` | open | | |
+| `industry-packs` | in-progress | 2026-12-24 | branch `problem/industry-packs`; retail only since the split |
+| `telco-pack` | open | 2026-12-24 | new, split from `industry-packs` |
+| `marketing-pack` | open | 2026-12-24 | new, split from `industry-packs` |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
 | `healthcare-packs` | open | 2026-12-22 | new, D-053 |
@@ -58,10 +60,11 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- None in progress: `reconciliation` is solved (2026-12-24) on branch `problem/reconciliation`, waiting to be merged. Next: `/next-problem`.
+- `industry-packs` (branch `problem/industry-packs`): the retail pack and RET-001 to RET-003. Then `telco-pack` and `marketing-pack`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-24 (owner, `industry-packs`): the problem is split into retail (here), `telco-pack` and `marketing-pack`; the goal is the state `implemented`, because `verified` waits for V10 to V12 and V14; the owner signs G1 and G2 of the three retail migrations at the end; `evals/reference/RET-001` may get declarations only.
 - 2026-12-24 (`reconciliation`): a generated L2 comes from the metric definition, never from the SQL of the mart; what cannot be derived is listed with the reason and REC-001 asks for a hand-written spec. Replacing a generated spec is `guard/override` in every state and needs the owner's label (SPEC 25.2).
 - 2026-12-24 (`reconciliation`): L0 leaves out rows that changed after the last load on both sides, so waiting rows are no break; `ingestion_gap` is only named when the lost rows explain the whole difference. A break exists per partition and measure, so the 5 orders of `--gap` give two breaks (row count and amount) in one partition.
 - 2026-12-24 (`reconciliation`): nothing compared is never green: an L2 or L4 with two empty sides fails, a spec has to compare something, `recon run` without a comparison exits 2. A recon that cannot run does not take the breaks of the others with it.
@@ -207,6 +210,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
 ## New problems discovered
+- 2026-12-24 (owner, plan of `industry-packs`): `telco-pack` and `marketing-pack`, split from `industry-packs`. `report-layer` and `evals` now depend on both, because they need the marts of all 8 migrations.
 - 2026-12-22 (owner's request during `legacy-oracle`): new sources `postgres-mysql-sources`, `oracle-db-source`, `sap-hana-source`, `oracle-otbi-source`, `teradata-source`, `etl-tool-sources`, `bi-tool-sources`; new targets `doris-starrocks-targets`, `open-lakehouse-targets`, `redshift-target`. The source problems need one `/change-request` first ("legacy sources beyond SQL Server": the `legacy.tool` enum of SPEC 5.3, `tsql` in SPEC 6.6, the registry of SPEC 10); the target problems need the platform list of SPEC 10 opened. `legacy-oracle` makes the oracle layer dialect-neutral (owner) so the new sources plug in.
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 

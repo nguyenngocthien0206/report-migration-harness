@@ -26,6 +26,7 @@ This is the point of the whole project.
 - The MCP server refuses data above the `ai_usage` classification ceiling (SPEC 24 criterion 17, moved here from `signoff`)
 
 ## Notes
+- 2026-12-24 (from `industry-packs`): `industry-packs` stops at `implemented`. Of this problem and `report-layer`, the one that is solved last removes the pending entry of `verified` in `lifecycle.py` and moves the migrations there with G3.
 - Verification checkpoint Q-009 (headless CLI flags per agent vendor) is answered here.
 
 ## Log

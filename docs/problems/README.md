@@ -34,7 +34,9 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`reconciliation`](reconciliation.md) | Totals do not tie out, and nobody can explain the difference | `ingestion`, `transforms` | solved |
 | [`parity`](parity.md) | We cannot prove the new output equals the old one, or say why it does not | `verify-pipeline`, `legacy-oracle` | solved |
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | solved |
-| [`industry-packs`](industry-packs.md) | Retail, telco and marketing migrations start from a blank page | `semantic-layer`, `modeling-patterns`, `reference-data` | open |
+| [`industry-packs`](industry-packs.md) | Retail migrations start from a blank page, and no pack shows how it is done | `semantic-layer`, `modeling-patterns`, `reference-data` | in-progress |
+| [`telco-pack`](telco-pack.md) | Telco migrations start from a blank page | `industry-packs` | open |
+| [`marketing-pack`](marketing-pack.md) | Marketing migrations start from a blank page | `industry-packs` | open |
 | [`functional-packs`](functional-packs.md) | Finance, HR, supply chain and sales reports re-derive the same definitions in every industry | `industry-packs` | open |
 | [`financial-services-packs`](financial-services-packs.md) | Banking, insurance and capital markets migrations start from a blank page | `industry-packs` | open |
 | [`healthcare-packs`](healthcare-packs.md) | Healthcare provider, payer and life sciences migrations start from a blank page | `industry-packs` | open |
@@ -44,7 +46,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`public-sector-packs`](public-sector-packs.md) | Education, public sector, nonprofit and real estate migrations start from a blank page | `industry-packs` | open |
 | [`consumer-media-packs`](consumer-media-packs.md) | Consumer goods and media migrations start from a blank page | `industry-packs` | open |
 | [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | open |
-| [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction` | open |
+| [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction`, `telco-pack`, `marketing-pack` | open |
 | [`deliveries`](deliveries.md) | People who received the old Excel files would silently stop getting them | `report-layer` | open |
 | [`uat-and-environments`](uat-and-environments.md) | There is no safe path from dev to production | `signoff`, `parity` | open |
 | [`monitoring-and-alerting`](monitoring-and-alerting.md) | Nobody notices when a migrated pipeline breaks | `reconciliation` | open |
@@ -53,7 +55,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`platform-rendering`](platform-rendering.md) | The harness only proves itself on the reference engine | `ingestion`, `orchestration`, `access-and-privacy` | open |
 | [`catalog-and-lineage`](catalog-and-lineage.md) | Nobody can find the data or see where it came from | `transforms` | open |
 | [`operations`](operations.md) | Running many migrations is a program, not a script | `deliveries`, `monitoring-and-alerting`, `uat-and-environments` | open |
-| [`evals`](evals.md) | We cannot tell whether a new model or prompt makes agents better or worse | `agent-runtime` | open |
+| [`evals`](evals.md) | We cannot tell whether a new model or prompt makes agents better or worse | `agent-runtime`, `telco-pack`, `marketing-pack` | open |
 | [`docs-and-ci`](docs-and-ci.md) | The harness is hard to learn and easy to break | `operations`, `evals` | open |
 | [`postgres-mysql-sources`](postgres-mysql-sources.md) | Logic hidden in PostgreSQL and MySQL views and routines is invisible | `legacy-oracle`, `legacy-sql-extraction` | open |
 | [`oracle-db-source`](oracle-db-source.md) | Logic hidden in Oracle Database views and PL/SQL packages is invisible | `legacy-oracle`, `legacy-sql-extraction` | open |

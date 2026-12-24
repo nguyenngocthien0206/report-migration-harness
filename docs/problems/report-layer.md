@@ -1,7 +1,7 @@
 # `report-layer`: Rebuilt reports would be hand-made in a BI tool and impossible to verify
 
 - **Status:** open
-- **Depends on:** [`semantic-layer`](semantic-layer.md), [`excel-logic-extraction`](excel-logic-extraction.md)
+- **Depends on:** [`semantic-layer`](semantic-layer.md), [`excel-logic-extraction`](excel-logic-extraction.md), [`telco-pack`](telco-pack.md), [`marketing-pack`](marketing-pack.md)
 - **SPEC:** 40, 39
 
 ## Problem
@@ -24,6 +24,7 @@ The report is what users judge the migration by.
 - The Excel report for RET-001 opens without errors, and its values equal the harness-computed datasets
 
 ## Notes
+- 2026-12-24 (from `industry-packs`): the report specs of all 8 migrations and V14 need the marts of the telco and marketing migrations, so this depends on their packs. Of this problem and `agent-runtime`, the one that is solved last removes the pending entry of `verified` in `lifecycle.py` and moves the migrations there with G3 (SPEC 24 criterion 2).
 - Verification checkpoints Q-028 and Q-029 are answered here.
 
 ## Log
