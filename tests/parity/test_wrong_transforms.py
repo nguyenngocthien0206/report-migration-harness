@@ -5,8 +5,11 @@ Solved when: "Each wrong transform fails at its intended step with the right hin
 
 Every `tests/golden/wrong_transforms/<ID>/<name>.yaml` is a plausible wrong version of a reference
 transform: `replaces` maps transform files to full replacement canonical SQL, and `expect` names
-the step that must fail first, with its Appendix D hint (V9) or its quality rule (V7). The runner
+the step that must fail, with its Appendix D hint (V9) or its quality rule (V7). It is the first
+step that fails, unless `first: V8` says that the metric of the mart is wrong as well (since
+`industry-packs` the marts name pack metrics, and V8 runs before V9). The runner
 `harness.core.parity.wrong` copies a verify workspace, applies the replacement and runs verify.
+`test_quirk_coverage.py` maps the quirks of RET-001 to RET-003 to the files.
 
 The verify runs happen once per module, side by side in fresh processes, on copies of one
 workspace (`tests/conformance/verify/verify_support.py`).
@@ -41,6 +44,7 @@ WRONG = ROOT / "tests" / "golden" / "wrong_transforms"
 FILES = sorted(WRONG.rglob("*.yaml"))
 IDS = [str(path.relative_to(WRONG)) for path in FILES]
 STEPS = ("V9", "V7")
+FIRST = "V8"  # the only step that may fail before the intended one
 
 # SPEC 15.5, RET-001 "Hidden quirks", by the quirk ids of the demo catalog -> the files that
 # break each of them. Written by hand; the test below checks the catalog has no other quirk.
@@ -117,7 +121,9 @@ def test_a_golden_is_well_formed(path: Path) -> None:
     expect = data["expect"]
     assert expect["step"] in STEPS
     if expect["step"] == "V9":
-        assert set(expect) == {"step", "hint"} and expect["hint"] in CATEGORIES, expect
+        assert set(expect) - {"first"} == {"step", "hint"}, expect
+        assert expect["hint"] in CATEGORIES, expect
+        assert expect.get("first", FIRST) == FIRST, expect
     else:
         assert set(expect) == {"step", "rule"} and expect["rule"], expect
     load_wrong(path)  # the runner accepts it
@@ -143,7 +149,10 @@ def test_a_golden_is_the_correct_sql_with_one_change(path: Path) -> None:
 @pytest.mark.parametrize("name", sorted(RET_001_EXPECT))
 def test_ret001_goldens_expect_what_the_plan_says(name: str) -> None:
     data = raw(WRONG / "RET-001" / f"{name}.yaml")
-    assert data["expect"] == RET_001_EXPECT[name]
+    # `first` is not in the plan: whether the fixtures of the metric see the mistake as well is
+    # theirs to say, and the run below proves it.
+    expect = {key: value for key, value in data["expect"].items() if key != "first"}
+    assert expect == RET_001_EXPECT[name]
     assert list(data.get("covers") or []) == RET_001_COVERS.get(name, [])
     assert set(data["replaces"]) <= RET_001_TRANSFORMS
 
@@ -211,7 +220,7 @@ def extra_files(folder: Path) -> dict[str, Path]:
         "expect": {"step": "V9", "hint": "filters"},
     }
     mislabelled = {**raw(WRONG / "RET-001" / "no_vat.yaml")}
-    mislabelled["expect"] = {"step": "V9", "hint": "rounding"}
+    mislabelled["expect"] = {"step": "V9", "hint": "rounding", "first": FIRST}
     found = {}
     for name, data in ((CONTROL, control), (MISLABELLED, mislabelled)):
         path = folder / "RET-001" / f"{name}.yaml"
@@ -282,7 +291,7 @@ def test_wrong_transform_fails_at_its_intended_step_with_its_intended_hint(
     outcome = outcomes[str(path.relative_to(WRONG))].result()
     message = f"{path.relative_to(ROOT)} expects {expect}; got {describe(outcome)}"
     assert outcome.as_expected, message
-    assert outcome.first_failed_step == expect["step"], message
+    assert outcome.first_failed_step == expect.get("first", expect["step"]), message
     if expect["step"] == "V9":
         assert f"V9/{expect['hint']}" in outcome.rules, message
         named = {r.removeprefix("V9/") for r in outcome.rules} & set(CATEGORIES)
@@ -305,7 +314,9 @@ def test_a_wrong_expectation_is_not_as_expected(
     outcomes: dict[str, Future[WrongOutcome]],
 ) -> None:
     outcome = outcomes[MISLABELLED].result()
-    assert outcome.first_failed_step == "V9", describe(outcome)
+    # The mart without `/ 1.1` is not `net_revenue` either, so V8 fails before V9. The rules are
+    # those of V9 all the same.
+    assert outcome.first_failed_step == FIRST, describe(outcome)
     assert "V9/units_currency" in outcome.rules, describe(outcome)
     assert outcome.as_expected is False
 

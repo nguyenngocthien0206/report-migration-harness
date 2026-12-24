@@ -8,7 +8,7 @@ rule *fails*; a rule that cannot run is no catch).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,12 +32,17 @@ CANNOT += "run: the column does not exist."
 
 def evidence(failed: str | None, *findings: tuple[str, str]) -> dict[str, Any]:
     """Every step passes up to `failed`, which carries the given (rule, message) errors."""
+    return failing({} if failed is None else {failed: findings})
+
+
+def failing(failed: Mapping[str, Sequence[tuple[str, str]]]) -> dict[str, Any]:
+    """Every step passes but the given ones, which carry their (rule, message) errors."""
     steps = []
     for step in ORDER:
-        status = "fail" if step == failed else "pass"
+        status = "fail" if step in failed else "pass"
         found = [
             {"rule": rule, "severity": "error", "message": message, "hint": "h", "location": ""}
-            for rule, message in (findings if step == failed else ())
+            for rule, message in failed.get(step, ())
         ]
         steps.append({"id": step, "status": status, "findings": found})
     return {"status": "fail" if failed else "pass", "steps": steps}
@@ -130,6 +135,77 @@ def test_a_v9_catch_needs_the_hint_category(
     document = evidence("V9", *[(rule, "Case `feb_boundary` differs.") for rule in rules])
     outcome = judge("{step: V9, hint: filters}", document)
     assert (outcome.first_failed_step, outcome.as_expected) == ("V9", expected)
+
+
+# --- a mistake in a pack metric: V8 fails before V9 ---------------------------------------------
+
+FIRST = "{step: V9, hint: units_currency, first: V8}"
+METRIC = ("V8/fixture", "net_revenue on the fixture `basic`: the mart gives 165000, not 150000.")
+UNITS = ("V9/units_currency", "Case `feb_boundary` differs by 1.1.")
+ROUNDING = ("V9/rounding", "Case `feb_boundary` differs by 1.")
+
+
+def test_first_and_the_hint_of_the_step_are_a_catch(judge: Callable[..., Any]) -> None:
+    outcome = judge(FIRST, failing({"V8": [METRIC], "V9": [UNITS]}))
+    assert (outcome.first_failed_step, outcome.as_expected) == ("V8", True)
+    assert UNITS[0] in outcome.rules, "the outcome shows what the step said"
+
+
+@pytest.mark.parametrize(
+    ("failed", "first"),
+    [
+        ({"V8": [METRIC]}, "V8"),  # V9 passes: parity never saw the mistake
+        ({"V8": [METRIC], "V9": [ROUNDING]}, "V8"),  # V9 fails for another reason
+        ({"V8": [METRIC], "V9": []}, "V8"),
+        ({"V8": [METRIC, UNITS], "V9": [ROUNDING]}, "V8"),  # the hint stands at the wrong step
+        ({"V9": [UNITS]}, "V9"),  # V8 passes, so the metric does not catch it
+        ({"V7": [("V7/quality", FAILS)], "V8": [METRIC], "V9": [UNITS]}, "V7"),  # fails earlier
+        ({}, None),
+    ],
+    ids=[
+        "step-passes",
+        "other-hint",
+        "no-hint",
+        "hint-at-first",
+        "first-passes",
+        "earlier-step",
+        "nothing-fails",
+    ],
+)
+def test_first_never_loosens_what_the_step_must_say(
+    judge: Callable[..., Any], failed: dict[str, Any], first: str | None
+) -> None:
+    outcome = judge(FIRST, failing(failed))
+    assert (outcome.first_failed_step, outcome.as_expected) == (first, False)
+
+
+def test_without_first_an_earlier_failure_is_no_catch(judge: Callable[..., Any]) -> None:
+    outcome = judge("{step: V9, hint: units_currency}", failing({"V8": [METRIC], "V9": [UNITS]}))
+    assert (outcome.first_failed_step, outcome.as_expected) == ("V8", False)
+
+
+@pytest.mark.parametrize(("rule", "expected"), [(FAILS, True), (CANNOT, False)])
+def test_first_works_with_a_quality_rule_too(
+    judge: Callable[..., Any], rule: str, expected: bool
+) -> None:
+    document = failing({"V6": [("V6/schema", "Missing.")], "V7": [("V7/quality", rule)]})
+    outcome = judge("{step: V7, rule: mart_rev_region_valid, first: V6}", document)
+    assert (outcome.first_failed_step, outcome.as_expected) == ("V6", expected)
+
+
+@pytest.mark.parametrize("first", ["V9", "V13", "V10", "V42", "metrics", "[V8]", "8"])
+def test_first_must_be_a_verify_step_before_the_step(tmp_path: Path, first: str) -> None:
+    path = golden(tmp_path, f"{{step: V9, hint: filters, first: {first}}}")
+    with pytest.raises(ConfigError):
+        load_wrong(path)
+
+
+def test_v5b_comes_before_v6(tmp_path: Path) -> None:
+    """The order of the steps, not of their names."""
+    path = golden(tmp_path, "{step: V6, rule: x, first: V5b}")
+    assert load_wrong(path).expect.first == "V5b"
+    with pytest.raises(ConfigError):
+        load_wrong(golden(tmp_path / "late", "{step: V5b, rule: x, first: V6}"))
 
 
 def test_the_workdir_must_be_empty(tmp_path: Path) -> None:

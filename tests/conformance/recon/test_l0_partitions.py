@@ -37,6 +37,7 @@ from recon_support import (
     orders,
     ran,
     recon,
+    recon_project,
     relation,
     store_records,
     touch_rows,
@@ -75,7 +76,7 @@ class Clean:
 
 @pytest.fixture(scope="module")
 def clean(tmp_path_factory: pytest.TempPathFactory) -> Results[str, Clean]:
-    pristine = create(tmp_path_factory.mktemp("recon-l0") / "pristine")
+    pristine = recon_project(tmp_path_factory.mktemp("recon-l0") / "pristine")
 
     def run(binding: str) -> Clean:
         project = copy_of(pristine, f"clean-{binding}")

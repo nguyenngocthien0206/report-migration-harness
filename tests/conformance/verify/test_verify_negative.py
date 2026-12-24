@@ -40,7 +40,7 @@ from verify_support import (
     WARNING_RULE,
     add_rule,
     assert_parity_green,
-    assert_v8_skipped_without_metric_ref,
+    assert_v8_passed,
     copy,
     diff_file,
     edit_contract,
@@ -467,15 +467,16 @@ def test_sec_003_no_secret_in_the_evidence_or_the_output(
     assert [p.name for p in written if WORD.encode() in p.read_bytes()] == []
 
 
-def test_default_steps_run_v1_to_v7_v9_and_v13_and_name_the_owner_of_each_later_step(
+def test_default_steps_run_v1_to_v9_and_v13_and_name_the_owner_of_each_later_step(
     outcomes: Results[str, Outcome],
 ) -> None:
-    """Without `--steps`, every step is listed; V9 and V13 run and pass, V8 is skipped because no
-    mart column has `harness.metricRef` at the root, V10 to V12 and V14 belong to other problems.
+    """Without `--steps`, every step is listed; V8, V9 and V13 run and pass, V10 to V12 and V14
+    belong to other problems.
 
     Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`; by
-    `semantic-layer`: V8 was skipped with a note naming `semantic-layer`; and by `reconciliation`:
-    V13 was skipped with a note naming `reconciliation`.
+    `semantic-layer`: V8 was skipped with a note naming `semantic-layer`; by `reconciliation`: V13
+    was skipped with a note naming `reconciliation`; and by `industry-packs`: V8 was skipped because
+    no mart column of the root named a metric.
     """
     found = outcomes["secret"]
     data = evidence(found.project, found.done)
@@ -489,7 +490,7 @@ def test_default_steps_run_v1_to_v7_v9_and_v13_and_name_the_owner_of_each_later_
     for step, owner in OWNERS.items():
         assert steps(data)[step]["status"] == "skipped"
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
-    assert_v8_skipped_without_metric_ref(data)
+    assert_v8_passed(found.project.root, data)
 
 
 # --- review fixes (spec-guardian, 2026-12-22) ----------------------------------------------------

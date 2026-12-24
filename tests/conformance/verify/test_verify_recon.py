@@ -1,7 +1,11 @@
 """V13: the levels L0, L1, L2 and L4 of a migration, in its sandbox (SPEC 11, 25.5).
 
-Solved when: "SPEC 24 criterion 12 passes", here for the root RET-001 (L0 to L2). Its L4 waits for
-a signed control figure; `tests/conformance/recon/test_l4_figures.py` proves that level.
+Solved when: "SPEC 24 criterion 12 passes", here for the root RET-001 (L0 to L2). The copies have no
+sign-off, so they leave L4 out; `tests/conformance/recon/test_l4_figures.py` proves that level, and
+`tests/parity/test_signoff_rehearsal.py` proves it for the root.
+
+L2 is generated since `industry-packs`: the mart names its metrics. A hand-written file with its id
+still takes over, which one scenario here uses.
 
 Owner decision 3 (2026-12-24): a break that somebody accepted never turns V13 green, and verify
 neither reads nor writes the break store.
@@ -24,6 +28,7 @@ from verify_support import (
     EVIDENCE_DIR,
     MANIFEST,
     MART,
+    MART_CONTRACT,
     MART_SQL,
     assert_parity_green,
     copy,
@@ -41,7 +46,8 @@ from verify_support import (
 L0, L1 = "rec.l0.salesdb.sales_order", "rec.l1.sales.stg_salesdb__sales_order"
 L2 = "rec.l2.retail.monthly_net_revenue"
 L2_FILE = "reconciliations/retail/l2_monthly_net_revenue.recon.yaml"
-FALLBACK = ROOT / "tests/fixtures/recon/root/l2_monthly_net_revenue.recon.yaml"
+BY_HAND = ROOT / "tests/fixtures/recon/root/l2_monthly_net_revenue.recon.yaml"
+GENERATED = f"build/recon/{L2}.recon.yaml"
 STAGING_SQL = "transforms/staging/sales/stg_salesdb__sales_order.sql"
 STORE = ".harness/breaks/dev.jsonl"
 
@@ -61,22 +67,7 @@ def store(project: Project) -> bytes | None:
 
 @pytest.fixture(scope="module")
 def pristine(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Project]:
-    for project in workspace(tmp_path_factory, "verify-recon"):
-        with_l2(project)
-        yield project
-
-
-def with_l2(project: Project) -> None:
-    """The hand-written L2 of the root, or its stand-in as long as the root has none."""
-    file = project.root / L2_FILE
-    if not file.is_file():
-        file.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(FALLBACK, file)
-    if L2 not in (project.read(MANIFEST).get("reconciliations") or []):
-        project.edit(
-            MANIFEST,
-            lambda data: data.update(reconciliations=[*(data.get("reconciliations") or []), L2]),
-        )
+    yield from workspace(tmp_path_factory, "verify-recon")
 
 
 # --- scenarios ------------------------------------------------------------------------------------
@@ -114,18 +105,34 @@ def lose_orders(project: Project) -> None:
 
 
 def forget_l2(project: Project) -> None:
+    """The mart names no metric and the manifest lists no L2, so nothing gives one."""
+
     def change(data: Any) -> None:
-        data["reconciliations"] = [name for name in data["reconciliations"] if name != L2]
+        listed = data.get("reconciliations") or []
+        data["reconciliations"] = [name for name in listed if name != L2]
+
+    def without_metrics(data: Any) -> None:
+        for item in data["schema"][0]["properties"]:
+            entries = item.get("customProperties") or []
+            kept = [entry for entry in entries if entry["property"] != "harness.metricRef"]
+            if entries and not kept:
+                del item["customProperties"]
+            elif entries:
+                item["customProperties"] = kept
 
     project.edit(MANIFEST, change)
+    project.edit(MART_CONTRACT, without_metrics)
 
 
 def cast_a_status(project: Project) -> None:
-    """The recon asks for a cast that the engine refuses at the first value."""
+    """A hand-written L2 asks for a cast that the engine refuses at the first value."""
 
     def change(data: Any) -> None:
         data["measures"][0]["left_expr"] = "sum(cast(order_status as integer))"
 
+    file = project.root / L2_FILE
+    file.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(BY_HAND, file)
     project.edit(L2_FILE, change)
 
 
@@ -135,7 +142,7 @@ SCENARIOS: dict[str, tuple[Callable[[Project], None], tuple[str, ...]]] = {
     "wrong mart": (keep_deleted, ONLY),
     "wrong mart, accepted": (accept_everything, ONLY),
     "lost orders": (lose_orders, ONLY),
-    "no L2 in the manifest": (forget_l2, ONLY),
+    "no L2": (forget_l2, ONLY),
     "bad cast": (cast_a_status, ONLY),
 }
 
@@ -189,17 +196,17 @@ def test_criterion_12_l0_l1_and_l2_of_ret001_tie_out(outcomes: Outcomes) -> None
 
 
 def test_v13_says_which_level_has_no_recon(outcomes: Outcomes) -> None:
-    """No control figure is signed for the root yet. V13 must not hide that."""
+    """No control figure counts in this copy. V13 must not hide that."""
     note = steps(document(outcomes, "every step"))["V13"].get("note") or ""
     assert "L4" in note
     assert "L2" not in note
-    note = steps(document(outcomes, "no L2 in the manifest"))["V13"].get("note") or ""
+    note = steps(document(outcomes, "no L2"))["V13"].get("note") or ""
     assert "L2" in note
     assert "L4" in note
 
 
 def test_v13_runs_only_the_recons_of_the_migration(outcomes: Outcomes) -> None:
-    data = document(outcomes, "no L2 in the manifest")
+    data = document(outcomes, "no L2")
     assert statuses(data)["V13"] == "pass"
     assert set(recons(data)) == {L0, L1}
 
@@ -209,8 +216,12 @@ def test_v13_writes_recon_md_with_the_bridge(outcomes: Outcomes) -> None:
     assert steps(data)["V13"]["artifacts"] == ["evidence/recon.md"]
     text = (outcomes["every step"].project.root / EVIDENCE_DIR / "recon.md").read_text("utf-8")
     assert text.splitlines()[0] == "<!-- generated by harness verify; do not edit -->"
-    spec = outcomes["every step"].project.read(L2_FILE)
-    for word in (L0, L1, L2, *(item["name"] for item in spec["bridge"]), "2026-02"):
+    project = copy(outcomes["every step"].project, "v13-generated")
+    harness(project, "recon", "generate").ok()
+    assert (project.root / GENERATED).is_file(), "the metrics of the mart give no L2"
+    bridge = [item["name"] for item in project.read(GENERATED)["bridge"]]
+    assert len(bridge) >= 2, "cancelled and deleted orders, and any other filter of the metric"
+    for word in (L0, L1, L2, *bridge, "2026-02"):
         assert word in text, word
 
 

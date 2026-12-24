@@ -85,8 +85,38 @@ def recon_project(target: Path, *, estate: bool = True) -> Project:
     project = create(target, estate=estate)
     # The root gets a hand-written L2 with the generated id; this project proves the generated one.
     shutil.rmtree(target / "reconciliations", ignore_errors=True)
+    only_ret001(target)
     shutil.copytree(FIXTURE, target, dirs_exist_ok=True)
     return project
+
+
+# The specs that this suite is about: RET-001, and two more sources for L0.
+SPECS = (
+    "ingestion/salesdb/sales_order.ingest.yaml",
+    "ingestion/adspend_drop/ad_spend.ingest.yaml",
+    "ingestion/web_analytics_api/touchpoint.ingest.yaml",
+    STAGING_SPEC,
+    MART_SPEC,
+)
+
+
+def only_ret001(target: Path) -> None:
+    """Drop the retail pack and what the other migrations of the repository add.
+
+    The test project has a retail pack of its own with two metrics, so contracts and transforms
+    that name others would point to nothing. The tests also list every recon that is generated.
+    """
+    shutil.rmtree(target / "packs" / "retail-ecommerce", ignore_errors=True)
+    kept = "\n".join((target / name).read_text(encoding="utf-8") for name in SPECS)
+    for folder, pattern in (("ingestion", "*.ingest.yaml"), ("transforms", "*.transform.yaml")):
+        for path in sorted((target / folder).rglob(pattern)):
+            if path.relative_to(target).as_posix() not in SPECS:
+                path.unlink()
+                path.with_name(path.name.replace(".transform.yaml", ".sql")).unlink(missing_ok=True)
+    for folder in ("landing", "input", "intermediate", "target"):
+        for path in sorted((target / "catalog" / "contracts" / folder).glob("*.odcs.yaml")):
+            if not re.search(rf"{re.escape(path.name.removesuffix('.odcs.yaml'))}\b", kept):
+                path.unlink()
 
 
 def loaded(project: Project) -> Project:
