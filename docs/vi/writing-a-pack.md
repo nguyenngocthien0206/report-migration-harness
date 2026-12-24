@@ -39,7 +39,7 @@ Metric cộng tiền (`simple` hoặc `cumulative` có `unit: currency`) phải 
 currency: {column: currency_code}   # hoặc {const: VND}
 ```
 
-Hiện chưa có gì quy đổi tiền, nên các dòng của một fixture phải cùng một loại tiền; fixture có hai loại tiền thì fail. Metric `ratio` hoặc `derived` không khai báo tiền: nó lấy từ các phần của nó, và các phần không được có hai mã cố định khác nhau.
+Hiện chưa có gì quy đổi tiền, nên các dòng của một fixture phải cùng một loại tiền; fixture có hai loại tiền thì fail. Metric `ratio` hoặc `derived` không khai báo tiền: nó lấy từ các phần của nó, và các phần không được có hai mã cố định khác nhau, dù kết quả có đơn vị gì. Hãy viết `unit: currency`, đừng viết mã tiền như `unit: VND`.
 
 ## Kiểm và render metric
 

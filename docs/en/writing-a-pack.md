@@ -39,7 +39,7 @@ A metric that adds money (`simple` or `cumulative` with `unit: currency`) names 
 currency: {column: currency_code}   # or {const: VND}
 ```
 
-Nothing converts amounts yet, so the rows of one fixture have one currency; two currencies in one fixture fail. A ratio or derived metric names no currency: it takes it from its parts, which may not have two different fixed codes.
+Nothing converts amounts yet, so the rows of one fixture have one currency; two currencies in one fixture fail. A ratio or derived metric names no currency: it takes it from its parts, which may not have two different fixed codes, whatever the unit of the result. Write `unit: currency`, never a code such as `unit: VND`.
 
 ## Testing and rendering metrics
 

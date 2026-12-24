@@ -141,6 +141,7 @@ def test_a_v9_catch_needs_the_hint_category(
 
 FIRST = "{step: V9, hint: units_currency, first: V8}"
 METRIC = ("V8/fixture", "net_revenue on the fixture `basic`: the mart gives 165000, not 150000.")
+BROKEN = ("V8/metric", "net_revenue cannot run.")
 UNITS = ("V9/units_currency", "Case `feb_boundary` differs by 1.1.")
 ROUNDING = ("V9/rounding", "Case `feb_boundary` differs by 1.")
 
@@ -158,6 +159,7 @@ def test_first_and_the_hint_of_the_step_are_a_catch(judge: Callable[..., Any]) -
         ({"V8": [METRIC], "V9": [ROUNDING]}, "V8"),  # V9 fails for another reason
         ({"V8": [METRIC], "V9": []}, "V8"),
         ({"V8": [METRIC, UNITS], "V9": [ROUNDING]}, "V8"),  # the hint stands at the wrong step
+        ({"V8": [BROKEN], "V9": [UNITS]}, "V8"),  # V8 could not run, so it caught nothing
         ({"V9": [UNITS]}, "V9"),  # V8 passes, so the metric does not catch it
         ({"V7": [("V7/quality", FAILS)], "V8": [METRIC], "V9": [UNITS]}, "V7"),  # fails earlier
         ({}, None),
@@ -167,6 +169,7 @@ def test_first_and_the_hint_of_the_step_are_a_catch(judge: Callable[..., Any]) -
         "other-hint",
         "no-hint",
         "hint-at-first",
+        "first-did-not-run",
         "first-passes",
         "earlier-step",
         "nothing-fails",

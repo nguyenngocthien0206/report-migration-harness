@@ -6,6 +6,7 @@ converts amounts yet, so the rows of one fixture have one currency.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping
 from typing import Any
 
@@ -25,6 +26,10 @@ def check_currency(project: Project, metric: Artifact) -> Iterator[Finding]:
     """The currency of a metric is named where money is added, and only there."""
     data = metric.data
     name, declared = data.get("id"), data.get("currency")
+    if re.fullmatch(r"[A-Z]{3}", str(data.get("unit"))):
+        message = f"`{name}` has the unit `{data.get('unit')}`, which looks like a currency code."
+        yield finding(metric, ("unit",), RULE, message, f"Write `unit: {MONEY}`. {HINT}")
+        return
     if data.get("type") in ADDS:
         if data.get("unit") != MONEY:
             if declared is not None:
@@ -40,7 +45,7 @@ def check_currency(project: Project, metric: Artifact) -> Iterator[Finding]:
     if declared is not None:
         message = f"`{name}` is a {data.get('type')} metric: the metrics it is built from name it."
         yield finding(metric, ("currency",), RULE, message, "Remove `currency`.")
-    elif data.get("unit") == MONEY:
+    else:
         yield from _parts(project, metric)
 
 
@@ -80,9 +85,12 @@ def _column(project: Project, metric: Artifact, column: str) -> Iterator[Finding
 
 
 def _parts(project: Project, metric: Artifact) -> Iterator[Finding]:
-    """An amount per something takes its currency from the money metrics below it."""
+    """An amount per something takes its currency from the money metrics below it.
+
+    Whatever the unit of the result is, two currencies below it are never divided or added.
+    """
     money = list(_money(project, metric, {metric.path}))
-    if not money:
+    if not money and metric.data.get("unit") == MONEY:
         message = f"`{metric.data.get('id')}` is an amount, but no metric it uses names a currency."
         yield finding(metric, ("unit",), RULE, message, HINT)
     fixed = sorted({str(item["const"]) for item in money if item.get("const")})

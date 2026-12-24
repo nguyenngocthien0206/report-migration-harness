@@ -136,6 +136,9 @@ def check_wrong(
     expect = wrong.expect
     if failed["id"] != (expect.first or expect.step):
         return WrongOutcome(failed["id"], *_errors(failed), False)
+    if expect.first == "V8" and "V8/fixture" not in _errors(failed)[0]:
+        # A V8 that cannot run a metric catches no mistake.
+        return WrongOutcome(failed["id"], *_errors(failed), False)
     judged = next(step for step in steps if step["id"] == expect.step)
     rules, messages = _errors(judged)
     if judged["status"] != "fail":

@@ -298,6 +298,21 @@ def test_constant_currencies_of_the_parts_must_agree(
         refused(root, path, "VND", "USD")
 
 
+@pytest.mark.parametrize("unit", ["ratio", "count"])
+def test_two_currencies_are_refused_whatever_the_unit_of_the_result(root: Path, unit: str) -> None:
+    """A return on ad spend divides revenue in one currency by spend in another."""
+    edit(root, METRIC, money(currency=VND))
+    add_metric(root, "widget_fees", "simple", unit="currency", currency=USD)
+    fields = {"numerator": "widget_total", "denominator": "widget_fees"}
+    refused(root, add_metric(root, "return_on_fees", "ratio", unit=unit, **fields), "VND", "USD")
+
+
+def test_a_currency_code_is_no_unit(root: Path) -> None:
+    """`unit: VND` would be money that no currency rule sees."""
+    edit(root, METRIC, money(unit="VND", currency=None))
+    refused(root, METRIC, "VND", "currency code")
+
+
 def test_a_nested_constant_must_agree_too(root: Path) -> None:
     edit(root, METRIC, money(currency=VND))
     add_metric(root, "widget_count", "simple", **COUNT)
