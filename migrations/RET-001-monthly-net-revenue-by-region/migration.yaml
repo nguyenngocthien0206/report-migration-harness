@@ -40,6 +40,10 @@ target:
   - in.sales.orders
   platforms:
   - duckdb
+reconciliations:
+- rec.l0.salesdb.sales_order
+- rec.l1.sales.stg_salesdb__sales_order
+- rec.l2.retail.monthly_net_revenue
 parity:
   profile: core/financial_amounts
   keys:
