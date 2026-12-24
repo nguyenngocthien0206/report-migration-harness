@@ -167,6 +167,9 @@ def git(root: Path, *args: str) -> str:
     return done.stdout
 
 
+WAIVERS = "standards/waivers.yaml"
+
+
 def copy_the_rest(target: Path) -> None:
     """Copy every file of the repository that `create` leaves out: migrations, packs.lock, ..."""
     listed = git(ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
@@ -184,6 +187,8 @@ def copy_the_rest(target: Path) -> None:
             continue  # deleted in the working tree
         (target / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target / name)
+    # `create` dropped the waivers of migrations, which are here now.
+    shutil.copy2(ROOT / WAIVERS, target / WAIVERS)
 
 
 def setup(target: Path, *, drafts: bool = True) -> Project:

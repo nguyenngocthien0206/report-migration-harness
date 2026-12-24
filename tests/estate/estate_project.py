@@ -155,6 +155,7 @@ def create(target: Path, estate: bool = True) -> Project:
     for name in FOLDERS:
         shutil.copytree(ROOT / name, target / name, ignore=ignore)
     shutil.copy(ROOT / "harness.yaml", target / "harness.yaml")
+    drop_waivers(Project(target))  # `migrations/` is not copied
     if estate:
         data = built()
         load_duckdb.write_csv(target, data)

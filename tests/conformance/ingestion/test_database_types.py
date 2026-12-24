@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from estate_project import Project, Results, create, drop_waivers, parallel
+from estate_project import Project, Results, create, parallel
 from ingestion_support import (
     LANDING,
     SALES,
@@ -139,7 +139,6 @@ def add_zoo(project: Project) -> None:
 def loads(tmp_path_factory: pytest.TempPathFactory) -> Results[str, Load]:
     base = create(tmp_path_factory.mktemp("types") / "base")
     add_zoo(base)
-    drop_waivers(base)
     # The artifacts above must be right, or the test would blame the binding.
     assert base.json("lint").ok()["findings"] == []
     roots = {b: base.copy(base.root.with_name(b)) for b in BINDINGS}
