@@ -1,0 +1,66 @@
+# packs/retail-ecommerce/checks/return_quantity_exceeds_sold.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+# status: draft-needs-sme-review
+id: return_quantity_exceeds_sold
+title_en: No line returns more units than it sold
+title_vi: Số lượng trả không vượt quá số lượng đã bán
+description_en: >-
+  Returns the order lines with more units returned than sold, all returns of the line together, and the
+  returns whose order line does not exist. Two partial returns that are each small enough can be too many
+  together. Common causes are a return booked twice, a return on the wrong line and a return without a
+  receipt.
+description_vi: >-
+  Trả về các dòng hàng có tổng số lượng trả lại lớn hơn số lượng đã bán, cộng mọi lần trả của dòng đó, và các
+  lần trả hàng không tìm thấy dòng hàng tương ứng. Hai lần trả một phần, xét riêng thì hợp lệ, cộng lại vẫn
+  có thể vượt quá. Nguyên nhân thường gặp là ghi nhận trả hàng hai lần, ghi nhầm dòng hàng hoặc khách trả
+  hàng mà không có hóa đơn.
+severity: error
+inputs:
+  returns: {order_id: integer, line_number: integer, quantity: integer}
+  order_lines: {order_id: integer, line_number: integer, quantity: integer}
+params: {}
+sql: |
+  select r.order_id, r.line_number, r.units_returned, l.units_sold
+  from (
+    select order_id, line_number, sum(quantity) as units_returned
+    from returns
+    group by order_id, line_number
+  ) as r
+  left join (
+    select order_id, line_number, sum(quantity) as units_sold
+    from order_lines
+    group by order_id, line_number
+  ) as l on l.order_id = r.order_id and l.line_number = r.line_number
+  where l.order_id is null
+    or r.units_returned > l.units_sold
+examples:
+  - description: >-
+      Line 1 sold 3 and returned 1 + 2 = 3, exactly all of it; line 2 sold 1 and has no return.
+    inputs:
+      order_lines:
+        - {order_id: 1, line_number: 1, quantity: 3}
+        - {order_id: 1, line_number: 2, quantity: 1}
+      returns:
+        - {order_id: 1, line_number: 1, quantity: 1}
+        - {order_id: 1, line_number: 1, quantity: 2}
+    violations: 0
+  - description: >-
+      Order 1 returned 2 + 2 = 4 of 3 sold, one row for the line; the return of order 9 has no order line;
+      order 2 is fine. 2 rows.
+    inputs:
+      order_lines:
+        - {order_id: 1, line_number: 1, quantity: 3}
+        - {order_id: 2, line_number: 1, quantity: 2}
+      returns:
+        - {order_id: 1, line_number: 1, quantity: 2}
+        - {order_id: 1, line_number: 1, quantity: 2}
+        - {order_id: 2, line_number: 1, quantity: 1}
+        - {order_id: 9, line_number: 1, quantity: 1}
+    violations: 2
+  - description: >-
+      A return without a receipt has a null order and matches no line, so 1 row.
+    inputs:
+      order_lines:
+        - {order_id: 1, line_number: 1, quantity: 3}
+      returns:
+        - {order_id: null, line_number: null, quantity: 1}
+    violations: 1

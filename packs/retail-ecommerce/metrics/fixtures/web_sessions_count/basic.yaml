@@ -1,0 +1,13 @@
+# Normal case.
+#   a1 signed in with an order; a2 and a3 anonymous without an order -> all count
+# 2026-02-10: 3
+description: >-
+  Three visits on one day, one of them signed in.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-02-10", customer_id: 101, has_order: true, is_bot: false}
+    - {session_id: a2, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: a3, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+expected:
+  - {session_date: "2026-02-10", web_sessions_count: 3}
+tolerance: {abs: 0}

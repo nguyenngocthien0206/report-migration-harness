@@ -1,0 +1,13 @@
+# Normal case.
+#   a1 and a3 with an order -> count; a2 without -> does not count
+# 2026-02-10: 2
+description: >-
+  Two of three visits have an order.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-02-10", customer_id: 101, has_order: true, is_bot: false}
+    - {session_id: a2, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: a3, session_date: "2026-02-10", customer_id: null, has_order: true, is_bot: false}
+expected:
+  - {session_date: "2026-02-10", converted_sessions_count: 2}
+tolerance: {abs: 0}

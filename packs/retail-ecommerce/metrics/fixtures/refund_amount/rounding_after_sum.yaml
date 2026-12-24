@@ -1,0 +1,13 @@
+# Edge case: rounding once, after the sum. A refund in proportion to the units leaves a third decimal.
+#   two refunds of 11111.115 each
+# 2026-04-15: 11111.115 + 11111.115 = 22222.230 -> 22222.23
+# Rounding each refund first gives 11111.12 + 11111.12 = 22222.24, which is wrong.
+description: >-
+  The sum is rounded, not the refunds.
+inputs:
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 11111.115, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 2, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 11111.115, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {return_date: "2026-04-15", refund_amount: 22222.23}
+tolerance: {abs: 0}

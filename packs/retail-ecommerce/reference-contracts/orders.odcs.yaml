@@ -1,0 +1,29 @@
+# Reference entity `orders` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.orders
+name: orders
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: >-
+    One row per order, as the pack metrics see it: a till receipt, a web order or a phone order.
+  limitations: >-
+    One currency per report: no metric converts amounts. One tax rate per order; an order whose
+    lines have different rates needs its tax computed from the lines upstream. Dates are business
+    dates in the business timezone of the report, converted upstream (D-038).
+schema:
+  - name: orders
+    physicalType: table
+    properties:
+      - {name: order_id, logicalType: integer, required: true, primaryKey: true, description: "Order identifier. Unique: a corrected order keeps its id."}
+      - {name: order_date, logicalType: date, required: true, description: "Business date on which the order was placed, not paid, shipped or delivered. An order at 2026-01-31T17:30:00Z is on 2026-02-01 in Asia/Ho_Chi_Minh."}
+      - {name: region, logicalType: string, required: true, description: "Sales region code, trimmed."}
+      - {name: customer_id, logicalType: integer, required: false, description: "Customer of the order. Null for walk-in and guest orders."}
+      - {name: gross_amount_incl_tax, logicalType: number, required: true, description: "Order total including VAT, after discounts, before any return. In currency_code."}
+      - {name: tax_rate, logicalType: number, required: true, description: "VAT rate included in the total, as a fraction: 0.10 for 10 percent, 0 for untaxed goods."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the amount, for example VND."}
+      - {name: status, logicalType: string, required: true, description: "fulfilled, pending or cancelled."}
+      - {name: is_deleted, logicalType: boolean, required: true, description: Soft delete flag.}

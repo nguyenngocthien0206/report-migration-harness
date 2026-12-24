@@ -1,0 +1,15 @@
+# Normal case, 2026Q2. Opening is the count of 2026-03-31, closing the count of 2026-06-30.
+#   S01 P001: (100 x 50000 + 80 x 50000) / 2 = (5000000 + 4000000) / 2 = 4500000
+#   S01 P002: (20 x 100000 + 30 x 100000) / 2 = (2000000 + 3000000) / 2 = 2500000
+#   S02 P001: (10 x 50000 + 10 x 50000) / 2 = 500000
+# 2026-04-01: 4500000 + 2500000 + 500000 = 7500000
+description: >-
+  Two stores and two products in one quarter.
+inputs:
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 100, opening_unit_cost: 50000, closing_quantity: 80, closing_unit_cost: 50000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P002, opening_quantity: 20, opening_unit_cost: 100000, closing_quantity: 30, closing_unit_cost: 100000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S02, product_code: P001, opening_quantity: 10, opening_unit_cost: 50000, closing_quantity: 10, closing_unit_cost: 50000, currency_code: VND}
+expected:
+  - {quarter_start: "2026-04-01", average_inventory_value: 7500000}
+tolerance: {abs: 0}

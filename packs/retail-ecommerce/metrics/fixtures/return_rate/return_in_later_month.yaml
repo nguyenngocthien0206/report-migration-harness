@@ -1,0 +1,17 @@
+# Boundary: returns count in the month of the return, on both sides of the month edge.
+# March 2026: sold 10 (order 1 on 03-28); returned 2 (03-31) -> 2 / 10 = 0.2
+# April 2026: sold 8 (order 2 on 04-01); returned 1 (04-02, of the March order) -> 1 / 8 = 0.125
+# Not expected: the rate by month of the order, March 3 / 10 = 0.3 and April 0 / 8 = 0.
+description: >-
+  A March order is returned partly on 31 March and partly on 2 April.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-03-28", product_code: P001, category_code: HOME, store_code: S01, quantity: 10, line_amount_incl_tax: 600000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-04-01", product_code: P001, category_code: HOME, store_code: S01, quantity: 8, line_amount_incl_tax: 480000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-03-31", product_code: P001, store_code: S01, quantity: 2, refund_amount_incl_tax: 120000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 1, line_number: 1, return_date: "2026-04-02", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 60000, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {period_start: "2026-03-01", return_rate: 0.2}
+  - {period_start: "2026-04-01", return_rate: 0.125}
+tolerance: {abs: 0}

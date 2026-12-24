@@ -1,0 +1,60 @@
+# packs/retail-ecommerce/checks/order_lines_sum_equals_order_total.yaml - pack check (format owned by the harness).
+# status: draft-needs-sme-review
+# Canonical SQL over the declared input aliases that returns the rows breaking the rule; `examples` are
+# run on DuckDB by the tests and must include a case without violations and one with violations.
+id: order_lines_sum_equals_order_total
+title_en: Order lines add up to the order total
+title_vi: Tổng các dòng đơn hàng bằng tổng đơn hàng
+description_en: >-
+  Returns the orders whose total differs from the sum of their lines by more than the tolerance, and the
+  orders without lines. A common cause is a discount or a delivery fee that is on the order and not on a
+  line. Without this rule, reports by order and by product give different totals.
+description_vi: >-
+  Trả về các đơn hàng có tổng lệch với tổng các dòng quá ngưỡng cho phép, và các đơn không có dòng nào.
+  Nguyên nhân thường gặp là khoản giảm giá hoặc phí giao hàng ghi ở đơn mà không có trên dòng hàng nào. Nếu
+  không giữ quy tắc này, báo cáo theo đơn và báo cáo theo sản phẩm sẽ ra số tổng khác nhau.
+severity: error
+inputs:
+  orders: {order_id: integer, gross_amount_incl_tax: number}
+  order_lines: {order_id: integer, line_amount_incl_tax: number}
+params:
+  tolerance: {type: number, default: 0, description: Largest accepted difference in VND.}
+sql: |
+  select o.order_id, o.gross_amount_incl_tax, l.lines_total
+  from orders as o
+  left join (
+    select order_id, sum(line_amount_incl_tax) as lines_total
+    from order_lines
+    group by order_id
+  ) as l on l.order_id = o.order_id
+  where l.order_id is null
+    or o.gross_amount_incl_tax - l.lines_total > :tolerance
+    or l.lines_total - o.gross_amount_incl_tax > :tolerance
+examples:
+  - description: Both orders match their lines.
+    inputs:
+      orders:
+        - {order_id: 1, gross_amount_incl_tax: 110000}
+        - {order_id: 2, gross_amount_incl_tax: 55000}
+      order_lines:
+        - {order_id: 1, line_amount_incl_tax: 60000}
+        - {order_id: 1, line_amount_incl_tax: 50000}
+        - {order_id: 2, line_amount_incl_tax: 55000}
+    violations: 0
+  - description: Order 1 is 1 VND off and order 2 has no lines, so 2 rows.
+    inputs:
+      orders:
+        - {order_id: 1, gross_amount_incl_tax: 110001}
+        - {order_id: 2, gross_amount_incl_tax: 55000}
+      order_lines:
+        - {order_id: 1, line_amount_incl_tax: 110000}
+    violations: 2
+  - description: With a tolerance of 1, the 1 VND difference passes; the order without lines does not, so 1 row.
+    inputs:
+      orders:
+        - {order_id: 1, gross_amount_incl_tax: 110001}
+        - {order_id: 2, gross_amount_incl_tax: 55000}
+      order_lines:
+        - {order_id: 1, line_amount_incl_tax: 110000}
+    params: {tolerance: 1}
+    violations: 1

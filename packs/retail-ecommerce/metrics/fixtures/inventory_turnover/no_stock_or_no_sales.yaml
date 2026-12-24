@@ -1,0 +1,19 @@
+# Edge case: a part that is 0 or missing.
+# 2026-01-01: cost 10 x 50000 = 500000; both counts 0 (delivered by the supplier) -> inventory 0 -> null
+# 2026-04-01: only a cancelled order -> no cost row; inventory 1000000 -> 0 / 1000000 = 0
+# 2026-07-01: cost 5 x 50000 = 250000; no inventory row -> null
+description: >-
+  A quarter without stock and one without counts give null, one without sales 0, never an error.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-02-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 10, line_amount_incl_tax: 880000, unit_cost: 50000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-05-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 10, line_amount_incl_tax: 880000, unit_cost: 50000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 3, line_number: 1, order_date: "2026-08-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 5, line_amount_incl_tax: 440000, unit_cost: 50000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  inventory_snapshots:
+    - {quarter_start: "2026-01-01", store_code: S01, product_code: P001, opening_quantity: 0, opening_unit_cost: 0, closing_quantity: 0, closing_unit_cost: 0, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 20, opening_unit_cost: 50000, closing_quantity: 20, closing_unit_cost: 50000, currency_code: VND}
+expected:
+  - {period_start: "2026-01-01", inventory_turnover: null}
+  - {period_start: "2026-04-01", inventory_turnover: 0}
+  - {period_start: "2026-07-01", inventory_turnover: null}
+tolerance: {abs: 0}

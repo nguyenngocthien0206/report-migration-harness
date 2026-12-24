@@ -1,0 +1,15 @@
+# Edge case: a missing closing count and stock below zero.
+#   P001: no closing count -> 0
+#   P002: 15
+#   P003: -2 (sold before the receipt was booked) -> lowers the sum
+# 2026-04-01: 0 + 15 - 2 = 13
+description: >-
+  A missing count is 0 and negative stock lowers the sum.
+inputs:
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 50, opening_unit_cost: 40000, closing_quantity: 0, closing_unit_cost: 0, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P002, opening_quantity: 20, opening_unit_cost: 30000, closing_quantity: 15, closing_unit_cost: 30000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P003, opening_quantity: 5, opening_unit_cost: 10000, closing_quantity: -2, closing_unit_cost: 10000, currency_code: VND}
+expected:
+  - {quarter_start: "2026-04-01", closing_inventory_units: 13}
+tolerance: {abs: 0}

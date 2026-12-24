@@ -1,0 +1,47 @@
+# packs/retail-ecommerce/checks/order_line_without_product.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+# status: draft-needs-sme-review
+id: order_line_without_product
+title_en: Every order line has a known product
+title_vi: Mọi dòng hàng đều có sản phẩm trong danh mục
+description_en: >-
+  Returns the order lines whose product code is missing or is not in products. An inner join to the products
+  drops such lines, so a report by product or category is lower than one by order, without any error. Common
+  causes are a product that was deleted from the list, a code with spaces or other letter case, and a fee
+  written as a line.
+description_vi: >-
+  Trả về các dòng hàng không có mã hàng hoặc có mã không nằm trong danh mục sản phẩm. Phép inner join với
+  danh mục sản phẩm sẽ làm mất các dòng này, nên báo cáo theo sản phẩm hay nhóm hàng thấp hơn báo cáo theo đơn
+  mà không báo lỗi gì. Nguyên nhân thường gặp là sản phẩm đã bị xóa khỏi danh mục, mã có khoảng trắng hoặc
+  khác chữ hoa chữ thường, hoặc khoản phí được ghi thành một dòng hàng.
+severity: error
+inputs:
+  order_lines: {order_id: integer, line_number: integer, product_code: string}
+  products: {product_code: string}
+params: {}
+sql: |
+  select l.order_id, l.line_number, l.product_code
+  from order_lines as l
+  left join products as p on p.product_code = l.product_code
+  where p.product_code is null
+examples:
+  - description: Both lines have a product of the list; a product without a sale is fine.
+    inputs:
+      products:
+        - {product_code: P001}
+        - {product_code: P002}
+        - {product_code: P003}
+      order_lines:
+        - {order_id: 1, line_number: 1, product_code: P001}
+        - {order_id: 1, line_number: 2, product_code: P002}
+    violations: 0
+  - description: >-
+      P999 is not in the list, "p001" is another code than P001, and one line has no code. 3 rows.
+    inputs:
+      products:
+        - {product_code: P001}
+      order_lines:
+        - {order_id: 1, line_number: 1, product_code: P001}
+        - {order_id: 1, line_number: 2, product_code: P999}
+        - {order_id: 2, line_number: 1, product_code: p001}
+        - {order_id: 3, line_number: 1, product_code: null}
+    violations: 3

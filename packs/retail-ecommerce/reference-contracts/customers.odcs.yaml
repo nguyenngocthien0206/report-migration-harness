@@ -1,0 +1,20 @@
+# Reference entity `customers` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.customers
+name: customers
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: One row per known customer, to tell new customers from returning ones.
+  limitations: >-
+    No names, e-mail addresses, phone numbers or postal addresses: no metric needs them, so they stay
+    in the source. Walk-in and guest buyers have no row.
+schema:
+  - name: customers
+    physicalType: table
+    properties:
+      - {name: customer_id, logicalType: integer, required: true, primaryKey: true, description: Customer identifier.}
+      - {name: first_order_date, logicalType: date, required: false, description: "Business date of the first order that is not cancelled and not deleted. Null for a customer who never ordered."}

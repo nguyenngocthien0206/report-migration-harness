@@ -1,0 +1,14 @@
+# Boundary: a refund counts on its own date. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   return 1: order of 2026-03-20, back 2026-03-31T10:00:00Z = 17:00 local on 2026-03-31 -> March: 120000
+#   return 2: order of 2026-03-28, back 2026-03-31T17:20:00Z = 00:20 local on 2026-04-01 -> April:  60000
+# Counting on the order date would put 180000 in March, which is wrong here.
+description: >-
+  Two refunds of March orders: one is booked in March, the other just after midnight in April.
+inputs:
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-03-31", product_code: P001, store_code: S01, quantity: 2, refund_amount_incl_tax: 120000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 2, line_number: 1, return_date: "2026-04-01", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 60000, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {return_date: "2026-03-31", refund_amount: 120000}
+  - {return_date: "2026-04-01", refund_amount: 60000}
+tolerance: {abs: 0}

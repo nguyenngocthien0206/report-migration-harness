@@ -1,0 +1,31 @@
+# packs/retail-ecommerce/metrics/closing_inventory_units.yaml - canonical, tool-neutral definition (D-004).
+id: closing_inventory_units
+version: 1.0.0
+type: simple
+entity: inventory_snapshots
+name_en: Closing inventory units
+name_vi: Số lượng tồn kho cuối quý
+description_en: Units on hand at the end of the last day of the quarter, summed over stores and products.
+description_vi: >-
+  Số lượng hàng còn trong kho vào cuối ngày cuối cùng của quý, cộng cho tất cả cửa hàng và sản phẩm.
+measure: {agg: sum, expr: closing_quantity}
+filters: []
+time_dimension: quarter_start
+grain: quarter
+unit: count
+edge_cases:
+  - >-
+    Stock is a level, not a flow: the units of two quarters cannot be added. A year has the closing
+    units of its last quarter.
+  - A missing closing count is 0 units, as the reference contract asks. A quarter without any row gives no row.
+  - Negative stock lowers the sum; it is not set to 0. Check negative_stock lists it.
+  - >-
+    Goods in transit and goods reserved for pending orders count only when the source has them in the
+    quantity on hand; the project's contract says so.
+fixtures:
+  - fixtures/closing_inventory_units/basic.yaml
+  - fixtures/closing_inventory_units/quarter_boundary.yaml
+  - fixtures/closing_inventory_units/missing_and_negative.yaml
+synonyms_en: [closing stock, ending inventory, stock on hand at quarter end]
+synonyms_vi: [tồn kho cuối kỳ, tồn cuối quý, số lượng tồn cuối]
+owner_sme: retail-sme@example.com

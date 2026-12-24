@@ -1,0 +1,15 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   a1: starts 2026-01-31T16:50:00Z = 23:50 local on 2026-01-31, orders at 00:10 on 2026-02-01
+#       -> counts on 2026-01-31, the day the visit started (the order itself is of 2026-02-01)
+#   a2: starts and orders on 2026-02-01
+# 2026-01-31: 1; 2026-02-01: 1
+description: >-
+  A visit that starts before midnight and orders after it counts on the day it started.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-01-31", customer_id: 101, has_order: true, is_bot: false}
+    - {session_id: a2, session_date: "2026-02-01", customer_id: 102, has_order: true, is_bot: false}
+expected:
+  - {session_date: "2026-01-31", converted_sessions_count: 1}
+  - {session_date: "2026-02-01", converted_sessions_count: 1}
+tolerance: {abs: 0}

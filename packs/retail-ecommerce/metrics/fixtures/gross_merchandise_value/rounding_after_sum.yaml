@@ -1,0 +1,13 @@
+# Edge case: rounding once, after the sum. Allocated discounts leave a third decimal.
+#   two lines of 33333.335 each
+# 2026-04-10: 33333.335 + 33333.335 = 66666.670 -> 66666.67
+# Rounding each line first gives 33333.34 + 33333.34 = 66666.68, which is wrong.
+description: >-
+  The sum is rounded, not the lines.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 33333.335, unit_cost: 20000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 1, line_number: 2, order_date: "2026-04-10", product_code: P002, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 33333.335, unit_cost: 20000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-04-10", gross_merchandise_value: 66666.67}
+tolerance: {abs: 0}

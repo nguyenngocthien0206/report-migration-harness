@@ -1,0 +1,16 @@
+# packs/retail-ecommerce/parity-profiles/retail_sales.yaml - defaults for parity specs of retail sales reports.
+# A manifest names it in `parity.profile`; values set in the manifest win.
+# status: draft-needs-sme-review
+name: retail_sales
+description_en: >-
+  Sales reports keyed by period, region, store or product, with money amounts in VND, units and order
+  counts. Keys must match exactly, every measure must be equal, and totals are checked: a difference
+  points to a filter, a date or a rounding rule, never to a tolerance.
+description_vi: >-
+  Báo cáo bán hàng theo kỳ, khu vực, cửa hàng hoặc sản phẩm, có số tiền bằng VND, số lượng và số đơn. Khóa
+  phải khớp tuyệt đối, mọi độ đo phải bằng nhau và số tổng được kiểm tra: chênh lệch là do điều kiện lọc,
+  ngày tính hoặc quy tắc làm tròn, không được xử lý bằng cách nới ngưỡng.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures: {abs_tolerance: 0, rel_tolerance: 0}
+max_key_mismatch: 0
+fail_on_total: true

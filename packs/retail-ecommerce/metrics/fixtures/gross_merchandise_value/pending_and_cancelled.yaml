@@ -1,0 +1,20 @@
+# Edge case: status and soft delete, with include_cancelled at its default (false).
+#   order 1: fulfilled          100000 -> counts
+#   order 2: pending             50000 -> counts
+#   order 3: cancelled           70000 -> excluded
+#   order 4: fulfilled, deleted  90000 -> excluded
+# 2026-04-10: 100000 + 50000 = 150000 (with include_cancelled = true: 150000 + 70000 = 220000)
+# 2026-04-11: order 5 is cancelled -> no row
+description: >-
+  Pending orders count, cancelled and deleted orders do not; a day with only cancelled orders
+  gives no row.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 100000, unit_cost: 60000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-04-10", product_code: P002, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 50000, unit_cost: 30000, tax_rate: 0.10, currency_code: VND, status: pending, is_deleted: false}
+    - {order_id: 3, line_number: 1, order_date: "2026-04-10", product_code: P003, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 70000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 4, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 90000, unit_cost: 60000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: true}
+    - {order_id: 5, line_number: 1, order_date: "2026-04-11", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 100000, unit_cost: 60000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+expected:
+  - {order_date: "2026-04-10", gross_merchandise_value: 150000}
+tolerance: {abs: 0}

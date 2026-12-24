@@ -1,0 +1,14 @@
+# Edge case: bots.
+# 2026-02-10: a1 is a person, b1 and b2 are bots -> 1
+# 2026-02-11: b3 is a bot -> nothing qualifies -> no row, not 0
+description: >-
+  Bots do not count, and a day with bots only gives no row.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: b1, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: true}
+    - {session_id: b2, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: true}
+    - {session_id: b3, session_date: "2026-02-11", customer_id: null, has_order: false, is_bot: true}
+expected:
+  - {session_date: "2026-02-10", web_sessions_count: 1}
+tolerance: {abs: 0}

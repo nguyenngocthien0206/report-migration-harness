@@ -1,0 +1,46 @@
+# packs/retail-ecommerce/checks/return_before_order.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+# status: draft-needs-sme-review
+id: return_before_order
+title_en: No return is dated before its order
+title_vi: Ngày trả hàng không sớm hơn ngày đặt hàng
+description_en: >-
+  Returns the returns whose business date is before the business date of their order. A return on the same
+  day is fine. A common cause is one date in UTC and the other in local time, which moves orders or returns
+  around midnight by one day; another is a wrong clock on a till. Returns without a known order are left to
+  return_quantity_exceeds_sold.
+description_vi: >-
+  Trả về các lần trả hàng có ngày nghiệp vụ sớm hơn ngày nghiệp vụ của đơn hàng. Trả trong cùng ngày là hợp
+  lệ. Nguyên nhân thường gặp là một ngày lấy theo UTC, ngày kia lấy theo giờ địa phương, khiến các giao dịch
+  quanh nửa đêm lệch một ngày; hoặc đồng hồ của máy POS bị sai. Các lần trả hàng không tìm thấy đơn được kiểm
+  tra bằng return_quantity_exceeds_sold.
+severity: error
+inputs:
+  returns: {return_id: integer, order_id: integer, return_date: date}
+  orders: {order_id: integer, order_date: date}
+params: {}
+sql: |
+  select r.return_id, r.order_id, o.order_date, r.return_date
+  from returns as r
+  inner join orders as o on o.order_id = r.order_id
+  where r.return_date < o.order_date
+examples:
+  - description: One return on the day of the order and one in the next month.
+    inputs:
+      orders:
+        - {order_id: 1, order_date: "2026-03-31"}
+      returns:
+        - {return_id: 1, order_id: 1, return_date: "2026-03-31"}
+        - {return_id: 2, order_id: 1, return_date: "2026-04-02"}
+    violations: 0
+  - description: >-
+      Order 1 at 00:30 local on 04-01; its return the same morning is dated in UTC, 03-31. Return 2 is
+      correct and return 3 has no order here. 1 row.
+    inputs:
+      orders:
+        - {order_id: 1, order_date: "2026-04-01"}
+        - {order_id: 2, order_date: "2026-04-01"}
+      returns:
+        - {return_id: 1, order_id: 1, return_date: "2026-03-31"}
+        - {return_id: 2, order_id: 2, return_date: "2026-04-05"}
+        - {return_id: 3, order_id: 9, return_date: "2026-01-01"}
+    violations: 1

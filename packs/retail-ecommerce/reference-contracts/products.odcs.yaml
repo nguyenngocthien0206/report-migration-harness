@@ -1,0 +1,23 @@
+# Reference entity `products` of the retail-ecommerce pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail-ecommerce.products
+name: products
+version: 1.0.0
+status: active
+domain: product
+description:
+  purpose: One row per product that is or was sold, with its category and its cost today.
+  limitations: >-
+    It holds today's values only. A report that needs the category or cost of the past reads them from
+    the order lines or from a history of the product.
+schema:
+  - name: products
+    physicalType: table
+    properties:
+      - {name: product_code, logicalType: string, required: true, primaryKey: true, description: "Product code (SKU). Not reused for another product."}
+      - {name: product_name, logicalType: string, required: true, description: Product name.}
+      - {name: category_code, logicalType: string, required: true, description: "Category code. A project may have a category for free gifts; no metric leaves it out by itself."}
+      - {name: unit_cost, logicalType: number, required: true, description: "Cost of one unit today, excluding VAT, in currency_code."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the cost."}

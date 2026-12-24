@@ -1,0 +1,13 @@
+# Normal case. Numerator converted_sessions_count, denominator web_sessions_count.
+# 2026-02-10: 1 visit with an order of 4 visits -> 1 / 4 = 0.25
+description: >-
+  One of four visits has an order.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-02-10", customer_id: 101, has_order: true, is_bot: false}
+    - {session_id: a2, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: a3, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: a4, session_date: "2026-02-10", customer_id: 102, has_order: false, is_bot: false}
+expected:
+  - {session_date: "2026-02-10", conversion_rate: 0.25}
+tolerance: {abs: 0}

@@ -1,0 +1,461 @@
+# packs/retail-ecommerce/glossary/terms.yaml - bilingual glossary of the pack. Sorted by id.
+# Agents search it before naming columns; `related` names other terms of the same file. General data terms
+# (business date, snapshot, reporting currency) are in packs/core.
+# status: draft-needs-sme-review
+terms:
+  - id: average_inventory
+    term_en: Average inventory
+    term_vi: Tồn kho bình quân
+    definition_en: >-
+      The mean value of the stock over a period, at cost. In this pack it is the count before the period
+      starts plus the count on its last day, divided by 2. Other shops average every month end or every
+      day; the numbers differ when stock moves within the period.
+    definition_vi: >-
+      Giá trị hàng tồn kho bình quân trong một kỳ, tính theo giá vốn. Trong gói này, đó là số tồn đầu kỳ
+      cộng số tồn cuối kỳ rồi chia 2. Có đơn vị lấy bình quân các ngày cuối tháng hoặc từng ngày; kết quả
+      sẽ khác nhau khi hàng ra vào nhiều trong kỳ.
+    synonyms_en: [average stock, mean inventory]
+    synonyms_vi: [hàng tồn kho bình quân, tồn bình quân]
+    related: [inventory_turnover, stock_count, unit_cost]
+  - id: average_order_value
+    term_en: Average order value
+    term_vi: Giá trị đơn hàng trung bình
+    definition_en: >-
+      Net revenue divided by the number of orders of the same period. In this pack it excludes VAT; many
+      shops quote it including VAT, so state which one a report shows.
+    definition_vi: >-
+      Doanh thu thuần chia cho số đơn hàng trong cùng kỳ. Trong gói này, giá trị không gồm VAT; nhiều cửa
+      hàng lại công bố con số đã gồm VAT, nên báo cáo cần ghi rõ đang dùng cách nào.
+    synonyms_en: [AOV, average ticket]
+    synonyms_vi: [AOV, giá trị trung bình mỗi đơn]
+    related: [basket_size, net_revenue, order]
+  - id: basket_size
+    term_en: Basket size
+    term_vi: Quy mô giỏ hàng
+    definition_en: >-
+      The average number of units in one order. Some people use the word for the average amount, which is
+      average order value here.
+    definition_vi: >-
+      Số sản phẩm trung bình trong một đơn hàng. Có người dùng từ này để chỉ số tiền trung bình mỗi đơn;
+      trong gói này, đó là giá trị đơn hàng trung bình.
+    synonyms_en: [units per transaction, UPT]
+    synonyms_vi: [số sản phẩm mỗi đơn, UPT]
+    related: [average_order_value, order, units_sold]
+  - id: cancelled_order
+    term_en: Cancelled order
+    term_vi: Đơn hàng đã hủy
+    definition_en: >-
+      An order the customer or the shop called off before the goods were handed over. It counts in no
+      revenue, order or unit KPI by default. Goods that come back after delivery are a return, not a
+      cancellation.
+    definition_vi: >-
+      Đơn hàng bị khách hoặc cửa hàng hủy trước khi giao hàng. Theo mặc định, đơn này không được tính vào
+      các KPI về doanh thu, số đơn hay số lượng bán. Hàng trả lại sau khi đã giao là trả hàng, không phải
+      hủy đơn.
+    synonyms_en: [voided order, canceled order]
+    synonyms_vi: [đơn hủy, đơn bị hủy]
+    related: [fulfilled_order, pending_order, return]
+  - id: category
+    term_en: Product category
+    term_vi: Nhóm hàng
+    definition_en: >-
+      The group a product belongs to in the assortment, such as home goods or toys. A product can move to
+      another category, so a report states whether it uses the category at the time of sale or today's.
+    definition_vi: >-
+      Nhóm mà sản phẩm thuộc về trong danh mục hàng hóa, ví dụ đồ gia dụng hay đồ chơi. Sản phẩm có thể
+      được chuyển sang nhóm khác, nên báo cáo cần nêu rõ dùng nhóm hàng tại thời điểm bán hay nhóm hàng
+      hiện tại.
+    synonyms_en: [merchandise category, product group]
+    synonyms_vi: [ngành hàng, nhóm sản phẩm, danh mục sản phẩm]
+    related: [gift_item, product_code]
+  - id: closed_store
+    term_en: Closed store
+    term_vi: Cửa hàng đã đóng cửa
+    definition_en: >-
+      A store that no longer trades. It counts as closed in a period when its closing date is on or before
+      the last day of the period. Its past sales stay in the history, and its remaining stock counts until
+      it is moved.
+    definition_vi: >-
+      Cửa hàng đã ngừng hoạt động. Trong một kỳ, cửa hàng được coi là đã đóng cửa nếu ngày đóng cửa không
+      muộn hơn ngày cuối kỳ. Doanh số trước đó vẫn nằm trong lịch sử, còn hàng tồn vẫn được tính cho đến
+      khi chuyển đi nơi khác.
+    synonyms_en: [discontinued store, store closure]
+    synonyms_vi: [điểm bán đã đóng, cửa hàng ngừng hoạt động]
+    related: [stock_on_hand, store]
+  - id: conversion_rate
+    term_en: Conversion rate
+    term_vi: Tỷ lệ chuyển đổi
+    definition_en: >-
+      The share of web shop visits in which at least one order was placed. In this pack it is per visit and
+      without bots; a rate per visitor is higher.
+    definition_vi: >-
+      Tỷ lệ phiên truy cập cửa hàng trực tuyến có phát sinh ít nhất một đơn hàng. Trong gói này, tỷ lệ
+      được tính theo phiên và không gồm bot; nếu tính theo người truy cập thì tỷ lệ sẽ cao hơn.
+    synonyms_en: [CVR, session conversion rate]
+    synonyms_vi: [CVR, tỷ lệ chuyển đổi đơn hàng]
+    related: [order, web_session]
+  - id: cost_of_goods_sold
+    term_en: Cost of goods sold
+    term_vi: Giá vốn hàng bán
+    definition_en: >-
+      What the goods sold in a period cost the shop, excluding VAT: quantity times unit cost. In this pack
+      the cost of returned goods is not deducted, unlike in accounting.
+    definition_vi: >-
+      Số tiền cửa hàng đã bỏ ra để có lượng hàng bán trong kỳ, không gồm VAT: số lượng nhân với giá vốn đơn
+      vị. Khác với kế toán, gói này không trừ giá vốn của hàng bị trả lại.
+    synonyms_en: [COGS, cost of sales]
+    synonyms_vi: [COGS, giá vốn, trị giá vốn hàng bán]
+    related: [inventory_turnover, unit_cost, units_sold]
+  - id: discount
+    term_en: Discount
+    term_vi: Chiết khấu, giảm giá
+    definition_en: >-
+      A reduction of the price, on a line or on the whole order, through a promotion, a voucher or a member
+      tier. Amounts in this pack are after discounts; a discount on the whole order is spread over its
+      lines.
+    definition_vi: >-
+      Khoản giảm trừ vào giá bán, áp dụng cho một dòng hàng hoặc cả đơn, từ chương trình khuyến mãi, mã giảm
+      giá hoặc hạng thành viên. Các số tiền trong gói này đều là sau giảm giá; khoản giảm cho cả đơn được
+      phân bổ về từng dòng hàng.
+    synonyms_en: [price reduction, voucher discount, promotion discount]
+    synonyms_vi: [khuyến mãi, giảm giá, chiết khấu]
+    related: [gift_item, order, order_line]
+  - id: fulfilled_order
+    term_en: Fulfilled order
+    term_vi: Đơn hàng đã hoàn tất
+    definition_en: >-
+      An order whose goods were handed over to the customer, at the till or by delivery. Accounting
+      normally recognizes the revenue at this moment.
+    definition_vi: >-
+      Đơn hàng đã giao đủ hàng cho khách, tại quầy hoặc qua vận chuyển. Kế toán thường ghi nhận doanh thu
+      tại thời điểm này.
+    synonyms_en: [completed order, delivered order]
+    synonyms_vi: [đơn hoàn thành, đơn đã giao, đơn thành công]
+    related: [cancelled_order, net_revenue, pending_order]
+  - id: gift_item
+    term_en: Gift item
+    term_vi: Hàng tặng
+    definition_en: >-
+      Goods given for free with an order, usually a line with amount 0. It is a unit sold and it has a cost,
+      so many rankings of best sellers leave the gift category out and say so.
+    definition_vi: >-
+      Hàng tặng kèm theo đơn, thường là một dòng hàng có giá trị bằng 0. Hàng tặng vẫn tính vào số lượng bán
+      và vẫn có giá vốn, nên nhiều bảng xếp hạng hàng bán chạy loại nhóm hàng tặng ra và ghi rõ điều này.
+    synonyms_en: [free gift, giveaway, gift with purchase]
+    synonyms_vi: [quà tặng, hàng khuyến mãi tặng kèm, quà tặng kèm]
+    related: [category, order_line, units_sold]
+  - id: gross_merchandise_value
+    term_en: Gross merchandise value
+    term_vi: Tổng giá trị hàng hóa
+    definition_en: >-
+      The value of the goods ordered in a period, including VAT and before returns. In this pack cancelled
+      orders are left out; some marketplaces publish it with them. It shows demand, not revenue.
+    definition_vi: >-
+      Tổng giá trị hàng hóa được đặt mua trong kỳ, đã gồm VAT và chưa trừ hàng trả lại. Gói này không tính
+      đơn đã hủy, còn một số sàn thương mại điện tử công bố con số có cả đơn hủy. Chỉ số này phản ánh nhu
+      cầu mua, không phải doanh thu.
+    synonyms_en: [GMV, gross merchandise volume]
+    synonyms_vi: [GMV, tổng giá trị giao dịch]
+    related: [cancelled_order, net_revenue, refund]
+  - id: inventory_turnover
+    term_en: Inventory turnover
+    term_vi: Vòng quay hàng tồn kho
+    definition_en: >-
+      How many times the average stock was sold in a period: cost of goods sold divided by average
+      inventory, both at cost. A figure for a quarter is about a quarter of a yearly one, so always state
+      the period.
+    definition_vi: >-
+      Số lần lượng hàng tồn kho bình quân được bán hết trong kỳ: giá vốn hàng bán chia cho tồn kho bình
+      quân, cả hai đều tính theo giá vốn. Con số của một quý chỉ bằng khoảng một phần tư con số cả năm, nên
+      luôn phải ghi rõ kỳ tính.
+    synonyms_en: [stock turn, inventory turns]
+    synonyms_vi: [vòng quay tồn kho, hệ số vòng quay hàng tồn kho]
+    related: [average_inventory, cost_of_goods_sold, stock_cover_days]
+  - id: negative_stock
+    term_en: Negative stock
+    term_vi: Tồn kho âm
+    definition_en: >-
+      A stock on hand below zero in the system, for example when a sale is booked before the receipt of the
+      goods. It cannot be true on the shelf, so it is corrected at the source and not hidden as 0.
+    definition_vi: >-
+      Số tồn trên hệ thống nhỏ hơn 0, ví dụ khi đã ghi nhận bán hàng nhưng chưa nhập phiếu nhập kho. Trên
+      thực tế không thể có tồn âm, nên phải xử lý tại hệ thống nguồn chứ không đổi thành 0 cho đẹp số.
+    synonyms_en: [negative inventory, oversold stock]
+    synonyms_vi: [âm kho, tồn âm]
+    related: [stock_count, stock_on_hand]
+  - id: net_revenue
+    term_en: Net revenue
+    term_vi: Doanh thu thuần
+    definition_en: >-
+      In this pack: order totals after discounts and excluding VAT, for orders that are neither cancelled
+      nor deleted. Returns are not deducted. In Vietnamese accounting the same words mean revenue after
+      returned goods too, so agree on the meaning before comparing with the income statement.
+    definition_vi: >-
+      Trong gói này: tổng giá trị đơn hàng sau chiết khấu và không gồm VAT, chỉ tính đơn chưa hủy và chưa bị
+      xóa, chưa trừ hàng trả lại. Trong kế toán Việt Nam, doanh thu thuần còn trừ cả hàng bán bị trả lại, vì
+      vậy cần thống nhất cách hiểu trước khi so với báo cáo kết quả kinh doanh.
+    synonyms_en: [revenue excluding tax, revenue excluding VAT]
+    synonyms_vi: [doanh thu chưa thuế, doanh thu chưa gồm VAT]
+    related: [cancelled_order, discount, gross_merchandise_value, refund, vat]
+  - id: order
+    term_en: Order
+    term_vi: Đơn hàng
+    definition_en: >-
+      One purchase of a customer: a till receipt, a web order or a phone order. It has one date, one status
+      and one or more lines. An order that is shipped in several parcels is still one order.
+    definition_vi: >-
+      Một lần mua hàng của khách: hóa đơn tại quầy, đơn đặt trên web hoặc đơn đặt qua điện thoại. Mỗi đơn có
+      một ngày, một trạng thái và một hoặc nhiều dòng hàng. Đơn được giao thành nhiều kiện vẫn chỉ là một
+      đơn.
+    synonyms_en: [sales order, transaction, receipt]
+    synonyms_vi: [đơn đặt hàng, đơn bán hàng, hóa đơn bán lẻ]
+    related: [cancelled_order, fulfilled_order, order_line, pending_order]
+  - id: order_line
+    term_en: Order line
+    term_vi: Dòng hàng trong đơn
+    definition_en: >-
+      One product in an order, with its quantity and its amount. The lines of an order add up to the order
+      total. Reports by product, category or store read lines, because an order can hold several of them.
+    definition_vi: >-
+      Một sản phẩm trong đơn hàng, kèm số lượng và thành tiền. Tổng các dòng hàng bằng tổng giá trị đơn. Báo
+      cáo theo sản phẩm, nhóm hàng hay cửa hàng phải đọc từ dòng hàng, vì một đơn có thể có nhiều sản phẩm
+      thuộc nhiều nhóm.
+    synonyms_en: [order item, line item]
+    synonyms_vi: [chi tiết đơn hàng, dòng đơn hàng]
+    related: [order, product_code, units_sold]
+  - id: pending_order
+    term_en: Pending order
+    term_vi: Đơn hàng đang xử lý
+    definition_en: >-
+      An order that was placed and not yet handed over: waiting for payment, for packing or for the carrier.
+      It counts by default in this pack and can still be cancelled, so the figures of recent days fall a
+      little afterwards.
+    definition_vi: >-
+      Đơn đã đặt nhưng chưa giao xong: đang chờ thanh toán, chờ đóng gói hoặc chờ vận chuyển. Theo mặc định,
+      gói này có tính các đơn này; chúng vẫn có thể bị hủy, nên số liệu của những ngày gần đây có thể giảm
+      nhẹ về sau.
+    synonyms_en: [open order, order in progress]
+    synonyms_vi: [đơn chờ xử lý, đơn chưa hoàn tất]
+    related: [cancelled_order, fulfilled_order, order]
+  - id: point_of_sale
+    term_en: Point of sale
+    term_vi: Điểm bán hàng (POS)
+    definition_en: >-
+      The till of a store, and the system that records its receipts. Tills often keep selling without a
+      network and send their receipts later, so the sales of a day can arrive days after it.
+    definition_vi: >-
+      Quầy thu ngân của cửa hàng và hệ thống ghi nhận hóa đơn tại quầy. Máy POS thường vẫn bán được khi mất
+      mạng rồi gửi hóa đơn về sau, nên doanh số của một ngày có thể về trễ vài ngày.
+    synonyms_en: [POS, till, cash register]
+    synonyms_vi: [POS, quầy thu ngân, máy tính tiền]
+    related: [order, store, walk_in_customer]
+  - id: product_code
+    term_en: Product code
+    term_vi: Mã hàng
+    definition_en: >-
+      The code of one sellable product, down to size and color. It is not the barcode, of which one product
+      can have several. Do not use the code of a dropped product for a new one, or their history is mixed.
+    definition_vi: >-
+      Mã của một mặt hàng cụ thể, chi tiết đến kích cỡ và màu sắc. Mã hàng không phải mã vạch; một mặt hàng
+      có thể có nhiều mã vạch. Không dùng lại mã của mặt hàng đã ngừng bán cho mặt hàng mới, nếu không lịch
+      sử của hai mặt hàng sẽ bị trộn lẫn.
+    synonyms_en: [SKU, stock keeping unit, item code]
+    synonyms_vi: [SKU, mã sản phẩm]
+    related: [category, order_line]
+  - id: refund
+    term_en: Refund
+    term_vi: Hoàn tiền
+    definition_en: >-
+      The money given back to a customer for returned goods, including VAT. It can be less than the price
+      paid, and it counts on the day of the return. Money given back for a cancelled order is a payment
+      reversal, not a refund in this sense.
+    definition_vi: >-
+      Số tiền trả lại cho khách khi khách trả hàng, đã gồm VAT. Số tiền này có thể thấp hơn giá đã mua và
+      được tính vào ngày trả hàng. Tiền trả lại cho đơn đã hủy là đảo giao dịch thanh toán, không phải hoàn
+      tiền theo nghĩa này.
+    synonyms_en: [money back, reimbursement]
+    synonyms_vi: [hoàn trả tiền, tiền hoàn]
+    related: [cancelled_order, return]
+  - id: return
+    term_en: Return
+    term_vi: Trả hàng
+    definition_en: >-
+      Goods that a customer brings or sends back after receiving them, in full or in part. A return belongs
+      to an order line and has its own date, often in a later month than the sale.
+    definition_vi: >-
+      Hàng khách mang trả hoặc gửi trả sau khi đã nhận, một phần hoặc toàn bộ. Mỗi lần trả gắn với một dòng
+      hàng trong đơn và có ngày riêng, thường rơi vào tháng sau tháng bán.
+    synonyms_en: [returned goods, customer return, merchandise return]
+    synonyms_vi: [hàng trả lại, hàng bán bị trả lại, hoàn hàng]
+    related: [order_line, refund, return_rate]
+  - id: return_rate
+    term_en: Return rate
+    term_vi: Tỷ lệ trả hàng
+    definition_en: >-
+      Units returned divided by units sold in the same period, the returns counted on their own date. Another
+      common definition follows the orders of a period and counts their returns whenever they come.
+    definition_vi: >-
+      Số lượng hàng trả lại chia cho số lượng bán ra trong cùng kỳ, hàng trả lại tính theo ngày trả. Một cách
+      tính phổ biến khác là theo dõi các đơn bán trong kỳ và tính mọi lần trả hàng của các đơn đó, dù trả vào
+      lúc nào.
+    synonyms_en: [product return rate, returns ratio]
+    synonyms_vi: [tỷ lệ hàng trả lại, tỷ lệ hoàn hàng]
+    related: [return, units_sold]
+  - id: sales_region
+    term_en: Sales region
+    term_vi: Khu vực bán hàng
+    definition_en: >-
+      The area a store or an order is reported under, such as north, center or south. For a web order it can
+      be the area of the delivery address or of the store that ships; a report states which one.
+    definition_vi: >-
+      Khu vực dùng để lên báo cáo cho cửa hàng hoặc đơn hàng, ví dụ miền Bắc, miền Trung, miền Nam. Với đơn
+      đặt trên web, đó có thể là khu vực của địa chỉ giao hàng hoặc của cửa hàng xuất hàng; báo cáo cần nêu
+      rõ dùng cách nào.
+    synonyms_en: [region, sales area, territory]
+    synonyms_vi: [vùng, vùng bán hàng, địa bàn]
+    related: [order, store]
+  - id: sell_through_rate
+    term_en: Sell-through rate
+    term_vi: Tỷ lệ bán hết hàng
+    definition_en: >-
+      The share of the goods available in a period that was sold. In this pack the goods available are the
+      units sold plus the units left at the end; the other common definition divides by the units received.
+    definition_vi: >-
+      Tỷ lệ lượng hàng đã bán trên lượng hàng có để bán trong kỳ. Trong gói này, lượng hàng có để bán bằng số
+      lượng đã bán cộng số lượng còn tồn cuối kỳ; cách tính phổ biến khác là chia cho số lượng nhập trong kỳ.
+    synonyms_en: [sell-through, STR]
+    synonyms_vi: [tỷ lệ sell-through, tỷ lệ tiêu thụ hàng]
+    related: [stock_on_hand, units_sold]
+  - id: shrinkage
+    term_en: Shrinkage
+    term_vi: Hao hụt hàng hóa
+    definition_en: >-
+      Stock that is missing at a count compared with the system, through theft, damage, expiry or booking
+      errors. It appears as a jump of the stock on hand on the day of the count, with no sale behind it.
+    definition_vi: >-
+      Lượng hàng thiếu khi kiểm kê so với số liệu trên hệ thống, do mất trộm, hư hỏng, hết hạn hoặc ghi chép
+      sai. Hao hụt thể hiện bằng việc số tồn thay đổi đột ngột vào ngày kiểm kê mà không có giao dịch bán nào
+      tương ứng.
+    synonyms_en: [shrink, stock loss, inventory loss]
+    synonyms_vi: [thất thoát hàng hóa, hao hụt kho]
+    related: [stock_count, stock_on_hand]
+  - id: stock_count
+    term_en: Stock count
+    term_vi: Kiểm kê
+    definition_en: >-
+      Counting the goods in a store or warehouse and correcting the stock in the system. Also used for the
+      stock figure stored on a fixed day, such as the last day of a month. A product without a count on that
+      day has no figure, and the report decides what that means.
+    definition_vi: >-
+      Việc đếm hàng thực tế tại cửa hàng hoặc kho rồi điều chỉnh số tồn trên hệ thống. Từ này cũng dùng cho số
+      tồn được chốt vào một ngày cố định, ví dụ ngày cuối tháng. Mặt hàng không có số chốt ngày đó thì không
+      có số liệu, và báo cáo phải quy định cách hiểu trường hợp này.
+    synonyms_en: [stocktake, physical inventory, inventory count]
+    synonyms_vi: [kiểm kho, kiểm kê hàng tồn kho, chốt tồn]
+    related: [average_inventory, shrinkage, stock_on_hand]
+  - id: stock_cover_days
+    term_en: Stock cover days
+    term_vi: Số ngày tồn kho
+    definition_en: >-
+      How many days the average stock of a period would last at the pace of sale of that period. It is the
+      days in the period divided by the inventory turnover. A low number warns of empty shelves, a high one
+      of money tied up in goods.
+    definition_vi: >-
+      Lượng hàng tồn bình quân của kỳ đủ bán trong bao nhiêu ngày với tốc độ bán của kỳ đó, bằng số ngày trong
+      kỳ chia cho vòng quay hàng tồn kho. Con số thấp cảnh báo nguy cơ hết hàng, con số cao cho thấy vốn đang
+      đọng trong hàng tồn.
+    synonyms_en: [days of inventory, days of supply, DIO]
+    synonyms_vi: [số ngày đủ bán, số ngày tồn kho bình quân, DIO]
+    related: [average_inventory, inventory_turnover]
+  - id: stock_on_hand
+    term_en: Stock on hand
+    term_vi: Hàng tồn kho
+    definition_en: >-
+      The units in a store or warehouse at one moment. It is a level, not a flow: add it over stores and
+      products, never over days. Goods in transit and goods reserved for orders count only where the source
+      includes them.
+    definition_vi: >-
+      Số lượng hàng có tại cửa hàng hoặc kho vào một thời điểm. Đây là số dư, không phải số phát sinh: có thể
+      cộng qua các cửa hàng và mặt hàng, không bao giờ cộng qua các ngày. Hàng đang đi đường và hàng đã giữ
+      cho đơn chỉ được tính nếu hệ thống nguồn có gộp vào.
+    synonyms_en: [inventory level, on-hand quantity]
+    synonyms_vi: [tồn kho, số lượng tồn, hàng tồn]
+    related: [negative_stock, stock_count, store]
+  - id: store
+    term_en: Store
+    term_vi: Cửa hàng
+    definition_en: >-
+      A place that sells or holds goods: a shop, a warehouse or the web shop, which counts as a store of its
+      own in most reports.
+    definition_vi: >-
+      Nơi bán hoặc chứa hàng: cửa hàng, kho, hoặc cửa hàng trực tuyến; trong phần lớn báo cáo, cửa hàng trực
+      tuyến được tính là một cửa hàng riêng.
+    synonyms_en: [outlet, shop, branch]
+    synonyms_vi: [điểm bán, chi nhánh]
+    related: [closed_store, point_of_sale, sales_region]
+  - id: unit_cost
+    term_en: Unit cost
+    term_vi: Giá vốn đơn vị
+    definition_en: >-
+      What one unit of a product costs the shop, excluding VAT. It can be the cost at the time of sale, a
+      moving average, a standard cost or today's cost. A report of the past that uses today's cost changes
+      whenever the cost does.
+    definition_vi: >-
+      Số tiền cửa hàng bỏ ra để có một đơn vị hàng, không gồm VAT. Đó có thể là giá vốn tại thời điểm bán, giá
+      bình quân di động, giá định mức hoặc giá vốn hiện tại. Báo cáo của kỳ đã qua mà dùng giá vốn hiện tại
+      thì số liệu sẽ đổi mỗi khi giá vốn thay đổi.
+    synonyms_en: [cost price, cost per unit]
+    synonyms_vi: [giá vốn, đơn giá vốn]
+    related: [average_inventory, cost_of_goods_sold]
+  - id: units_sold
+    term_en: Units sold
+    term_vi: Số lượng bán ra
+    definition_en: >-
+      The number of units on the lines of the orders that count, free gifts included. Returned units are not
+      deducted; a report of net units says so.
+    definition_vi: >-
+      Tổng số lượng sản phẩm trên các dòng hàng của những đơn được tính, gồm cả hàng tặng. Số lượng trả lại
+      không bị trừ; nếu báo cáo dùng số lượng đã trừ hàng trả lại thì phải ghi rõ.
+    synonyms_en: [quantity sold, sales volume]
+    synonyms_vi: [số lượng hàng bán, sản lượng bán]
+    related: [gift_item, order_line, return_rate]
+  - id: vat
+    term_en: Value added tax
+    term_vi: Thuế giá trị gia tăng
+    definition_en: >-
+      Tax included in the prices the customer pays. The rate is a fraction, for example 0.10 for 10 percent,
+      and can differ by product and by period. An amount without tax is the amount divided by 1 plus the
+      rate, not the amount less the rate.
+    definition_vi: >-
+      Thuế đã nằm trong giá khách trả. Thuế suất được lưu dưới dạng phân số, ví dụ 0,10 là 10 phần trăm, và có
+      thể khác nhau theo mặt hàng và theo giai đoạn. Số tiền chưa thuế bằng số tiền đã gồm thuế chia cho 1
+      cộng thuế suất, không phải lấy số tiền trừ đi phần trăm thuế.
+    synonyms_en: [VAT, sales tax]
+    synonyms_vi: [VAT, thuế GTGT]
+    related: [net_revenue]
+  - id: walk_in_customer
+    term_en: Walk-in customer
+    term_vi: Khách vãng lai
+    definition_en: >-
+      A buyer the shop does not know: no account, no membership. The order has no customer, or all such
+      orders share one placeholder customer, which must not be counted as one very loyal person.
+    definition_vi: >-
+      Khách mua hàng mà cửa hàng không có thông tin: không có tài khoản, không phải thành viên. Đơn hàng không
+      gắn với khách nào, hoặc mọi đơn như vậy dùng chung một mã khách tạm; không được tính mã này là một khách
+      hàng rất trung thành.
+    synonyms_en: [anonymous customer, guest]
+    synonyms_vi: [khách lẻ, khách không có tài khoản]
+    related: [order, point_of_sale]
+  - id: web_session
+    term_en: Web session
+    term_vi: Phiên truy cập
+    definition_en: >-
+      One visit to the web shop or app, from the first page until a pause that the measuring tool sets,
+      commonly 30 minutes. One person can have several visits a day. Visits of bots are left out.
+    definition_vi: >-
+      Một lần truy cập trang web hoặc ứng dụng bán hàng, tính từ trang đầu tiên cho đến khi ngừng thao tác quá
+      khoảng thời gian do công cụ đo lường quy định, thường là 30 phút. Một người có thể có nhiều phiên trong
+      một ngày. Phiên của bot không được tính.
+    synonyms_en: [visit, session]
+    synonyms_vi: [lượt truy cập, phiên]
+    related: [conversion_rate]

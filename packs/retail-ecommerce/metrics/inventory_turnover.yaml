@@ -1,0 +1,41 @@
+# packs/retail-ecommerce/metrics/inventory_turnover.yaml - canonical, tool-neutral definition (D-004).
+id: inventory_turnover
+version: 1.0.0
+type: derived
+name_en: Inventory turnover
+name_vi: Vòng quay hàng tồn kho
+description_en: >-
+  Cost of goods sold in a quarter divided by the average inventory value of the quarter: how many times
+  the stock was sold in the quarter. It is not annualized.
+description_vi: >-
+  Giá vốn hàng bán trong quý chia cho giá trị tồn kho bình quân của quý, cho biết trong quý hàng tồn kho
+  quay được bao nhiêu vòng. Con số này không quy đổi ra cả năm.
+expression: "safe_divide(coalesce(cost_of_goods_sold, 0), average_inventory_value)"
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: period_start
+grain: quarter
+unit: ratio
+edge_cases:
+  - >-
+    The value is for one quarter. A yearly figure, which many benchmarks use, is about four times as
+    high and needs the cost of a full year.
+  - >-
+    Both parts are at cost. Dividing revenue by inventory at cost mixes in the margin and gives a higher
+    number.
+  - >-
+    The average inventory is the mean of the opening and closing counts (see average_inventory_value);
+    with month-end counts the turnover differs.
+  - The cost of returned goods is not deducted (see cost_of_goods_sold), which raises the turnover.
+  - >-
+    The turnover of several stores is the total cost divided by the total inventory, never the average
+    of the stores.
+  - Without stock at both counts the average is 0 and the result is null, never an error.
+  - A quarter with stock and no sale gives 0, although cost_of_goods_sold has no row for it.
+fixtures:
+  - fixtures/inventory_turnover/basic.yaml
+  - fixtures/inventory_turnover/quarter_boundary.yaml
+  - fixtures/inventory_turnover/no_stock_or_no_sales.yaml
+  - fixtures/inventory_turnover/stores_from_totals.yaml
+synonyms_en: [stock turnover, stock turn, inventory turns]
+synonyms_vi: [vòng quay tồn kho, số vòng quay hàng tồn kho, hệ số vòng quay hàng tồn kho]
+owner_sme: retail-sme@example.com

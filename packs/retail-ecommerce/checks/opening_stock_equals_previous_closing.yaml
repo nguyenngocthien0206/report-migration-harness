@@ -1,0 +1,57 @@
+# packs/retail-ecommerce/checks/opening_stock_equals_previous_closing.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+# status: draft-needs-sme-review
+id: opening_stock_equals_previous_closing
+title_en: Opening stock equals the closing stock of the quarter before
+title_vi: Tồn đầu quý bằng tồn cuối quý trước
+description_en: >-
+  Returns the stores and products whose opening count differs from the closing count of the quarter before.
+  Both are the same count, taken on the last day of the earlier quarter, so a difference means that a count
+  was corrected and only one quarter was loaded again, or that the opening was read on the wrong day. A
+  quarter without a row for the quarter before is not checked.
+description_vi: >-
+  Trả về các cửa hàng và mặt hàng có số tồn đầu quý khác số tồn cuối quý trước. Hai số này là cùng một lần
+  chốt tồn vào ngày cuối quý trước, nên nếu khác nhau thì hoặc số chốt đã được sửa nhưng chỉ nạp lại một quý,
+  hoặc số đầu quý được lấy sai ngày. Quý nào không có dòng của quý liền trước thì không kiểm tra.
+severity: error
+inputs:
+  inventory_snapshots:
+    quarter_start: date
+    store_code: string
+    product_code: string
+    opening_quantity: integer
+    closing_quantity: integer
+params: {}
+sql: |
+  select
+    c.quarter_start,
+    c.store_code,
+    c.product_code,
+    p.closing_quantity as previous_closing_quantity,
+    c.opening_quantity
+  from inventory_snapshots as c
+  inner join inventory_snapshots as p
+    on p.store_code = c.store_code
+      and p.product_code = c.product_code
+      and p.quarter_start = date_add('quarter', -1, c.quarter_start)
+  where p.closing_quantity <> c.opening_quantity
+examples:
+  - description: >-
+      Quarter 1 closes with 60 and quarter 2 opens with 60, across the year edge too (2025Q4 closes with
+      40). S02 starts in quarter 2 and has nothing to compare with.
+    inputs:
+      inventory_snapshots:
+        - {quarter_start: "2025-10-01", store_code: S01, product_code: P001, opening_quantity: 30, closing_quantity: 40}
+        - {quarter_start: "2026-01-01", store_code: S01, product_code: P001, opening_quantity: 40, closing_quantity: 60}
+        - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 60, closing_quantity: 20}
+        - {quarter_start: "2026-04-01", store_code: S02, product_code: P001, opening_quantity: 15, closing_quantity: 10}
+    violations: 0
+  - description: >-
+      P001 closes with 60 and opens with 58: 1 row. P002 has no quarter 2, so its closing 7 and the opening
+      9 of quarter 3 are not compared.
+    inputs:
+      inventory_snapshots:
+        - {quarter_start: "2026-01-01", store_code: S01, product_code: P001, opening_quantity: 40, closing_quantity: 60}
+        - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 58, closing_quantity: 20}
+        - {quarter_start: "2026-01-01", store_code: S01, product_code: P002, opening_quantity: 5, closing_quantity: 7}
+        - {quarter_start: "2026-07-01", store_code: S01, product_code: P002, opening_quantity: 9, closing_quantity: 9}
+    violations: 1

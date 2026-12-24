@@ -1,0 +1,12 @@
+# Normal case. Quantities are positive.
+#   return 1: 1 unit; return 2: 2 units
+# 2026-04-15: 1 + 2 = 3
+description: >-
+  Two returns on one day.
+inputs:
+  returns:
+    - {return_id: 1, order_id: 1, line_number: 1, return_date: "2026-04-15", product_code: P001, store_code: S01, quantity: 1, refund_amount_incl_tax: 60000, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {return_id: 2, order_id: 2, line_number: 1, return_date: "2026-04-15", product_code: P002, store_code: S02, quantity: 2, refund_amount_incl_tax: 110000, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {return_date: "2026-04-15", units_returned: 3}
+tolerance: {abs: 0}

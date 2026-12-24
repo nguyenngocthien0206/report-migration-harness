@@ -1,0 +1,13 @@
+# Normal case. Order totals include 10 percent VAT; amounts in VND.
+#   id 1: 110000 / 1.10 = 100000
+#   id 2:  55000 / 1.10 =  50000
+# 2026-02-01: 100000 + 50000 = 150000
+description: >-
+  One day, two fulfilled orders, 10 percent tax.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 110000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HCM, customer_id: 102, gross_amount_incl_tax: 55000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-02-01", net_revenue: 150000}
+tolerance: {abs: 0}

@@ -1,0 +1,18 @@
+# Edge case: status and soft delete, and a free gift.
+#   order 1: fulfilled, 1 x 60000 = 60000 -> counts; gift line sold for 0, 1 x 5000 = 5000 -> counts
+#   order 2: pending, 2 x 60000 = 120000 -> counts
+#   order 3: cancelled, 5 x 60000          -> excluded
+#   order 4: fulfilled, deleted, 7 x 60000 -> excluded
+# 2026-04-10: 60000 + 5000 + 120000 = 185000 (with fulfilled orders only it would be 65000)
+description: >-
+  Pending orders and free gifts have a cost that counts; cancelled and deleted orders do not.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 1, line_amount_incl_tax: 110000, unit_cost: 60000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 1, line_number: 2, order_date: "2026-04-10", product_code: G001, category_code: GIFT, store_code: S01, quantity: 1, line_amount_incl_tax: 0, unit_cost: 5000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 2, line_amount_incl_tax: 220000, unit_cost: 60000, tax_rate: 0.10, currency_code: VND, status: pending, is_deleted: false}
+    - {order_id: 3, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 5, line_amount_incl_tax: 550000, unit_cost: 60000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 4, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 7, line_amount_incl_tax: 770000, unit_cost: 60000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: true}
+expected:
+  - {order_date: "2026-04-10", cost_of_goods_sold: 185000}
+tolerance: {abs: 0}

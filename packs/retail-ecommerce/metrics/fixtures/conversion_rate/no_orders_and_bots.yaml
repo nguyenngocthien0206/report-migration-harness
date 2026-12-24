@@ -1,0 +1,19 @@
+# Edge case: a numerator of 0, and a denominator that would be 0.
+# 2026-02-10: a1 and a2 without an order; b1 is a bot with an order -> 0 / 2 = 0
+# 2026-02-11: b2 is a bot -> neither part has a row -> no row, so no division by 0
+# 2026-02-12: a3 with an order; b3 and b4 are bots -> 1 / 1 = 1 (with the bots it would be 0.3333)
+description: >-
+  A day without orders gives 0, a day with bots only gives no row, and bots are in neither part.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: a2, session_date: "2026-02-10", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: b1, session_date: "2026-02-10", customer_id: null, has_order: true, is_bot: true}
+    - {session_id: b2, session_date: "2026-02-11", customer_id: null, has_order: false, is_bot: true}
+    - {session_id: a3, session_date: "2026-02-12", customer_id: 101, has_order: true, is_bot: false}
+    - {session_id: b3, session_date: "2026-02-12", customer_id: null, has_order: false, is_bot: true}
+    - {session_id: b4, session_date: "2026-02-12", customer_id: null, has_order: false, is_bot: true}
+expected:
+  - {session_date: "2026-02-10", conversion_rate: 0}
+  - {session_date: "2026-02-12", conversion_rate: 1}
+tolerance: {abs: 0}

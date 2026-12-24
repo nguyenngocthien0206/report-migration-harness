@@ -1,0 +1,22 @@
+# Edge case: a part that is 0 or missing.
+# 2026-01-01: only a cancelled order, so sold 0; left 40 -> 0 / (0 + 40) = 0
+# 2026-04-01: sold 10; no inventory row (not counted yet) -> null, not 1
+# 2026-07-01: sold 10; left 0 -> 10 / (10 + 0) = 1
+# 2026-10-01: sold 0; left 0 -> 0 / 0 -> null
+description: >-
+  No sales gives 0, no count gives null, nothing left gives 1, and nothing at all gives null.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-02-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 9, line_amount_incl_tax: 540000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: cancelled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-05-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 10, line_amount_incl_tax: 600000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, line_number: 1, order_date: "2026-08-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 10, line_amount_incl_tax: 600000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  inventory_snapshots:
+    - {quarter_start: "2026-01-01", store_code: S01, product_code: P001, opening_quantity: 40, opening_unit_cost: 40000, closing_quantity: 40, closing_unit_cost: 40000, currency_code: VND}
+    - {quarter_start: "2026-07-01", store_code: S01, product_code: P001, opening_quantity: 10, opening_unit_cost: 40000, closing_quantity: 0, closing_unit_cost: 40000, currency_code: VND}
+    - {quarter_start: "2026-10-01", store_code: S01, product_code: P001, opening_quantity: 0, opening_unit_cost: 40000, closing_quantity: 0, closing_unit_cost: 40000, currency_code: VND}
+expected:
+  - {period_start: "2026-01-01", sell_through_rate: 0}
+  - {period_start: "2026-04-01", sell_through_rate: null}
+  - {period_start: "2026-07-01", sell_through_rate: 1}
+  - {period_start: "2026-10-01", sell_through_rate: null}
+tolerance: {abs: 0}

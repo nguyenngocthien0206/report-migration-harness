@@ -1,0 +1,16 @@
+# Edge case: rounding once, after the sum.
+#   ids 1 to 3: 100 / 1.10 = 90.909...  each
+#   id 4:         5 / 1.10 =  4.545...
+# 2026-02-01: 305 / 1.10 = 277.27... -> 277
+# Rounding each order first gives 91 + 91 + 91 + 5 = 278, which is wrong.
+description: >-
+  The total is 277 only when rounding happens after the sum; rounding per order gives 278.
+inputs:
+  orders:
+    - {order_id: 1, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 100, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 100, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 3, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 100, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 4, order_date: "2026-02-01", region: HN, customer_id: 101, gross_amount_incl_tax: 5, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+expected:
+  - {order_date: "2026-02-01", net_revenue: 277}
+tolerance: {abs: 0}

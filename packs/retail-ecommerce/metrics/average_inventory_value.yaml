@@ -1,0 +1,44 @@
+# packs/retail-ecommerce/metrics/average_inventory_value.yaml - canonical, tool-neutral definition (D-004).
+id: average_inventory_value
+version: 1.0.0
+type: simple
+entity: inventory_snapshots
+name_en: Average inventory value
+name_vi: Giá trị tồn kho bình quân
+description_en: >-
+  Value at cost of the stock at the opening of the quarter plus its value at the closing, divided by 2,
+  summed over stores and products.
+description_vi: >-
+  Giá trị hàng tồn kho theo giá vốn tại đầu quý cộng với giá trị tại cuối quý, chia cho 2, rồi cộng cho
+  tất cả cửa hàng và sản phẩm.
+measure:
+  agg: sum
+  expr: "(opening_quantity * opening_unit_cost + closing_quantity * closing_unit_cost) * 0.5"
+filters: []
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: quarter_start
+grain: quarter
+unit: currency
+currency: {column: currency_code}
+edge_cases:
+  - >-
+    It uses two counts: the day before the quarter and the last day of the quarter. Organizations that
+    average the month ends of the quarter, or every day, get another value when stock moves within the
+    quarter, and need those counts in another entity.
+  - >-
+    A missing count is quantity 0 and still divides by 2: a product that is new in the quarter has half
+    of its closing value. Averaging only the counts that exist would give the full closing value.
+  - Each count has the unit cost of its own day, so a change of cost alone moves the average.
+  - Negative stock lowers the value; it is not set to 0. Check negative_stock lists it.
+  - >-
+    The value of a quarter cannot be added to that of another quarter: a year needs its own opening and
+    closing, or the average of its quarters.
+  - Closed stores count as long as they have stock. A report without them filters them out.
+fixtures:
+  - fixtures/average_inventory_value/basic.yaml
+  - fixtures/average_inventory_value/quarter_boundary.yaml
+  - fixtures/average_inventory_value/missing_counts.yaml
+  - fixtures/average_inventory_value/cost_change_and_negative_stock.yaml
+synonyms_en: [average inventory, average stock value, mean inventory at cost]
+synonyms_vi: [tồn kho bình quân, hàng tồn kho bình quân, giá trị tồn kho trung bình]
+owner_sme: retail-sme@example.com

@@ -1,0 +1,15 @@
+# Normal case, 2026Q2. Units sold over units sold plus units left.
+#   sold: 30 + 50 = 80; left on 2026-06-30: 15 + 5 = 20
+# 2026-04-01: 80 / (80 + 20) = 0.8
+description: >-
+  80 units sold and 20 left at the end of the quarter.
+inputs:
+  order_lines:
+    - {order_id: 1, line_number: 1, order_date: "2026-04-10", product_code: P001, category_code: HOME, store_code: S01, quantity: 30, line_amount_incl_tax: 1800000, unit_cost: 40000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+    - {order_id: 2, line_number: 1, order_date: "2026-06-20", product_code: P002, category_code: HOME, store_code: S01, quantity: 50, line_amount_incl_tax: 2750000, unit_cost: 30000, tax_rate: 0.10, currency_code: VND, status: fulfilled, is_deleted: false}
+  inventory_snapshots:
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P001, opening_quantity: 45, opening_unit_cost: 40000, closing_quantity: 15, closing_unit_cost: 40000, currency_code: VND}
+    - {quarter_start: "2026-04-01", store_code: S01, product_code: P002, opening_quantity: 55, opening_unit_cost: 30000, closing_quantity: 5, closing_unit_cost: 30000, currency_code: VND}
+expected:
+  - {period_start: "2026-04-01", sell_through_rate: 0.8}
+tolerance: {abs: 0}

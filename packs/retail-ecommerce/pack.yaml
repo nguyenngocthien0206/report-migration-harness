@@ -1,16 +1,55 @@
-# Empty for now: `pack-framework` and `industry-packs` add the content.
+# packs/retail-ecommerce/pack.yaml
 name: retail-ecommerce
-version: 0.1.0
-status: skeleton
+version: 1.0.0
+status: stable
 industry: retail
-id_prefix: RET
+id_prefix: RET                        # prefix of the ids of its migrations (D-053)
 description:
-  en: Retail and e-commerce knowledge pack.
-  vi: Gói tri thức bán lẻ và thương mại điện tử.
+  en: Retail and e-commerce knowledge pack - glossary, KPIs with fixtures, reference entities, checks, parity profiles and source-system notes.
+  vi: Gói tri thức bán lẻ và thương mại điện tử - thuật ngữ, KPI có fixture, entity chuẩn, check, profile parity và ghi chú về hệ thống nguồn.
 maintainers:
   - {name: Retail SME, email: retail-sme@example.com, role: owner}
 license: MIT
-requires: {harness: ">=0.1,<0.2"}
-depends_on: []
+requires: {harness: ">=0.1,<0.2", odcs: "3.2.0"}
+depends_on:
+  - {name: core, version: "^1.0"}
 provides:
-  parity_profiles: []
+  glossary_terms: 35
+  metrics:
+    - average_inventory_value
+    - average_order_value
+    - basket_size
+    - closing_inventory_units
+    - conversion_rate
+    - converted_sessions_count
+    - cost_of_goods_sold
+    - gross_merchandise_value
+    - inventory_turnover
+    - net_revenue
+    - orders_count
+    - refund_amount
+    - return_rate
+    - sell_through_rate
+    - stock_cover_days
+    - units_returned
+    - units_sold
+    - web_sessions_count
+  reference_contracts:
+    - customers
+    - inventory_snapshots
+    - order_lines
+    - orders
+    - products
+    - returns
+    - stores
+    - web_sessions
+  checks:
+    - negative_stock
+    - opening_stock_equals_previous_closing
+    - order_line_without_product
+    - order_lines_sum_equals_order_total
+    - return_before_order
+    - return_quantity_exceeds_sold
+  parity_profiles: [inventory, retail_sales]
+  source_systems: [order_and_web_shop_systems, warehouse_and_stock_counts]
+  evals: [RET-001, RET-002, RET-003]

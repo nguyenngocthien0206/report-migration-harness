@@ -1,0 +1,34 @@
+# packs/retail-ecommerce/metrics/basket_size.yaml - canonical, tool-neutral definition (D-004).
+id: basket_size
+version: 1.0.0
+type: ratio
+name_en: Basket size
+name_vi: Số sản phẩm trung bình mỗi đơn
+description_en: Units sold divided by the number of orders, per day.
+description_vi: Số lượng bán ra chia cho số đơn hàng, tính theo ngày.
+numerator: units_sold
+denominator: orders_count
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: order_date
+grain: day
+unit: ratio
+edge_cases:
+  - >-
+    It counts units: three of the same product are 3. Some organizations count the different products,
+    that is the lines, per order; others call the average amount the basket, which is
+    average_order_value here.
+  - The size of a month is the units of the month divided by its orders, never the average of the days.
+  - Free gifts are units and lift the value.
+  - >-
+    An order without lines is in the denominator and lowers the value. Check
+    order_lines_sum_equals_order_total lists such orders.
+  - >-
+    A day whose orders have no line at all gives null, because units_sold has no row for it.
+  - Pending orders are in both parts.
+fixtures:
+  - fixtures/basket_size/basic.yaml
+  - fixtures/basket_size/month_boundary_and_rounding.yaml
+  - fixtures/basket_size/cancelled_orders_and_missing_lines.yaml
+synonyms_en: [units per transaction, UPT, items per order, units per order]
+synonyms_vi: [quy mô giỏ hàng, số lượng sản phẩm trên mỗi đơn, số món mỗi hóa đơn, UPT]
+owner_sme: retail-sme@example.com

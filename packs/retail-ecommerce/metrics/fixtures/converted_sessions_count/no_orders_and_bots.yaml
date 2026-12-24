@@ -1,0 +1,17 @@
+# Edge case: days without an order.
+# 2026-02-10: a1 with an order -> 1; b1 is a bot with an order (a test purchase) -> excluded
+# 2026-02-11: a2 and a3 without an order -> the row is there with 0
+# 2026-02-12: b2 is a bot -> nothing qualifies -> no row
+description: >-
+  A day with visits but no order gives 0; bots do not count, even with an order.
+inputs:
+  web_sessions:
+    - {session_id: a1, session_date: "2026-02-10", customer_id: 101, has_order: true, is_bot: false}
+    - {session_id: b1, session_date: "2026-02-10", customer_id: null, has_order: true, is_bot: true}
+    - {session_id: a2, session_date: "2026-02-11", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: a3, session_date: "2026-02-11", customer_id: null, has_order: false, is_bot: false}
+    - {session_id: b2, session_date: "2026-02-12", customer_id: null, has_order: false, is_bot: true}
+expected:
+  - {session_date: "2026-02-10", converted_sessions_count: 1}
+  - {session_date: "2026-02-11", converted_sessions_count: 0}
+tolerance: {abs: 0}

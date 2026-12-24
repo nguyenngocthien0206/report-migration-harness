@@ -1,0 +1,52 @@
+# packs/retail-ecommerce/metrics/gross_merchandise_value.yaml - canonical, tool-neutral definition (D-004).
+id: gross_merchandise_value
+version: 1.0.0
+type: simple
+entity: order_lines
+name_en: Gross merchandise value
+name_vi: Tổng giá trị hàng hóa (GMV)
+description_en: >-
+  Sum of the order line amounts including VAT, after discounts and before returns, for orders that
+  are not deleted and not cancelled, by the date of the order.
+description_vi: >-
+  Tổng giá trị các dòng đơn hàng đã gồm VAT, sau chiết khấu và chưa trừ hàng trả lại, tính cho các
+  đơn chưa bị xóa và chưa hủy, theo ngày đặt hàng.
+measure: {agg: sum, expr: line_amount_incl_tax}
+filters:
+  - "(:include_cancelled or status <> 'cancelled')"
+  - "not is_deleted"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: order_date
+grain: day
+unit: currency
+currency: {column: currency_code}
+edge_cases:
+  - >-
+    Practice varies on cancelled orders. Some marketplaces publish the value of every order placed,
+    cancelled ones included; set include_cancelled to true for that. The default leaves them out.
+  - >-
+    Amounts are after discounts, as the customer sees them on the order. Organizations that publish
+    the value at list price need the list price on the line, which this entity does not have.
+  - >-
+    Pending orders always count: this is a measure of demand placed, not of revenue. There is no
+    parameter to leave them out.
+  - >-
+    Returned goods are not deducted; refund_amount has them, by their own date.
+  - >-
+    Delivery fees count when the source writes them as an order line. A shop that wants goods only
+    leaves those lines out upstream.
+  - Rounding to 2 decimals happens after the sum, never per line.
+  - A day without a qualifying line gives no row, not a zero.
+parameters:
+  include_cancelled:
+    type: boolean
+    default: false
+    description: Count the lines of cancelled orders as well.
+fixtures:
+  - fixtures/gross_merchandise_value/basic.yaml
+  - fixtures/gross_merchandise_value/month_boundary.yaml
+  - fixtures/gross_merchandise_value/pending_and_cancelled.yaml
+  - fixtures/gross_merchandise_value/rounding_after_sum.yaml
+synonyms_en: [GMV, gross merchandise volume, total merchandise value]
+synonyms_vi: [GMV, tổng giá trị giao dịch, tổng giá trị hàng hóa bán ra]
+owner_sme: retail-sme@example.com

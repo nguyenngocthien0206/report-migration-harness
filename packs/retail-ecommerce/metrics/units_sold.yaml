@@ -1,0 +1,38 @@
+# packs/retail-ecommerce/metrics/units_sold.yaml - canonical, tool-neutral definition (D-004).
+id: units_sold
+version: 1.0.0
+type: simple
+entity: order_lines
+name_en: Units sold
+name_vi: Số lượng bán ra
+description_en: >-
+  Sum of the quantities of the order lines, for orders that are not cancelled and not deleted, by the
+  date of the order. Returned units are not deducted.
+description_vi: >-
+  Tổng số lượng sản phẩm trên các dòng đơn hàng, tính cho các đơn chưa hủy và chưa bị xóa, theo ngày
+  đặt hàng. Số lượng hàng trả lại chưa được trừ.
+measure: {agg: sum, expr: quantity}
+filters:
+  - "status <> 'cancelled'"
+  - "not is_deleted"
+time_dimension: order_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    Returned units are not deducted. A report of net units subtracts units_returned, which counts on
+    the return date, so net units of a period can be negative.
+  - Free gifts are units too, even when their line amount is 0. A report without gifts filters them out.
+  - >-
+    A pack or a combo counts as the source sells it: one combo of three items is 1 unit when it is one
+    line, and 3 units when the source splits it.
+  - Pending orders are included, as in orders_count. Some organizations count fulfilled orders only.
+  - A day without a qualifying line gives no row, not a zero.
+fixtures:
+  - fixtures/units_sold/basic.yaml
+  - fixtures/units_sold/quarter_boundary.yaml
+  - fixtures/units_sold/pending_and_cancelled.yaml
+  - fixtures/units_sold/free_gift_line.yaml
+synonyms_en: [quantity sold, sales volume, sold quantity, items sold]
+synonyms_vi: [số lượng hàng bán, sản lượng bán, số sản phẩm bán ra, lượng hàng bán ra]
+owner_sme: retail-sme@example.com

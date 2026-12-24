@@ -1,0 +1,37 @@
+# packs/retail-ecommerce/metrics/conversion_rate.yaml - canonical, tool-neutral definition (D-004).
+id: conversion_rate
+version: 1.0.0
+type: ratio
+name_en: Conversion rate
+name_vi: Tỷ lệ chuyển đổi
+description_en: >-
+  Visits in which an order was placed divided by all visits of the day, bots left out, as a fraction:
+  0.02 is 2 percent.
+description_vi: >-
+  Số phiên có đơn hàng chia cho tổng số phiên truy cập trong ngày, không tính phiên của bot, tính dưới dạng
+  phân số: 0,02 là 2 phần trăm.
+numerator: converted_sessions_count
+denominator: web_sessions_count
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: session_date
+grain: day
+unit: ratio
+edge_cases:
+  - >-
+    It is per visit. Some organizations divide by visitors instead, counting a person once in the
+    period; that rate is higher, and needs a stable visitor id that this entity does not have.
+  - >-
+    It counts visits with an order, not orders, so two orders in one visit do not lift it and the rate
+    is never above 1.
+  - The rate of a month is the visits with an order of the month divided by its visits, never the average of the days.
+  - A day with visits and no order gives 0. A day with bots only gives no row, so the denominator is never 0.
+  - >-
+    Web shop only: orders in stores have no visit. Dividing orders_count by visits is wrong for a
+    retailer that has both.
+fixtures:
+  - fixtures/conversion_rate/basic.yaml
+  - fixtures/conversion_rate/month_boundary_and_rounding.yaml
+  - fixtures/conversion_rate/no_orders_and_bots.yaml
+synonyms_en: [CVR, session conversion rate, ecommerce conversion rate, order conversion rate]
+synonyms_vi: [CVR, tỷ lệ chuyển đổi đơn hàng, tỷ lệ chuyển đổi theo phiên]
+owner_sme: retail-sme@example.com
