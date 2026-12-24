@@ -125,8 +125,8 @@ def test_both_recons_pass_on_the_mart_as_built(result: dict[str, Any]) -> None:
 def effect(found: dict[tuple[str, str], Line]) -> dict[tuple[str, str], list[str]]:
     """What the bridge takes away, line by line, without the items that never take anything.
 
-    The metric has a filter for pending orders that its default switches off. The generated bridge
-    has an item for it all the same.
+    The hand-written bridge may have an item for a filter that the default of the metric switches
+    off, such as the one for pending orders. The generated bridge has none (Q-116).
     """
     width = max(len(line["bridge"]) for line in found.values())
     active = [

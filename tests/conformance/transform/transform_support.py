@@ -20,7 +20,7 @@ from typing import Any
 
 import duckdb
 import pytest
-from estate_project import Done, Project, create
+from estate_project import Done, Project, create, keep_transforms
 from estate_support import ROOT
 from ruamel.yaml import YAML
 from transform_fixtures import (
@@ -40,6 +40,10 @@ from harness.core.registry import discover_bindings
 type Row = dict[str, Any]
 
 SALES = "ing.salesdb.sales_order"
+RET_001 = (
+    "transforms/staging/sales/stg_salesdb__sales_order.transform.yaml",
+    "transforms/mart/retail/mart_monthly_net_revenue.transform.yaml",
+)
 TARGET = ".local/target.duckdb"
 LANDING = "dev_landing_salesdb.sales_order"
 UTC_OFFSET = dt.timedelta(hours=7)  # Asia/Ho_Chi_Minh has no daylight saving time
@@ -72,6 +76,7 @@ def prefix(binding: str) -> str:
 def setup(target: Path, extras: bool = True) -> Project:
     """A copy of the repository with the demo estate, the transforms, and landing loaded once."""
     project = create(target)
+    keep_transforms(target, RET_001)  # the other migrations have their own root tests
     shutil.copytree(ROOT / "evals", target / "evals", ignore=shutil.ignore_patterns("__pycache__"))
     if extras:
         write_files(project, extra_files())

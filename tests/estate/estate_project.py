@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -163,6 +163,14 @@ def create(target: Path, estate: bool = True) -> Project:
         sources.write_api_rows(target, sources.api_rows(data))
         Record().save(target)
     return Project(target)
+
+
+def keep_transforms(root: Path, kept: Collection[str]) -> None:
+    """Remove every transform of a copy whose spec is not listed, with its SQL."""
+    for path in sorted((root / "transforms").rglob("*.transform.yaml")):
+        if path.relative_to(root).as_posix() not in kept:
+            path.unlink()
+            path.with_name(path.name.replace(".transform.yaml", ".sql")).unlink(missing_ok=True)
 
 
 @contextmanager
