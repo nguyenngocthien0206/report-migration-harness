@@ -1,0 +1,411 @@
+{
+  "harness_version": "0.1.0",
+  "run_id": "9f479344a17744528f019dd5e6f9cdf5",
+  "git_sha": "420ae6953038f96c160a12a4a57205476d16ac34",
+  "started_at": "2026-12-24T08:51:56Z",
+  "finished_at": "2026-12-24T08:53:46Z",
+  "migration": "RET-002",
+  "platform": "duckdb",
+  "reference_engine": "duckdb",
+  "status": "pass",
+  "versions": {
+    "standards": "1.0.0",
+    "packs": {
+      "core": {
+        "version": "1.3.0",
+        "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
+      },
+      "marketing": {
+        "version": "0.1.0",
+        "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
+      },
+      "retail-ecommerce": {
+        "version": "1.0.0",
+        "sha256": "226124cc1703105f193bf1b8ac57ea004e6d8800662336fed95b7572242a9846"
+      },
+      "telco": {
+        "version": "0.1.0",
+        "sha256": "4defbbbb452fa4f9448630b002b6e2fd19b4a823e129116e7e9ca66ef0478a45"
+      }
+    },
+    "contracts": {
+      "in.product.gift_products": "1.0.0",
+      "in.product.products": "1.0.0",
+      "in.sales.order_lines": "1.0.0",
+      "in.sales.orders": "1.0.0",
+      "in.sales.returns": "1.0.0",
+      "in.sales.sales_order_lines": "1.0.0",
+      "in.sales.sales_returns": "1.0.0",
+      "in.sales.stores": "1.0.0",
+      "land.product.product": "1.0.0",
+      "land.sales.sales_order": "1.0.0",
+      "land.sales.sales_order_line": "1.0.0",
+      "land.sales.sales_return": "1.0.0",
+      "land.sales.store": "1.0.0",
+      "legacy.retail.ret_002_usp_export_top_products": "1.0.0",
+      "mart.retail.product_sales_monthly": "1.0.0",
+      "mart.retail.top_products": "1.0.0",
+      "ref.retail.gift_category": "1.0.0",
+      "sys.product.product": "1.0.0",
+      "sys.sales.sales_order": "1.0.0",
+      "sys.sales.sales_order_line": "1.0.0",
+      "sys.sales.sales_return": "1.0.0",
+      "sys.sales.store": "1.0.0"
+    },
+    "platform_profiles": {
+      "duckdb": "0.1.0"
+    },
+    "bindings": [
+      {
+        "layer": "ingestion",
+        "name": "sql_copy",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "ingestion",
+        "name": "dlt",
+        "version": "0.1.0",
+        "tools": {
+          "dlt": "1.33.0"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "plain_sql",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "dbt",
+        "version": "0.1.0",
+        "tools": {
+          "dbt-adapters": "1.25.0",
+          "dbt-core": "1.12.8",
+          "dbt-duckdb": "1.12.0"
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "oracle": "sha256:76b3784cacfde975d9b26aa291819dea42a0983525cd656c49d6e4a06ff8c54a",
+    "inputs": "sha256:154c89452d288d2cfe8ecd2def9abdda24b51d29ca13f07100e778d824d397c4",
+    "rendered": "sha256:88c20142cef57ff4519b0a2ac3633a672c232664e3ed0fd1b431c580c1f88e1e"
+  },
+  "steps": [
+    {
+      "id": "V1",
+      "name": "standards",
+      "status": "pass",
+      "duration_ms": 3611,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V2",
+      "name": "integrity",
+      "status": "pass",
+      "duration_ms": 498,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V3",
+      "name": "canonical SQL",
+      "status": "pass",
+      "duration_ms": 36,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V4",
+      "name": "ingestion coverage",
+      "status": "pass",
+      "duration_ms": 21333,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V5",
+      "name": "render + build",
+      "status": "pass",
+      "duration_ms": 1870,
+      "findings": [],
+      "artifacts": [],
+      "note": "Rendered with `plain_sql` in build/verify/RET-002/plain_sql."
+    },
+    {
+      "id": "V5b",
+      "name": "binding equivalence",
+      "status": "pass",
+      "duration_ms": 45526,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V6",
+      "name": "schema conformance",
+      "status": "pass",
+      "duration_ms": 1349,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V7",
+      "name": "quality",
+      "status": "pass",
+      "duration_ms": 479,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V8",
+      "name": "metric conformance",
+      "status": "pass",
+      "duration_ms": 27522,
+      "findings": [],
+      "artifacts": [],
+      "note": "Metrics run through sql_views, metricflow."
+    },
+    {
+      "id": "V9",
+      "name": "parity",
+      "status": "pass",
+      "duration_ms": 328,
+      "findings": [],
+      "artifacts": [
+        "evidence/parity.md",
+        "evidence/diffs/q2_2026.csv",
+        "evidence/diffs/mar_2026_boundary.csv"
+      ]
+    },
+    {
+      "id": "V10",
+      "name": "security",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V11",
+      "name": "performance",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V12",
+      "name": "docs",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V13",
+      "name": "reconciliation",
+      "status": "pass",
+      "duration_ms": 4362,
+      "findings": [],
+      "artifacts": [
+        "evidence/recon.md"
+      ]
+    },
+    {
+      "id": "V14",
+      "name": "report parity",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `report-layer`."
+    }
+  ],
+  "parity": {
+    "cases": [
+      {
+        "name": "q2_2026",
+        "oracle_mode": "emulated",
+        "legacy_rows": 13,
+        "target_rows": 13,
+        "matched": 13,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "RankNo": {
+            "legacy": 130,
+            "target": 130
+          },
+          "QuantityNet": {
+            "legacy": 1537,
+            "target": 1537
+          },
+          "RevenueNetVND": {
+            "legacy": 2810958798,
+            "target": 2810958798
+          }
+        }
+      },
+      {
+        "name": "mar_2026_boundary",
+        "oracle_mode": "emulated",
+        "legacy_rows": 8,
+        "target_rows": 8,
+        "matched": 8,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "RankNo": {
+            "legacy": 46,
+            "target": 46
+          },
+          "QuantityNet": {
+            "legacy": 332,
+            "target": 332
+          },
+          "RevenueNetVND": {
+            "legacy": 750002124,
+            "target": 750002124
+          }
+        }
+      }
+    ]
+  },
+  "reconciliation": {
+    "recons": [
+      {
+        "id": "rec.l0.salesdb.product",
+        "level": "L0",
+        "passed": true,
+        "compared": 7,
+        "failed": 0
+      },
+      {
+        "id": "rec.l0.salesdb.sales_order",
+        "level": "L0",
+        "passed": true,
+        "compared": 1992,
+        "failed": 0
+      },
+      {
+        "id": "rec.l0.salesdb.sales_order_line",
+        "level": "L0",
+        "passed": true,
+        "compared": 8,
+        "failed": 0
+      },
+      {
+        "id": "rec.l0.salesdb.sales_return",
+        "level": "L0",
+        "passed": true,
+        "compared": 8,
+        "failed": 0
+      },
+      {
+        "id": "rec.l0.salesdb.store",
+        "level": "L0",
+        "passed": true,
+        "compared": 6,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.product.stg_salesdb__product",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.sales.stg_salesdb__sales_order",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.sales.stg_salesdb__sales_order_line",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.sales.stg_salesdb__sales_return",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.sales.stg_salesdb__store",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.retail.product_sales_monthly",
+        "level": "L2",
+        "passed": true,
+        "compared": 481,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.retail.product_sales_monthly_returns",
+        "level": "L2",
+        "passed": true,
+        "compared": 245,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.retail.top_products_months",
+        "level": "L2",
+        "passed": true,
+        "compared": 13,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.retail.top_products_quarters",
+        "level": "L2",
+        "passed": true,
+        "compared": 4,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.sales.order_lines",
+        "level": "L2",
+        "passed": true,
+        "compared": 3,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.sales.returns",
+        "level": "L2",
+        "passed": true,
+        "compared": 13,
+        "failed": 0
+      },
+      {
+        "id": "rec.l4.retail.category_review",
+        "level": "L4",
+        "passed": true,
+        "compared": 8,
+        "failed": 0
+      }
+    ]
+  }
+}

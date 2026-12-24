@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "498fc18b1b2141e5a93b255af87c9f89",
-  "git_sha": "e97c7b8f2156d465eceac868eb72fd8f07465e66",
-  "started_at": "2026-12-24T03:15:37Z",
-  "finished_at": "2026-12-24T03:16:05Z",
+  "run_id": "58076cc6d8c3408e9ae7fabadf913720",
+  "git_sha": "420ae6953038f96c160a12a4a57205476d16ac34",
+  "started_at": "2026-12-24T08:50:53Z",
+  "finished_at": "2026-12-24T08:51:51Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -12,16 +12,16 @@
     "standards": "1.0.0",
     "packs": {
       "core": {
-        "version": "1.2.0",
-        "sha256": "2623c6b2f11432ed79246f114e29a6a684730c039410b27d44d79494031cd314"
+        "version": "1.3.0",
+        "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
       },
       "marketing": {
         "version": "0.1.0",
         "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
       },
       "retail-ecommerce": {
-        "version": "0.1.0",
-        "sha256": "fcefafbbd77de55e7c793c732414f5ac8f94a45138899c32a928782a44fdcdd4"
+        "version": "1.0.0",
+        "sha256": "226124cc1703105f193bf1b8ac57ea004e6d8800662336fed95b7572242a9846"
       },
       "telco": {
         "version": "0.1.0",
@@ -31,6 +31,7 @@
     "contracts": {
       "in.sales.orders": "1.0.0",
       "land.sales.sales_order": "1.0.0",
+      "legacy.retail.ret_001_vw_export_monthly_revenue": "1.0.0",
       "mart.retail.monthly_net_revenue": "1.0.0",
       "sys.sales.sales_order": "1.0.0"
     },
@@ -75,8 +76,8 @@
     ]
   },
   "hashes": {
-    "oracle": "sha256:1afd7f1be06bc5273e84bf3bf953042eb763b39dbb65ba852304a95262c9002a",
-    "inputs": "sha256:56456a25fed47a52d86c7f925c307c264065934f31f2bf14b171c0ebed23d8c3",
+    "oracle": "sha256:06e9e89583b1f70d37197ff82657eea85668f689429d9585e0d474baab9b7110",
+    "inputs": "sha256:f47d78564a5dbfdc4b61acdd1e02d4332d7f599b58529c91b1c9ece6366934e3",
     "rendered": "sha256:ce777692bb026de365d63fc9229fd58b78fdee6bc74c93bd6d8c91f28a9d6670"
   },
   "steps": [
@@ -84,7 +85,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 1459,
+      "duration_ms": 3669,
       "findings": [],
       "artifacts": []
     },
@@ -92,16 +93,15 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 140,
+      "duration_ms": 146,
       "findings": [],
-      "artifacts": [],
-      "note": "No legacy bundle yet, so the postfilter is checked from `extracted` on."
+      "artifacts": []
     },
     {
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 5,
+      "duration_ms": 4,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 5337,
+      "duration_ms": 8171,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 320,
+      "duration_ms": 455,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 18078,
+      "duration_ms": 21869,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 202,
+      "duration_ms": 207,
       "findings": [],
       "artifacts": []
     },
@@ -142,24 +142,24 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 68,
+      "duration_ms": 67,
       "findings": [],
       "artifacts": []
     },
     {
       "id": "V8",
       "name": "metric conformance",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 19268,
       "findings": [],
       "artifacts": [],
-      "note": "No mart column of the migration names a `harness.metricRef`, so no metric is checked."
+      "note": "retail-ecommerce/net_revenue@1 mixed_tax_rates: mixed_tax_rates: `tax_rate` is 0.08 in a fixture row, but the input has the const 0.1; the case is skipped (D-054). Metrics run through sql_views, metricflow."
     },
     {
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 672,
+      "duration_ms": 679,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -200,12 +200,11 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 727,
+      "duration_ms": 914,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
-      ],
-      "note": "No reconciliation for L4."
+      ]
     },
     {
       "id": "V14",
@@ -326,6 +325,13 @@
         "level": "L2",
         "passed": true,
         "compared": 37,
+        "failed": 0
+      },
+      {
+        "id": "rec.l4.retail.finance_close",
+        "level": "L4",
+        "passed": true,
+        "compared": 3,
         "failed": 0
       }
     ]

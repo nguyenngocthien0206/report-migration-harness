@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: analyzed
+status: implemented
 history:
 - from: null
   to: inventoried
@@ -16,6 +16,9 @@ history:
   note: inventory plan --create
 - {from: inventoried, to: extracted, at: "2026-12-24T07:40:47Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
 - {from: extracted, to: analyzed, at: "2026-12-24T08:50:14Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:76b3784cacfde975d9b26aa291819dea42a0983525cd656c49d6e4a06ff8c54a", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-24T08:55:28Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-24T08:55:38Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:ab2e83449927829b72f3bdba0b9f9a2d58f21e99672135dacef12a96b7e9a829", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-24T08:55:47Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: salesdb
   tool: sqlserver_object
