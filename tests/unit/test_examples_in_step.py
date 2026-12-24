@@ -165,6 +165,8 @@ def test_recorded_hashes_of_existing_files_are_real(examples: Path) -> None:
         f"{MIGRATION}/analysis.md",
         f"{MIGRATION}/evidence/summary.json",
         f"{MIGRATION}/legacy/vw_ExportMonthlyRevenue.sql",
+        # The data owner signed the figure in G2 (REC-003, `reconciliation`).
+        "reconciliations/control_figures/finance_close/2026-02.yaml",
         "reference_data/telco/recharge_channel_map.csv",
         "reference_data/telco/recharge_channel_map.refdata.yaml",
     }

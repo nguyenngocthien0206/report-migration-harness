@@ -1,0 +1,24 @@
+id: orders_count
+version: 1.0.0
+type: simple
+entity: orders
+name_en: Orders count
+name_vi: Số đơn hàng
+description_en: Number of orders that are not cancelled and not deleted.
+description_vi: Số đơn hàng chưa hủy và chưa bị xóa.
+measure: {agg: count, expr: order_id}
+filters:
+  - "status <> 'cancelled'"
+  - "not is_deleted"
+time_dimension: order_date
+grain: day
+unit: count
+edge_cases:
+  - Pending orders are included.
+fixtures:
+  - fixtures/orders_count/basic.yaml
+  - fixtures/orders_count/pending_and_cancelled.yaml
+  - fixtures/orders_count/no_orders.yaml
+synonyms_en: [orders, number of orders]
+synonyms_vi: [số đơn hàng]
+owner_sme: retail-sme@example.com

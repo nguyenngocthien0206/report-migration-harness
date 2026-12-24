@@ -1,0 +1,17 @@
+# Test project of `reconciliation`: the two metrics of RET-001 on the reference entity `orders`.
+name: retail-ecommerce
+version: 0.1.1
+status: beta
+industry: retail
+id_prefix: RET
+description:
+  en: Synthetic slice of the retail pack for the reconciliation tests.
+  vi: Phần nhỏ của gói bán lẻ, chỉ dùng cho test đối soát.
+maintainers:
+  - {name: Retail SME, email: retail-sme@example.com, role: owner}
+license: MIT
+requires: {harness: ">=0.1,<0.2"}
+depends_on: []
+provides:
+  metrics: [net_revenue, orders_count]
+  reference_contracts: [orders]

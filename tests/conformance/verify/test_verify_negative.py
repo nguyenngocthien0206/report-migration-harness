@@ -467,15 +467,15 @@ def test_sec_003_no_secret_in_the_evidence_or_the_output(
     assert [p.name for p in written if WORD.encode() in p.read_bytes()] == []
 
 
-def test_default_steps_run_v1_to_v7_and_v9_and_name_the_owner_of_each_later_step(
+def test_default_steps_run_v1_to_v7_v9_and_v13_and_name_the_owner_of_each_later_step(
     outcomes: Results[str, Outcome],
 ) -> None:
-    """Without `--steps`, every step is listed; V9 runs and passes, V8 is skipped because no mart
-    column has `harness.metricRef` at the root, V10 to V14 belong to other problems (V13 to
-    `reconciliation`).
+    """Without `--steps`, every step is listed; V9 and V13 run and pass, V8 is skipped because no
+    mart column has `harness.metricRef` at the root, V10 to V12 and V14 belong to other problems.
 
-    Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`; and by
-    `semantic-layer`: V8 was skipped with a note naming `semantic-layer`.
+    Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`; by
+    `semantic-layer`: V8 was skipped with a note naming `semantic-layer`; and by `reconciliation`:
+    V13 was skipped with a note naming `reconciliation`.
     """
     found = outcomes["secret"]
     data = evidence(found.project, found.done)
@@ -484,7 +484,8 @@ def test_default_steps_run_v1_to_v7_and_v9_and_name_the_owner_of_each_later_step
     assert_parity_green(found.project, data)
     assert "V9" not in OWNERS
     assert "V8" not in OWNERS
-    assert OWNERS["V13"] == "reconciliation"
+    assert "V13" not in OWNERS
+    assert steps(data)["V13"]["status"] == "pass", steps(data)["V13"]
     for step, owner in OWNERS.items():
         assert steps(data)[step]["status"] == "skipped"
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
@@ -597,7 +598,7 @@ def test_a_parity_spec_naming_a_column_the_oracle_lacks_exits_2(
     assert "GrossRevenueX" in found.done.text
 
 
-def test_a_v5_failure_blocks_v9(outcomes: Results[str, Outcome]) -> None:
+def test_a_v5_failure_blocks_v9_and_v13(outcomes: Results[str, Outcome]) -> None:
     found = outcomes["missing column, all steps"]
     data = evidence(found.project, found.done)
     assert found.done.code == 1, found.done.text
@@ -606,6 +607,11 @@ def test_a_v5_failure_blocks_v9(outcomes: Results[str, Outcome]) -> None:
     assert steps(data)["V9"]["note"], "V9 says why it did not run"
     assert findings(data, "V9") == []
     assert data["parity"]["cases"] == []
+    # V13 reads the build too (`reconciliation`): it compares nothing half built.
+    assert steps(data)["V13"]["status"] == "skipped"
+    assert steps(data)["V13"]["note"], "V13 says why it did not run"
+    assert findings(data, "V13") == []
+    assert (data.get("reconciliation") or {"recons": []})["recons"] == []
 
 
 def test_parity_reports_mask_classified_values(outcomes: Results[str, Outcome]) -> None:

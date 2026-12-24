@@ -11,6 +11,7 @@ approvals:
     comment: Contract and parity cases are right.
     evidence:
       - {path: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, sha256: "07dd831b44d8b159fe88d7eeb41fc53bcce507175de950d97cbf154314c44e7a"}
+      - {path: reconciliations/control_figures/finance_close/2026-02.yaml, sha256: "5d02eb9df58ec615c42c3257bb69f884a8fd3f4107dc958de27404991b1403ca"}
   - role: platform_owner
     principal: platform-owner@example.com
     at: "2026-12-19T07:55:00Z"

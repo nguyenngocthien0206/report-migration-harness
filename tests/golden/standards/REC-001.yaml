@@ -1,0 +1,61 @@
+rule: REC-001
+# Every ingestion spec, staging transform and metricRef mart has its recon: generated, or written by
+# hand under the same id when it cannot be generated. The example has a hand-written L2, so the cases
+# about the mart remove it first.
+fail:
+  - name: input contract without a column map
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, delete: true}
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, remove: "customProperties[4]"}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, message: harness.columnMap}
+  - name: input contract without a reference entity
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, delete: true}
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, remove: "customProperties[3]"}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, message: harness.implementsReference}
+  - name: mart column of a ratio metric
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, delete: true}
+      - file: packs/retail-ecommerce/metrics/net_revenue_per_order.yaml
+        write: |
+          # Synthetic ratio metric: a quotient does not add up over orders.
+          id: net_revenue_per_order
+          version: 1.0.0
+          type: ratio
+          name_en: Net revenue per order
+          name_vi: Doanh thu thuần trên mỗi đơn
+          description_en: Net revenue divided by the number of orders. Synthetic.
+          description_vi: Doanh thu thuần chia cho số đơn. Dữ liệu thử.
+          numerator: net_revenue
+          denominator: orders_count
+          grain: day
+          unit: currency
+          edge_cases: [No orders gives no value.]
+          fixtures: []
+          synonyms_en: [revenue per order]
+          synonyms_vi: [doanh thu mỗi đơn]
+          owner_sme: retail-sme@example.com
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, set: "schema[0].properties[3].customProperties[0].value", value: retail-ecommerce/net_revenue_per_order@1}
+    expect:
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, message: ratio}
+  - name: staging transform with two landing inputs
+    patch:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, set: "inputs.customers", value: land.sales.customer}
+    expect:
+      - {file: transforms/staging/sales/stg_salesdb__sales_order.transform.yaml, message: rec.l1.sales.stg_salesdb__sales_order}
+pass:
+  - name: example project
+    patch: []
+  - name: generated recon without a hand-written one
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, delete: true}
+  - name: hand-written recon where none can be generated
+    patch:
+      - {file: catalog/contracts/input/in.sales.orders.odcs.yaml, remove: "customProperties[4]"}
+  - name: mart without metrics
+    patch:
+      - {file: reconciliations/retail/l2_monthly_net_revenue.recon.yaml, delete: true}
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: "schema[0].properties[2].customProperties"}
+      - {file: catalog/contracts/target/mart.retail.monthly_net_revenue.odcs.yaml, remove: "schema[0].properties[3].customProperties"}

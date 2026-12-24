@@ -166,13 +166,16 @@ OVERRIDE = "reconciliations/retail/override.recon.yaml"
 GENERATED = "rec.l1.sales.stg_salesdb__sales_order"
 
 
-@pytest.mark.parametrize(("state", "blocked"), [("ingestion_ready", False), ("specified", True)])
-def test_override_of_a_generated_recon(repo_at: RepoAt, state: str, blocked: bool) -> None:
-    """It can loosen a tolerance, although no existing file changes."""
+@pytest.mark.parametrize(
+    ("state", "rule"), [("ingestion_ready", "guard/override"), ("specified", "guard/oracle")]
+)
+def test_override_of_a_generated_recon(repo_at: RepoAt, state: str, rule: str) -> None:
+    """It can loosen a tolerance, although no existing file changes (SPEC 25.2: in any state)."""
     repo = repo_at(state)
     assert GENERATED in (repo.root / MANIFEST).read_text(encoding="utf-8")
     repo.write(OVERRIDE, f"id: {GENERATED}\n")
-    assert failed(guard(repo)) == ({("guard/oracle", OVERRIDE)} if blocked else set())
+    assert failed(guard(repo)) == {(rule, OVERRIDE)}
+    assert failed(guard(repo, LABEL)) == set()
 
 
 def test_new_files_with_their_own_id_pass(repo: GitRepo) -> None:
