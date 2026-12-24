@@ -148,7 +148,7 @@ def stable(data: dict[str, Any], without: set[str]) -> dict[str, Any]:
     return {
         "statuses": {k: v for k, v in statuses(data).items() if k != "V13" or not without},
         # V1 warnings may depend on the date (waivers, review dates); V9 findings may not.
-        "v8": steps(data)["V8"],
+        "v8": {k: v for k, v in steps(data)["V8"].items() if k != "duration_ms"},
         "v9": sorted((f["rule"], f["severity"]) for f in steps(data)["V9"]["findings"]),
         "recons": sorted(
             (item for item in data["reconciliation"]["recons"] if item["id"] not in without),
