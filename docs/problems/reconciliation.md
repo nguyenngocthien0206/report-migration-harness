@@ -1,6 +1,6 @@
 # `reconciliation`: Totals do not tie out, and nobody can explain the difference
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`ingestion`](ingestion.md), [`transforms`](transforms.md)
 - **SPEC:** 25
 
@@ -24,3 +24,4 @@ Finance does not accept "parity passed"; they accept a bridge that explains ever
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-24: plan approved. Owner decisions: the root gets a hand-written L2 for RET-001 now, and `industry-packs` replaces it with the generated one when the mart names a metric; L4 is proven in a test project, and the root gets a signed control figure when a migration reaches G2 (`industry-packs`), so criterion 12 for all demo migrations completes there; an accepted break never turns V13 green, it only stops the SLA clock and the gate block.

@@ -20,9 +20,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |
 | `modeling-patterns` | solved | 2026-12-23 | merged in PR #22 |
-| `reference-data` | solved | 2026-12-23 | branch `problem/reference-data` |
+| `reference-data` | solved | 2026-12-23 | merged in PR #23 |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
-| `reconciliation` | open | | |
+| `reconciliation` | in-progress | | branch `problem/reconciliation` |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
 | `industry-packs` | open | | |
@@ -58,10 +58,11 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- None in progress: `reference-data` is solved (2026-12-23) on branch `problem/reference-data`, waiting to be merged. Next: `/next-problem`.
+- `reconciliation` (SPEC 25) on branch `problem/reconciliation`: plan approved by the owner on 2026-12-24. `reference-data` is merged (PR #23).
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-24 (owner, `reconciliation`): the root gets a hand-written L2 for RET-001 until `industry-packs` binds the mart to a metric; L4 is proven in a test project and the root gets a signed control figure with G2; an accepted break stops the SLA clock and the gate block, but V13 stays red until the data, a tolerance or a bridge changes.
 - 2026-12-23 (owner, `reference-data`): a steward approves a change with the record `reference_data/<domain>/<name>.approval.yaml`, which counts like a gate sign-off; the label `oracle-change-approved` does not replace it. A new table needs one too. The four demo tables live at the root. The impact shows totals, changed rows and the difference per grouping column.
 - 2026-12-23 (`reference-data`): the core reads and checks a CSV once and gives both bindings the same rows, as a job with `rows` instead of SQL; `plain_sql` inserts them, `dbt` loads a seed with every value in quotes, because DuckDB guesses the quote and comment characters. An empty cell is null and the word null is refused (Q-100); ranges hold both ends (Q-101).
 - 2026-12-23 (`reference-data`): an impact builds every affected mart twice with the SQL of the working tree, and only the reference data differs (Q-103). In `harness guard` a changed table is reported at its record as RDM-001 instead of `guard/oracle` per file. One human is enough in `enterprise` when one role is needed (Q-102).
