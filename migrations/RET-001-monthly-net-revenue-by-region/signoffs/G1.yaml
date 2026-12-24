@@ -5,5 +5,37 @@ governance_profile: solo
 break_glass: false
 requested_at: '2026-12-24T07:41:07Z'
 review_bundle: build/signoff/RET-001/G1/
-approvals: []
-status: pending
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:49:49Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.retail.ret_001_vw_export_monthly_revenue.odcs.yaml
+    sha256: e2fde70067144b616f2d5fec38ee079c0586b812ce7280192549dff9cbffedeb
+  - path: migrations/RET-001-monthly-net-revenue-by-region/analysis.md
+    sha256: ea43873232405d63877b3448ee2b97e9e703b2e3e9e18c8dc33ecd28f4a4d56b
+  - path: migrations/RET-001-monthly-net-revenue-by-region/legacy/bundle.yaml
+    sha256: d11c99ca8552546d36336d2adb17524c42745f2e3ac9d9ae4aded0d8f2fd13ba
+  - path: migrations/RET-001-monthly-net-revenue-by-region/legacy/vw_ExportMonthlyRevenue.sql
+    sha256: 89057c9a1e631511a8491094dc97ff0dd195facb1fbfb3547d028a84a8d8d40a
+  - path: migrations/RET-001-monthly-net-revenue-by-region/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+    sha256: de1d45f43950436387db8ce50fe6a6d0aa4eca47d9b64939225999e44880ba2b
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:49:52Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.retail.ret_001_vw_export_monthly_revenue.odcs.yaml
+    sha256: e2fde70067144b616f2d5fec38ee079c0586b812ce7280192549dff9cbffedeb
+  - path: migrations/RET-001-monthly-net-revenue-by-region/analysis.md
+    sha256: ea43873232405d63877b3448ee2b97e9e703b2e3e9e18c8dc33ecd28f4a4d56b
+  - path: migrations/RET-001-monthly-net-revenue-by-region/legacy/bundle.yaml
+    sha256: d11c99ca8552546d36336d2adb17524c42745f2e3ac9d9ae4aded0d8f2fd13ba
+  - path: migrations/RET-001-monthly-net-revenue-by-region/legacy/vw_ExportMonthlyRevenue.sql
+    sha256: 89057c9a1e631511a8491094dc97ff0dd195facb1fbfb3547d028a84a8d8d40a
+  - path: migrations/RET-001-monthly-net-revenue-by-region/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml
+    sha256: de1d45f43950436387db8ce50fe6a6d0aa4eca47d9b64939225999e44880ba2b
+status: approved

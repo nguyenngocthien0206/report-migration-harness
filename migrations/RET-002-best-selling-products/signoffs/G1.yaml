@@ -5,5 +5,41 @@ governance_profile: solo
 break_glass: false
 requested_at: '2026-12-24T07:41:17Z'
 review_bundle: build/signoff/RET-002/G1/
-approvals: []
-status: pending
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:49:56Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.retail.ret_002_usp_export_top_products.odcs.yaml
+    sha256: 9b2007be564faee1db6502a25b378bffad0f1841aeb4b4129fab813daaac1d2a
+  - path: migrations/RET-002-best-selling-products/analysis.md
+    sha256: b7e248cba8a73e39dbfe83df0ac691a724a8af495b4ff4f849760dfa3cb81c3e
+  - path: migrations/RET-002-best-selling-products/legacy/bundle.yaml
+    sha256: 0b8ec0976d2d99334488007b44f42c3a3aeb8cf3fcef7102153b9087c7482f45
+  - path: migrations/RET-002-best-selling-products/legacy/emulation.sql
+    sha256: fb93738fbf6b84b85db3ad96b3881cbe223fdf617529e7c10eb64a9a9dc5dfd9
+  - path: migrations/RET-002-best-selling-products/legacy/usp_ExportTopProducts.sql
+    sha256: 7aee2a90fe4816f82f5e2b72dc47b29c478f6efa3e21822e099dfe6f4c85672d
+  - path: migrations/RET-002-best-selling-products/legacy/workbooks/top_san_pham.workbook.yaml
+    sha256: 88091dacc3c3602b8ff252bf6b0cd3f1cb464ac406be0a90a10db45ad2e92f29
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:49:59Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.retail.ret_002_usp_export_top_products.odcs.yaml
+    sha256: 9b2007be564faee1db6502a25b378bffad0f1841aeb4b4129fab813daaac1d2a
+  - path: migrations/RET-002-best-selling-products/analysis.md
+    sha256: b7e248cba8a73e39dbfe83df0ac691a724a8af495b4ff4f849760dfa3cb81c3e
+  - path: migrations/RET-002-best-selling-products/legacy/bundle.yaml
+    sha256: 0b8ec0976d2d99334488007b44f42c3a3aeb8cf3fcef7102153b9087c7482f45
+  - path: migrations/RET-002-best-selling-products/legacy/emulation.sql
+    sha256: fb93738fbf6b84b85db3ad96b3881cbe223fdf617529e7c10eb64a9a9dc5dfd9
+  - path: migrations/RET-002-best-selling-products/legacy/usp_ExportTopProducts.sql
+    sha256: 7aee2a90fe4816f82f5e2b72dc47b29c478f6efa3e21822e099dfe6f4c85672d
+  - path: migrations/RET-002-best-selling-products/legacy/workbooks/top_san_pham.workbook.yaml
+    sha256: 88091dacc3c3602b8ff252bf6b0cd3f1cb464ac406be0a90a10db45ad2e92f29
+status: approved

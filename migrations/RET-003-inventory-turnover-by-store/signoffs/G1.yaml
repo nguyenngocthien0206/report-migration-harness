@@ -5,5 +5,45 @@ governance_profile: solo
 break_glass: false
 requested_at: '2026-12-24T07:41:29Z'
 review_bundle: build/signoff/RET-003/G1/
-approvals: []
-status: pending
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:50:03Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.retail.ret_003_usp_export_inventory_turnover.odcs.yaml
+    sha256: 0741d12589f862a1befbeaf00dbb46897556c94d675e49d1e8a31bcd875ff275
+  - path: migrations/RET-003-inventory-turnover-by-store/analysis.md
+    sha256: e609d3b4f050a14bf5e5e32e22545f19edc40c72d8dee0cafbbf67269c16daf6
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/bundle.yaml
+    sha256: 090d7075f57350912c62b75c70e6cb69e9eb74298aa76ceb6f33438b51c41dee
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/fn_QuarterStart.sql
+    sha256: c411b9a05f7892fe54701d0adb1965085dd4e591f339a7654ec6faf032a8bace
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/snapshot/ret_003_inventory_turnover_2026Q2.csv
+    sha256: 53423764deb9398a7d0f5033cd7f2837bcd8c5f8f57038fc16e36864a26bc9b2
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/usp_ExportInventoryTurnover.sql
+    sha256: 135ba2a5f90456497ab0d9afc77e03eba8a7bceb2567e2e7d647a55cb0eaa508
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/workbooks/vong_quay_ton_kho.workbook.yaml
+    sha256: 29c0851051eea132a01651d1578288559a24ce19e38e0e0fe6580a14716c6327
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-24T08:50:07Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.retail.ret_003_usp_export_inventory_turnover.odcs.yaml
+    sha256: 0741d12589f862a1befbeaf00dbb46897556c94d675e49d1e8a31bcd875ff275
+  - path: migrations/RET-003-inventory-turnover-by-store/analysis.md
+    sha256: e609d3b4f050a14bf5e5e32e22545f19edc40c72d8dee0cafbbf67269c16daf6
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/bundle.yaml
+    sha256: 090d7075f57350912c62b75c70e6cb69e9eb74298aa76ceb6f33438b51c41dee
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/fn_QuarterStart.sql
+    sha256: c411b9a05f7892fe54701d0adb1965085dd4e591f339a7654ec6faf032a8bace
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/snapshot/ret_003_inventory_turnover_2026Q2.csv
+    sha256: 53423764deb9398a7d0f5033cd7f2837bcd8c5f8f57038fc16e36864a26bc9b2
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/usp_ExportInventoryTurnover.sql
+    sha256: 135ba2a5f90456497ab0d9afc77e03eba8a7bceb2567e2e7d647a55cb0eaa508
+  - path: migrations/RET-003-inventory-turnover-by-store/legacy/workbooks/vong_quay_ton_kho.workbook.yaml
+    sha256: 29c0851051eea132a01651d1578288559a24ce19e38e0e0fe6580a14716c6327
+status: approved
