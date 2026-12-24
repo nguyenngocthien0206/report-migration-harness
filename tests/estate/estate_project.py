@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -171,6 +172,20 @@ def keep_transforms(root: Path, kept: Collection[str]) -> None:
         if path.relative_to(root).as_posix() not in kept:
             path.unlink()
             path.with_name(path.name.replace(".transform.yaml", ".sql")).unlink(missing_ok=True)
+
+
+def drop_waivers(project: Project, gone: Collection[str] = ()) -> None:
+    """Remove the waivers of migrations, which `create` does not copy, and of missing contracts."""
+
+    def change(data: Any) -> None:
+        targets = [str(waiver["target"]).partition("#")[0] for waiver in data["waivers"]]
+        data["waivers"] = [
+            waiver
+            for waiver, target in zip(data["waivers"], targets, strict=True)
+            if target not in gone and not re.fullmatch(r"[A-Z]{2,5}-\d{3}", target)
+        ]
+
+    project.edit("standards/waivers.yaml", change)
 
 
 @contextmanager

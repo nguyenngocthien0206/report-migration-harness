@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import duckdb
-from estate_project import Done, Project, create, keep_transforms
+from estate_project import Done, Project, create, drop_waivers, keep_transforms
 from estate_support import ROOT, built
 
 # `ingestion_support` lives in the suite next to this one; pytest adds only its own folder.
@@ -121,23 +121,13 @@ def only_ret001(target: Path) -> None:
     for path in sorted((target / "catalog" / "products" / "target").glob("*.odps.yaml")):
         name = path.relative_to(target).as_posix()
         Project(target).edit(name, lambda data: drop_ports(data, gone))
-    Project(target).edit("standards/waivers.yaml", lambda data: drop_waivers(data, gone))
+    drop_waivers(Project(target), gone)
 
 
 def drop_ports(product: Any, gone: set[str]) -> None:
     """Remove the ports of a data product whose contract is gone."""
     for side in ("inputPorts", "outputPorts"):
         product[side] = [port for port in product.get(side, []) if port["contractId"] not in gone]
-
-
-def drop_waivers(data: Any, gone: set[str]) -> None:
-    """Remove the waivers of contracts that are gone and of migrations, which are not copied."""
-    targets = [str(waiver["target"]).partition("#")[0] for waiver in data["waivers"]]
-    data["waivers"] = [
-        waiver
-        for waiver, target in zip(data["waivers"], targets, strict=True)
-        if target not in gone and not re.fullmatch(r"[A-Z]{2,5}-\d{3}", target)
-    ]
 
 
 def loaded(project: Project) -> Project:
