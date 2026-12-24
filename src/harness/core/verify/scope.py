@@ -10,6 +10,9 @@ from harness.core.artifacts.config import ProjectConfig
 from harness.core.oracle import file_digest
 from harness.core.project import Artifact, Project, files_of, texts
 from harness.core.protection import used_files
+from harness.core.refdata.data import refdata_files, refdata_named
+from harness.core.transform.graph import build_order
+from harness.errors import ConfigError
 
 EVIDENCE = "evidence"
 # The steps that must have run and passed for `implemented` (Q-060).
@@ -62,7 +65,18 @@ def migration_files(project: Project, manifest: Artifact) -> list[str]:
         found.update(files_of(spec.data, "sql", spec.folder))
         found.update(_contract_paths(project, texts(spec.data, "output.contract")))
     found.update(_contract_paths(project, texts(manifest.data, "target.contract")))
+    for name in _refdata_read(project, transform_ids(project, manifest)):
+        found.update(refdata_files(project, name))
     return sorted(path for path in found if (project.root / path).is_file())
+
+
+def _refdata_read(project: Project, ids: list[str]) -> list[str]:
+    """The reference tables that these transforms read, also through other transforms."""
+    try:
+        order = build_order(project, ids)
+    except ConfigError:
+        return []  # a cycle; the build step reports it
+    return [name for name in order if refdata_named(project, name) is not None]
 
 
 def _contract_paths(project: Project, names: list[str]) -> list[str]:

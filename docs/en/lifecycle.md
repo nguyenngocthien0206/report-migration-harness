@@ -251,6 +251,8 @@ Three layers protect oracles:
 
 CI decides from the base branch. A pull request that also lowers the state, moves the folder or points to other approved inputs is still blocked. So is a new file that takes the id of an approved one, or of a generated reconciliation.
 
+Reference data has its own approval, which the label cannot replace. See [Transforms](transforms.md#approval).
+
 The hook compares with `main`. Set `HARNESS_BASE_REF` if your approved branch has another name.
 
 In build mode, which only a human sets, the hook lets demo oracles be edited. CI ignores that mode.

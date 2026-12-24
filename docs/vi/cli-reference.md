@@ -141,6 +141,19 @@ Cả hai lệnh nhận `--root DIR` và `--json`.
 
 Chi tiết: [Tiêu chuẩn](standards.md).
 
+## harness refdata
+
+Mọi lệnh nhận `--root DIR` và `--json`. `--base REF` là nhánh hoặc commit để so sánh (mặc định: `HARNESS_BASE_REF`, không có thì `main`).
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness refdata impact <id> [--base REF]` | Build mọi mart bị ảnh hưởng với dòng cũ và dòng mới, rồi ghi `build/refdata/<id>/impact.md` và `impact.json`. Mã thoát 1 khi dữ liệu sai hoặc có mart bị vỡ, 2 khi thiếu bảng landing hoặc commit gốc. |
+| `harness refdata request <id> [--base REF] [--by P]` | Như trên, rồi ghi bản duyệt nháp `<name>.approval.yaml`. Mã thoát 1 khi không có gì đổi. Agent được yêu cầu. |
+| `harness refdata approve <id> --role R --decision approve\|reject\|approve_with_conditions [--condition "text\|YYYY-MM-DD"]... [--comment C] [--base REF] [--by P] [--pr N]` | Thêm quyết định của bạn. Ở `solo`, tác động được tính lại trước. Mã thoát 1 khi vai trò không cần thiết, dữ liệu đã đổi sau khi yêu cầu, hoặc bản duyệt có số khác. `enterprise` cần `--pr`. Agent bị từ chối (mã thoát 1). |
+| `harness refdata status [<id>]...` | Cho biết phiên bản của từng bảng đã được duyệt chưa và vì sao. Mã thoát 1 khi còn bảng chưa được duyệt. |
+
+Chi tiết: [Transforms](transforms.md#dữ-liệu-tham-chiếu).
+
 ## harness signoff
 
 Mọi lệnh nhận `--root DIR` và `--json`. `--by P` cho biết ai làm (mặc định: `user.email` của Git); agent bị từ chối ở những lệnh có ghi chú.

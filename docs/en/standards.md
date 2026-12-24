@@ -12,7 +12,7 @@ uv run harness standards check catalog/contracts --format sarif --output standar
 uv run harness standards list
 ```
 
-Some rules compare a branch with its base and run in `harness guard`: PCK-003 (metric formula) and CON-012 (breaking contract change). Sign-off rules SGN-001 to SGN-004 run in `harness signoff check`. NEU-003 is `lint-imports`, and SEC-003 is a test suite. Rules that need an engine of a later problem keep their definition in the catalog and name that problem; `harness standards list` shows which.
+Some rules compare a branch with its base and run in `harness guard`: PCK-003 (metric formula) and CON-012 (breaking contract change). RDM-001 runs in both: `standards check` checks the rows of reference data, and the guard asks for the steward's approval of a change. Sign-off rules SGN-001 to SGN-004 run in `harness signoff check`. NEU-003 is `lint-imports`, and SEC-003 is a test suite. Rules that need an engine of a later problem keep their definition in the catalog and name that problem; `harness standards list` shows which.
 
 ## Files
 

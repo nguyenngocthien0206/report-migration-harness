@@ -29,7 +29,7 @@ from standards_support import (
 )
 
 CASE_KEYS = {"name", "patch", "expect"}
-EXPECT_KEYS = {"location", "file", "at", "layer", "severity", "waived_by"}
+EXPECT_KEYS = {"location", "file", "at", "layer", "severity", "waived_by", "message"}
 OPERATION_KEYS = {"file", "set", "value", "remove", "write", "delete"}
 
 

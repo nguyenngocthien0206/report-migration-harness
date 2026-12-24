@@ -1,0 +1,29 @@
+# Test project of `reference-data`: the report that people see change.
+id: rpt.telco.recharge_channels
+title_en: Recharges by channel
+title_vi: Nạp tiền theo kênh
+owner: telco-owner@example.com
+audience: [group:telco-analysts]
+replaces: []
+parameters: []
+datasets:
+  - name: recharges
+    from: target.telco.recharges/recharge_daily
+    select: |
+      select recharge_date, channel, amount_vnd, recharge_count
+      from recharge_daily
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: pivot
+        dataset: recharges
+        rows: [channel]
+        columns: []
+        values:
+          - {field: amount_vnd, aggregation: sum}
+        totals: {rows: true, columns: true}
+formatting:
+  numbers: {amount_vnd: "#,##0"}
+refresh: {deliveries: []}

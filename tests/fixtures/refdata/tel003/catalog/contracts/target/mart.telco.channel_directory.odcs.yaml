@@ -1,0 +1,36 @@
+# Test project of `reference-data`: a mart that changes with the channel map.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.telco.channel_directory
+name: mart_channel_directory
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: The source code behind each open channel.
+  usage: One code per channel. It has no measure, and a second code for a channel breaks its grain.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+schema:
+  - name: mart_channel_directory
+    physicalName: mart_channel_directory
+    physicalType: table
+    quality:
+      - {id: mart_channel_directory_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: mart_channel_directory_pk, type: library, metric: duplicateValues, arguments: {properties: [channel]}, mustBe: 0, severity: error}
+    properties:
+      - {name: channel, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 1, semanticType: dimension, classification: internal, description: "Reporting channel."}
+      - {name: source_code, logicalType: string, required: true, semanticType: dimension, classification: internal, description: "Raw code from the billing system."}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - {property: harness.kind, value: mart}
+  - {property: harness.businessTimezone, value: Asia/Ho_Chi_Minh}
+  - {property: harness.regulatory, value: false}
+  - {property: harness.transform, value: tr.mart.telco.channel_directory}
+  - {property: harness.retentionClass, value: standard_7y}

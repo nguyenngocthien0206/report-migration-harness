@@ -1,0 +1,13 @@
+# reference_data/retail/gift_category.refdata.yaml + gift_category.csv
+id: ref.retail.gift_category
+description: Product categories that count as gifts; the best-selling products report leaves them out.
+contract: ref.retail.gift_category
+key: [category_code]
+effective_dating: {from_column: valid_from, to_column: valid_to}
+source: manual
+owner: retail-owner@example.com
+steward: retail-steward@example.com
+update_cadence: on_change
+approval: {all_of: [data_steward]}
+data_file: gift_category.csv
+# CSV columns: category_code,valid_from,valid_to

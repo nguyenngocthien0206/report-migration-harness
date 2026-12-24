@@ -358,6 +358,12 @@ class Approval(Model):
         return self
 
 
+# No `type` alias: its name would show up in the published schema of sign-offs.
+RecordStatus = Literal[
+    "pending", "approved", "approved_with_open_conditions", "rejected", "invalidated"
+]
+
+
 class Signoff(Model):
     """`migrations/<ID>/signoffs/<gate>.yaml`."""
 
@@ -368,6 +374,50 @@ class Signoff(Model):
     requested_at: DateTime
     review_bundle: Text | None = None
     approvals: list[Approval]
-    status: Literal[
-        "pending", "approved", "approved_with_open_conditions", "rejected", "invalidated"
-    ]
+    status: RecordStatus
+
+
+class RefdataChange(Model):
+    """The versions of a reference table a change goes between: hashes of spec, CSV and contract."""
+
+    from_: Sha256 | None = Field(alias="from")
+    to: Sha256
+
+
+class RefdataTotal(Model):
+    """A total of a mart, as exact text. `before` is null when there was no mart."""
+
+    column: Identifier
+    before: Text | None
+    after: Text | None
+
+
+class RefdataMart(Model):
+    """What the change does to one mart."""
+
+    contract: ContractId
+    rows_before: Annotated[int, Field(ge=0)] | None
+    rows_after: Annotated[int, Field(ge=0)]
+    rows_added: Annotated[int, Field(ge=0)]
+    rows_removed: Annotated[int, Field(ge=0)]
+    rows_changed: Annotated[int, Field(ge=0)]
+    measures: list[RefdataTotal] = []
+
+
+class RefdataImpact(Model):
+    """What the approver saw move (SPEC 33.2)."""
+
+    control_figures_moved: bool
+    marts: list[RefdataMart]
+
+
+class RefdataApproval(Model):
+    """`reference_data/<domain>/<name>.approval.yaml`: the approval of one change."""
+
+    refdata: ContractId
+    governance_profile: Profile
+    requested_at: DateTime
+    change: RefdataChange
+    impact: RefdataImpact
+    approvals: list[Approval]
+    status: RecordStatus

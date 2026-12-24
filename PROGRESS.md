@@ -19,8 +19,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `canonical-sql` | solved | 2026-12-18 | merged in PR #4 |
 | `ingestion` | solved | 2026-12-20 | merged in PR #12 |
 | `transforms` | solved | 2026-12-21 | merged in PR #13 |
-| `modeling-patterns` | solved | 2026-12-23 | branch `problem/modeling-patterns` |
-| `reference-data` | open | | split from `transforms` |
+| `modeling-patterns` | solved | 2026-12-23 | merged in PR #22 |
+| `reference-data` | solved | 2026-12-23 | branch `problem/reference-data` |
 | `verify-pipeline` | solved | 2026-12-22 | marked solved by the owner before the PR was merged |
 | `reconciliation` | open | | |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
@@ -58,10 +58,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- None in progress: `modeling-patterns` is solved (2026-12-23) on branch `problem/modeling-patterns`, waiting to be merged. Next: `/next-problem`.
+- None in progress: `reference-data` is solved (2026-12-23) on branch `problem/reference-data`, waiting to be merged. Next: `/next-problem`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-23 (owner, `reference-data`): a steward approves a change with the record `reference_data/<domain>/<name>.approval.yaml`, which counts like a gate sign-off; the label `oracle-change-approved` does not replace it. A new table needs one too. The four demo tables live at the root. The impact shows totals, changed rows and the difference per grouping column.
+- 2026-12-23 (`reference-data`): the core reads and checks a CSV once and gives both bindings the same rows, as a job with `rows` instead of SQL; `plain_sql` inserts them, `dbt` loads a seed with every value in quotes, because DuckDB guesses the quote and comment characters. An empty cell is null and the word null is refused (Q-100); ranges hold both ends (Q-101).
+- 2026-12-23 (`reference-data`): an impact builds every affected mart twice with the SQL of the working tree, and only the reference data differs (Q-103). In `harness guard` a changed table is reported at its record as RDM-001 instead of `guard/oracle` per file. One human is enough in `enterprise` when one role is needed (Q-102).
+- 2026-12-23 (`reference-data`): `inputs` of the verify evidence covers the spec, CSV and contract of every reference table that a migration reads. A migration that reads none keeps its hash.
 - 2026-12-23 (owner, `modeling-patterns`): versions of a history start and end at one run time per build, `--run-at` (default now, UTC); dbt gets it through an overridden `duckdb__snapshot_get_time` (Q-097). The goldens of TEL-002 and RET-003 live in test projects (`tests/fixtures/modeling`, `tests/golden/modeling`); the root reference solutions stay with `industry-packs`.
 - 2026-12-23 (`modeling-patterns`): the patterns that keep rows come down to two shapes in the core, an upsert and a history, and take `materialization: table` without an `incremental` block (Q-091). Keys and required columns are checked before anything is written, because such a relation cannot be built again.
 - 2026-12-23 (`modeling-patterns`): with dbt a history is an ephemeral source, a dbt snapshot `<name>__history` and a table with the contract's columns. A key of several columns becomes one JSON column, because dbt joins the parts with `|` and two keys could share an id. The table is the only record of the history: the snapshot is made again from it before every run, so changing the preferred binding or a run that stopped halfway loses nothing.
@@ -179,6 +183,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-100 (null in a CSV), Q-101 (both ends of a range), Q-102 (who approves, and when the data owner is added), Q-103 (what "before" means and the check against consumers), from `reference-data`, each with a default in use.
 - Q-091 (materialization of patterns that keep rows), Q-092 (validity columns of `snapshot`, version keys), Q-093 (null milestones), Q-094 (bridge weights), Q-095 (`:unknown_member`), Q-096 (detection of TRF-006 and TRF-007), Q-097 (run time of a history), Q-098 (calendar and holidays columns, fiscal year name), Q-099 (histories in V8), from `modeling-patterns`, each with a default in use. Q-043 is answered for weeks (`week_start` of the calendar); Q-080 moves to `industry-packs`.
 - Q-088 (V8 at fixture-total level), Q-089 (MetricFlow adaptations, native design), Q-090 (Ossie folding and unsupported constructs), from `semantic-layer`, each with a default in use. Q-004, Q-005 and Q-015 are resolved.
 - Q-082 (compare in memory, totals tolerance), Q-083 (hint detection and order), Q-084 (masking), Q-085 (wrong-transform format, V7 goldens judged by rule), Q-086 (PAR-004 cap), Q-087 (workbook snapshot as a separate entry), from `parity`, each with a default in use and a proposed SPEC wording where SPEC is silent.
@@ -200,11 +205,21 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `reference-data`:
+- The `valid_from` dates of the four demo tables come from no legacy source; the owner accepted them because they cover all demo data.
+- CI has no landing data, so the guard cannot compute the totals of an approval again. It checks the hashes, the signature or review, the list of marts, and that the record does not deny a move behind a control figure. In `solo`, `approve` computes the impact again; in `enterprise` nothing does, so reviewers run `harness refdata impact` themselves.
+- An approval record holds no values of groups, because they could name customers. Only `build/refdata/<id>/impact.md` has them.
+- No root transform reads a reference table yet; `industry-packs` adds them. The impact is proven on the test project `tests/fixtures/refdata/tel003`.
+- Conditions of a reference data approval stay in the record, but no command closes or enforces them.
+- When the old data no longer fit the current SQL, the before side is built from the whole base project, so other changes of the branch are in the difference. The report says so.
+- The `dbt` binding does not quote column names in a model contract, so a column named by a reserved word such as `at` fails there and builds with `plain_sql`. Found here, there since `transforms`.
+
 From `modeling-patterns`:
+- 2026-12-23: the owner reviewed the reference tables `ref.telco.recharge_channel_map`, `ref.telco.test_sim_prefix`, `ref.marketing.fx_rate_monthly` and `ref.retail.gift_category` and accepted them as they are: the `valid_from` dates; one USD rate per month with `rate_type` as a note outside the key; `KIOSK9` and `GW-TEST` without a row, so reports count them as OTHER. The draft markers are removed.
 - 2026-12-23: the owner reviewed the `calendar` and `holidays` reference contracts (core 1.2.0) and accepted the four choices: a fiscal year is named by the year in which it ends; Saturday and Sunday are the weekend, and there is no working-day column; twelve whole fiscal months only (no 4-4-5 weeks); one holiday list per calendar. The draft markers are removed, `packs.lock` and the root RET-001 evidence are regenerated.
 - The root project has no `catalog/conformed_dimensions.yaml` yet, so TRF-006 has nothing to check there; `industry-packs` registers the first dimension.
 - New goldens `tests/golden/modeling/tel002_subscriber_status_history.csv` (6 loads) and `ret003_inventory_snapshot.csv` (stores 3, 6 and 9; the test compares every store), computed by `modeling_goldens.py` from the estate.
-- Histories run on DuckDB only; `platform-rendering` brings other platforms. Holidays are loaded by hand until `reference-data`.
+- Histories run on DuckDB only; `platform-rendering` brings other platforms.
 - A run that changes nothing leaves no time in the history, so an earlier `--run-at` after it is accepted; `strategy: timestamp` does not check the order of runs (Q-097).
 - TRF-006 does not see a dimension that is derived inside the SQL of a fact (Q-096).
 - A value that overflows the contract's type in a pattern that keeps rows stops the run with exit 3, not 1, because the connector cannot tell bad data from a broken engine. Nothing is written.
@@ -347,6 +362,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-23, `reference-data`: loading in both bindings, RDM-001, `harness refdata impact|request|approve|status`, the steward's approval in `harness guard`, four draft demo tables, Q-100 to Q-103. spec-guardian blocked once (two tables of one name, a table moved to another domain, a draft edited before the approval, group numbers above 100,000 values, a transform in place of a reference table); all nine findings are fixed with a test each. The owner reviewed the four tables, signed their approvals and marked the problem solved.
 - 2026-12-23, `modeling-patterns`: every SPEC 32 pattern in `plain_sql` and `dbt`, `--run-at`, `:unknown_member`, TRF-006 and TRF-007, core pack 1.2.0 with draft calendar and holidays contracts, TEL-002 and RET-003 goldens, Q-091 to Q-099. spec-guardian blocked once (a change of the preferred binding lost a history; keys checked before the cast; a run that stopped halfway), then passed with follow-ups; all fixed with tests or recorded. Full suite 8404 passed, 2 skipped; after the last small dbt fix the transform, verify and related unit tests ran again, all green. The owner reviewed the calendar and holidays contracts and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `semantic-layer`: metric compiler and fixture runner in `harness.core.semantic`, `harness metrics test|render`, bindings `sql_views`, native `metricflow` and render-only `ossie` 0.1.1, V8 in `harness verify`, `packs/core` 1.1.0 with six draft metrics, reference contracts checked as ODCS 3.2.0, semantic bindings in the profiles. spec-guardian passed with follow-ups; the owner chose native MetricFlow; the findings are fixed with tests or recorded (Q-088 to Q-090). The owner reviewed the core metrics, kept all six and marked it solved. Next: `/next-problem`.
 - 2026-12-23, `parity`: parity engine in `harness.core.parity`, V9 in `harness verify` (also against a non-gating workbook snapshot), PAR-004, 7 RET-001 wrong-transform goldens with a runner, root RET-001 extracted with `legacy.oracle`, `parity` and committed evidence (still `inventoried`). spec-guardian blocked once (`--steps V9` false green, exit 2 without a `parity` block, no workbook snapshot comparison) plus minors; all fixed with tests and Q-082 to Q-087. Coverage of `harness.core.parity` 93%. Full suite 7525 passed, 2 skipped (live tests not run). The owner reviewed the root oracle data and parity block and marked it solved. Next: `/next-problem`.

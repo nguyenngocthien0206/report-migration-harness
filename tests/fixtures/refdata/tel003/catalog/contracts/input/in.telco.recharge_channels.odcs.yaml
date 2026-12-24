@@ -1,0 +1,32 @@
+# Test project of `reference-data`: it stands between the reference table and the monthly mart.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.recharge_channels
+name: int_recharge_channels
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: One row per recharge with its reporting channel.
+  usage: Read by the monthly mart.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: int_recharge_channels
+    physicalName: int_recharge_channels
+    physicalType: table
+    quality:
+      - {id: int_recharge_channels_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: int_recharge_channels_pk, type: library, metric: duplicateValues, arguments: {properties: [recharge_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: recharge_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Recharge identifier."}
+      - {name: recharge_date, logicalType: date, required: true, classification: internal, description: "Day of the recharge in Vietnam."}
+      - {name: channel, logicalType: string, required: true, classification: internal, description: "Reporting channel, OTHER without a mapping."}
+      - {name: amount_vnd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount in VND."}
+customProperties:
+  - {property: harness.kind, value: in}
+  - {property: harness.transform, value: tr.intermediate.telco.recharge_channels}
+  - {property: harness.retentionClass, value: standard_3y}

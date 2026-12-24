@@ -109,10 +109,13 @@ class TransformJob(Model):
 
     `sql` reads the relations of the inputs. `query` is the same SELECT with the aliases kept, for a
     binding that names its inputs in its own way. Both are canonical SQL rendered for the platform.
+
+    A reference table has `rows` instead of SQL: checked texts in the order of `columns`, `None` for
+    a null (`harness.core.refdata`).
     """
 
     id: str
-    layer: Literal["staging", "intermediate", "mart"]
+    layer: Literal["staging", "intermediate", "mart", "reference"]
     pattern: str
     description: str
     env: str
@@ -130,6 +133,7 @@ class TransformJob(Model):
     inputs: tuple[Input, ...] = ()
     sql: str
     query: str
+    rows: tuple[tuple[str | None, ...], ...] | None = None
     incremental: Window | None = None
     upsert: Upsert | None = None
     history: History | None = None

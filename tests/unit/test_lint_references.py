@@ -268,6 +268,57 @@ def test_deleted_contract_breaks_every_file_that_names_it(
     expect_finding(RECON_L2, "V2/reference", "in.sales.orders", line=7)
 
 
+def _second_table(project: Path, stem: str, old: str, new: str) -> str:
+    """Copy the reference table under another name, with one more change of its spec."""
+    text = (project / REFDATA).read_text(encoding="utf-8")
+    text = text.replace("id: ref.telco.recharge_channel_map", f"id: ref.telco.{stem}")
+    assert old in text
+    path = REFDATA.replace("recharge_channel_map", stem)
+    (project / path).write_text(text.replace(old, new), encoding="utf-8")
+    return path
+
+
+def test_a_second_reference_table_for_a_contract_is_reported(
+    project: Path, expect_finding: Expect
+) -> None:
+    path = _second_table(project, "a_copy", "update_cadence: on_change", "update_cadence: monthly")
+    expect_finding(path, "V2/reference", REFDATA, "one table")
+
+
+def test_two_reference_tables_with_one_name_are_reported(
+    project: Path, expect_finding: Expect
+) -> None:
+    """Both would load as `recharge_channel_map`, and one binding overwrites silently."""
+    contract = "catalog/contracts/reference/ref.telco.recharge_channel_map.odcs.yaml"
+    text = (project / contract).read_text(encoding="utf-8")
+    text = text.replace("id: ref.telco.recharge_channel_map", "id: ref.telco.a_copy")
+    copy = contract.replace("recharge_channel_map", "a_copy")
+    (project / copy).write_text(text, encoding="utf-8")
+    path = _second_table(
+        project, "a_copy", "contract: ref.telco.recharge_channel_map", "contract: ref.telco.a_copy"
+    )
+    expect_finding(path, "V2/reference", "also called `recharge_channel_map`")
+
+
+def test_a_reference_table_in_the_folder_of_another_domain_is_reported(
+    project: Path, expect_finding: Expect
+) -> None:
+    folder = project / "reference_data"
+    (folder / "telco").rename(folder / "retail")
+    expect_finding(REFDATA.replace("/telco/", "/retail/"), "V2/reference", "reference_data/telco/")
+
+
+def test_a_transform_that_writes_a_reference_table_is_reported(
+    edit: Edit, expect_finding: Expect
+) -> None:
+    line = edit(
+        MART_TRANSFORM,
+        "contract: mart.retail.monthly_net_revenue",
+        "contract: ref.telco.recharge_channel_map",
+    )
+    expect_finding(MART_TRANSFORM, "TRF-001", "is reference data", line=line)
+
+
 def test_id_used_twice_is_reported(project: Path) -> None:
     from harness.core.lint import lint
 

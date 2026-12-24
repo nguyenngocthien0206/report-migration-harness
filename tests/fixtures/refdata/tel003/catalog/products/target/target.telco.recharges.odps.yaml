@@ -1,0 +1,20 @@
+# Test project of `reference-data`: the product through which the report reads the daily mart.
+apiVersion: v1.1.0
+kind: DataProduct
+id: target.telco.recharges
+name: Telco recharges
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: Recharges by day and channel.
+  usage: Read through the output port.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+inputPorts:
+  - {name: recharges, version: 1.0.0, contractId: in.telco.recharges}
+outputPorts:
+  - {name: recharge_daily, description: Recharges by day and channel, type: tables, version: 1.0.0, contractId: mart.telco.recharge_daily}

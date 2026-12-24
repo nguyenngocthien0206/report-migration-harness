@@ -25,6 +25,7 @@ These files show the intended shape of each artifact for the demo migration **RE
 | `delivery.yaml` | delivery replacing a manual export routine | 34 |
 | `report.yaml` | neutral report spec replacing the workbook | 40 |
 | `refdata.yaml` | reference data spec | 33 |
+| `refdata-approval.yaml` | approval of a change of reference data | 33.2 |
 | `resources.dev.yaml` | platform resources as code | 35 |
 | `metric.net_revenue.yaml` | canonical metric definition (pack) | 15.2 |
 | `metric-fixture.net_revenue.pending_and_cancelled.yaml` | metric fixture | 15.3 |

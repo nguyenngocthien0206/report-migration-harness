@@ -129,6 +129,12 @@ def check_transform(project: Project, transform: Artifact) -> Iterator[Finding]:
             yield finding(transform, path, "TRF-001", message, hint)
     for path, value in find(transform.data, "sql"):
         yield from missing_file(project, transform, path, value, transform.folder, "TRF-001")
+    for path, value in find(transform.data, "output.contract"):
+        for table in project.of("refdata"):
+            if table.data.get("contract") == value:
+                message = f"`{value}` is reference data: {table.path} builds it, no transform does."
+                hint = "Write to another contract, and read the reference table as an input."
+                yield finding(transform, path, "TRF-001", message, hint)
 
 
 def check_pipeline(project: Project, pipeline: Artifact) -> Iterator[Finding]:
@@ -293,9 +299,35 @@ def check_fixture(project: Project, fixture: Artifact) -> Iterator[Finding]:
 
 
 def check_refdata(project: Project, refdata: Artifact) -> Iterator[Finding]:
-    """Check that the data file is next to the spec."""
+    """Check the data file, the folder, and that no other table has its contract or its name."""
     for path, value in find(refdata.data, "data_file"):
         yield from missing_file(project, refdata, path, value, refdata.folder)
+    name, folder = str(refdata.data.get("id")), refdata.path.split("/")[1]
+    if name.count(".") >= 2 and name.split(".")[1] != folder:
+        message = f"`{name}` is in the folder of the domain `{folder}`."
+        yield finding(refdata, ("id",), RULE, message, f"Move it to {_home(name)}.")
+    mine = _table_name(project, refdata)
+    for other in project.of("refdata"):
+        if other.path == refdata.path:
+            continue
+        if other.data.get("contract") == refdata.data.get("contract"):
+            message = f"{other.path} names the same contract. A contract has one table."
+            yield finding(refdata, ("contract",), RULE, message, "Keep one of the two specs.")
+        elif mine and mine == _table_name(project, other):
+            message = f"The table of {other.path} is also called `{mine}`."
+            hint = "Give one another `physicalName` in its contract."
+            yield finding(refdata, ("contract",), RULE, message, hint)
+
+
+def _home(name: str) -> str:
+    return f"reference_data/{name.split('.')[1]}/"
+
+
+def _table_name(project: Project, refdata: Artifact) -> str | None:
+    """Return the name a reference table is loaded as, in lower case."""
+    contract = project.by_id("contract").get(str(refdata.data.get("contract")))
+    names = texts(contract.data, "schema.*.physicalName") if contract else []
+    return next((name.lower() for name in names), None)
 
 
 def check_waivers(project: Project, waivers: Artifact) -> Iterator[Finding]:

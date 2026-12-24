@@ -1,0 +1,34 @@
+# Reference data contract (SPEC 33): a small table that a data steward maintains through pull requests.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.retail.gift_category
+name: gift_category
+version: 1.0.0
+status: active
+domain: retail
+description:
+  purpose: Lists the product categories that count as gifts.
+  usage: >-
+    Match category_code within the effective dates (both ends included) and leave out the matches after
+    ranking, as the legacy pivot filter does: fewer than the requested number of products can remain.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: gift_category
+    physicalName: gift_category
+    physicalType: table
+    quality:
+      - {id: ref_gift_category_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: ref_gift_category_key, type: library, metric: duplicateValues, arguments: {properties: [category_code, valid_from]}, mustBe: 0, severity: error}
+    properties:
+      - {name: category_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: Category code of the product in the sales system.}
+      - {name: valid_from, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: First day the category applies.}
+      - {name: valid_to, logicalType: date, required: false, classification: internal, description: Last day the category applies. Empty means still valid.}
+customProperties:
+  - property: harness.kind
+    value: ref
+  - property: harness.retentionClass
+    value: standard_7y

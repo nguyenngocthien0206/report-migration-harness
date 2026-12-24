@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.transform import TransformSpec
-from harness.core.ingestion.job import read_typemap
-from harness.core.ingestion.types import ColumnKind, parse_type, physical_type
-from harness.core.project import Project, custom_property, find
+from harness.core.project import Project, custom_property
+from harness.core.refdata.data import refdata_named
+from harness.core.refdata.load import compile_refdata, refdata_relation
 from harness.core.sql.check import BUSINESS_TIMEZONE, UNKNOWN_MEMBER
 from harness.core.sql.files import check_file, render_text, render_with
 from harness.core.transform.calendar import HOLIDAY_DATE, HOLIDAY_NAME, calendar_sql
+from harness.core.transform.columns import database_of, output_columns
 from harness.core.transform.lookup import (
     builder_of,
     column_names,
@@ -22,43 +22,12 @@ from harness.core.transform.lookup import (
     read_transform,
     server_of,
 )
-from harness.core.transform.models import Input, Lookback, OutputColumn, TransformJob, Window
+from harness.core.transform.models import Input, Lookback, TransformJob, Window
 from harness.core.transform.patterns import calendar_of, check_pattern, history_of, upsert_of
+from harness.core.transform.schemas import Prefixes, default_binding, written_prefix
 from harness.errors import CheckFailedError, ConfigError
 
 TIMEZONE = "harness.businessTimezone"
-KINDS: tuple[str, ...] = ColumnKind.__value__.__args__
-
-
-@dataclass(frozen=True, slots=True)
-class Prefixes:
-    """Schema prefixes of a sandbox: what transforms write, and the tables they read."""
-
-    outputs: str
-    tables: str
-
-
-def default_binding(config: ProjectConfig, platform: str) -> str:
-    """Return the transform binding that `harness.yaml` prefers on a platform."""
-    layer = config.bindings.transform
-    names = layer.by_platform.get(platform, layer.default)
-    if not names:
-        raise ConfigError("harness.yaml names no transform binding.")
-    return names[0]
-
-
-def schema_prefix(config: ProjectConfig, env: str, binding: str, platform: str) -> str:
-    """Return the prefix of the schemas a binding writes to.
-
-    The preferred binding writes to the schemas of the environment. Any other one writes to a
-    sandbox of its own, so that both can be built and compared side by side.
-    """
-    environment = getattr(config.environments, env, None)
-    if environment is None:
-        raise ConfigError(f"Unknown environment `{env}`.")
-    if binding == default_binding(config, platform):
-        return str(environment.schema_prefix)
-    return f"{config.sandbox.pattern.format(id_lower=binding.lower())}_"
 
 
 def compile_job(
@@ -74,7 +43,10 @@ def compile_job(
 
     `platform` replaces the one of the environment, for planning. `prefix` replaces the schema
     prefixes of outputs and of the tables read, for the sandbox of a migration (`harness verify`).
+    The id of a reference table gives the job that loads it.
     """
+    if refdata_named(project, transform_id) is not None:
+        return compile_refdata(project, config, transform_id, env, binding, platform, prefix)
     spec = read_transform(project, transform_id)
     environment = getattr(config.environments, env, None)
     if environment is None:
@@ -100,12 +72,12 @@ def compile_job(
         env=env,
         binding=binding,
         platform=platform,
-        database=_database(contract, platform),
+        database=database_of(server_of(contract, platform), platform),
         schema_name=schema,
         name=name,
         contract=spec.output.contract,
         materialization=spec.materialization,
-        columns=tuple(_columns(project, spec, contract, platform)),
+        columns=tuple(output_columns(project, spec.id, contract, platform)),
         grain=tuple(spec.grain),
         keys=tuple(spec.keys or ()),
         snapshot_period=spec.snapshot_period,
@@ -174,8 +146,8 @@ def _week_start(project: Project, spec: TransformSpec) -> Literal["monday", "sun
         return spec.week_start or "monday"
     found = set()
     for target in spec.inputs.values():
-        builder = builder_of(project, str(target))
-        data = project.by_id("transform")[builder].data if builder else {}
+        builder = project.by_id("transform").get(builder_of(project, str(target)) or "")
+        data = builder.data if builder else {}
         if data.get("pattern") == "calendar":
             found.add(data.get("week_start"))
     if len(found) > 1:
@@ -264,35 +236,6 @@ def _calendar(
     return render_text(project, text, platform, relations, None, {})
 
 
-def _columns(
-    project: Project, spec: TransformSpec, contract: Mapping[str, Any], platform: str
-) -> Iterator[OutputColumn]:
-    """Return the columns of the output contract with their types on the platform."""
-    typemap = read_typemap(project, platform)
-    tables = contract.get("schema") or []
-    if not tables:
-        raise ConfigError(f"{spec.id}: the contract `{spec.output.contract}` declares no columns.")
-    for _, item in find(tables[0], "properties.*"):
-        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
-            continue
-        logical = str(item.get("logicalType"))
-        if logical not in KINDS:
-            raise ConfigError(
-                f"{spec.id}: `{item['name']}` is of type {logical}, which transforms cannot build."
-            )
-        declared = parse_type(str(item.get("physicalType") or ""))
-        number = declared is not None and declared.kind == "number" and logical == "number"
-        precision = declared.precision if number and declared else None
-        scale = declared.scale if number and declared else None
-        text, _, _ = physical_type(typemap, logical, precision, scale)  # type: ignore[arg-type]
-        yield OutputColumn(
-            name=str(item["name"]),
-            kind=logical,  # type: ignore[arg-type]
-            type=text,
-            nullable=not item.get("required", False),
-        )
-
-
 def _input(
     project: Project,
     config: ProjectConfig,
@@ -303,7 +246,7 @@ def _input(
     target: str,
     prefix: Prefixes | None = None,
 ) -> Input:
-    """Find the relation an alias reads: a transform's output, or a table with a server."""
+    """Find the relation an alias reads: what a transform or a refdata spec writes, or a table."""
     builder = builder_of(project, target)
     if builder is not None:
         upstream = compile_relation(project, config, builder, env, binding, platform, prefix)
@@ -319,7 +262,8 @@ def _input(
     server = server_of(contract, platform)
     if server is None or not server.get("schema"):
         raise ConfigError(
-            f"`{alias}` reads `{target}`, which no transform builds and which has no "
+            f"`{alias}` reads `{target}`, which neither a transform nor a "
+            f"reference data spec builds and which has no "
             f"{platform} server with a schema."
         )
     environment = getattr(config.environments, env)
@@ -343,18 +287,11 @@ def compile_relation(
 
     The schema is the one of the output contract's server on the platform, else the layer.
     """
+    if refdata_named(project, transform_id) is not None:
+        return refdata_relation(project, config, transform_id, env, binding, platform, prefix)
     spec = read_transform(project, transform_id)
     contract = contract_of(project, spec.output.contract) if spec.output.contract else {}
     server = server_of(contract, platform)
     schema = str(server.get("schema") or spec.layer) if server else spec.layer
-    written = (
-        prefix.outputs if prefix is not None else schema_prefix(config, env, binding, platform)
-    )
+    written = written_prefix(config, env, binding, platform, prefix)
     return f"{written}{schema}", spec.output.name
-
-
-def _database(contract: Mapping[str, Any], platform: str) -> str:
-    server = server_of(contract, platform)
-    if server and (server.get("database") or server.get("catalog")):
-        return str(server.get("database") or server.get("catalog"))
-    return ".local/target.duckdb" if platform == "duckdb" else ""

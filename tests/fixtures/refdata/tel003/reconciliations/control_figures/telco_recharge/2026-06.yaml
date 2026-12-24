@@ -1,0 +1,12 @@
+# Test project of `reference-data`: recharges of June 2026 by channel, as the seeded demo estate gives them.
+source: telco_recharge
+period: "2026-06"
+provided_by: finance-controller@example.com
+provided_at: "2026-07-03T09:00:00+07:00"
+figures:
+  - {grain: {channel: BANKING}, measure: amount_vnd, value: 8890000, unit: VND}
+  - {grain: {channel: MOBILE_APP}, measure: amount_vnd, value: 15980000, unit: VND}
+  - {grain: {channel: OTHER}, measure: amount_vnd, value: 5940000, unit: VND}
+  - {grain: {channel: SCRATCH_CARD}, measure: amount_vnd, value: 9000000, unit: VND}
+  - {grain: {channel: USSD}, measure: amount_vnd, value: 13870000, unit: VND}
+sign_off: migrations/TEL-003-recharges-by-hour-and-channel/signoffs/G2.yaml  # no such record: nobody signs a test project

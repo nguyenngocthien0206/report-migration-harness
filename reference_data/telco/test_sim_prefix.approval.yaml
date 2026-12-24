@@ -1,0 +1,24 @@
+# written by harness refdata; approvers add to it with `harness refdata approve`
+refdata: ref.telco.test_sim_prefix
+governance_profile: solo
+requested_at: '2026-12-23T15:26:09Z'
+change:
+  from: null
+  to: 07490a5988df0dc4c99d1e0c687d2a25ee8e78a420aa58daa75f43c7b682d2f7
+impact:
+  control_figures_moved: false
+  marts: []
+approvals:
+- role: data_steward
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-23T15:27:03Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/reference/ref.telco.test_sim_prefix.odcs.yaml
+    sha256: cabdaa65153b318d581bd34b306b47f48e840e72c37e460a638cd03d72fd20a6
+  - path: reference_data/telco/test_sim_prefix.csv
+    sha256: 217b9013ccfe5a5cd8eb0234963270aea3c6b3784829dc352b426a611b981349
+  - path: reference_data/telco/test_sim_prefix.refdata.yaml
+    sha256: b95fcebf3668e4b7a6c4977ae58f9b9bc3524d4c17719e68fbda25fc0ee33cc2
+status: approved

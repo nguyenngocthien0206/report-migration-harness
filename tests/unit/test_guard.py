@@ -85,6 +85,9 @@ ALWAYS = (
     REFERENCE,
 )
 PROTECTED = (*FROM_STATE, *ALWAYS)
+# A change of reference data is reported at the approval record that it needs (RDM-001).
+RECORD = "reference_data/telco/recharge_channel_map.approval.yaml"
+REPORTED_AT = dict.fromkeys((REFDATA, REFDATA_CSV, REFERENCE), RECORD)
 FREE = (ANALYSIS, MART, MART_SQL, PIPELINE, DELIVERY, REPORT, "waves/wave-1.yaml", "harness.yaml")
 # Evidence that the example's records approved, and the record each one belongs to. Once the
 # migration has passed that gate, a change of the file invalidates the record: SGN-001 (signoff).
@@ -156,7 +159,7 @@ def test_no_change_passes(repo_at: RepoAt, state: str) -> None:
 def test_changed_oracle_is_blocked(repo: GitRepo, file: str) -> None:
     repo.append(file)
     report = guard(repo)
-    assert errors(report) == {file}
+    assert errors(report) == {REPORTED_AT.get(file, file)}
     assert signed(report) == invalidated("approved", file)
     assert report.changed == (file,)
 
@@ -183,7 +186,7 @@ def test_some_files_are_protected_in_every_state(repo_at: RepoAt) -> None:
     repo = repo_at("inventoried")
     for file in PROTECTED:
         repo.append(file)
-    assert errors(guard(repo)) == set(ALWAYS)
+    assert errors(guard(repo)) == {REPORTED_AT.get(file, file) for file in ALWAYS}
 
 
 def test_deleted_oracles_are_blocked(repo: GitRepo) -> None:

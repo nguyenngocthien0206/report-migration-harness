@@ -50,6 +50,7 @@ EXPECTED_PLUGINS = frozenset(
     + ["PAR-001", "PAR-002", "PAR-003", "SEC-002", "DOC-001", "DOC-002", "REC-002"]
     + ["GOV-002", "GOV-003", "GOV-004", "DLV-002", "RPT-001", "PCK-001", "PCK-002"]
     + ["PRS-001", "LGC-003"]  # excel-logic-extraction
+    + ["RDM-001"]  # reference-data
     + ["LGC-001", "LGC-002"]  # legacy-oracle
     + ["PAR-004"]  # parity
     + ["TRF-006", "TRF-007"]  # modeling-patterns
@@ -72,7 +73,6 @@ EXPECTED_OWNED_BY = {
     "PHY-001": "platform-rendering",
     "GOV-001": "access-and-privacy",
     "PRV-001": "access-and-privacy",
-    "RDM-001": "reference-data",
     "DLV-001": "deliveries",
     "RPT-002": "report-layer",
 }

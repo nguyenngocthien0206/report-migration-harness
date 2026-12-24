@@ -1,0 +1,24 @@
+# written by harness refdata; approvers add to it with `harness refdata approve`
+refdata: ref.marketing.fx_rate_monthly
+governance_profile: solo
+requested_at: '2026-12-23T15:26:11Z'
+change:
+  from: null
+  to: d0836c041e9c596d29d596369c0c73e17f62d34d3f725d25252a7dcc90a46842
+impact:
+  control_figures_moved: false
+  marts: []
+approvals:
+- role: data_steward
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-23T15:27:05Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/reference/ref.marketing.fx_rate_monthly.odcs.yaml
+    sha256: 5014000bacb98438db0df84fd90b3c989500da1bffbeac85ce17fe074db454a1
+  - path: reference_data/marketing/fx_rate_monthly.csv
+    sha256: fb795db79806b7344e747277d781e8e9b6360a39267b3a87a82a6dd4cb65610d
+  - path: reference_data/marketing/fx_rate_monthly.refdata.yaml
+    sha256: 11f96cfd5f6e267066fe99b7d9877e638e0791cbd3151f4b767582acd91a161a
+status: approved

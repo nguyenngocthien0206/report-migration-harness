@@ -18,14 +18,16 @@ from harness.core.planner import read_profile
 from harness.core.project import Project
 from harness.core.registry import load, require
 from harness.core.transform.graph import build_order, levels
-from harness.core.transform.job import (
-    compile_job,
-    default_binding,
-    period_column,
-    schema_prefix,
-)
+from harness.core.transform.job import compile_job, period_column
 from harness.core.transform.models import TransformJob
-from harness.core.transform.plan import as_artifact, bindings_of, plan_transform, reasons_against
+from harness.core.transform.plan import (
+    as_artifacts,
+    bindings_of,
+    built_twice,
+    plan_transform,
+    reasons_against,
+)
+from harness.core.transform.schemas import default_binding, schema_prefix
 from harness.core.transform.state import (
     bridge_problem,
     calendar_problem,
@@ -51,7 +53,7 @@ class Check:
 
 @dataclass(slots=True)
 class TransformReport:
-    """What the build of one transform did."""
+    """What the build of one transform, or the load of one reference table, did."""
 
     id: str
     binding: str
@@ -76,11 +78,12 @@ class BuildReport:
     binding: str
     run_at: datetime | None = None
     transforms: list[TransformReport] = field(default_factory=list)
+    refdata: list[TransformReport] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
-        """Tell whether every transform passed."""
-        return all(report.passed for report in self.transforms)
+        """Tell whether every transform and every reference table passed."""
+        return all(report.passed for report in (*self.refdata, *self.transforms))
 
 
 def build_transforms(
@@ -124,6 +127,8 @@ def build_transforms(
             raise ConfigError(f"{name}: `physical.{item.item}` is not possible: {item.detail}.")
         jobs.append(job)
         warnings[name] = plan.warnings
+    if twice := built_twice(jobs):
+        raise CheckFailedError(f"{twice}. Give one another `physicalName` in its contract.")
     root = project.root
     for job in jobs:
         if not (root / job.database).resolve().is_relative_to((root / LOCAL).resolve()):
@@ -132,7 +137,7 @@ def build_transforms(
     out = root / build
     tool = load("transform", chosen)()
     shutil.rmtree(out, ignore_errors=True)
-    tool.render({"jobs": [as_artifact(job) for job in jobs]}, {"name": platform}, out)
+    tool.render(as_artifacts(jobs), {"name": platform}, out)
     if problems := tool.validate(out):
         raise CheckFailedError(f"{build}: {problems[0].message}")
     report = BuildReport(env=env, binding=chosen, run_at=run_at)
@@ -176,7 +181,7 @@ def build_transforms(
                 ],
             )
             done.rows, done.checks = check_output(job, root)
-            report.transforms.append(done)
+            (report.transforms if job.rows is None else report.refdata).append(done)
             if not done.passed:
                 return report
     return report
@@ -217,7 +222,12 @@ class TypeProblem:
 
 
 def type_problems(project: Project, job: TransformJob, root: Path) -> list[TypeProblem]:
-    """Describe the SELECT and compare its columns and types with the contract."""
+    """Describe the SELECT and compare its columns and types with the contract.
+
+    A reference table has no SELECT, and its rows were checked against the contract when read.
+    """
+    if job.rows is not None:
+        return []
     accept = {
         kind: [name.upper() for name in rule.accept]
         for kind, rule in read_typemap(project, job.platform).types.items()

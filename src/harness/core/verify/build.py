@@ -16,12 +16,14 @@ from pathlib import Path
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.planner import read_profile
 from harness.core.project import Project, files_of
+from harness.core.refdata.data import refdata_named
 from harness.core.registry import load, require
 from harness.core.transform.graph import build_order, levels
-from harness.core.transform.job import Prefixes, compile_job
+from harness.core.transform.job import compile_job
 from harness.core.transform.models import TransformJob
-from harness.core.transform.plan import as_artifact, plan_transform, reasons_against
+from harness.core.transform.plan import as_artifacts, built_twice, plan_transform, reasons_against
 from harness.core.transform.run import TypeProblem, check_output, type_problems
+from harness.core.transform.schemas import Prefixes
 from harness.core.verify.evidence import tree_hash
 from harness.core.verify.sandbox import PLATFORM, columns_of, differences, refused, relation
 from harness.core.verify.steps import StepResult
@@ -85,9 +87,12 @@ def build(
             return done
         done.jobs[name] = job
         profile_jobs.append(job)
+    if twice := built_twice(profile_jobs):
+        done.failure = twice
+        return done
     tool = load("transform", binding)()
     shutil.rmtree(out, ignore_errors=True)
-    tool.render({"jobs": [as_artifact(job) for job in profile_jobs]}, {"name": PLATFORM}, out)
+    tool.render(as_artifacts(profile_jobs), {"name": PLATFORM}, out)
     if problems := tool.validate(out):
         done.failure = f"{out.relative_to(root)}: {problems[0].message}"
         return done
@@ -251,6 +256,9 @@ def schema_step(project: Project, built: Built) -> StepResult:
 
 
 def _sql_file(project: Project, transform_id: str) -> str:
+    if (table := refdata_named(project, transform_id)) is not None:
+        files = files_of(table.data, "data_file", table.folder)
+        return files[0] if files else table.path
     spec = project.by_id("transform").get(transform_id)
     if spec is None:
         return transform_id

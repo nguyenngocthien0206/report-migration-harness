@@ -1,0 +1,17 @@
+# Test project of `reference-data`.
+# It reads the reference table itself, against TRF-002, so that both ways to use one are tested.
+id: tr.mart.telco.recharge_daily
+layer: mart
+pattern: fact_periodic_snapshot
+snapshot_period: day
+description: Recharge amount and count by local day and channel.
+output:
+  contract: mart.telco.recharge_daily
+  name: mart_recharge_daily
+inputs:
+  recharges: in.telco.recharges
+  channels: ref.telco.recharge_channel_map
+sql: mart_recharge_daily.sql
+materialization: table
+grain: [recharge_date, channel]
+owner: telco-owner@example.com
