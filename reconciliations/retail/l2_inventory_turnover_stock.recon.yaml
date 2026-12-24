@@ -1,0 +1,19 @@
+# Written by hand: the second input of the mart, see l2_inventory_turnover.recon.yaml.
+id: rec.l2.retail.inventory_turnover_stock
+level: L2
+description: Opening and closing stock tie out to the average inventory value by store and quarter.
+owner: retail-owner@example.com
+severity: high
+left: {ref: in.inventory.quarterly_stock}
+right: {ref: mart.retail.inventory_turnover, filter: "average_inventory_value <> 0"}
+grain: [quarter_start_date, store_code]
+counts: true
+measures:
+  - name: average_inventory_value
+    left_expr: sum((opening_quantity * opening_unit_cost + closing_quantity * closing_unit_cost) * 0.5)
+    right_expr: sum(average_inventory_value)
+bridge:
+  - name: closed_stores
+    description: Stores closed by the last day of the quarter are not in the report.
+    predicate: store_closed_date < date_add('month', 3, quarter_start_date)
+    expected: reduces

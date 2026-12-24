@@ -1,0 +1,17 @@
+# RET-003: the two stock counts that the legacy procedure averages.
+id: tr.intermediate.inventory.int_quarterly_stock
+layer: intermediate
+pattern: select
+description: Opening and closing stock of each quarter by store and product.
+output:
+  contract: in.inventory.quarterly_stock
+  name: int_quarterly_stock
+inputs:
+  stock_counts: in.inventory.stock_counts
+  products: in.product.products
+  stores: in.sales.stores
+sql: int_quarterly_stock.sql
+materialization: table
+grain: [quarter_start_date, store_code, product_code]
+owner: retail-owner@example.com
+binding_hints: {}

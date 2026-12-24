@@ -1,0 +1,36 @@
+# Input contract: the cleaned stock counts of every month end.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.inventory.stock_counts
+name: stg_salesdb__inventory_snapshot
+version: 1.0.0
+status: active
+domain: inventory
+description:
+  purpose: Stock counts on the last day of every month, one row per day, store and product.
+  usage: Read by intermediate models. Marts read in.inventory.quarterly_stock.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: stg_salesdb__inventory_snapshot
+    physicalName: stg_salesdb__inventory_snapshot
+    physicalType: view
+    quality:
+      - {id: stock_counts_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: stock_counts_pk, type: library, metric: duplicateValues, arguments: {properties: [count_date, store_id, product_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: count_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Day of the count, the last day of a month."}
+      - {name: store_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Store that holds the stock."}
+      - {name: product_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 3, classification: internal, description: "Product counted."}
+      - {name: quantity_on_hand, logicalType: integer, required: true, classification: internal, description: "Units on hand at the end of the day."}
+      - {name: unit_cost, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Cost of one unit on that day excluding VAT, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.inventory.stg_salesdb__inventory_snapshot
+  - property: harness.retentionClass
+    value: standard_3y

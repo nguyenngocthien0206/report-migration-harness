@@ -1,0 +1,15 @@
+# Staging of the landed dbo.InventorySnapshot, for RET-003.
+id: tr.staging.inventory.stg_salesdb__inventory_snapshot
+layer: staging
+pattern: select
+description: Clean dbo.InventorySnapshot - rename and cast. One row per day, store and product.
+output:
+  contract: in.inventory.stock_counts
+  name: stg_salesdb__inventory_snapshot
+inputs:
+  inventory_snapshot: land.inventory.inventory_snapshot
+sql: stg_salesdb__inventory_snapshot.sql
+materialization: view
+grain: [count_date, store_id, product_id]
+owner: retail-owner@example.com
+binding_hints: {}

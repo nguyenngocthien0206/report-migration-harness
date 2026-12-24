@@ -1,0 +1,15 @@
+# Staging of the landed dbo.SalesOrderLine, for RET-002 and RET-003.
+id: tr.staging.sales.stg_salesdb__sales_order_line
+layer: staging
+pattern: select
+description: Clean dbo.SalesOrderLine - rename and cast. One row per order line.
+output:
+  contract: in.sales.sales_order_lines
+  name: stg_salesdb__sales_order_line
+inputs:
+  sales_order_line: land.sales.sales_order_line
+sql: stg_salesdb__sales_order_line.sql
+materialization: view
+grain: [order_id, line_number]
+owner: retail-owner@example.com
+binding_hints: {}

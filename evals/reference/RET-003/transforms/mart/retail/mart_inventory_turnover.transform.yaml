@@ -1,0 +1,19 @@
+# RET-003 reference transform: the mart that replaces the legacy report.
+id: tr.mart.retail.inventory_turnover
+layer: mart
+pattern: fact_periodic_snapshot
+snapshot_period: quarter
+description: Inventory turnover per store and quarter, without the stores closed by its end (replaces RET-003).
+output:
+  contract: mart.retail.inventory_turnover
+  name: mart_inventory_turnover
+inputs:
+  order_lines: in.sales.order_lines
+  quarterly_stock: in.inventory.quarterly_stock
+  stores: in.sales.stores
+sql: mart_inventory_turnover.sql
+materialization: table
+grain: [quarter_start_date, store_code]
+owner: retail-owner@example.com
+binding_hints: 
+  dbt: {tags: [retail, ret_003]}

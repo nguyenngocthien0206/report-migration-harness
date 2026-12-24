@@ -1,0 +1,71 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.retail.ret_003_usp_export_inventory_turnover
+name: ret_003_usp_export_inventory_turnover
+version: 1.0.0
+status: deprecated
+domain: retail
+description:
+  purpose: Result set of procedure dbo.usp_ExportInventoryTurnover, pasted into the workbook "Vong quay ton kho.xlsm".
+  limitations: >-
+    Runs on the OLTP database with NOLOCK. The procedure returns closed stores; a macro of the workbook
+    deletes their rows. Costs are those of today, so an old quarter gives other numbers when it runs again.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+servers:
+  - server: salesdb-legacy
+    type: sqlserver
+    host: legacy-sql01                   # label only; the real address is the secret SALESDB_URL
+    database: SalesDB
+    schema: dbo
+schema:
+  - name: usp_ExportInventoryTurnover
+    physicalName: usp_ExportInventoryTurnover
+    physicalType: query                  # a result set, not a table (Q-003)
+    properties:
+      - name: StoreCode
+        logicalType: string
+        required: true
+        classification: internal
+        description: Store code.
+      - name: StoreName
+        logicalType: string
+        required: true
+        classification: internal
+        description: Store name in Vietnamese.
+      - name: StoreStatus
+        logicalType: string
+        required: true
+        classification: internal
+        description: CLOSED when the closing date is on or before the last day of the quarter, otherwise OPEN.
+      - name: CogsVND
+        logicalType: number
+        required: true
+        classification: internal
+        description: Units sold in the quarter times the current unit cost, in VND. Returns are not deducted. 0 without sales.
+      - name: AvgInventoryVND
+        logicalType: number
+        required: true
+        classification: internal
+        description: >
+          Stock value on the day before the quarter plus the stock value on its last day, divided by 2, in VND.
+          A missing count is 0.
+      - name: Turnover
+        logicalType: number
+        required: false
+        classification: internal
+        description: CogsVND divided by AvgInventoryVND, 4 decimals. Empty without stock.
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "SalesDB.dbo.usp_ExportInventoryTurnover#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/Vong quay ton kho.xlsm"]

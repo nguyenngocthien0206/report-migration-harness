@@ -1,0 +1,51 @@
+# Input contract: the stock by quarter that marts read. Implements the pack entity `inventory_snapshots`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.inventory.quarterly_stock
+name: int_quarterly_stock
+version: 1.0.0
+status: active
+domain: inventory
+description:
+  purpose: Stock at the opening and the closing of each quarter by store and product, with the unit cost of each count.
+  usage: Opening is the count on the day before the quarter, closing the count on its last day; a missing count is 0.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: int_quarterly_stock
+    physicalName: int_quarterly_stock
+    physicalType: table
+    quality:
+      - {id: quarterly_stock_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: quarterly_stock_pk, type: library, metric: duplicateValues, arguments: {properties: [quarter_start_date, store_code, product_code]}, mustBe: 0, severity: error}
+    properties:
+      - {name: quarter_start_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "First day of the calendar quarter."}
+      - {name: store_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Store that holds the stock."}
+      - {name: product_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 3, classification: internal, description: "Product code."}
+      - {name: store_closed_date, logicalType: date, required: false, classification: internal, description: "Date from which the store is closed. Empty while it is open."}
+      - {name: opening_quantity, logicalType: integer, required: true, classification: internal, description: "Units on hand on the day before the quarter. 0 without a count."}
+      - {name: opening_unit_cost, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Cost of one unit at the opening count excluding VAT, currency VND. 0 without a count."}
+      - {name: closing_quantity, logicalType: integer, required: true, classification: internal, description: "Units on hand on the last day of the quarter. 0 without a count."}
+      - {name: closing_unit_cost, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Cost of one unit at the closing count excluding VAT, currency VND. 0 without a count."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.inventory.int_quarterly_stock
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: retail-ecommerce/inventory_snapshots@1
+  - property: harness.columnMap
+    value:
+      quarter_start: quarter_start_date
+      store_code: store_code
+      product_code: product_code
+      opening_quantity: opening_quantity
+      opening_unit_cost: opening_unit_cost
+      closing_quantity: closing_quantity
+      closing_unit_cost: closing_unit_cost
+      currency_code: {const: VND}

@@ -1,0 +1,37 @@
+# Input contract: the cleaned order lines, before they get the date and status of their order.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.sales.sales_order_lines
+name: stg_salesdb__sales_order_line
+version: 1.0.0
+status: active
+domain: sales
+description:
+  purpose: Order lines as sold, one row per line, without the date and status of the order.
+  usage: Read by intermediate models. Marts read in.sales.order_lines, which has the order and the codes.
+team:
+  name: retail-data
+  members:
+    - username: retail-owner@example.com
+      role: owner
+schema:
+  - name: stg_salesdb__sales_order_line
+    physicalName: stg_salesdb__sales_order_line
+    physicalType: view
+    quality:
+      - {id: sales_order_lines_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: sales_order_lines_pk, type: library, metric: duplicateValues, arguments: {properties: [order_id, line_number]}, mustBe: 0, severity: error}
+    properties:
+      - {name: order_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Order identifier."}
+      - {name: line_number, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Number of the line in its order."}
+      - {name: product_id, logicalType: integer, required: true, classification: internal, description: "Product sold."}
+      - {name: store_id, logicalType: integer, required: true, classification: internal, description: "Store that sold it."}
+      - {name: quantity, logicalType: integer, required: true, classification: internal, description: "Units sold."}
+      - {name: line_amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Line total including 10 percent VAT, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.sales.stg_salesdb__sales_order_line
+  - property: harness.retentionClass
+    value: standard_3y

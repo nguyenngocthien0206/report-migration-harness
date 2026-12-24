@@ -19,6 +19,97 @@ legacy:
   tool: sqlserver_object
   object: SalesDB.dbo.usp_ExportInventoryTurnover
   dataset: 0
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/vong_quay_ton_kho.workbook.yaml]
   upstream:
   - object: SalesDB.dbo.fn_QuarterStart
     decision: transform
+    target_ref: tr.intermediate.inventory.int_quarterly_stock
+    note: date_trunc('quarter', ...) in the transforms replaces the function
+  contract: legacy.retail.ret_003_usp_export_inventory_turnover
+  oracle:
+    mode: snapshot
+    snapshot: legacy/snapshot/ret_003_inventory_turnover_2026Q2.csv
+    sha256: 53423764deb9398a7d0f5033cd7f2837bcd8c5f8f57038fc16e36864a26bc9b2
+    postfilter: StoreStatus <> 'CLOSED'
+ingestion:
+- ingestion/salesdb/sales_order.ingest.yaml
+- ingestion/salesdb/sales_order_line.ingest.yaml
+- ingestion/salesdb/product.ingest.yaml
+- ingestion/salesdb/store.ingest.yaml
+- ingestion/salesdb/inventory_snapshot.ingest.yaml
+transforms:
+- transforms/staging/sales/stg_salesdb__sales_order.transform.yaml
+- transforms/staging/sales/stg_salesdb__sales_order_line.transform.yaml
+- transforms/staging/product/stg_salesdb__product.transform.yaml
+- transforms/staging/sales/stg_salesdb__store.transform.yaml
+- transforms/staging/inventory/stg_salesdb__inventory_snapshot.transform.yaml
+- transforms/intermediate/sales/int_order_lines.transform.yaml
+- transforms/intermediate/inventory/int_quarterly_stock.transform.yaml
+- transforms/mart/retail/mart_inventory_turnover.transform.yaml
+target:
+  product: target.retail.revenue-reporting
+  contract: mart.retail.inventory_turnover
+  transform: tr.mart.retail.inventory_turnover
+  inputs:
+  - in.sales.order_lines
+  - in.inventory.quarterly_stock
+  - in.sales.stores
+  platforms:
+  - duckdb
+reconciliations:
+- rec.l0.salesdb.sales_order
+- rec.l0.salesdb.sales_order_line
+- rec.l0.salesdb.product
+- rec.l0.salesdb.store
+- rec.l0.salesdb.inventory_snapshot
+- rec.l1.sales.stg_salesdb__sales_order
+- rec.l1.sales.stg_salesdb__sales_order_line
+- rec.l1.product.stg_salesdb__product
+- rec.l1.sales.stg_salesdb__store
+- rec.l1.inventory.stg_salesdb__inventory_snapshot
+- rec.l2.retail.inventory_turnover
+- rec.l2.retail.inventory_turnover_stock
+parity:
+  profile: retail-ecommerce/inventory
+  keys:
+    StoreCode: store_code
+  measures:
+    CogsVND:
+      column: cost_of_goods_sold
+      abs_tolerance: 0
+    AvgInventoryVND:
+      column: average_inventory_value
+      abs_tolerance: 0
+    Turnover:
+      column: inventory_turnover
+      abs_tolerance: 0
+  attributes:
+    StoreName: store_name
+  cases:
+  - name: q2_2026
+    legacy_params:
+      Quarter: 2026Q2
+    target_filter: quarter_start_date = date '2026-04-01'
+presentation:
+- ref: workbook:vong_quay_ton_kho/vba/modules/Module1/operations[0]
+  disposition: drop
+  note: Clears the sheet before the copy; the report is built new every time
+- ref: workbook:vong_quay_ton_kho/vba/modules/Module1/operations[1]
+  disposition: drop
+  note: Copies the pasted export to the report sheet; the report reads the mart instead
+- ref: workbook:vong_quay_ton_kho/vba/modules/Module1/operations[2]
+  disposition: mart
+  target_ref: mart.retail.inventory_turnover
+  note: Deletes the rows of stores with StoreStatus CLOSED; the mart leaves out stores closed by the end of the quarter
+distribution:
+- id: RET-003#dist-1
+  who_ran: role:supply_analyst
+  cadence: quarterly, on the first business days
+  parameters: the quarter that just ended
+  file_naming: Vong quay ton kho.xlsm
+  channel: share_folder
+  audience_groups: [group:retail-store-managers, group:supply-analysts]
+  evidence: [legacy/bundle.yaml#distribution_hints, analysis.md#distribution]
+  note: The delivery or the retirement is decided before G5 (DLV-001)
+accepted_differences: []
