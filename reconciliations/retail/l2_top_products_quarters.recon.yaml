@@ -15,6 +15,8 @@ measures:
   - {name: revenue_net, left_expr: sum(gross_merchandise_value - refund_amount), right_expr: sum(revenue_net)}
 bridge:
   - name: gifts
+    # The mart reads the list of the steward, ref.retail.gift_category. A new or ended gift category
+    # opens a break here until this predicate names it, so a change of the list is seen twice.
     description: Gift products keep their rank and are not shown.
     predicate: category_code = 'GIFT'
     expected: reduces

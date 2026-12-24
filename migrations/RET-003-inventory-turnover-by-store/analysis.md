@@ -55,7 +55,7 @@ The usage log shows 4 runs in 180 days, the last on 2026-07-01, by `supply-analy
 The workbook has no row-level filter and no personal data. The target keeps this.
 
 ## Risks and open questions
-- The oracle is one saved result, for 2026Q2. It cannot answer another quarter, so parity has one case and PAR-003 needs a waiver of the owner. The first quarter is compared with the control figure `stock_close` instead, which is synthetic, computed in Python from the demo estate.
+- The oracle is one saved result, for 2026Q2. It cannot answer another quarter, so parity has one case and PAR-003 needs a waiver of the owner. The cost and the average stock of the first quarter equal the control figure `stock_close`, which is synthetic, computed in Python from the demo estate. A test compares the turnover of that quarter.
 - The current quarter has no closing count yet, so its average is half of the opening stock. The legacy gives the same when it runs before the quarter ends. Read a quarter only after it closed.
 - With the cost of today, an old quarter changes when a product cost changes. The saved result does not, so the comparison can break later without a mistake in the mart.
 

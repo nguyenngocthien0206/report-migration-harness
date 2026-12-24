@@ -23,6 +23,14 @@ from verify_support import copy, evidence, statuses, verify, workspace  # noqa: 
 LAST_JOIN = "left join stores as s on l.store_id = s.store_id\n"
 COUNTS = """    from stock_counts
     where date_add('day', 1, count_date) = date_trunc("""
+CLOSING = """    from stock_counts
+    where date_add('day', 1, count_date) = date_add("""
+RETURN_LINE = "        and r.line_number = l.line_number\n"
+QUARTERS = """        amount
+    from movements
+),
+
+totals"""
 SALES = """    from order_lines
     where order_status <> 'cancelled'"""
 # Name -> migration, transform, the text to replace, its replacement, and the recon that fails.
@@ -40,6 +48,29 @@ LOST: dict[str, tuple[str, str, str, str, str]] = {
         COUNTS,
         COUNTS.replace("where ", "where count_date >= date '2026-01-01'\n        and "),
         "rec.l2.inventory.quarterly_stock_opening",
+    ),
+    "closing stock": (
+        "RET-003",
+        "transforms/intermediate/inventory/int_quarterly_stock.sql",
+        CLOSING,
+        CLOSING.replace("where ", "where count_date >= date '2026-04-01'\n        and "),
+        "rec.l2.inventory.quarterly_stock_closing",
+    ),
+    "returns after the join": (
+        "RET-002",
+        "transforms/intermediate/sales/int_returns.sql",
+        RETURN_LINE,
+        RETURN_LINE + "where r.return_date >= date '2026-03-01'\n",
+        "rec.l2.sales.returns",
+    ),
+    "quarters of the ranking": (
+        "RET-002",
+        "transforms/mart/retail/mart_top_products.sql",
+        QUARTERS,
+        QUARTERS.replace(
+            "movements\n", "movements\n    where movement_date >= date '2026-04-01'\n"
+        ),
+        "rec.l2.retail.top_products_quarters",
     ),
     "sales in the ranking": (
         "RET-002",
