@@ -7,13 +7,14 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: inventoried
+status: extracted
 history:
 - from: null
   to: inventoried
   at: '2026-12-20T09:02:40Z'
   by: harness
   note: inventory plan --create
+- {from: inventoried, to: extracted, at: "2026-12-24T07:40:56Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
 legacy:
   system: salesdb
   tool: sqlserver_object
