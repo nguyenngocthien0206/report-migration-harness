@@ -46,7 +46,7 @@ from harness.core.parity.wrong import load_wrong
 from harness.errors import ConfigError
 
 IDS = [str(path.relative_to(WRONG)) for path in FILES]
-STEPS = ("V9", "V7")
+STEPS = ("V9", "V8", "V7")
 RETAIL = files_of("RET")
 # Every golden has to run in one module, and each module is a part of its own in CI.
 RUN_IN = {

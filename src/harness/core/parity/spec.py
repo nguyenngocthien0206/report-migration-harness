@@ -82,19 +82,30 @@ def resolve(project: Project, manifest: Artifact) -> Parity:
         parity,
         oracle_columns(project, manifest),
         contract_columns(project, target) if known and isinstance(target, str) else None,
+        workbook_columns(project, manifest),
     )
     return parity
 
 
 def check_columns(
-    label: str, parity: Parity, oracle: Iterable[str] | None, target: Iterable[str] | None
+    label: str,
+    parity: Parity,
+    oracle: Iterable[str] | None,
+    target: Iterable[str] | None,
+    workbook: Iterable[str] = (),
 ) -> None:
     """Every key, measure and attribute must be an oracle column and a target column.
 
     A side given as None is not known yet (no bundle, no target contract) and is not checked.
-    A measure with a `legacy_expr` may be computed by the workbook, so it needs no oracle column.
+    A measure with a `legacy_expr` may also name a column that a formula of the workbook adds
+    (Q-123). Any other name is a mistake, even with an expression.
     """
-    computed = {name.lower() for name, rule in parity.measures.items() if rule.legacy_expr}
+    added = {name.lower() for name in workbook}
+    computed = {
+        name.lower()
+        for name, rule in parity.measures.items()
+        if rule.legacy_expr and name.lower() in added
+    }
     pairs = [(pair, False) for pair in (*parity.keys.items(), *parity.attributes.items())]
     pairs += [((name, rule.column), True) for name, rule in parity.measures.items()]
     for side, columns, at in (("oracle result set", oracle, 0), ("target contract", target, 1)):
@@ -109,6 +120,19 @@ def check_columns(
                     f"{label}: `{pair[at]}` of `parity` is not a column of the {side}. "
                     f"Columns: {', '.join(names)}."
                 )
+
+
+def workbook_columns(project: Project, manifest: Artifact) -> list[str]:
+    """The columns that formulas add to the export, from the workbook bundles of a migration."""
+    return sorted(
+        {
+            str(item["added_column"])
+            for bundle in project.of("workbook_bundle")
+            if bundle.path.startswith(f"{manifest.folder}/")
+            for item in bundle.data.get("formulas") or []
+            if isinstance(item, Mapping) and item.get("added_column")
+        }
+    )
 
 
 def oracle_columns(project: Project, manifest: Artifact) -> list[str] | None:

@@ -105,5 +105,7 @@ def assert_as_expected(outcome: WrongOutcome, path: Path) -> None:
         named = {r.removeprefix("V9/") for r in outcome.rules} & set(CATEGORIES)
         earlier = set(CATEGORIES[: CATEGORIES.index(expect["hint"])])
         assert not named & earlier, f"an earlier category was diagnosed: {message}"
-    else:
+    elif expect["step"] == "V7":  # the quality rule is named in the message
         assert any(expect["rule"] in text for text in outcome.messages), message
+    else:  # the step fails for this rule and for nothing else
+        assert set(outcome.rules) == {expect["rule"]}, message

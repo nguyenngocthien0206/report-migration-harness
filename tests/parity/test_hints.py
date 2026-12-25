@@ -220,7 +220,7 @@ def test_one_value_with_another_factor_is_not_units_currency() -> None:
     assert_category(run(spec(), legacy(*left), target(*right)), "filters")
 
 
-@pytest.mark.parametrize("factor", ["2", "3", "7", "0.5", "1.5", "0.75"])
+@pytest.mark.parametrize("factor", ["2", "3", "7", "0.5", "1.5", "0.75", "0.142857142857"])
 def test_a_factor_that_rows_give_is_not_units_currency(factor: str) -> None:
     """Rows that a join doubles look like this, and no rate does."""
     right = scaled(list(FEB), factor)

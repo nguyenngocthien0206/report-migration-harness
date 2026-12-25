@@ -11,6 +11,8 @@ replaces: {transforms/mart/retail/mart_monthly_net_revenue.sql: "select ..."}
 expect: {step: V9, hint: rounding}          # or {step: V7, rule: <quality rule id>}
 ```
 
+For another step `rule` is the rule of its finding, such as `V8/fixture`.
+
 A mistake in a pack metric fails V8 before parity sees it. `first: V8` says so: V8 must fail first,
 and the step with its hint must fail as well.
 
@@ -145,6 +147,8 @@ def check_wrong(
         return WrongOutcome(failed["id"], rules, messages, False)
     if expect.hint is not None:
         matched = f"V9/{expect.hint}" in rules
+    elif expect.step != "V7":
+        matched = expect.rule in rules
     else:
         # V7 names the failing quality rule in its message only; a rule that cannot run is no
         # catch (Q-085).

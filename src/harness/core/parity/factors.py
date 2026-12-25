@@ -55,7 +55,9 @@ def _half_unit(values: Sequence[Decimal]) -> Decimal:
 
 
 def _of_rows(low: Decimal, high: Decimal) -> bool:
-    """True for a factor such as 2, 3/2 or 2/3, which repeated or dropped rows give."""
+    """True for a factor such as 2, 3/2 or 1/7, which repeated or dropped rows give."""
+    if high < 1:  # the same test for n and for 1/n
+        low, high = 1 / high, 1 / low
     near = Fraction((low + high) / 2).limit_denominator(SMALL)
     simple = near.numerator <= SMALL or near.denominator == 1
     return simple and Fraction(low) <= near <= Fraction(high)
