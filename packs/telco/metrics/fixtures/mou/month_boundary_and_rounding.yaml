@@ -1,0 +1,18 @@
+# Boundary: month edge and timezone edge, and rounding to 2 decimals. Asia/Ho_Chi_Minh (UTC+7).
+#   101: call of 25 minutes from 2026-04-30T16:50:00Z = 23:50 local on 04-30 -> April
+#   101: call of 10 minutes from 2026-04-30T17:40:00Z = 00:40 local on 05-01 -> May
+#   102 and 103: 7 and 3 minutes on 05-01
+# 2026-04-01: 25 x 30 / 1 = 750
+# 2026-05-01: 20 x 31 / 3 = 620 / 3 = 206.666... -> 206.67
+description: >-
+  Calls on both sides of a month end are measured with the days of their own month.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-04-30", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 25, data_mb: 0, charge_amount: 7500, currency_code: VND}
+    - {usage_date: "2026-05-01", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 0, charge_amount: 3000, currency_code: VND}
+    - {usage_date: "2026-05-01", subscriber_id: 102, msisdn_prefix: "840011", subscription_type: POSTPAID, is_test_sim: false, voice_minutes: 7, data_mb: 0, charge_amount: 2100, currency_code: VND}
+    - {usage_date: "2026-05-01", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 3, data_mb: 0, charge_amount: 900, currency_code: VND}
+expected:
+  - {usage_date: "2026-04-01", mou: 750}
+  - {usage_date: "2026-05-01", mou: 206.67}
+tolerance: {abs: 0}

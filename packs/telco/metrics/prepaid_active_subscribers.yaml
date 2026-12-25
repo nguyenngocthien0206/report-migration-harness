@@ -1,0 +1,32 @@
+# packs/telco/metrics/prepaid_active_subscribers.yaml - canonical, tool-neutral definition (D-004).
+id: prepaid_active_subscribers
+version: 1.0.0
+type: simple
+entity: subscriber_status_history
+name_en: Active prepaid subscribers
+name_vi: Số thuê bao trả trước hoạt động
+description_en: Number of prepaid subscribers who are active at the end of the last day of the month.
+description_vi: Số thuê bao trả trước đang hoạt động vào cuối ngày cuối cùng của tháng.
+measure:
+  agg: sum
+  expr: "case when is_active_at_end and subscription_type = 'PREPAID' then 1 else 0 end"
+filters: []
+time_dimension: month_start
+grain: month
+unit: count
+edge_cases:
+  - >-
+    The type is the one the entity has for the month. When the source keeps only the type of today, a
+    subscriber who moved to postpaid is postpaid in past months too.
+  - >-
+    Hybrid plans, a monthly fee with a prepaid balance, are PREPAID or POSTPAID as the project's input
+    decides; there is no third type here.
+  - The type is compared as written, PREPAID. Other spellings are cleaned in the input.
+  - A month with rows and no active prepaid subscriber gives 0. A month without any row gives no row.
+fixtures:
+  - fixtures/prepaid_active_subscribers/basic.yaml
+  - fixtures/prepaid_active_subscribers/month_boundary.yaml
+  - fixtures/prepaid_active_subscribers/postpaid_only.yaml
+synonyms_en: [prepaid subscribers, prepaid base, active prepaid base]
+synonyms_vi: [thuê bao trả trước, số thuê bao trả trước, thuê bao trả trước hoạt động cuối tháng]
+owner_sme: telco-sme@example.com

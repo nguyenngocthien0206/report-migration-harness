@@ -296,7 +296,14 @@ def _hint_finding(
     gone = {key: legacy_by_key[key].measures for key in missing}
     added = {key: target_by_key[key].measures for key in extra}
     category, evidence = classify(
-        names, columns, pairs, gone, added, binding_diverged=binding_diverged, masked=masked
+        names,
+        columns,
+        pairs,
+        gone,
+        added,
+        shared=[key for key in legacy_by_key if key in target_by_key],
+        binding_diverged=binding_diverged,
+        masked=masked,
     )
     parts = []
     if missing:

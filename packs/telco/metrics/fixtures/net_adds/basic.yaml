@@ -1,0 +1,15 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Normal case, June 2026, prepaid only.
+#   101 T/T/T; 102 T/T/F ported out; 103 F/F/T and 104 F/F/T joined
+# 2026-06-01: at the end 101, 103, 104 = 3; at the previous end 101, 102 = 2; 3 - 2 = 1
+description: >-
+  Two subscribers join and one leaves.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-06-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-06-01", subscriber_id: 103, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 104, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-06-01", net_adds: 1}
+tolerance: {abs: 0}

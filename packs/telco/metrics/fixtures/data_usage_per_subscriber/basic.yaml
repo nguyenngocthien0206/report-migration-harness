@@ -1,0 +1,14 @@
+# Normal case, June 2026 (30 days), one prefix.
+#   data: 1000 + 2000 + 3000 + 2000 = 8000 MB; active days: 101 on 2 days, 102 and 103 on 1 day = 4
+# 2026-06-01: 8000 x 30 / 4 = 60000
+description: >-
+  Data of the month over the average daily actives, computed from the totals.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-06-08", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 1000, charge_amount: 3000, currency_code: VND}
+    - {usage_date: "2026-06-09", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 2000, charge_amount: 6000, currency_code: VND}
+    - {usage_date: "2026-06-08", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 3000, charge_amount: 9000, currency_code: VND}
+    - {usage_date: "2026-06-09", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 2000, charge_amount: 6000, currency_code: VND}
+expected:
+  - {usage_date: "2026-06-01", data_usage_per_subscriber: 60000}
+tolerance: {abs: 0}

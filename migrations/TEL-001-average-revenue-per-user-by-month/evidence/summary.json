@@ -1,0 +1,321 @@
+{
+  "harness_version": "0.1.0",
+  "run_id": "e884e30b21af43d5b1e914dc6ccd2834",
+  "git_sha": "2e48da25993cd616b855f98a464826f5847ea5b8",
+  "started_at": "2026-12-25T03:59:09Z",
+  "finished_at": "2026-12-25T04:00:39Z",
+  "migration": "TEL-001",
+  "platform": "duckdb",
+  "reference_engine": "duckdb",
+  "status": "pass",
+  "versions": {
+    "standards": "1.0.0",
+    "packs": {
+      "core": {
+        "version": "1.3.0",
+        "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
+      },
+      "marketing": {
+        "version": "0.1.0",
+        "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
+      },
+      "retail-ecommerce": {
+        "version": "1.0.0",
+        "sha256": "226124cc1703105f193bf1b8ac57ea004e6d8800662336fed95b7572242a9846"
+      },
+      "telco": {
+        "version": "1.0.0",
+        "sha256": "ffd59416fdde29950b143679417382691294dacba14c9f6e92174f70795c385f"
+      }
+    },
+    "contracts": {
+      "in.telco.subscribers": "1.0.0",
+      "in.telco.usage": "1.0.0",
+      "in.telco.usage_days": "1.0.0",
+      "land.telco.subscriber": "1.0.0",
+      "land.telco.usage_daily": "1.0.0",
+      "legacy.telco.tel_001_vw_export_arpu": "1.0.0",
+      "mart.telco.arpu_monthly": "1.0.0",
+      "ref.telco.test_sim_prefix": "1.0.0",
+      "sys.telco.subscriber": "1.0.0",
+      "sys.telco.usage_daily": "1.0.0"
+    },
+    "platform_profiles": {
+      "duckdb": "0.1.0"
+    },
+    "bindings": [
+      {
+        "layer": "ingestion",
+        "name": "sql_copy",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "ingestion",
+        "name": "dlt",
+        "version": "0.1.0",
+        "tools": {
+          "dlt": "1.33.0"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "plain_sql",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "dbt",
+        "version": "0.1.0",
+        "tools": {
+          "dbt-adapters": "1.25.0",
+          "dbt-core": "1.12.8",
+          "dbt-duckdb": "1.12.0"
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "oracle": "sha256:650309af6bd821607869d7ed13ef22f4ced4e029df31ba5c8a1d52047edf84fd",
+    "inputs": "sha256:03afe6b974b8497327056392e6862b64414f2334261a7534d36a36861c3ce68e",
+    "rendered": "sha256:455da7a308d4fd33102b5373080e7a6e576f4b0333322826f189023b9cacfebc"
+  },
+  "steps": [
+    {
+      "id": "V1",
+      "name": "standards",
+      "status": "pass",
+      "duration_ms": 5178,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V2",
+      "name": "integrity",
+      "status": "pass",
+      "duration_ms": 239,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V3",
+      "name": "canonical SQL",
+      "status": "pass",
+      "duration_ms": 11,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V4",
+      "name": "ingestion coverage",
+      "status": "pass",
+      "duration_ms": 17164,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V5",
+      "name": "render + build",
+      "status": "pass",
+      "duration_ms": 883,
+      "findings": [],
+      "artifacts": [],
+      "note": "Rendered with `plain_sql` in build/verify/TEL-001/plain_sql."
+    },
+    {
+      "id": "V5b",
+      "name": "binding equivalence",
+      "status": "pass",
+      "duration_ms": 26563,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V6",
+      "name": "schema conformance",
+      "status": "pass",
+      "duration_ms": 642,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V7",
+      "name": "quality",
+      "status": "pass",
+      "duration_ms": 217,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V8",
+      "name": "metric conformance",
+      "status": "pass",
+      "duration_ms": 32259,
+      "findings": [],
+      "artifacts": [],
+      "note": "telco/average_daily_active_subscribers@1 february_and_31_days: not compared: a derived metric does not add up over 2 mart rows. telco/average_daily_active_subscribers@1 month_boundary_and_rounding: not compared: a derived metric does not add up over 3 mart rows. telco/arpu@1 february_and_31_days: not compared: a derived metric does not add up over 2 mart rows. telco/arpu@1 month_boundary_and_rounding: not compared: a derived metric does not add up over 3 mart rows. telco/arpu@1 test_sims_and_zero_charge: not compared: a derived metric does not add up over 2 mart rows. Metrics run through sql_views, metricflow."
+    },
+    {
+      "id": "V9",
+      "name": "parity",
+      "status": "pass",
+      "duration_ms": 337,
+      "findings": [],
+      "artifacts": [
+        "evidence/parity.md",
+        "evidence/diffs/h1_2026.csv",
+        "evidence/diffs/feb_boundary.csv"
+      ]
+    },
+    {
+      "id": "V10",
+      "name": "security",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V11",
+      "name": "performance",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V12",
+      "name": "docs",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V13",
+      "name": "reconciliation",
+      "status": "pass",
+      "duration_ms": 3083,
+      "findings": [],
+      "artifacts": [
+        "evidence/recon.md"
+      ]
+    },
+    {
+      "id": "V14",
+      "name": "report parity",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `report-layer`."
+    }
+  ],
+  "parity": {
+    "cases": [
+      {
+        "name": "h1_2026",
+        "oracle_mode": "emulated",
+        "legacy_rows": 18,
+        "target_rows": 18,
+        "matched": 18,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "RevenueVND": {
+            "legacy": 131392.9,
+            "target": 131392.9
+          },
+          "AvgDailyActives": {
+            "legacy": 1028.8798,
+            "target": 1028.8798
+          }
+        }
+      },
+      {
+        "name": "feb_boundary",
+        "oracle_mode": "emulated",
+        "legacy_rows": 3,
+        "target_rows": 3,
+        "matched": 3,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "RevenueVND": {
+            "legacy": 20062.9,
+            "target": 20062.9
+          },
+          "AvgDailyActives": {
+            "legacy": 169.5357,
+            "target": 169.5357
+          }
+        }
+      }
+    ]
+  },
+  "reconciliation": {
+    "recons": [
+      {
+        "id": "rec.l0.bssdb.subscriber",
+        "level": "L0",
+        "passed": true,
+        "compared": 5,
+        "failed": 0
+      },
+      {
+        "id": "rec.l0.bssdb.usage_daily",
+        "level": "L0",
+        "passed": true,
+        "compared": 7,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.telco.stg_bssdb__subscriber",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.telco.stg_bssdb__usage_daily",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.telco.arpu_monthly",
+        "level": "L2",
+        "passed": true,
+        "compared": 60,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.telco.usage_days",
+        "level": "L2",
+        "passed": true,
+        "compared": 19,
+        "failed": 0
+      },
+      {
+        "id": "rec.l4.telco.revenue_close",
+        "level": "L4",
+        "passed": true,
+        "compared": 3,
+        "failed": 0
+      }
+    ]
+  }
+}

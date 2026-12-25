@@ -1,0 +1,18 @@
+# Boundary: month edge and timezone edge, and rounding to 2 decimals. Asia/Ho_Chi_Minh (UTC+7).
+#   101: 600 MB from 2026-07-31T16:00:00Z = 23:00 local on 07-31 -> July
+#   101: 1000 MB from 2026-07-31T18:00:00Z = 01:00 local on 08-01 -> August
+#   102 and 103: 500 and 100 MB on 08-01
+# 2026-07-01: 600 x 31 / 1 = 18600
+# 2026-08-01: 1600 x 31 / 3 = 49600 / 3 = 16533.333... -> 16533.33
+description: >-
+  Data on both sides of a month end is measured with the days of its own month.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-07-31", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 600, charge_amount: 1800, currency_code: VND}
+    - {usage_date: "2026-08-01", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 1000, charge_amount: 3000, currency_code: VND}
+    - {usage_date: "2026-08-01", subscriber_id: 102, msisdn_prefix: "840020", subscription_type: POSTPAID, is_test_sim: false, voice_minutes: 0, data_mb: 500, charge_amount: 1500, currency_code: VND}
+    - {usage_date: "2026-08-01", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 4, data_mb: 100, charge_amount: 1200, currency_code: VND}
+expected:
+  - {usage_date: "2026-07-01", data_usage_per_subscriber: 18600}
+  - {usage_date: "2026-08-01", data_usage_per_subscriber: 16533.33}
+tolerance: {abs: 0}

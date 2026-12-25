@@ -1,0 +1,15 @@
+# TEL-003: hours in UTC, because the legacy view has them, and the business date of each.
+id: tr.mart.telco.recharge_hourly
+layer: mart
+pattern: select
+description: Recharges by hour and channel.
+output:
+  contract: mart.telco.recharge_hourly
+  name: mart_recharge_hourly
+inputs:
+  recharge_channels: in.telco.recharge_channels
+sql: mart_recharge_hourly.sql
+materialization: table
+grain: [recharge_hour_at, channel]
+owner: telco-owner@example.com
+binding_hints: {}

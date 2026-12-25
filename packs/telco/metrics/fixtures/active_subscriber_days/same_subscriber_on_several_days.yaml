@@ -1,0 +1,18 @@
+# Edge case: a subscriber counts once per day, again on every day with usage.
+# 2026-05-04: 101 and 102 -> 2
+# 2026-05-05: 101 -> 1
+# 2026-05-06: 101 -> 1
+# May together: 4 active days of 2 different subscribers. A distinct count of the month would give 2.
+description: >-
+  One subscriber with usage on three days gives three active days.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-05-04", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 300, charge_amount: 4000, currency_code: VND}
+    - {usage_date: "2026-05-04", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 3, data_mb: 100, charge_amount: 1000, currency_code: VND}
+    - {usage_date: "2026-05-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 12, data_mb: 250, charge_amount: 4500, currency_code: VND}
+    - {usage_date: "2026-05-06", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 400, charge_amount: 2000, currency_code: VND}
+expected:
+  - {usage_date: "2026-05-04", active_subscriber_days: 2}
+  - {usage_date: "2026-05-05", active_subscriber_days: 1}
+  - {usage_date: "2026-05-06", active_subscriber_days: 1}
+tolerance: {abs: 0}

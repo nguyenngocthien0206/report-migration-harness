@@ -1,0 +1,15 @@
+# TEL-001: one additive amount and count per month and prefix, and the ratios made from them.
+id: tr.mart.telco.arpu_monthly
+layer: mart
+pattern: select
+description: Usage revenue and ARPU by month and number prefix.
+output:
+  contract: mart.telco.arpu_monthly
+  name: mart_arpu_monthly
+inputs:
+  usage_days: in.telco.usage_days
+sql: mart_arpu_monthly.sql
+materialization: table
+grain: [report_month, msisdn_prefix]
+owner: telco-owner@example.com
+binding_hints: {}

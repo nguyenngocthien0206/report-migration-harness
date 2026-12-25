@@ -1,0 +1,16 @@
+# Edge case: rounding to 2 decimals once, after the sum. Rating systems keep more decimals.
+# 2026-04-10: 1000.004 + 1000.004 + 1000.004 = 3000.012 -> 3000.01 (rounded per row: 3 x 1000.00 = 3000.00)
+# 2026-04-11: 500.006 + 500.006 = 1000.012 -> 1000.01 (rounded per row: 2 x 500.01 = 1000.02)
+description: >-
+  The totals are right only when rounding happens after the sum.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-04-10", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 1, data_mb: 10, charge_amount: 1000.004, currency_code: VND}
+    - {usage_date: "2026-04-10", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 1, data_mb: 10, charge_amount: 1000.004, currency_code: VND}
+    - {usage_date: "2026-04-10", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 1, data_mb: 10, charge_amount: 1000.004, currency_code: VND}
+    - {usage_date: "2026-04-11", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 1, data_mb: 10, charge_amount: 500.006, currency_code: VND}
+    - {usage_date: "2026-04-11", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 1, data_mb: 10, charge_amount: 500.006, currency_code: VND}
+expected:
+  - {usage_date: "2026-04-10", usage_revenue: 3000.01}
+  - {usage_date: "2026-04-11", usage_revenue: 1000.01}
+tolerance: {abs: 0}

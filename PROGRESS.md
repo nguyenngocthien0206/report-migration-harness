@@ -25,8 +25,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `reconciliation` | solved | 2026-12-24 | merged in PR #24 |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
-| `industry-packs` | solved | 2026-12-24 | branch `problem/industry-packs`, not merged yet; retail only since the split |
-| `telco-pack` | open | 2026-12-24 | new, split from `industry-packs` |
+| `industry-packs` | solved | 2026-12-24 | merged in PR #25; retail only since the split |
+| `telco-pack` | solved | 2026-12-25 | branch `problem/telco-pack`, PR to open |
 | `marketing-pack` | open | 2026-12-24 | new, split from `industry-packs` |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
@@ -60,10 +60,16 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `industry-packs` is solved and waits for its merge. Next: `/next-problem`; `telco-pack` and `marketing-pack` follow the retail pack.
+- `telco-pack` is solved; `marketing-pack` follows.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-25 (owner, `telco-pack`): all 18 telco metric definitions and the rest of the pack are approved. Active means not ported out and a recharge in the last 90 days, for postpaid too; churn starts from the end of the first day of the month and net additions from the end of the month before; ARPU, MOU and data usage divide by the average daily users of the network, over all calendar days. `governance/policies/purposes.yaml` is new, with the one purpose `service_reporting` for the phone number in landing; `access-and-privacy` extends it.
+- 2026-12-25 (`telco-pack`): two canonical functions, `hour_start` (TEL-003 has hours, and `date_trunc` gives a date) and `substring` (the number prefix). A literal start below 1 or a negative length fails the check, because platforms disagree about them. Their golden files for five platforms were reviewed against the docs in `docs/REFERENCES.md`; what only a live engine settles is in Q-035.
+- 2026-12-25 (`telco-pack`): V4 accepts a table without an ingestion spec when `legacy.upstream` names what replaces it: the transform for an ETL procedure, whose sources are then checked in turn, or reference data for a lookup table (Q-120).
+- 2026-12-25 (`telco-pack`): `in.telco.subscriber_daily` starts on 2025-12-31, one day before the legacy table, so that January has a previous month end; it ends on the last day with a recharge. A month without one of its three days gives no row.
+- 2026-12-25 (`telco-pack`): both parity cases of TEL-003 filter the legacy rows by UTC hour and the mart by local date, so a wrong business date shows as missing and extra hours. The harness cannot generate the L2 of the three marts (ratios, derived metrics, a UTC hour), so all eight L2 recons are written by hand.
+- 2026-12-25 (owner, `telco-pack`): the shared transform that replaces `usp_LoadSubscriberDaily` holds one row per subscriber and day, built from the dates of the sources, because a `dimension_scd2` knows no day before its first run (Q-119). The three telco migrations stop at `implemented` and are signed in one go at the end.
 - 2026-12-24 (owner, `industry-packs`): the problem is split into retail (here), `telco-pack` and `marketing-pack`; the goal is the state `implemented`, because `verified` waits for V10 to V12 and V14; the owner signs G1 and G2 of the three retail migrations at the end; `evals/reference/RET-001` may get declarations only.
 - 2026-12-24 (owner, `industry-packs`): all 18 retail metric definitions are approved, and so are the glossary, checks, parity profiles, source-system notes and READMEs of the retail pack. `return_rate` and `inventory_turnover` give 0, not null, when only the numerator has no row. RET-003 stays in mode `snapshot` with one case, with a PAR-003 waiver.
 - 2026-12-24 (`industry-packs`): RET-002 has two marts. `top_products` holds one ranking per period type (month, quarter), period and product, which is what the procedure answers; `product_sales_monthly` holds the additive amounts and names the metrics, because adding a month row and a quarter row would count sales twice in V8. Ranks are made before gift products are hidden, as in the legacy.
@@ -198,6 +204,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-119 (the pattern of the shared transform of TEL-002), Q-120 (what covers a table in V4), from `telco-pack`, each with a default in use; Q-035 (timestamps and `substring` on Databricks) and Q-083 (the hint `time` for a moved period) got additions. SPEC changes to propose: 32 rule 4 (TEL-002 uses `fact_periodic_snapshot`), 5.3 (a decision for a lookup table that reference data replaces).
 - Q-111 (parts of a ratio at another grain), Q-112 (the currency field of a metric, answers Q-051), Q-113 (`expect.first`), Q-114 (PAR-003 against a procedure snapshot, with Q-078), Q-115 (hints for ranks and whole numbers), Q-116 (switched-off filters in a bridge), Q-117 (one target product per legacy product), Q-118 (when a mart reads the calendar), from `industry-packs`, each with a default in use. SPEC changes to propose: 15.2 (`currency`, grain of the parts), 5.3 (one snapshot per case), 32 rule 4 (which marts read the calendar).
 - Q-104 (`counts` on L2 and L4), Q-105 (overlapping bridge items), Q-106 (who accepts a break), Q-107 (partitions of L0), Q-108 (when a deadline starts again), Q-110 (rounding of doubles), from `reconciliation`, each with a default in use. Q-109 (an acceptance of a break is not signed) is for the owner, before `operations`.
 - Q-100 (null in a CSV), Q-101 (both ends of a range), Q-102 (who approves, and when the data owner is added), Q-103 (what "before" means and the check against consumers), from `reference-data`, each with a default in use.
@@ -223,9 +230,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+From `telco-pack`:
+- The type `TIMESTAMP_NTZ`, which every canonical `timestamp` becomes on Databricks, is Public Preview in its docs (2026-12-25, Q-035); `platform-rendering` should say so in the platform profile.
+- The telco source has only the subscription type of today, so a change of type moves a subscriber in past months of churn too, which the legacy report does not do (Q-119, risk in the analysis of TEL-002).
+- The newest day of the daily status, and so the newest month of churn, is provisional until the next load. `orchestration` should run the load after the day is complete.
+- `rec.l2.telco.subscriber_daily` does not see the last day missing for a whole subscription type, and no reconciliation compares the last recharge date per day. Parity covers February and June, the control figures April, and a test compares the whole table with the legacy one on the demo data.
 From `industry-packs`:
-- SPEC 24 criterion 12 for all demo migrations is complete only when TEL and MKT have their recons and signed control figures (`telco-pack`, `marketing-pack`); the three retail migrations have L0 to L2 and one L4 each.
-- The control figures of RET-002 and RET-003 cover 2026Q1, which no parity case compares. They are synthetic, from the demo estate in Python.
+- SPEC 24 criterion 12 for all demo migrations is complete only when MKT has its recons and signed control figures (`marketing-pack`); the three retail and the three telco migrations have L0 to L2 and one L4 each.
+- The control figures of RET-002 and RET-003 cover 2026Q1, which no parity case compares. They are synthetic, from the demo estate in Python. No test compares the retail figures with the demo estate; the telco ones have such a test.
 - `stock` metrics such as `closing_inventory_units` must not be added up over time, and nothing in a metric says so (Q-111). No metric of the packs does it.
 - The bridges of `rec.l2.retail.top_products_months` and `_quarters` name the category GIFT, while the mart reads `ref.retail.gift_category`. When the steward changes that list, both recons need the same change, or they open a break.
 - V8 compares totals per fixture (Q-088). Three fixtures of `inventory_turnover` are not compared because their rows do not fit the mart, and RET-001 leaves out the fixture `mixed_tax_rates`. The metric itself runs on every fixture in `harness metrics test`.
@@ -395,6 +407,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-25, `telco-pack`: `telco` 1.0.0 with 18 metrics, TEL-001 to TEL-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, eight wrong transforms, the daily status that replaces `usp_LoadSubscriberDaily`, V4 for replaced tables, Q-119 and Q-120. spec-guardian passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 10001 passed, 2 skipped, live SQL Server tests included. The last CI part is split in five after it ran into its time limit. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
 - 2026-12-24, `industry-packs`: `retail-ecommerce` 1.0.0 with 18 metrics, RET-001 to RET-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, five new wrong transforms, Q-111 to Q-118. spec-guardian blocked once, then passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 9375 passed, 2 skipped and 3 failed; the 3 compared the run time of V8 and pass since that is left out. The live SQL Server tests are part of it. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
 - 2026-12-24, `reconciliation`: recon engine for L0, L1, L2 and L4 with generated specs, bridges and signed control figures, `file` break store, `harness recon` and `harness breaks`, V13, `ingestion_ready`, gate block by critical breaks, `guard/override`, REC-001 and REC-003, root L2 of RET-001, Q-104 to Q-110. spec-guardian blocked once (dates and empty sides were green, one bad recon lost the breaks of the run), then passed with follow-ups; all fixed with tests or recorded (Q-109). Full suite 8981 passed, 2 skipped, live tests included. The owner marked it solved. Next: `/next-problem`.
 - 2026-12-23, `reference-data`: loading in both bindings, RDM-001, `harness refdata impact|request|approve|status`, the steward's approval in `harness guard`, four draft demo tables, Q-100 to Q-103. spec-guardian blocked once (two tables of one name, a table moved to another domain, a draft edited before the approval, group numbers above 100,000 values, a transform in place of a reference table); all nine findings are fixed with a test each. The owner reviewed the four tables, signed their approvals and marked the problem solved.

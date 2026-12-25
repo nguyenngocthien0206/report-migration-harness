@@ -1,0 +1,14 @@
+# Written by hand: no metric covers the step from staging to the recharges with a channel.
+id: rec.l2.telco.recharge_channels
+level: L2
+description: Mapping the source codes to channels keeps every recharge once, also one without a channel.
+owner: telco-owner@example.com
+severity: high
+left: {ref: in.telco.recharges}
+right: {ref: in.telco.recharge_channels}
+grain: [recharge_month_date]
+left_grain_expr: {recharge_month_date: "date_trunc('month', recharge_date)"}
+right_grain_expr: {recharge_month_date: "date_trunc('month', recharge_date)"}
+counts: true
+measures:
+  - {name: amount, left_expr: sum(amount), right_expr: sum(amount)}

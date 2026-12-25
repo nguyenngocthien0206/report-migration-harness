@@ -1,0 +1,15 @@
+# The same usage in February (28 days) and March (31 days): 12 + 18 = 30 minutes on 2 active days.
+# 2026-02-01: 30 x 28 / 2 = 420
+# 2026-03-01: 30 x 31 / 2 = 465
+description: >-
+  Equal usage per active day gives fewer minutes per subscriber in February.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 12, data_mb: 0, charge_amount: 3600, currency_code: VND}
+    - {usage_date: "2026-02-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 18, data_mb: 0, charge_amount: 5400, currency_code: VND}
+    - {usage_date: "2026-03-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 12, data_mb: 0, charge_amount: 3600, currency_code: VND}
+    - {usage_date: "2026-03-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 18, data_mb: 0, charge_amount: 5400, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-01", mou: 420}
+  - {usage_date: "2026-03-01", mou: 465}
+tolerance: {abs: 0}

@@ -1,0 +1,17 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Edge case: no active prepaid subscriber.
+#   April: 101 POSTPAID T/T/T; 102 PREPAID T/T/F lost
+#   May: 101 POSTPAID T/T/T; 102 PREPAID F/F/T recharged again
+# 2026-04-01: 0, the row is there; 2026-05-01: 102 -> 1
+description: >-
+  A month with active postpaid subscribers only gives 0, not a missing row.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-04-01", subscriber_id: 101, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-04-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 101, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-04-01", prepaid_active_subscribers: 0}
+  - {month_start: "2026-05-01", prepaid_active_subscribers: 1}
+tolerance: {abs: 0}

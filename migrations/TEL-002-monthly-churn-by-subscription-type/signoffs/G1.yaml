@@ -1,0 +1,49 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G1
+migration: TEL-002
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T03:40:18Z'
+review_bundle: build/signoff/TEL-002/G1/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:57:57Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.telco.tel_002_usp_export_churn.odcs.yaml
+    sha256: 5118e6ffe572bb1574f77be1a2aacc2334ea949c617903f37de42d33eee2e9f8
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/analysis.md
+    sha256: 85ba07ac1bb4cf13059a4ca61aa01fde3dfa1e9f64a28798ad3be7e098f88766
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/bundle.yaml
+    sha256: 2ac2dc01c121ba35c092d90b78b6ae3b9fe56b9d43a77d338adb0ebad040c2e4
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/emulation.sql
+    sha256: 1649823bb0abc48744c40579cb4133bc63b3ecfa57d3757a1717475bef00a5bd
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/usp_ExportChurn.sql
+    sha256: 0c01e412628e6e1d2f0f5fcae05e5a329dea606d1c28586fef379242b9a30ae2
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/usp_LoadSubscriberDaily.sql
+    sha256: 472329617981b5829339d6a9669a884853eb14a1bf7fc95018ea37b856b9f45c
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/workbooks/churn.workbook.yaml
+    sha256: b1bc03d5d72a3b0a9867a9e2684191a8a5aa1792033647af1a2d99587bce75b4
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:58:02Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.telco.tel_002_usp_export_churn.odcs.yaml
+    sha256: 5118e6ffe572bb1574f77be1a2aacc2334ea949c617903f37de42d33eee2e9f8
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/analysis.md
+    sha256: 85ba07ac1bb4cf13059a4ca61aa01fde3dfa1e9f64a28798ad3be7e098f88766
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/bundle.yaml
+    sha256: 2ac2dc01c121ba35c092d90b78b6ae3b9fe56b9d43a77d338adb0ebad040c2e4
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/emulation.sql
+    sha256: 1649823bb0abc48744c40579cb4133bc63b3ecfa57d3757a1717475bef00a5bd
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/usp_ExportChurn.sql
+    sha256: 0c01e412628e6e1d2f0f5fcae05e5a329dea606d1c28586fef379242b9a30ae2
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/usp_LoadSubscriberDaily.sql
+    sha256: 472329617981b5829339d6a9669a884853eb14a1bf7fc95018ea37b856b9f45c
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/legacy/workbooks/churn.workbook.yaml
+    sha256: b1bc03d5d72a3b0a9867a9e2684191a8a5aa1792033647af1a2d99587bce75b4
+status: approved

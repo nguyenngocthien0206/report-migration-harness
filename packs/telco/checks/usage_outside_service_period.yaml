@@ -1,0 +1,53 @@
+# packs/telco/checks/usage_outside_service_period.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: usage_outside_service_period
+title_en: No usage before activation or after port-out
+title_vi: Không có phát sinh sử dụng trước khi kích hoạt hoặc sau khi chuyển mạng
+description_en: >-
+  Returns the usage days before the activation date of the subscriber or after the port-out date, with both
+  dates. Usage on the day of activation and on the day of the port-out is fine, because the number still
+  works for part of that day. Common causes are usage dated in UTC while the other dates are local, a number
+  that was given to a new customer under the old subscriber id, and records that arrive late with the date of
+  the file instead of the date of the call. Usage of an unknown subscriber is not checked here.
+description_vi: >-
+  Trả về các ngày có phát sinh sử dụng trước ngày kích hoạt hoặc sau ngày chuyển mạng đi của thuê bao, kèm cả
+  hai ngày này. Sử dụng trong chính ngày kích hoạt hoặc ngày chuyển mạng là hợp lệ, vì số vẫn liên lạc được một
+  phần của ngày đó. Nguyên nhân thường gặp là ngày sử dụng lấy theo UTC còn các ngày kia theo giờ địa phương, số
+  đã cấp lại cho khách hàng mới nhưng vẫn mang mã thuê bao cũ, hoặc bản ghi đến muộn mang ngày của tệp thay vì
+  ngày của cuộc gọi. Thuê bao không có trong danh sách thì không kiểm tra ở đây.
+severity: error
+inputs:
+  usage_daily: {usage_date: date, subscriber_id: integer}
+  subscribers: {subscriber_id: integer, activation_date: date, port_out_date: date}
+params: {}
+sql: |
+  select u.usage_date, u.subscriber_id, s.activation_date, s.port_out_date
+  from usage_daily as u
+  inner join subscribers as s on s.subscriber_id = u.subscriber_id
+  where u.usage_date < s.activation_date
+    or u.usage_date > s.port_out_date
+examples:
+  - description: >-
+      Usage on the day of activation, on the day of the port-out, and of a subscriber who never left.
+    inputs:
+      subscribers:
+        - {subscriber_id: 101, activation_date: "2026-02-10", port_out_date: "2026-03-01"}
+        - {subscriber_id: 102, activation_date: "2025-01-05", port_out_date: null}
+      usage_daily:
+        - {usage_date: "2026-02-10", subscriber_id: 101}
+        - {usage_date: "2026-03-01", subscriber_id: 101}
+        - {usage_date: "2026-06-30", subscriber_id: 102}
+    violations: 0
+  - description: >-
+      101 has usage one day before the activation, 102 one day after the port-out. 999 is unknown and not
+      checked. 2 rows.
+    inputs:
+      subscribers:
+        - {subscriber_id: 101, activation_date: "2026-02-10", port_out_date: null}
+        - {subscriber_id: 102, activation_date: "2025-01-05", port_out_date: "2026-02-28"}
+      usage_daily:
+        - {usage_date: "2026-02-09", subscriber_id: 101}
+        - {usage_date: "2026-02-10", subscriber_id: 101}
+        - {usage_date: "2026-02-27", subscriber_id: 102}
+        - {usage_date: "2026-03-01", subscriber_id: 102}
+        - {usage_date: "2026-03-01", subscriber_id: 999}
+    violations: 2

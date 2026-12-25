@@ -1,0 +1,15 @@
+# Edge case: recharges whose source code has no channel yet.
+# 2026-03-05: USSD 20000 + OTHER 200000 = 220000
+# 2026-03-06: only OTHER 10000 -> 10000
+# 2026-03-07: no recharge -> no row
+description: >-
+  Recharges in the channel OTHER are part of the amount.
+inputs:
+  recharges:
+    - {recharge_id: 1, subscriber_id: 101, recharged_at: "2026-03-05T04:00:00Z", recharge_date: "2026-03-05", channel: USSD, amount: 20000, currency_code: VND}
+    - {recharge_id: 2, subscriber_id: 102, recharged_at: "2026-03-05T05:00:00Z", recharge_date: "2026-03-05", channel: OTHER, amount: 200000, currency_code: VND}
+    - {recharge_id: 3, subscriber_id: 103, recharged_at: "2026-03-06T05:00:00Z", recharge_date: "2026-03-06", channel: OTHER, amount: 10000, currency_code: VND}
+expected:
+  - {recharge_date: "2026-03-05", recharge_amount: 220000}
+  - {recharge_date: "2026-03-06", recharge_amount: 10000}
+tolerance: {abs: 0}

@@ -147,6 +147,15 @@ functions:
       - {in: ["quarter", {date: "2025-12-31"}, {date: "2026-04-01"}], out: 2}
       - {in: ["month", {date: "2026-03-01"}, {date: "2026-01-31"}], out: -2}
       - {in: ["day", null, {date: "2026-03-01"}], out: null}
+  - name: hour_start
+    signature: "(timestamp) -> timestamp"
+    semantics: "Returns the start of the hour as a timestamp without timezone; no timezone conversion. Zones that are not whole hours from UTC start their hours elsewhere: convert with to_local first."
+    nulls: "null in, null out"
+    vectors:
+      - {in: [{timestamp: "2026-05-31T17:59:59"}], out: {timestamp: "2026-05-31T17:00:00"}}
+      - {in: [{timestamp: "2026-05-31T17:00:00"}], out: {timestamp: "2026-05-31T17:00:00"}}
+      - {in: [{timestamp: "2026-01-01T00:30:00"}], out: {timestamp: "2026-01-01T00:00:00"}}
+      - {in: [null], out: null}
   - name: to_local
     signature: "(timestamp, string tz) -> timestamp"
     semantics: "Converts a UTC timestamp to local wall-clock time in tz (IANA name); result has no timezone (D-047)."
@@ -194,6 +203,16 @@ functions:
     vectors:
       - {in: ["a", "b", "c"], out: "abc"}
       - {in: ["a", null], out: null}
+  - name: substring
+    signature: "(string, integer start, integer length) -> string"
+    semantics: "Returns length characters from start; the first character is 1. Shorter when the text ends before, and empty when it starts after the end. start is 1 or more and length 0 or more: platforms disagree about others. Counts characters, not bytes; Fabric may count one above U+FFFF, such as an emoji, as two (Q-035)."
+    nulls: "null when any input is null"
+    vectors:
+      - {in: ["84001000042", 1, 6], out: "840010"}
+      - {in: ["Đà Nẵng", 4, 4], out: "Nẵng"}
+      - {in: ["HN", 2, 5], out: "N"}
+      - {in: ["HN", 5, 2], out: ""}
+      - {in: [null, 1, 6], out: null}
   - name: surrogate_key
     signature: "(any, ...) -> string"
     semantics: "Hex SHA-256 of the canonical string form of each argument joined by '|', nulls as '\\N'. Use integer and string columns: other types print differently per platform."

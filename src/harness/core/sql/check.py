@@ -42,6 +42,7 @@ ARITY = {
     **dict.fromkeys(("round", "round_half_even", "nullif"), (2, 2)),
     **dict.fromkeys(("coalesce", "concat"), (1, MANY)),
     **dict.fromkeys(("greatest", "least"), (2, MANY)),
+    "substring": (3, 3),
 }
 ZONED = frozenset({"to_local", "to_utc"})
 ZONE: TypeAdapter[str] = TypeAdapter(TimeZone)
@@ -252,6 +253,21 @@ def _arguments(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
             if not low <= count <= high:
                 message = f"`{name}` takes {_counted(low, high)} arguments, not {count}."
                 yield _finding(context, line_of(call), message, hint)
+        if isinstance(call, exp.Substring) and not _positions(call):
+            message = "`substring` starts at 1 or later and takes a length of 0 or more."
+            yield _finding(context, line_of(call), message, hint)
+
+
+def _positions(call: exp.Substring) -> bool:
+    """Platforms disagree about a start before the text and a negative length (Q-035)."""
+    for argument, lowest in ((call.args.get("start"), 1), (call.args.get("length"), 0)):
+        if isinstance(argument, exp.Paren):
+            argument = argument.unnest()
+        if isinstance(argument, exp.Neg):
+            return False
+        if isinstance(argument, exp.Literal) and argument.is_int and int(argument.name) < lowest:
+            return False
+    return True
 
 
 def _count(call: exp.Func) -> int:

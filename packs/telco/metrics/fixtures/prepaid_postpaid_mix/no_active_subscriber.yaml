@@ -1,0 +1,17 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Edge case: denominator 0, and a numerator of 0.
+#   April: 101 PREPAID T/T/F, 201 POSTPAID T/T/F -> nobody active -> 0 / 0 -> null
+#   May: 101 PREPAID F/F/F, 201 POSTPAID F/F/T recharged again -> 0 of 1 = 0
+# 2026-04-01: null; 2026-05-01: 0
+description: >-
+  Without an active subscriber the share is null; with postpaid only it is 0.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-04-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-04-01", subscriber_id: 201, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 201, subscription_type: POSTPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-04-01", prepaid_postpaid_mix: null}
+  - {month_start: "2026-05-01", prepaid_postpaid_mix: 0}
+tolerance: {abs: 0}

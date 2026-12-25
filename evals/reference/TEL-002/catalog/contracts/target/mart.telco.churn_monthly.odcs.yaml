@@ -1,0 +1,103 @@
+# Target contract: the output port that replaces TEL-002.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.telco.churn_monthly
+name: mart_churn_monthly
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: Active base, lost subscribers and churn rate by month and subscription type. Replaces TEL-002.
+  usage: Never add or average the rate; divide the totals. A month is here once its last day has a recharge; the newest month is provisional until the load after that day. subscription_type is the one of today, also in past months. Test SIMs are counted, as in the legacy report.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_churn_monthly
+    physicalName: mart_churn_monthly
+    physicalType: table
+    quality:
+      - {id: churn_monthly_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: churn_monthly_pk, type: library, metric: duplicateValues, arguments: {properties: [month_end_date, subscription_type]}, mustBe: 0, severity: error}
+    properties:
+      - name: month_end_date
+        logicalType: date
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: Last day of the calendar month (local).
+      - name: subscription_type
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: PREPAID or POSTPAID, as it is today.
+      - name: opening_active_subscribers
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: active at start, locale: en}
+          - {synonym: opening base, locale: en}
+          - {synonym: thuê bao hoạt động đầu tháng, locale: vi}
+        classification: internal
+        description: "Subscribers that were active at the end of the first day of the month: with the operator, and a recharge in the last 90 days."
+        customProperties:
+          - {property: harness.metricRef, value: telco/opening_active_subscribers@1}
+          - {property: harness.controlTotal, value: true}
+      - name: churned_subscribers
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: lost subscribers, locale: en}
+          - {synonym: churned count, locale: en}
+          - {synonym: thuê bao rời mạng, locale: vi}
+        classification: internal
+        description: "Subscribers of the opening base that were not active any more at the end of the last day: the number moved to another operator, or 90 days without a recharge."
+        customProperties:
+          - {property: harness.metricRef, value: telco/churned_subscribers@1}
+          - {property: harness.controlTotal, value: true}
+      - name: churn_rate
+        logicalType: number
+        physicalType: "decimal(9,4)"
+        required: false
+        semanticType: measure
+        synonyms:
+          - {synonym: churn, locale: en}
+          - {synonym: monthly churn rate, locale: en}
+          - {synonym: tỷ lệ rời mạng, locale: vi}
+        classification: internal
+        description: "Churned subscribers divided by the opening base, as a fraction with 4 decimals. Empty without a base."
+        customProperties:
+          - {property: harness.metricRef, value: telco/churn_rate@1}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.telco.tel_002_usp_export_churn@1.0.0
+  - property: harness.transform
+    value: tr.mart.telco.churn_monthly
+  - property: harness.retentionClass
+    value: standard_7y

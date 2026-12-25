@@ -1,0 +1,41 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G1
+migration: TEL-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T03:40:14Z'
+review_bundle: build/signoff/TEL-001/G1/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:57:47Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.telco.tel_001_vw_export_arpu.odcs.yaml
+    sha256: 873183216afb519495835c7afde060cc16870dd3e8dbc8a84f06a480a4ce5b37
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/analysis.md
+    sha256: 9209cb15308c76a1490b152afd02fefbd7fad568faa6b844e0133437b1a607f5
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/legacy/bundle.yaml
+    sha256: db40b924e47d7c96f70d5f0fffc7536af065e8b88b9f50166699564b90112255
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/legacy/vw_ExportArpu.sql
+    sha256: 22a2bd59e8037a7017f6048e21fe6c247f7d7277791ac0707275d3ec706ed29b
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/legacy/workbooks/arpu.workbook.yaml
+    sha256: c4b924185bb79acde488e311f368de9c3c419c793a95d11bad82e12ce15d64aa
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:57:53Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.telco.tel_001_vw_export_arpu.odcs.yaml
+    sha256: 873183216afb519495835c7afde060cc16870dd3e8dbc8a84f06a480a4ce5b37
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/analysis.md
+    sha256: 9209cb15308c76a1490b152afd02fefbd7fad568faa6b844e0133437b1a607f5
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/legacy/bundle.yaml
+    sha256: db40b924e47d7c96f70d5f0fffc7536af065e8b88b9f50166699564b90112255
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/legacy/vw_ExportArpu.sql
+    sha256: 22a2bd59e8037a7017f6048e21fe6c247f7d7277791ac0707275d3ec706ed29b
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/legacy/workbooks/arpu.workbook.yaml
+    sha256: c4b924185bb79acde488e311f368de9c3c419c793a95d11bad82e12ce15d64aa
+status: approved

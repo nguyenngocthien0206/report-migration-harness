@@ -1,0 +1,27 @@
+# Reference entity `subscribers` of the telco pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.telco.subscribers
+name: subscribers
+version: 1.0.0
+status: active
+domain: customer
+description:
+  purpose: >-
+    One row per subscriber, which is one SIM with one number, prepaid or postpaid. One person with two
+    numbers is two subscribers.
+  limitations: >-
+    It is the state of today: no history of the plan or of the subscription type. No personal data: the
+    number is cut to its prefix, and there is no name. A number that comes back after a port-out is a new
+    subscriber with a new id.
+schema:
+  - name: subscribers
+    physicalType: table
+    properties:
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, description: "Subscriber identifier of the billing system. Never the phone number."}
+      - {name: msisdn_prefix, logicalType: string, required: true, description: "First 6 digits of the number with the country code, for example 840010. Text, not a number."}
+      - {name: subscription_type, logicalType: string, required: true, description: "PREPAID or POSTPAID."}
+      - {name: plan_code, logicalType: string, required: true, description: "Plan of today, a code of plans."}
+      - {name: activation_date, logicalType: date, required: true, description: "Business date on which the number was activated, not the date the SIM was sold."}
+      - {name: port_out_date, logicalType: date, required: false, description: "Business date on which the number moved to another operator: from this day on it is not active. Null while the number is with the operator."}

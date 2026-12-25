@@ -1,0 +1,41 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G1
+migration: TEL-003
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T03:40:23Z'
+review_bundle: build/signoff/TEL-003/G1/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:58:06Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.telco.tel_003_vw_export_recharge_daily.odcs.yaml
+    sha256: f44f5b8bcf4c4fdddce72a6c9c5e1040fb58a04497677190238d4ce4ffc51d57
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/analysis.md
+    sha256: 79029d14591bdc43e4e91146d6973147ca5e845b2a578605ce5bea354f90a86a
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/legacy/bundle.yaml
+    sha256: 7c9b7d35817fd34b61d7d9fb7a5d47c64542342bf87af33457d2f0398a6f65f1
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/legacy/vw_ExportRechargeDaily.sql
+    sha256: 207a98e2ff59abd9fdb3cbe2a3f571c68f3d9cd646a161def47e53a8e656e8e5
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/legacy/workbooks/nap_tien_theo_kenh.workbook.yaml
+    sha256: 86d115ac0bbfee115a913fad31fbbc31101a0fde10a5ddc378afb500725183cb
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:58:11Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.telco.tel_003_vw_export_recharge_daily.odcs.yaml
+    sha256: f44f5b8bcf4c4fdddce72a6c9c5e1040fb58a04497677190238d4ce4ffc51d57
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/analysis.md
+    sha256: 79029d14591bdc43e4e91146d6973147ca5e845b2a578605ce5bea354f90a86a
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/legacy/bundle.yaml
+    sha256: 7c9b7d35817fd34b61d7d9fb7a5d47c64542342bf87af33457d2f0398a6f65f1
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/legacy/vw_ExportRechargeDaily.sql
+    sha256: 207a98e2ff59abd9fdb3cbe2a3f571c68f3d9cd646a161def47e53a8e656e8e5
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/legacy/workbooks/nap_tien_theo_kenh.workbook.yaml
+    sha256: 86d115ac0bbfee115a913fad31fbbc31101a0fde10a5ddc378afb500725183cb
+status: approved

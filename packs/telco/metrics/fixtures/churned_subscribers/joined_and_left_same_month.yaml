@@ -1,0 +1,20 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Edge case: subscribers who join and leave in the same month.
+#   April: 101 F/F/F activated on 04-05, ported out on 04-20 -> not in the base -> no churn
+#          102 T/T/F -> churn; 103 T/T/F -> churn
+#   May: 104 F/T/F activated on 05-01, ported out on 05-20 -> in the base of the first day -> churn
+#        105 T/T/T
+# 2026-04-01: 102, 103 -> 2; 2026-05-01: 104 -> 1
+description: >-
+  Only a subscriber who is active on the first day can churn in the month.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-04-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-04-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-04-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 104, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: true, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-05-01", subscriber_id: 105, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-04-01", churned_subscribers: 2}
+  - {month_start: "2026-05-01", churned_subscribers: 1}
+tolerance: {abs: 0}

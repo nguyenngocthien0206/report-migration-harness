@@ -1,0 +1,43 @@
+# packs/telco/metrics/usage_revenue.yaml - canonical, tool-neutral definition (D-004).
+id: usage_revenue
+version: 1.0.0
+type: simple
+entity: usage_daily
+name_en: Usage revenue
+name_vi: Doanh thu sử dụng dịch vụ
+description_en: >-
+  Sum of the charges for usage, test SIMs left out, by the business date of the usage. Monthly fees and
+  recharges are not in it.
+description_vi: >-
+  Tổng cước phát sinh từ việc sử dụng dịch vụ, không tính SIM test, theo ngày nghiệp vụ của lần sử dụng. Không
+  gồm cước thuê bao tháng và tiền nạp.
+measure: {agg: sum, expr: charge_amount}
+filters:
+  - "not is_test_sim"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: usage_date
+grain: day
+unit: currency
+currency: {column: currency_code}
+edge_cases:
+  - >-
+    Usage charges only. Total service revenue also has monthly fees, bundles, value-added services and
+    money from other operators for incoming calls; a report on total revenue needs those sources.
+  - Recharges are not revenue here. The credit counts when it is used.
+  - >-
+    Test SIMs of the operator are left out. They can have high charges on few numbers, so a report that
+    keeps them is visibly higher in their prefixes.
+  - >-
+    VAT is included or excluded as the source gives it; the contract of the project says which. The metric
+    does not remove tax.
+  - Usage covered by a bundle has a charge of 0. The day still has a row.
+  - Rounding to 2 decimals happens after the sum, never per subscriber.
+  - A day without usage, or with test SIMs only, gives no row, not a zero.
+fixtures:
+  - fixtures/usage_revenue/basic.yaml
+  - fixtures/usage_revenue/month_boundary.yaml
+  - fixtures/usage_revenue/test_sims_and_zero_charge.yaml
+  - fixtures/usage_revenue/rounding_after_sum.yaml
+synonyms_en: [usage charges, charged usage, service usage revenue]
+synonyms_vi: [doanh thu cước sử dụng, cước phát sinh, doanh thu tiêu dùng]
+owner_sme: telco-sme@example.com

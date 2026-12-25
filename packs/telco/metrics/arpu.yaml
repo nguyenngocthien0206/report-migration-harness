@@ -1,0 +1,47 @@
+# packs/telco/metrics/arpu.yaml - canonical, tool-neutral definition (D-004).
+id: arpu
+version: 1.0.0
+type: derived
+name_en: Average revenue per user
+name_vi: Doanh thu bình quân trên mỗi thuê bao
+description_en: >-
+  Usage revenue of the month divided by the average daily active subscribers of the month. It is computed
+  from the totals: revenue times the calendar days of the month, divided by the active subscriber days.
+description_vi: >-
+  Doanh thu sử dụng dịch vụ trong tháng chia cho số thuê bao hoạt động bình quân ngày của tháng. Chỉ số được
+  tính từ các số tổng: doanh thu nhân số ngày dương lịch trong tháng, chia cho tổng số ngày thuê bao hoạt
+  động.
+expression: "safe_divide(usage_revenue * calendar_days_in_month, active_subscriber_days)"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: usage_date
+grain: month
+unit: currency
+edge_cases:
+  - >-
+    The denominator is the average of the daily actives. Many operators divide by the average of the opening
+    and closing subscriber base, or by all subscribers with usage in the month. Both are larger, so their
+    ARPU is lower; never compare ARPU without the denominator.
+  - >-
+    The revenue is usage charges only. ARPU for investors usually has all service revenue, monthly fees and
+    interconnection included.
+  - >-
+    It uses the exact totals, not the rounded average_daily_active_subscribers. A workbook that divides by
+    the rounded average differs in the last digits, more so for a small prefix.
+  - >-
+    A month that is still running gives the revenue per active day projected on the whole month, not the
+    revenue so far.
+  - >-
+    The same usage per active day gives a lower ARPU in February, because the month has fewer days.
+  - >-
+    The ARPU of several prefixes or months is computed again from the totals, never as an average of ARPUs.
+  - Active subscribers with a charge of 0 stay in the denominator. A month with only such usage gives 0.
+  - A month without usage, or with test SIMs only, gives no row, so the denominator is never 0.
+  - Amounts are in the currency of the charges. A report in thousand VND divides for display only.
+fixtures:
+  - fixtures/arpu/basic.yaml
+  - fixtures/arpu/february_and_31_days.yaml
+  - fixtures/arpu/month_boundary_and_rounding.yaml
+  - fixtures/arpu/test_sims_and_zero_charge.yaml
+synonyms_en: [ARPU, revenue per subscriber, average revenue per subscriber, monthly ARPU]
+synonyms_vi: [ARPU, doanh thu trung bình trên một thuê bao, doanh thu bình quân thuê bao tháng]
+owner_sme: telco-sme@example.com

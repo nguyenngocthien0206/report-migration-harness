@@ -11,9 +11,10 @@ from harness.core.ingestion.run import RunReport, run_ingestion
 from harness.core.planner import choose
 from harness.core.project import Artifact, Project
 from harness.core.registry import discover_bindings, is_installed
+from harness.core.verify.coverage import coverage
 from harness.core.verify.sandbox import differences, relation
 from harness.core.verify.scope import ingestion_files
-from harness.core.verify.static import coverage, has_bundle
+from harness.core.verify.static import has_bundle
 from harness.core.verify.steps import StepResult
 from harness.errors import CheckFailedError, ConfigError
 from harness.interfaces import Finding

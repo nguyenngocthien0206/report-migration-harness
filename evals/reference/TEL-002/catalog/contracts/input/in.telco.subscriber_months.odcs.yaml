@@ -1,0 +1,49 @@
+# Input contract: the months that marts read. Implements the pack entity `subscriber_status_history`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.subscriber_months
+name: int_subscriber_months
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per subscriber and month with whether it was active at the end of the month before, on the first day and on the last day.
+  usage: Active means that the number is with the operator and had a recharge in the last 90 days, for prepaid and postpaid alike, as in the legacy report. A month is here once its last day has a recharge; the newest month is provisional until the load after that day. subscription_type is the one of today, also in past months.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: int_subscriber_months
+    physicalName: int_subscriber_months
+    physicalType: table
+    quality:
+      - {id: subscriber_months_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: subscriber_months_pk, type: library, metric: duplicateValues, arguments: {properties: [month_start_date, subscriber_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: month_start_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "First day of the calendar month."}
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Subscriber key."}
+      - {name: subscription_type, logicalType: string, required: true, classification: internal, description: "PREPAID or POSTPAID, as it is today."}
+      - {name: is_active_at_previous_end, logicalType: boolean, required: true, classification: internal, description: "Active at the end of the last day of the month before. False before the activation."}
+      - {name: is_active_at_start, logicalType: boolean, required: true, classification: internal, description: "Active at the end of the first day of the month. False before the activation."}
+      - {name: is_active_at_end, logicalType: boolean, required: true, classification: internal, description: "Active at the end of the last day of the month."}
+      - {name: churn_reason, logicalType: string, required: false, classification: internal, description: "PORT_OUT when the number had moved by the end of the month, else empty."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.telco.int_subscriber_months
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: telco/subscriber_status_history@1
+  - property: harness.columnMap
+    value:
+      month_start: month_start_date
+      subscriber_id: subscriber_id
+      subscription_type: subscription_type
+      is_active_at_previous_end: is_active_at_previous_end
+      is_active_at_start: is_active_at_start
+      is_active_at_end: is_active_at_end
+      churn_reason: churn_reason

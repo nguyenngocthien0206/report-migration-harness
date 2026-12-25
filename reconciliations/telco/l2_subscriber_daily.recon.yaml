@@ -1,0 +1,17 @@
+# Written by hand: the daily table has one row per day, its source one per subscriber. The second measure
+# looks at the days without a row: they are exactly the days before the activation, so a day that is lost
+# later shows. A subscriber activated after the last day with a recharge is a break until the next load.
+id: rec.l2.telco.subscriber_daily
+level: L2
+description: Every subscriber is in the daily status on every day from its activation on.
+owner: telco-owner@example.com
+severity: high
+left: {ref: in.telco.subscribers}
+right: {ref: in.telco.subscriber_daily}
+grain: [subscription_type]
+counts: false
+measures:
+  - {name: subscribers, left_expr: count(distinct subscriber_id), right_expr: count(distinct subscriber_id)}
+  - name: days_without_a_row
+    left_expr: "sum(greatest(date_diff('day', date '2025-12-31', activation_date), 0))"
+    right_expr: "count(distinct subscriber_id) * (date_diff('day', date '2025-12-31', max(snapshot_date)) + 1) - count(*)"

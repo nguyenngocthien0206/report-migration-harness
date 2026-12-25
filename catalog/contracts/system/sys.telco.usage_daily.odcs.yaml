@@ -1,0 +1,67 @@
+# System contract: operational table as-is. Structure from `harness discover bssdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.telco.usage_daily
+name: UsageDaily
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Usage charged by BssDB (SQL Server). One row per subscriber and day with usage.
+  limitations: A day without usage has no row. Charges are in VND.
+team:
+  name: bss-app
+  members:
+    - username: bss-app-owner@example.com
+      role: owner
+servers:
+  - server: bssdb-legacy
+    type: sqlserver
+    host: legacy-sql02                   # label only; the real address is the secret BSSDB_URL
+    database: BssDB
+    schema: dbo
+schema:
+  - name: UsageDaily
+    physicalName: dbo.UsageDaily
+    physicalType: table
+    properties:
+      - name: UsageDate
+        logicalType: date
+        physicalType: date
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        classification: internal
+        description: "Day of the usage, local date (UTC+7)."
+      - name: SubscriberID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        classification: internal
+        description: "Subscriber that used the service."
+      - name: VoiceMinutes
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: "Minutes of calls of the day."
+      - name: DataMB
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: "Data of the day in megabytes."
+      - name: ChargeVND
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: "Amount charged for the usage of the day in VND."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

@@ -1,0 +1,31 @@
+# Reference entity `usage_daily` of the telco pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.telco.usage_daily
+name: usage_daily
+version: 1.0.0
+status: active
+domain: usage
+description:
+  purpose: >-
+    One row per subscriber and day with usage: minutes, data and charges of the day. A row is what makes a
+    subscriber active on that day in the usage metrics.
+  limitations: >-
+    A day without usage has no row, so the days of a month cannot be counted from the rows. This "active
+    on a day" is another one than the active flags of subscriber_status_history, which come from recharges.
+    Charges are for usage only: no monthly fee, no recharge. Usage of late records counts on the day of the
+    usage, so a past day can still change.
+schema:
+  - name: usage_daily
+    physicalType: table
+    properties:
+      - {name: usage_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, description: "Business date on which the usage started, in the business timezone of the report."}
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, description: Subscriber who used the service.}
+      - {name: msisdn_prefix, logicalType: string, required: true, description: "First 6 digits of the number with the country code. Text, not a number."}
+      - {name: subscription_type, logicalType: string, required: true, description: "PREPAID or POSTPAID."}
+      - {name: is_test_sim, logicalType: boolean, required: true, description: "True for the operator's own test SIMs. Every metric leaves them out."}
+      - {name: voice_minutes, logicalType: integer, required: true, description: "Voice minutes of the day, 0 when there was no call. The contract of the project says whether incoming calls are included and how seconds are rounded."}
+      - {name: data_mb, logicalType: integer, required: true, description: "Mobile data of the day in megabytes, up and down together, 0 when there was none. The contract of the project says whether a megabyte is 1000 or 1024 kilobytes."}
+      - {name: charge_amount, logicalType: number, required: true, description: "Charge for the usage of the day, 0 when a bundle covers it. In currency_code. The contract of the project says whether VAT is included."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the charge, for example VND."}

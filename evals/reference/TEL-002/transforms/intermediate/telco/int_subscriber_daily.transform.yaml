@@ -1,0 +1,18 @@
+# Shared: replaces the legacy ETL procedure dbo.usp_LoadSubscriberDaily (TEL-002, SPEC 24 criterion 26, Q-119).
+id: tr.intermediate.telco.int_subscriber_daily
+layer: intermediate
+pattern: fact_periodic_snapshot
+snapshot_period: day
+description: Status of every subscriber at the end of each day, built from the activation, port-out and recharge dates.
+output:
+  contract: in.telco.subscriber_daily
+  name: int_subscriber_daily
+inputs:
+  subscribers: in.telco.subscribers
+  port_outs: in.telco.port_outs
+  recharges: in.telco.recharges
+sql: int_subscriber_daily.sql
+materialization: table
+grain: [snapshot_date, subscriber_id]
+owner: telco-owner@example.com
+binding_hints: {}

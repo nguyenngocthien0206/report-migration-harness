@@ -1,0 +1,13 @@
+# Normal case, April 2026 (30 days), one prefix.
+#   minutes: 10 + 20 + 30 = 60; active days: 101 on 2 days, 102 on 1 day = 3
+# 2026-04-01: 60 x 30 / 3 = 600
+description: >-
+  Minutes of the month over the average daily actives, computed from the totals.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-04-06", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 100, charge_amount: 3000, currency_code: VND}
+    - {usage_date: "2026-04-07", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 20, data_mb: 100, charge_amount: 6000, currency_code: VND}
+    - {usage_date: "2026-04-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 30, data_mb: 0, charge_amount: 9000, currency_code: VND}
+expected:
+  - {usage_date: "2026-04-01", mou: 600}
+tolerance: {abs: 0}

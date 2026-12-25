@@ -1,0 +1,16 @@
+# Edge case: usage on one day only, and test SIMs.
+# 2026-05-01: 101, 102 and 103 on 05-20, the other 30 days are quiet; test SIM 901 left out
+#             3 / 31 = 0.096774... -> 0.0968 (dividing by the one day with usage would give 3)
+# 2026-06-01: only a test SIM -> no row
+description: >-
+  Days without usage are in the denominator; test SIMs are not in the numerator.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-05-20", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-05-20", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 3, data_mb: 60, charge_amount: 1000, currency_code: VND}
+    - {usage_date: "2026-05-20", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 2, data_mb: 40, charge_amount: 500, currency_code: VND}
+    - {usage_date: "2026-05-20", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 50, data_mb: 2000, charge_amount: 70000, currency_code: VND}
+    - {usage_date: "2026-06-10", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 50, data_mb: 2000, charge_amount: 70000, currency_code: VND}
+expected:
+  - {usage_date: "2026-05-01", average_daily_active_subscribers: 0.0968}
+tolerance: {abs: 0}

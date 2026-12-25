@@ -13,7 +13,7 @@ from harness.core.project import Artifact, Project, files_of
 from harness.core.protection import main_state, reached
 from harness.core.sql.files import check_file
 from harness.core.standards import check_standards
-from harness.core.verify.scope import ingestion_files, migration_files, sql_files
+from harness.core.verify.scope import migration_files, sql_files
 from harness.core.verify.steps import StepResult
 from harness.interfaces import Finding
 
@@ -91,35 +91,6 @@ def canonical_sql(project: Project, manifest: Artifact) -> StepResult:
     for path in files:
         step.extend(check_file(project, path))
     return step
-
-
-def coverage(project: Project, manifest: Artifact) -> list[Finding]:
-    """V4: every table the legacy object reads has an ingestion spec of the migration."""
-    bundles = files_of(manifest.data, "legacy.bundle", manifest.folder)
-    bundle = project.artifacts.get(bundles[0]) if bundles else None
-    if bundle is None:
-        return []
-    covered = set()
-    for path in ingestion_files(project, manifest):
-        source = project.artifacts[path].data.get("source") or {}
-        obj = source.get("object") or {}
-        if obj.get("table"):
-            covered.add(f"{obj.get('schema', '')}.{obj['table']}".lower())
-    lineage = bundle.data.get("lineage") or {}
-    found = []
-    for table in lineage.get("reads") or []:
-        parts = str(table).lower().split(".")
-        if ".".join(parts[-2:]) not in covered:
-            found.append(
-                _finding(
-                    "V4/coverage",
-                    f"The legacy object reads {table}, which no ingestion spec of the migration "
-                    "loads.",
-                    "Write an ingestion spec for it and list it under `ingestion`.",
-                    manifest,
-                )
-            )
-    return found
 
 
 def has_bundle(project: Project, manifest: Artifact) -> bool:

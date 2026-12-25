@@ -1,0 +1,39 @@
+# packs/telco/metrics/mou.yaml - canonical, tool-neutral definition (D-004).
+id: mou
+version: 1.0.0
+type: derived
+name_en: Minutes of use per subscriber
+name_vi: Số phút gọi bình quân trên mỗi thuê bao
+description_en: >-
+  Voice minutes of the month divided by the average daily active subscribers of the month. It is computed
+  from the totals, like arpu.
+description_vi: >-
+  Tổng số phút gọi trong tháng chia cho số thuê bao hoạt động bình quân ngày của tháng. Chỉ số được tính từ
+  các số tổng, giống như arpu.
+expression: "safe_divide(total_voice_minutes * calendar_days_in_month, active_subscriber_days)"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: usage_date
+grain: month
+unit: minutes
+edge_cases:
+  - >-
+    The denominator has everyone with usage on a day, also those who only used data. Some operators divide
+    by the subscribers with a call; that value is higher.
+  - >-
+    Many operators divide by the average of the opening and closing subscriber base, as for ARPU; that value
+    is lower.
+  - >-
+    Whether incoming calls are in depends on the source (see total_voice_minutes). MOU with incoming calls
+    can be about twice as high.
+  - Calls over the internet are not in it, so MOU falls when people move to such calls.
+  - >-
+    The MOU of several prefixes or months is computed again from the totals, never as an average.
+  - A month with data usage only gives 0. A month without usage, or with test SIMs only, gives no row.
+fixtures:
+  - fixtures/mou/basic.yaml
+  - fixtures/mou/february_and_31_days.yaml
+  - fixtures/mou/month_boundary_and_rounding.yaml
+  - fixtures/mou/data_only_and_test_sims.yaml
+synonyms_en: [MOU, minutes of use, average minutes per user, AMPU]
+synonyms_vi: [MOU, số phút gọi trung bình mỗi thuê bao, phút thoại bình quân thuê bao]
+owner_sme: telco-sme@example.com

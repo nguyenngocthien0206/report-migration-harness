@@ -1,0 +1,12 @@
+# Written by hand: control figures come from the business (SPEC 25.3). No parity case has this month alone.
+id: rec.l4.telco.revenue_close
+level: L4
+description: Usage revenue by number prefix equals the revenue close of the month.
+owner: telco-owner@example.com
+severity: critical
+left: {ref: mart.telco.arpu_monthly, filter: "report_month = '2026-03'"}
+right: {ref: reconciliations/control_figures/revenue_close/2026-03.yaml}
+grain: [report_month, msisdn_prefix]
+counts: false
+measures:
+  - {name: revenue, left_expr: sum(revenue), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}

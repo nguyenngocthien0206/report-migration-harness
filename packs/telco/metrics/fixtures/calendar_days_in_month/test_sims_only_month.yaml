@@ -1,0 +1,11 @@
+# Edge case: a month in which only a test SIM has usage.
+# 2026-05-01: 101 -> 31; 2026-06-01: only test SIM 901 -> no row
+description: >-
+  A month with test SIMs only gives no row.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-05-31", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 300, charge_amount: 4000, currency_code: VND}
+    - {usage_date: "2026-06-01", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 50, data_mb: 2000, charge_amount: 70000, currency_code: VND}
+expected:
+  - {usage_date: "2026-05-01", calendar_days_in_month: 31}
+tolerance: {abs: 0}

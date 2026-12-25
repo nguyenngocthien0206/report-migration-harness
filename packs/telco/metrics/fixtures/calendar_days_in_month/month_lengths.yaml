@@ -1,0 +1,14 @@
+# Months of 31, 28 and 30 days, one row each.
+# 2026-01-01: 31; 2026-02-01: 28; 2026-04-01: 30; March has no usage -> no row
+description: >-
+  Each month has its own length, and a month without usage has no row.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-01-15", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 300, charge_amount: 4000, currency_code: VND}
+    - {usage_date: "2026-02-15", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 9, data_mb: 200, charge_amount: 3500, currency_code: VND}
+    - {usage_date: "2026-04-15", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 8, data_mb: 100, charge_amount: 3000, currency_code: VND}
+expected:
+  - {usage_date: "2026-01-01", calendar_days_in_month: 31}
+  - {usage_date: "2026-02-01", calendar_days_in_month: 28}
+  - {usage_date: "2026-04-01", calendar_days_in_month: 30}
+tolerance: {abs: 0}

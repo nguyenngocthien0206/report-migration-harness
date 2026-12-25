@@ -1,0 +1,11 @@
+# Normal case. Charges in VND, one month and one prefix.
+# 2026-02-10: 12000 + 8000 = 20000
+description: >-
+  Two subscribers with charged usage on one day.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-10", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 500, charge_amount: 12000, currency_code: VND}
+    - {usage_date: "2026-02-10", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 200, charge_amount: 8000, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-10", usage_revenue: 20000}
+tolerance: {abs: 0}

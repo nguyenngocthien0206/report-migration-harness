@@ -1,0 +1,13 @@
+# reconciliations/control_figures/recharge_close/2026-03.yaml (ORACLE, signed by the data owner)
+# Synthetic: computed in Python from the demo estate (`demo/estate/expected_telco.py`), never from a mart.
+source: recharge_close
+period: "2026-03"
+provided_by: telco-finance-controller@example.com
+provided_at: "2026-04-05T10:00:00+07:00"
+figures:
+  - {grain: {report_month: "2026-03", channel: BANKING}, measure: recharge_amount, value: 9720000, unit: VND}
+  - {grain: {report_month: "2026-03", channel: MOBILE_APP}, measure: recharge_amount, value: 21750000, unit: VND}
+  - {grain: {report_month: "2026-03", channel: OTHER}, measure: recharge_amount, value: 4870000, unit: VND}
+  - {grain: {report_month: "2026-03", channel: SCRATCH_CARD}, measure: recharge_amount, value: 12030000, unit: VND}
+  - {grain: {report_month: "2026-03", channel: USSD}, measure: recharge_amount, value: 20830000, unit: VND}
+sign_off: migrations/TEL-003-recharges-by-hour-and-channel/signoffs/G2.yaml

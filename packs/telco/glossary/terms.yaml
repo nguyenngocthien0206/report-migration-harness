@@ -1,0 +1,520 @@
+# packs/telco/glossary/terms.yaml - bilingual glossary of the pack. Sorted by id.
+# Agents search it before naming columns; `related` names other terms of the same file. General data terms
+# (business date, snapshot, reporting currency) are in packs/core.
+terms:
+  - id: activation
+    term_en: Activation
+    term_vi: Kích hoạt thuê bao
+    definition_en: >-
+      The moment a number starts to work in the network for a subscriber. It is not the sale of the SIM,
+      which can be weeks earlier, and not the first recharge, which can be later or never come.
+    definition_vi: >-
+      Thời điểm số thuê bao bắt đầu hoạt động trên mạng. Đây không phải lúc bán SIM, có thể sớm hơn vài tuần,
+      cũng không phải lần nạp tiền đầu tiên, có thể muộn hơn hoặc không bao giờ có.
+    synonyms_en: [subscriber activation, SIM activation]
+    synonyms_vi: [kích hoạt SIM, hòa mạng]
+    related: [deactivation, gross_additions, subscriber]
+  - id: active_day
+    term_en: Active day
+    term_vi: Ngày hoạt động
+    definition_en: >-
+      A day on which a subscriber has usage. One subscriber with usage on 20 days has 20 active days. The
+      active days of all subscribers together are what the average daily actives are computed from.
+    definition_vi: >-
+      Ngày mà thuê bao có phát sinh sử dụng dịch vụ. Một thuê bao có sử dụng trong 20 ngày thì có 20 ngày hoạt
+      động. Tổng số ngày hoạt động của mọi thuê bao là cơ sở để tính số thuê bao hoạt động bình quân ngày.
+    synonyms_en: [subscriber-day, day with usage]
+    synonyms_vi: [ngày thuê bao hoạt động, ngày có phát sinh sử dụng]
+    related: [average_daily_actives, usage_record]
+  - id: active_subscriber
+    term_en: Active subscriber
+    term_vi: Thuê bao hoạt động
+    definition_en: >-
+      A subscriber who counts as a customer on a given day. In this pack the number is not ported out and the
+      last recharge is less than 90 days old. Other operators use another number of days, or count any usage.
+      This is not the same as an active day, which needs usage on that day.
+    definition_vi: >-
+      Thuê bao được tính là khách hàng vào một ngày cụ thể. Trong gói này, đó là thuê bao chưa chuyển sang
+      mạng khác và có lần nạp tiền gần nhất cách đó chưa đến 90 ngày. Nhà mạng khác có thể dùng số ngày khác
+      hoặc tính mọi phát sinh sử dụng. Khái niệm này khác với ngày hoạt động, vốn yêu cầu có sử dụng trong
+      chính ngày đó.
+    synonyms_en: [active customer, live subscriber]
+    synonyms_vi: [thuê bao active, thuê bao đang hoạt động]
+    related: [active_day, churn, closing_base, silent_subscriber]
+  - id: arpu
+    term_en: Average revenue per user
+    term_vi: Doanh thu bình quân trên mỗi thuê bao
+    definition_en: >-
+      Revenue of a month divided by a number of subscribers. In this pack it is usage revenue over the
+      average daily actives. Many operators divide by the average of the opening and closing base, which gives
+      a lower number, so a report states its denominator.
+    definition_vi: >-
+      Doanh thu của tháng chia cho số thuê bao. Trong gói này, đó là doanh thu sử dụng dịch vụ chia cho số
+      thuê bao hoạt động bình quân ngày. Nhiều nhà mạng chia cho bình quân số thuê bao đầu kỳ và cuối kỳ nên
+      ra con số thấp hơn, vì vậy báo cáo cần ghi rõ mẫu số.
+    synonyms_en: [ARPU, revenue per subscriber]
+    synonyms_vi: [ARPU, doanh thu trung bình trên một thuê bao]
+    related: [average_daily_actives, closing_base, usage_charge]
+  - id: average_daily_actives
+    term_en: Average daily actives
+    term_vi: Thuê bao hoạt động bình quân ngày
+    definition_en: >-
+      The active days of all subscribers in a month divided by all calendar days of the month. It says how
+      many subscribers use the service on an average day, and is lower than the number of subscribers with
+      usage in the month.
+    definition_vi: >-
+      Tổng số ngày hoạt động của mọi thuê bao trong tháng chia cho số ngày dương lịch của tháng. Con số này
+      cho biết bình quân mỗi ngày có bao nhiêu thuê bao sử dụng dịch vụ, và thấp hơn số thuê bao có phát sinh
+      sử dụng trong tháng.
+    synonyms_en: [average DAU, mean daily active subscribers]
+    synonyms_vi: [DAU bình quân, thuê bao active trung bình ngày]
+    related: [active_day, arpu, mou]
+  - id: bonus_credit
+    term_en: Bonus credit
+    term_vi: Tiền khuyến mại
+    definition_en: >-
+      Credit the operator gives on top of a recharge or as a gift. Nobody paid for it, so it is neither
+      recharge amount nor revenue. It usually sits in an account of its own with an earlier expiry date.
+    definition_vi: >-
+      Khoản tiền nhà mạng cộng thêm khi khách nạp tiền hoặc tặng cho khách. Khách không trả tiền cho khoản này
+      nên không tính vào tiền nạp và cũng không phải doanh thu. Khoản này thường nằm trong tài khoản riêng và
+      hết hạn sớm hơn.
+    synonyms_en: [promotional credit, promotion balance]
+    synonyms_vi: [tiền tặng, tài khoản khuyến mại, KM]
+    related: [main_account, recharge]
+  - id: bundle
+    term_en: Bundle
+    term_vi: Gói ưu đãi
+    definition_en: >-
+      Minutes, messages or data sold for one price and one period, such as a data package for 30 days. Usage
+      inside the bundle has a charge of 0; the price of the bundle is revenue of its own.
+    definition_vi: >-
+      Phút gọi, tin nhắn hoặc dung lượng data được bán với một mức giá cho một thời hạn, ví dụ gói data 30
+      ngày. Phần sử dụng trong gói có cước bằng 0; tiền mua gói là một khoản doanh thu riêng.
+    synonyms_en: [package, data pack, add-on]
+    synonyms_vi: [gói data, gói cộng thêm, gói dịch vụ]
+    related: [plan, usage_charge]
+  - id: churn
+    term_en: Churn
+    term_vi: Rời mạng
+    definition_en: >-
+      The loss of a subscriber. In this pack a subscriber of the opening base churns when the number is ported
+      out or when 90 days have passed without a recharge at the end of the month. Falling silent counts,
+      although nobody told the operator.
+    definition_vi: >-
+      Việc nhà mạng mất một thuê bao. Trong gói này, thuê bao có trong số đầu kỳ được coi là rời mạng khi số
+      đã chuyển sang mạng khác hoặc khi đến cuối tháng đã 90 ngày không nạp tiền. Thuê bao ngừng nạp tiền vẫn
+      tính là rời mạng dù khách không hề thông báo cho nhà mạng.
+    synonyms_en: [subscriber loss, attrition]
+    synonyms_vi: [churn, mất thuê bao, thuê bao rời mạng]
+    related: [churn_rate, opening_base, port_out, silent_subscriber]
+  - id: churn_rate
+    term_en: Churn rate
+    term_vi: Tỷ lệ rời mạng
+    definition_en: >-
+      Churned subscribers of a month divided by the subscribers active on its first day. Another common
+      denominator is the average of the opening and closing base. A monthly rate cannot be turned into a
+      yearly one by multiplying by 12.
+    definition_vi: >-
+      Số thuê bao rời mạng trong tháng chia cho số thuê bao hoạt động vào ngày đầu tháng. Một mẫu số khác cũng
+      hay dùng là bình quân số thuê bao đầu kỳ và cuối kỳ. Không thể nhân tỷ lệ tháng với 12 để ra tỷ lệ năm.
+    synonyms_en: [monthly churn, attrition rate]
+    synonyms_vi: [churn rate, tỷ lệ churn, tỷ lệ mất thuê bao]
+    related: [churn, opening_base]
+  - id: closing_base
+    term_en: Closing base
+    term_vi: Thuê bao cuối kỳ
+    definition_en: >-
+      The active subscribers at the end of the last day of a period. The closing base of a month is the
+      starting point of the net additions of the next month.
+    definition_vi: >-
+      Số thuê bao hoạt động vào cuối ngày cuối cùng của kỳ. Số cuối kỳ của tháng này là mốc để tính số thuê
+      bao tăng thuần của tháng sau.
+    synonyms_en: [closing subscribers, subscribers at period end]
+    synonyms_vi: [số thuê bao cuối tháng, thuê bao hiện hữu cuối kỳ]
+    related: [active_subscriber, net_additions, opening_base]
+  - id: data_usage
+    term_en: Data usage
+    term_vi: Dung lượng data sử dụng
+    definition_en: >-
+      The volume of mobile data a subscriber sends and receives, in megabytes or gigabytes. Data over WiFi is
+      not in it. A report states whether a megabyte is 1000 or 1024 kilobytes.
+    definition_vi: >-
+      Dung lượng dữ liệu di động mà thuê bao tải lên và tải xuống, tính bằng MB hoặc GB. Dữ liệu dùng qua WiFi
+      không được tính. Báo cáo cần ghi rõ 1 MB là 1000 hay 1024 KB.
+    synonyms_en: [data traffic, data volume]
+    synonyms_vi: [lưu lượng data, lưu lượng dữ liệu]
+    related: [bundle, usage_record]
+  - id: deactivation
+    term_en: Deactivation
+    term_vi: Thu hồi số
+    definition_en: >-
+      The operator shuts a number down in the network, on request or after a long time without recharge. It
+      comes much later than the last use, so churn counted by deactivations is lower and later than churn
+      counted by silence.
+    definition_vi: >-
+      Nhà mạng ngừng hẳn hoạt động của số trên hệ thống, theo yêu cầu của khách hoặc sau một thời gian dài
+      không nạp tiền. Việc này diễn ra muộn hơn nhiều so với lần sử dụng cuối, nên số rời mạng tính theo thu
+      hồi số thấp hơn và chậm hơn cách tính theo thời gian không nạp tiền.
+    synonyms_en: [disconnection, number termination]
+    synonyms_vi: [hủy thuê bao, cắt hủy số, chấm dứt hoạt động của số]
+    related: [activation, churn, number_recycling]
+  - id: gross_additions
+    term_en: Gross additions
+    term_vi: Thuê bao phát triển mới
+    definition_en: >-
+      New activations of a period, before any loss is deducted. Gross additions minus churn is not the net
+      additions of this pack, because silent subscribers who come back are in neither of the two.
+    definition_vi: >-
+      Số thuê bao kích hoạt mới trong kỳ, chưa trừ số rời mạng. Lấy số phát triển mới trừ số rời mạng không ra
+      đúng số tăng thuần trong gói này, vì thuê bao ngừng nạp tiền rồi hoạt động trở lại không nằm trong cả
+      hai số đó.
+    synonyms_en: [gross adds, new activations]
+    synonyms_vi: [thuê bao mới, phát triển mới, thuê bao hòa mạng mới]
+    related: [activation, net_additions, reactivated_subscriber]
+  - id: interconnection
+    term_en: Interconnection
+    term_vi: Kết nối liên mạng
+    definition_en: >-
+      Traffic between two operators and the money they pay each other for it. The operator that receives a
+      call earns interconnection revenue. It is not in the charges of the subscriber.
+    definition_vi: >-
+      Lưu lượng giữa hai nhà mạng và khoản cước hai bên thanh toán cho nhau. Nhà mạng nhận cuộc gọi được hưởng
+      doanh thu kết nối. Khoản này không nằm trong cước của thuê bao.
+    synonyms_en: [interconnect, termination]
+    synonyms_vi: [kết nối mạng, cước kết nối liên mạng]
+    related: [roaming, usage_charge]
+  - id: main_account
+    term_en: Main account
+    term_vi: Tài khoản chính
+    definition_en: >-
+      The balance of a prepaid subscriber that holds money really paid. Charges are taken from it once
+      bundles and bonus credit are used, in the order the plan sets.
+    definition_vi: >-
+      Số dư của thuê bao trả trước, chứa số tiền khách thực sự đã nạp. Cước được trừ vào tài khoản này sau khi
+      dùng hết gói ưu đãi và tiền khuyến mại, theo thứ tự quy định của gói cước.
+    synonyms_en: [core balance, main balance]
+    synonyms_vi: [TKC, số dư tài khoản chính]
+    related: [bonus_credit, prepaid, recharge]
+  - id: monthly_fee
+    term_en: Monthly fee
+    term_vi: Cước thuê bao tháng
+    definition_en: >-
+      A fixed price for one month of a plan, whatever the usage. It is revenue, but it is not in the usage
+      charges, so ARPU with and without it differ much for postpaid.
+    definition_vi: >-
+      Khoản cước cố định cho mỗi tháng của gói cước, không phụ thuộc mức sử dụng. Đây là doanh thu nhưng không
+      nằm trong cước sử dụng, nên với thuê bao trả sau, ARPU có tính và không tính khoản này chênh nhau nhiều.
+    synonyms_en: [subscription fee, line rental]
+    synonyms_vi: [phí thuê bao, cước thuê bao]
+    related: [plan, postpaid, usage_charge]
+  - id: mou
+    term_en: Minutes of use
+    term_vi: Số phút gọi bình quân
+    definition_en: >-
+      Voice minutes per subscriber and month. A report states whether incoming calls are included, which can
+      double the number, and which subscribers are in the denominator.
+    definition_vi: >-
+      Số phút gọi trên mỗi thuê bao trong một tháng. Báo cáo cần nêu rõ có tính cuộc gọi đến hay không, vì
+      điều này có thể làm con số tăng gấp đôi, và mẫu số gồm những thuê bao nào.
+    synonyms_en: [MOU, average minutes per user]
+    synonyms_vi: [MOU, phút thoại bình quân]
+    related: [average_daily_actives, usage_record]
+  - id: msisdn
+    term_en: MSISDN
+    term_vi: Số điện thoại thuê bao
+    definition_en: >-
+      The full phone number with the country code, such as 84 followed by the national number. It identifies a
+      person, so it is personal data: reports use the prefix or an internal id.
+    definition_vi: >-
+      Số điện thoại đầy đủ kèm mã quốc gia, ví dụ 84 và phần số trong nước. Số này xác định được một người nên
+      là dữ liệu cá nhân: báo cáo chỉ dùng đầu số hoặc mã nội bộ.
+    synonyms_en: [phone number, mobile number]
+    synonyms_vi: [MSISDN, số điện thoại, số máy]
+    related: [msisdn_prefix, number_recycling, subscriber]
+  - id: msisdn_prefix
+    term_en: Number prefix
+    term_vi: Đầu số
+    definition_en: >-
+      The first digits of the phone number, 6 with the country code in this pack. It is stored as text. After
+      number portability a prefix no longer proves which operator serves the number.
+    definition_vi: >-
+      Các chữ số đầu của số điện thoại, trong gói này là 6 chữ số kể cả mã quốc gia, lưu dưới dạng văn bản. Từ
+      khi có chuyển mạng giữ số, đầu số không còn cho biết chắc chắn số đang thuộc nhà mạng nào.
+    synonyms_en: [number range, MSISDN prefix]
+    synonyms_vi: [dải số, tiền tố số thuê bao]
+    related: [msisdn, number_portability, test_sim]
+  - id: net_additions
+    term_en: Net additions
+    term_vi: Thuê bao tăng thuần
+    definition_en: >-
+      The closing base of a month minus the closing base of the month before. It is negative when the operator
+      loses more subscribers than it wins. Some operators report activations minus deactivations instead.
+    definition_vi: >-
+      Số thuê bao cuối tháng này trừ số thuê bao cuối tháng trước. Con số âm khi nhà mạng mất nhiều thuê bao
+      hơn số có thêm. Một số nhà mạng lại lấy số kích hoạt mới trừ số bị thu hồi.
+    synonyms_en: [net adds, net growth]
+    synonyms_vi: [thuê bao thực tăng, phát triển thuần, tăng ròng]
+    related: [churn, closing_base, gross_additions]
+  - id: number_portability
+    term_en: Number portability
+    term_vi: Chuyển mạng giữ số
+    definition_en: >-
+      The right of a customer to change the operator and keep the phone number. The old operator sees a
+      port-out, the new one a port-in.
+    definition_vi: >-
+      Quyền của khách hàng được đổi nhà mạng mà vẫn giữ nguyên số điện thoại. Nhà mạng cũ ghi nhận chuyển đi,
+      nhà mạng mới ghi nhận chuyển đến.
+    synonyms_en: [MNP, mobile number portability]
+    synonyms_vi: [MNP, chuyển mạng giữ nguyên số]
+    related: [msisdn_prefix, port_in, port_out]
+  - id: number_recycling
+    term_en: Number recycling
+    term_vi: Cấp lại số
+    definition_en: >-
+      Giving a number that was shut down to a new customer after a waiting time. The same phone number then
+      belongs to two subscribers in the history, so tables are joined on the subscriber id, not on the number.
+    definition_vi: >-
+      Việc cấp một số đã thu hồi cho khách hàng mới sau một thời gian chờ. Khi đó, trong dữ liệu lịch sử, cùng
+      một số điện thoại thuộc về hai thuê bao, nên cần nối bảng theo mã thuê bao chứ không theo số điện thoại.
+    synonyms_en: [number reuse, reassigned number]
+    synonyms_vi: [tái sử dụng số, tái cấp số]
+    related: [deactivation, msisdn]
+  - id: opening_base
+    term_en: Opening base
+    term_vi: Thuê bao đầu kỳ
+    definition_en: >-
+      The active subscribers from which churn is counted. In this pack it is the count at the end of the first
+      day of the month. Many operators take the closing base of the month before, which differs by who joined
+      or was lost on the first day.
+    definition_vi: >-
+      Số thuê bao hoạt động dùng làm gốc để tính rời mạng. Trong gói này, đó là số vào cuối ngày đầu tiên của
+      tháng. Nhiều nhà mạng lấy số cuối tháng trước; hai số này chênh nhau ở những thuê bao có thêm hoặc mất
+      đi trong ngày đầu tháng.
+    synonyms_en: [opening subscribers, churn base]
+    synonyms_vi: [số thuê bao đầu tháng, thuê bao hiện hữu đầu kỳ]
+    related: [churn_rate, closing_base]
+  - id: plan
+    term_en: Plan
+    term_vi: Gói cước
+    definition_en: >-
+      The price list a subscriber is on: the monthly fee, the rates for calls, messages and data, and what is
+      included. A subscriber can change the plan, so a report states whether it uses the plan at the time of
+      use or today's.
+    definition_vi: >-
+      Bảng giá áp dụng cho thuê bao: cước tháng, giá cước gọi, nhắn tin, data và phần ưu đãi đi kèm. Thuê bao
+      có thể đổi gói cước, nên báo cáo cần nêu rõ dùng gói tại thời điểm sử dụng hay gói hiện tại.
+    synonyms_en: [tariff, rate plan, price plan]
+    synonyms_vi: [gói cước di động, loại cước]
+    related: [bundle, monthly_fee, subscription_type]
+  - id: port_in
+    term_en: Port-in
+    term_vi: Chuyển mạng đến
+    definition_en: >-
+      A number that comes from another operator. It is a new activation here, although the phone number is old
+      and its prefix belongs to the other operator.
+    definition_vi: >-
+      Số từ nhà mạng khác chuyển đến. Đây là một thuê bao kích hoạt mới của nhà mạng nhận, dù số điện thoại đã
+      có từ trước và đầu số thuộc nhà mạng khác.
+    synonyms_en: [ported-in number]
+    synonyms_vi: [thuê bao chuyển đến, số chuyển mạng đến]
+    related: [gross_additions, number_portability, port_out]
+  - id: port_out
+    term_en: Port-out
+    term_vi: Chuyển mạng đi
+    definition_en: >-
+      A number that leaves for another operator. From the day of the port-out the subscriber is not active,
+      whatever the last recharge was, and counts as churn when it was in the opening base of the month.
+    definition_vi: >-
+      Số chuyển sang nhà mạng khác. Từ ngày chuyển mạng, thuê bao không còn được coi là hoạt động, bất kể lần
+      nạp tiền gần nhất là khi nào, và được tính là rời mạng nếu có trong số thuê bao đầu kỳ của tháng.
+    synonyms_en: [ported-out number, port-away]
+    synonyms_vi: [thuê bao chuyển đi, số chuyển mạng đi]
+    related: [churn, number_portability, port_in]
+  - id: postpaid
+    term_en: Postpaid
+    term_vi: Trả sau
+    definition_en: >-
+      A subscription that is billed after use, usually every month, under a contract. Such a subscriber pays
+      bills and may never recharge, so an activity rule based on recharges needs care here.
+    definition_vi: >-
+      Hình thức thuê bao dùng trước, trả tiền sau, thường thanh toán theo tháng và có hợp đồng. Thuê bao trả
+      sau thanh toán hóa đơn và có thể không bao giờ nạp tiền, nên cần thận trọng khi xác định thuê bao hoạt
+      động dựa vào lần nạp tiền.
+    synonyms_en: [contract subscription, pay monthly]
+    synonyms_vi: [thuê bao trả sau, TS]
+    related: [monthly_fee, prepaid, subscription_type]
+  - id: prepaid
+    term_en: Prepaid
+    term_vi: Trả trước
+    definition_en: >-
+      A subscription that is paid before use by recharging a balance. There is no contract end, so the loss of
+      such a subscriber can only be seen from silence.
+    definition_vi: >-
+      Hình thức thuê bao nạp tiền vào tài khoản trước khi sử dụng. Loại này không có ngày kết thúc hợp đồng,
+      nên chỉ có thể nhận biết khách đã bỏ mạng qua việc ngừng nạp tiền hoặc ngừng sử dụng.
+    synonyms_en: [pay as you go, pay-as-you-go]
+    synonyms_vi: [thuê bao trả trước, TT]
+    related: [main_account, postpaid, recharge, subscription_type]
+  - id: prepaid_share
+    term_en: Prepaid share
+    term_vi: Tỷ trọng thuê bao trả trước
+    definition_en: >-
+      Active prepaid subscribers divided by all active subscribers. The rest is postpaid. It is a share of
+      subscribers, not of revenue.
+    definition_vi: >-
+      Số thuê bao trả trước hoạt động chia cho tổng số thuê bao hoạt động, phần còn lại là trả sau. Đây là tỷ
+      trọng theo số thuê bao, không phải theo doanh thu.
+    synonyms_en: [prepaid and postpaid mix, prepaid ratio]
+    synonyms_vi: [cơ cấu trả trước và trả sau, tỷ lệ trả trước]
+    related: [active_subscriber, postpaid, prepaid]
+  - id: reactivated_subscriber
+    term_en: Returning subscriber
+    term_vi: Thuê bao hoạt động trở lại
+    definition_en: >-
+      A subscriber who was counted as lost and recharges again on the same number. This adds one to the net
+      additions of that month and is not taken off the churn of the earlier month.
+    definition_vi: >-
+      Thuê bao đã bị tính là rời mạng nhưng sau đó nạp tiền lại trên chính số đó. Thuê bao này làm số tăng
+      thuần của tháng đó tăng thêm một và không được trừ khỏi số rời mạng của tháng trước.
+    synonyms_en: [reconnected subscriber, win-back]
+    synonyms_vi: [thuê bao khôi phục, thuê bao quay lại mạng]
+    related: [churn, net_additions, silent_subscriber]
+  - id: recharge
+    term_en: Recharge
+    term_vi: Nạp tiền
+    definition_en: >-
+      Adding money to the balance of a subscriber. It is a payment in advance and not yet revenue; revenue
+      comes when the credit is used. It also keeps the number active.
+    definition_vi: >-
+      Việc nạp tiền vào tài khoản của thuê bao. Đây là khoản trả trước, chưa phải doanh thu; doanh thu chỉ
+      phát sinh khi khách sử dụng số tiền đó. Nạp tiền cũng giúp duy trì hoạt động của số.
+    synonyms_en: [top-up, refill]
+    synonyms_vi: [nạp thẻ, nạp tài khoản, topup]
+    related: [bonus_credit, main_account, recharge_channel]
+  - id: recharge_channel
+    term_en: Recharge channel
+    term_vi: Kênh nạp tiền
+    definition_en: >-
+      The way a recharge was made, such as a USSD code, an app, a scratch card or a bank. Systems store many
+      source codes, which a mapping turns into a few reporting channels; codes without a mapping are shown as
+      OTHER.
+    definition_vi: >-
+      Hình thức mà khách dùng để nạp tiền, ví dụ mã USSD, ứng dụng, thẻ cào hoặc ngân hàng. Hệ thống lưu nhiều
+      mã nguồn khác nhau, bảng ánh xạ gom chúng thành một số ít kênh báo cáo; mã chưa có trong bảng ánh xạ
+      được xếp vào OTHER.
+    synonyms_en: [top-up channel, payment channel]
+    synonyms_vi: [kênh nạp thẻ, hình thức nạp tiền]
+    related: [recharge, scratch_card, ussd]
+  - id: roaming
+    term_en: Roaming
+    term_vi: Chuyển vùng
+    definition_en: >-
+      Use of the network of another operator, usually abroad. Its records come from the partner and can arrive
+      days or weeks after the usage.
+    definition_vi: >-
+      Việc sử dụng dịch vụ trên mạng của nhà mạng khác, thường là khi ra nước ngoài. Bản ghi do đối tác gửi về
+      nên có thể đến muộn vài ngày hoặc vài tuần sau khi phát sinh.
+    synonyms_en: [international roaming]
+    synonyms_vi: [chuyển vùng quốc tế, CVQT]
+    related: [interconnection, usage_record]
+  - id: scratch_card
+    term_en: Scratch card
+    term_vi: Thẻ cào
+    definition_en: >-
+      A card with a hidden code that adds its face value to a balance. The recharge counts when the code is
+      used, not when the card is sold to a shop.
+    definition_vi: >-
+      Thẻ có mã số được phủ kín, khi nạp sẽ cộng mệnh giá vào tài khoản. Lượt nạp tiền được tính khi khách
+      dùng mã, không phải khi bán thẻ cho đại lý.
+    synonyms_en: [recharge voucher, prepaid card]
+    synonyms_vi: [thẻ nạp, thẻ điện thoại]
+    related: [recharge, recharge_channel]
+  - id: silent_subscriber
+    term_en: Silent subscriber
+    term_vi: Thuê bao ngừng hoạt động
+    definition_en: >-
+      A subscriber whose number still works and who has not recharged for a long time, 90 days in this pack.
+      This counts as churn, although the operator has not shut the number down.
+    definition_vi: >-
+      Thuê bao có số vẫn dùng được nhưng đã lâu không nạp tiền, trong gói này là 90 ngày. Thuê bao này được
+      tính là rời mạng dù nhà mạng chưa thu hồi số.
+    synonyms_en: [dormant subscriber, inactive subscriber]
+    synonyms_vi: [thuê bao ngủ, thuê bao không phát sinh]
+    related: [active_subscriber, churn, deactivation]
+  - id: subscriber
+    term_en: Subscriber
+    term_vi: Thuê bao
+    definition_en: >-
+      One SIM with one number in the network, prepaid or postpaid. It is not a person: someone with two SIMs is
+      two subscribers, and a company can have thousands.
+    definition_vi: >-
+      Một SIM gắn với một số trên mạng, trả trước hoặc trả sau. Thuê bao không đồng nghĩa với một người: người
+      dùng hai SIM là hai thuê bao, còn một doanh nghiệp có thể có hàng nghìn thuê bao.
+    synonyms_en: [line, customer line]
+    synonyms_vi: [thuê bao di động, TB]
+    related: [active_subscriber, msisdn, subscription_type]
+  - id: subscription_type
+    term_en: Subscription type
+    term_vi: Loại thuê bao
+    definition_en: >-
+      Prepaid or postpaid. A subscriber can move from one to the other and keep the number; a source that has
+      only the type of today shows the new type in past months too.
+    definition_vi: >-
+      Trả trước hoặc trả sau. Thuê bao có thể chuyển đổi giữa hai loại mà vẫn giữ số; nếu nguồn chỉ lưu loại
+      hiện tại thì các tháng trước cũng hiển thị theo loại mới.
+    synonyms_en: [payment type, contract type]
+    synonyms_vi: [hình thức thuê bao, loại hình thuê bao]
+    related: [postpaid, prepaid, subscriber]
+  - id: test_sim
+    term_en: Test SIM
+    term_vi: SIM test
+    definition_en: >-
+      A SIM the operator uses to test the network or billing. It can have very high usage that nobody pays for,
+      so it is left out of KPIs. The list, often by prefix, is kept as reference data with dates.
+    definition_vi: >-
+      SIM mà nhà mạng dùng để kiểm tra mạng lưới hoặc hệ thống tính cước. SIM này có thể phát sinh cước rất
+      cao mà không ai trả tiền, nên phải loại khỏi các KPI. Danh sách SIM test, thường theo đầu số, được lưu
+      thành dữ liệu tham chiếu có ngày hiệu lực.
+    synonyms_en: [internal SIM, test number]
+    synonyms_vi: [SIM thử nghiệm, SIM nội bộ, SIM nghiệp vụ]
+    related: [msisdn_prefix, usage_charge]
+  - id: usage_charge
+    term_en: Usage charge
+    term_vi: Cước sử dụng
+    definition_en: >-
+      The price of the calls, messages and data a subscriber used, after rating. Usage inside a bundle has a
+      charge of 0. Monthly fees, bundle prices and recharges are not usage charges.
+    definition_vi: >-
+      Số tiền phải trả cho cuộc gọi, tin nhắn và data mà thuê bao đã dùng, sau khi hệ thống tính cước. Phần sử
+      dụng trong gói ưu đãi có cước bằng 0. Cước thuê bao tháng, tiền mua gói và tiền nạp không phải là cước
+      sử dụng.
+    synonyms_en: [charged usage, usage fee]
+    synonyms_vi: [cước phát sinh, cước tiêu dùng]
+    related: [arpu, bundle, monthly_fee, usage_record]
+  - id: usage_record
+    term_en: Usage record
+    term_vi: Bản ghi cước
+    definition_en: >-
+      One record of the network for a call, a message or a part of a data session, with start time, length or
+      volume, and later the charge. Records can arrive late or twice, so daily totals are built after removing
+      duplicates.
+    definition_vi: >-
+      Bản ghi của hệ thống mạng cho một cuộc gọi, một tin nhắn hoặc một phần của phiên data, gồm thời điểm bắt
+      đầu, thời lượng hoặc dung lượng, sau đó có thêm tiền cước. Bản ghi có thể đến muộn hoặc bị gửi hai lần,
+      nên phải loại bản ghi trùng trước khi cộng theo ngày.
+    synonyms_en: [CDR, call detail record]
+    synonyms_vi: [CDR, bản ghi chi tiết cuộc gọi]
+    related: [active_day, data_usage, mou, roaming, usage_charge]
+  - id: ussd
+    term_en: USSD
+    term_vi: USSD
+    definition_en: >-
+      Short codes that are dialled on the phone, starting with a star and ending with a hash sign, for example
+      to recharge or to read the balance. They work without data.
+    definition_vi: >-
+      Các mã ngắn bấm trực tiếp trên điện thoại, bắt đầu bằng dấu sao và kết thúc bằng dấu thăng, ví dụ để nạp
+      tiền hoặc tra số dư. Cách này không cần kết nối data.
+    synonyms_en: [USSD code, short code menu]
+    synonyms_vi: [mã USSD, bấm mã nạp tiền]
+    related: [recharge, recharge_channel]

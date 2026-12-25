@@ -7,15 +7,100 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: inventoried
+status: implemented
 history:
 - from: null
   to: inventoried
   at: '2026-12-20T05:06:32Z'
   by: harness
   note: inventory plan --create
+- {from: inventoried, to: extracted, at: "2026-12-25T01:48:35Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
+- {from: extracted, to: analyzed, at: "2026-12-25T03:58:24Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:70866ae07dce266fb95f2cf6da8b97be7d40c8def08a1605a305feffb9056c7a", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-25T04:03:21Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-25T04:03:35Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:ee1dda47d01cddb6401cad0962666e91d96be899e53ba00044eafbe86d327278", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-25T04:03:48Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: bssdb
   tool: sqlserver_object
   object: BssDB.dbo.vw_ExportRechargeDaily
   dataset: 0
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/nap_tien_theo_kenh.workbook.yaml]
+  contract: legacy.telco.tel_003_vw_export_recharge_daily
+  oracle:
+    mode: emulated
+  upstream:
+  - object: BssDB.dbo.RechargeChannel
+    decision: drop
+    target_ref: ref.telco.recharge_channel_map
+    note: The lookup table is not loaded; the steward keeps the same mapping as reference data
+ingestion:
+- ingestion/bssdb/recharge.ingest.yaml
+transforms:
+- transforms/staging/telco/stg_bssdb__recharge.transform.yaml
+- transforms/intermediate/telco/int_recharge_channels.transform.yaml
+- transforms/mart/telco/mart_recharge_hourly.transform.yaml
+target:
+  product: target.telco.subscriber-reporting
+  contract: mart.telco.recharge_hourly
+  transform: tr.mart.telco.recharge_hourly
+  inputs:
+  - in.telco.recharge_channels
+  platforms:
+  - duckdb
+reconciliations:
+- rec.l0.bssdb.recharge
+- rec.l1.telco.stg_bssdb__recharge
+- rec.l2.telco.recharge_channels
+- rec.l2.telco.recharge_hourly
+- rec.l4.telco.recharge_close
+parity:
+  profile: telco/usage_and_recharge
+  keys:
+    RechargeHourUtc: recharge_hour_at
+    Channel: channel
+  measures:
+    RechargeCount:
+      column: recharge_count
+      abs_tolerance: 0
+    AmountVND:
+      column: recharge_amount
+      abs_tolerance: 0
+  # The legacy side takes the UTC hours of the period and the target side its local days, so a wrong
+  # business date shows as missing and extra hours.
+  cases:
+  - name: h1_2026
+    legacy_filter: RechargeHourUtc >= timestamp '2025-12-31 17:00:00' and RechargeHourUtc <= timestamp '2026-06-30 16:00:00'
+    target_filter: recharge_date >= date '2026-01-01' and recharge_date <= date '2026-06-30'
+  - name: first_of_june_boundary
+    legacy_filter: RechargeHourUtc >= timestamp '2026-05-31 17:00:00' and RechargeHourUtc <= timestamp '2026-06-01 16:00:00'
+    target_filter: recharge_date = date '2026-06-01'
+presentation:
+- ref: workbook:nap_tien_theo_kenh/power_query/NapTien/steps[2]
+  disposition: parameter
+  note: The half year is a filter of the reader; the mart keeps every hour
+- ref: workbook:nap_tien_theo_kenh/power_query/NapTien/steps[3]
+  disposition: mart
+  target_ref: mart.telco.recharge_hourly
+  note: UTC plus 7 hours is the local time in Vietnam; staging writes the local date
+- ref: workbook:nap_tien_theo_kenh/power_query/NapTien/steps[4]
+  disposition: mart
+  target_ref: mart.telco.recharge_hourly
+  note: The date of the local hour is recharge_date
+- ref: workbook:nap_tien_theo_kenh/pivots/pvtChannel/values[0]
+  disposition: semantic
+  target_ref: telco/recharge_amount@1
+- ref: workbook:nap_tien_theo_kenh/pivots/pvtChannel/layout
+  disposition: report
+  note: Local days in rows, channels in columns, grand totals; for the report spec of report-layer
+distribution:
+- id: TEL-003#dist-1
+  who_ran: role:telco_analyst
+  cadence: about every working day
+  parameters: none; Power Query keeps the first half of 2026
+  file_naming: Nap tien theo kenh.xlsx
+  channel: share_folder
+  audience_groups: [group:telco-sales-channels, group:telco-analysts]
+  evidence: [legacy/bundle.yaml#distribution_hints, analysis.md#distribution]
+  note: The delivery or the retirement is decided before G5 (DLV-001)
+accepted_differences: []

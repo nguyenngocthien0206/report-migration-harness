@@ -1,0 +1,43 @@
+# A plausible wrong transform of TEL-001 (SPEC 15.5, quirk "test SIMs excluded").
+migration: TEL-001
+description: >-
+  Keeps the test SIMs of the operator. The pivot of the workbook hides the prefixes of the sheet SIM test,
+  so nobody ever saw them in the report.
+covers:
+  - "workbook:arpu/pivots/pvtArpu/filters[0]"
+replaces:
+  transforms/mart/telco/mart_arpu_monthly.sql: |
+    -- Wrong on purpose (golden): test SIMs count as customers.
+    with usage_of_month as (
+        select
+            date_trunc('month', usage_date) as month_start_date,
+            msisdn_prefix,
+            sum(charge_amount) as revenue,
+            count(*) as active_subscriber_days
+        from usage_days
+        group by date_trunc('month', usage_date), msisdn_prefix
+    ),
+
+    months as (
+        select
+            month_start_date,
+            msisdn_prefix,
+            revenue,
+            active_subscriber_days,
+            date_diff('day', month_start_date, date_add('month', 1, month_start_date)) as days_in_month
+        from usage_of_month
+    )
+
+    select
+        format_year_month(month_start_date) as report_month,
+        msisdn_prefix,
+        revenue,
+        -- the unit of the workbook
+        revenue * 0.001 as revenue_thousand_vnd,
+        active_subscriber_days,
+        round(
+            safe_divide(active_subscriber_days, days_in_month), 4
+        ) as average_daily_active_subscribers,
+        round(safe_divide(revenue * days_in_month, active_subscriber_days), 2) as arpu
+    from months
+expect: {step: V9, hint: filters, first: V8}

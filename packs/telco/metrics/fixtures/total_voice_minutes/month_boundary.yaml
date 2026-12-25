@@ -1,0 +1,17 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   101: call of 12 minutes from 2026-03-31T16:55:00Z = 23:55 local on 03-31, ends after midnight
+#        -> all 12 minutes on 03-31
+#   101: call of 8 minutes from 2026-03-31T17:30:00Z = 00:30 local on 04-01 -> 04-01
+#   102: 30 minutes on 04-01
+# 2026-03-31: 12; 2026-04-01: 8 + 30 = 38
+description: >-
+  A call across midnight counts on the local day it started.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-03-31", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 12, data_mb: 0, charge_amount: 3600, currency_code: VND}
+    - {usage_date: "2026-04-01", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 8, data_mb: 50, charge_amount: 2400, currency_code: VND}
+    - {usage_date: "2026-04-01", subscriber_id: 102, msisdn_prefix: "840020", subscription_type: POSTPAID, is_test_sim: false, voice_minutes: 30, data_mb: 100, charge_amount: 9000, currency_code: VND}
+expected:
+  - {usage_date: "2026-03-31", total_voice_minutes: 12}
+  - {usage_date: "2026-04-01", total_voice_minutes: 38}
+tolerance: {abs: 0}

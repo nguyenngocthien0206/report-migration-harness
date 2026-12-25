@@ -1,0 +1,22 @@
+# A plausible wrong transform of TEL-003 (SPEC 15.5, quirk "unmapped channels are OTHER").
+migration: TEL-003
+description: >-
+  Shows the source code of a recharge whose code nobody has mapped yet. The legacy view reports all of these
+  as OTHER.
+covers: []
+replaces:
+  transforms/intermediate/telco/int_recharge_channels.sql: |
+    -- Wrong on purpose (golden): a code without a channel is shown as it is.
+    select
+        r.recharge_id,
+        r.subscriber_id,
+        r.recharged_at,
+        r.recharge_date,
+        coalesce(m.channel, r.source_code) as channel,
+        r.amount
+    from recharges as r
+    left join channels as m
+        on r.source_code = m.source_code
+            and r.recharge_date >= m.valid_from
+            and (m.valid_to is null or r.recharge_date <= m.valid_to)
+expect: {step: V9, hint: reference_data}

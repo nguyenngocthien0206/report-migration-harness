@@ -1,0 +1,62 @@
+# System contract: operational table as-is. Structure from `harness discover bssdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.telco.subscriber
+name: Subscriber
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Subscriber base as kept by the billing system BssDB (SQL Server). One row per subscriber.
+  limitations: Msisdn is personal data. A subscriber stays in the table after the number moved to another operator; dbo.PortOut has the date.
+team:
+  name: bss-app
+  members:
+    - username: bss-app-owner@example.com
+      role: owner
+servers:
+  - server: bssdb-legacy
+    type: sqlserver
+    host: legacy-sql02                   # label only; the real address is the secret BSSDB_URL
+    database: BssDB
+    schema: dbo
+schema:
+  - name: Subscriber
+    physicalName: dbo.Subscriber
+    physicalType: table
+    properties:
+      - name: SubscriberID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: "Subscriber key."
+      - name: Msisdn
+        logicalType: string
+        physicalType: varchar(15)
+        required: true
+        classification: confidential
+        description: "Full phone number with country code, digits only. Personal data."
+        customProperties:
+          - property: harness.personalData
+            value: {category: contact, subject_key: true, purpose: [service_reporting]}
+      - name: SubscriptionType
+        logicalType: string
+        physicalType: varchar(8)
+        required: true
+        classification: internal
+        description: "PREPAID or POSTPAID."
+      - name: ActivationDate
+        logicalType: date
+        physicalType: date
+        required: true
+        classification: internal
+        description: "First day of the subscriber, local date (UTC+7)."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

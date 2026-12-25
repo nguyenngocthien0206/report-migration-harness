@@ -1,0 +1,17 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Edge case: the rate of all types comes from the totals.
+#   prepaid: 101 T/T/F, 102 T/T/T -> 1 of 2 = 0.5
+#   postpaid: 201, 202, 203 T/T/T -> 0 of 3 = 0
+# 2026-06-01: (1 + 0) / (2 + 3) = 1 / 5 = 0.2 (the average of 0.5 and 0 would be 0.25)
+description: >-
+  Total losses over the total base, not the average of the rates of prepaid and postpaid.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-06-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 201, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 202, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 203, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-06-01", churn_rate: 0.2}
+tolerance: {abs: 0}

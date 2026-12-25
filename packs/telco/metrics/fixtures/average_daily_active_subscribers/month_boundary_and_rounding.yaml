@@ -1,0 +1,17 @@
+# Boundary: month edge and timezone edge, and rounding to 4 decimals. Asia/Ho_Chi_Minh (UTC+7).
+#   101: 2026-01-31T16:55:00Z = 23:55 local on 2026-01-31 -> January
+#   102: usage on 2026-01-31 -> January
+#   103: 2026-01-31T17:05:00Z = 00:05 local on 2026-02-01 -> February
+# 2026-01-01: 2 / 31 = 0.064516... -> 0.0645
+# 2026-02-01: 1 / 28 = 0.035714... -> 0.0357
+description: >-
+  Usage on both sides of a month end is divided by the days of its own month.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-01-31", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-01-31", subscriber_id: 102, msisdn_prefix: "840020", subscription_type: POSTPAID, is_test_sim: false, voice_minutes: 3, data_mb: 60, charge_amount: 1000, currency_code: VND}
+    - {usage_date: "2026-02-01", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 4, data_mb: 90, charge_amount: 1500, currency_code: VND}
+expected:
+  - {usage_date: "2026-01-01", average_daily_active_subscribers: 0.0645}
+  - {usage_date: "2026-02-01", average_daily_active_subscribers: 0.0357}
+tolerance: {abs: 0}

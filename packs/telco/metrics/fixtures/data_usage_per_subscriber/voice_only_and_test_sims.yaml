@@ -1,0 +1,18 @@
+# Edge case: active subscribers without data usage, and test SIMs.
+# 2026-09-01: 101 only called and stays in the denominator, 102 used 1200 MB, test SIM 901 left out
+#             1200 x 30 / 2 = 18000 (over data users only: 1200 x 30 / 1 = 36000)
+# 2026-10-01: 101 only called -> 0 x 31 / 1 = 0
+# 2026-11-01: only a test SIM -> no row
+description: >-
+  Subscribers who only make calls lower the value; a month with calls only gives 0.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-09-15", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 12, data_mb: 0, charge_amount: 3600, currency_code: VND}
+    - {usage_date: "2026-09-15", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 1200, charge_amount: 3600, currency_code: VND}
+    - {usage_date: "2026-09-15", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 0, data_mb: 50000, charge_amount: 90000, currency_code: VND}
+    - {usage_date: "2026-10-15", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 6, data_mb: 0, charge_amount: 1800, currency_code: VND}
+    - {usage_date: "2026-11-15", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 0, data_mb: 50000, charge_amount: 90000, currency_code: VND}
+expected:
+  - {usage_date: "2026-09-01", data_usage_per_subscriber: 18000}
+  - {usage_date: "2026-10-01", data_usage_per_subscriber: 0}
+tolerance: {abs: 0}

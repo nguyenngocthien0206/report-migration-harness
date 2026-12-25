@@ -1,0 +1,46 @@
+# Target product on the modern platform. One product replaces the legacy exports of BssDB, with one output
+# port per mart.
+apiVersion: v1.1.0
+kind: DataProduct
+id: target.telco.subscriber-reporting
+name: Telco subscriber, usage and recharge reporting
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: Governed marts of ARPU, churn and recharges that replace the legacy BssDB reports.
+  usage: Read through output ports or the semantic layer; never read landing tables directly.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+inputPorts:
+  - name: usage_days
+    version: 1.0.0
+    contractId: in.telco.usage_days
+  - name: subscriber_months
+    version: 1.0.0
+    contractId: in.telco.subscriber_months
+  - name: recharge_channels
+    version: 1.0.0
+    contractId: in.telco.recharge_channels
+outputPorts:
+  - name: arpu_monthly
+    description: Usage revenue and ARPU by month and number prefix (replaces TEL-001)
+    type: tables
+    version: 1.0.0
+    contractId: mart.telco.arpu_monthly
+  - name: churn_monthly
+    description: Churn by month and subscription type (replaces TEL-002)
+    type: tables
+    version: 1.0.0
+    contractId: mart.telco.churn_monthly
+  - name: recharge_hourly
+    description: Recharges by hour and channel with the business date (replaces TEL-003)
+    type: tables
+    version: 1.0.0
+    contractId: mart.telco.recharge_hourly
+customProperties:
+  - property: harness.replaces
+    value: legacy.telco.bssdb-exports

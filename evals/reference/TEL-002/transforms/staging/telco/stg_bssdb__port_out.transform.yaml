@@ -1,0 +1,15 @@
+# Staging of the landed dbo.PortOut, for TEL-002.
+id: tr.staging.telco.stg_bssdb__port_out
+layer: staging
+pattern: select
+description: Clean dbo.PortOut - rename.
+output:
+  contract: in.telco.port_outs
+  name: stg_bssdb__port_out
+inputs:
+  port_out: land.telco.port_out
+sql: stg_bssdb__port_out.sql
+materialization: view
+grain: [port_out_id]
+owner: telco-owner@example.com
+binding_hints: {}

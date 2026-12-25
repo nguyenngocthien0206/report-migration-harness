@@ -1,0 +1,53 @@
+# System contract: operational table as-is. Structure from `harness discover bssdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.telco.port_out
+name: PortOut
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Numbers that moved to another operator, as booked in BssDB (SQL Server). One row per move.
+  limitations: Nothing forbids two rows of one subscriber; the first date counts.
+team:
+  name: bss-app
+  members:
+    - username: bss-app-owner@example.com
+      role: owner
+servers:
+  - server: bssdb-legacy
+    type: sqlserver
+    host: legacy-sql02                   # label only; the real address is the secret BSSDB_URL
+    database: BssDB
+    schema: dbo
+schema:
+  - name: PortOut
+    physicalName: dbo.PortOut
+    physicalType: table
+    properties:
+      - name: PortOutID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: "Key of the move."
+      - name: SubscriberID
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: "Subscriber that left."
+      - name: PortOutDate
+        logicalType: date
+        physicalType: date
+        required: true
+        classification: internal
+        description: "First day with the other operator, local date (UTC+7)."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

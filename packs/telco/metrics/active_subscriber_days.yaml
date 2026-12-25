@@ -1,0 +1,38 @@
+# packs/telco/metrics/active_subscriber_days.yaml - canonical, tool-neutral definition (D-004).
+id: active_subscriber_days
+version: 1.0.0
+type: simple
+entity: usage_daily
+name_en: Active subscriber days
+name_vi: Số ngày thuê bao hoạt động
+description_en: >-
+  Number of pairs of a subscriber and a day with usage, test SIMs left out. One subscriber with usage on 20
+  days gives 20.
+description_vi: >-
+  Số cặp thuê bao và ngày có phát sinh sử dụng, không tính SIM test. Một thuê bao có sử dụng trong 20 ngày được
+  tính là 20.
+measure: {agg: count, expr: subscriber_id}
+filters:
+  - "not is_test_sim"
+time_dimension: usage_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    A row of usage_daily is one active day, also when it has 0 minutes, 0 megabytes and no charge, for
+    example a day with text messages only. A project that wants charged usage only filters its input.
+  - >-
+    For one day it is the number of subscribers active on that day. For a month it is not the number of
+    subscribers: one person counts once per day.
+  - It can be added over days, prefixes and subscription types. A distinct count of subscribers cannot.
+  - Active here means usage on the day, not a recharge in the last 90 days as in active_subscribers.
+  - A subscriber with two rows on one day would count twice; the key of the entity forbids it.
+  - A day without usage, or with test SIMs only, gives no row, not a zero.
+fixtures:
+  - fixtures/active_subscriber_days/basic.yaml
+  - fixtures/active_subscriber_days/month_boundary.yaml
+  - fixtures/active_subscriber_days/same_subscriber_on_several_days.yaml
+  - fixtures/active_subscriber_days/test_sims_and_zero_usage.yaml
+synonyms_en: [subscriber-days, active days, daily actives summed over days]
+synonyms_vi: [ngày thuê bao hoạt động, tổng lượt thuê bao hoạt động theo ngày, thuê bao ngày]
+owner_sme: telco-sme@example.com

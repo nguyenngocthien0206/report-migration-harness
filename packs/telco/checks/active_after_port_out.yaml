@@ -1,0 +1,68 @@
+# packs/telco/checks/active_after_port_out.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: active_after_port_out
+title_en: No subscriber is active after the port-out
+title_vi: Không có thuê bao nào còn hoạt động sau khi đã chuyển mạng đi
+description_en: >-
+  Returns the months in which a subscriber is flagged active on a day on or after the port-out date: at the
+  previous month end, on the first day or on the last day. Such a subscriber is missing from churn and is
+  too much in the active base. Common causes are port-outs loaded after the status of the day, and a status
+  that looks at the last recharge only.
+description_vi: >-
+  Trả về các tháng mà thuê bao vẫn được ghi là đang hoạt động vào đúng ngày chuyển mạng đi hoặc sau ngày đó: tại
+  cuối tháng trước, ngày đầu tháng hoặc ngày cuối tháng. Thuê bao như vậy bị bỏ sót khi tính rời mạng và làm số
+  thuê bao hoạt động cao hơn thực tế. Nguyên nhân thường gặp là dữ liệu chuyển mạng được nạp sau khi đã chốt
+  trạng thái trong ngày, hoặc trạng thái chỉ xét lần nạp tiền gần nhất.
+severity: error
+inputs:
+  subscriber_status_history:
+    month_start: date
+    subscriber_id: integer
+    is_active_at_previous_end: boolean
+    is_active_at_start: boolean
+    is_active_at_end: boolean
+  subscribers: {subscriber_id: integer, port_out_date: date}
+params: {}
+sql: |
+  select
+    h.month_start,
+    h.subscriber_id,
+    s.port_out_date,
+    h.is_active_at_previous_end,
+    h.is_active_at_start,
+    h.is_active_at_end
+  from subscriber_status_history as h
+  inner join subscribers as s on s.subscriber_id = h.subscriber_id
+  where (h.is_active_at_previous_end and s.port_out_date < h.month_start)
+    or (h.is_active_at_start and s.port_out_date <= h.month_start)
+    or (h.is_active_at_end and s.port_out_date < date_add('month', 1, h.month_start))
+examples:
+  - description: >-
+      101 leaves on the last day of June, 102 on the first day (still active on 05-31), 103 on 07-01 and
+      104 never.
+    inputs:
+      subscribers:
+        - {subscriber_id: 101, port_out_date: "2026-06-30"}
+        - {subscriber_id: 102, port_out_date: "2026-06-01"}
+        - {subscriber_id: 103, port_out_date: "2026-07-01"}
+        - {subscriber_id: 104, port_out_date: null}
+      subscriber_status_history:
+        - {month_start: "2026-06-01", subscriber_id: 101, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false}
+        - {month_start: "2026-06-01", subscriber_id: 102, is_active_at_previous_end: true, is_active_at_start: false, is_active_at_end: false}
+        - {month_start: "2026-06-01", subscriber_id: 103, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true}
+        - {month_start: "2026-06-01", subscriber_id: 104, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true}
+    violations: 0
+  - description: >-
+      101 left on 06-30 and is active at that end; 102 left on 06-01 and is active on that day; 103 left on
+      05-31 and is active at the previous end. 104 is correct. 3 rows.
+    inputs:
+      subscribers:
+        - {subscriber_id: 101, port_out_date: "2026-06-30"}
+        - {subscriber_id: 102, port_out_date: "2026-06-01"}
+        - {subscriber_id: 103, port_out_date: "2026-05-31"}
+        - {subscriber_id: 104, port_out_date: "2026-06-15"}
+      subscriber_status_history:
+        - {month_start: "2026-06-01", subscriber_id: 101, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true}
+        - {month_start: "2026-06-01", subscriber_id: 102, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false}
+        - {month_start: "2026-06-01", subscriber_id: 103, is_active_at_previous_end: true, is_active_at_start: false, is_active_at_end: false}
+        - {month_start: "2026-06-01", subscriber_id: 104, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false}
+    violations: 3

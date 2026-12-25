@@ -1,0 +1,16 @@
+# TEL-002: who was active at both ends of a month.
+id: tr.intermediate.telco.int_subscriber_months
+layer: intermediate
+pattern: fact_periodic_snapshot
+snapshot_period: month
+description: One row per subscriber and month, active at the end of the first and of the last day.
+output:
+  contract: in.telco.subscriber_months
+  name: int_subscriber_months
+inputs:
+  subscriber_daily: in.telco.subscriber_daily
+sql: int_subscriber_months.sql
+materialization: table
+grain: [month_start_date, subscriber_id]
+owner: telco-owner@example.com
+binding_hints: {}

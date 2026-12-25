@@ -1,16 +1,52 @@
-# Empty for now: `pack-framework` and `industry-packs` add the content.
+# packs/telco/pack.yaml
 name: telco
-version: 0.1.0
-status: skeleton
+version: 1.0.0
+status: stable
 industry: telco
-id_prefix: TEL
+id_prefix: TEL                        # prefix of the ids of its migrations (D-053)
 description:
-  en: Telco knowledge pack.
-  vi: Gói tri thức viễn thông.
+  en: Telco knowledge pack - glossary, KPIs with fixtures, reference entities, checks, parity profiles and source-system notes.
+  vi: Gói tri thức viễn thông - thuật ngữ, KPI có fixture, entity chuẩn, check, profile parity và ghi chú về hệ thống nguồn.
 maintainers:
   - {name: Telco SME, email: telco-sme@example.com, role: owner}
 license: MIT
-requires: {harness: ">=0.1,<0.2"}
-depends_on: []
+requires: {harness: ">=0.1,<0.2", odcs: "3.2.0"}
+depends_on:
+  - {name: core, version: "^1.0"}
 provides:
-  parity_profiles: []
+  glossary_terms: 41
+  metrics:
+    - active_subscriber_days
+    - active_subscribers
+    - arpu
+    - average_daily_active_subscribers
+    - calendar_days_in_month
+    - churn_rate
+    - churned_subscribers
+    - data_usage_per_subscriber
+    - mou
+    - net_adds
+    - opening_active_subscribers
+    - prepaid_active_subscribers
+    - prepaid_postpaid_mix
+    - recharge_amount
+    - recharge_count
+    - total_data_mb
+    - total_voice_minutes
+    - usage_revenue
+  reference_contracts:
+    - plans
+    - recharges
+    - subscriber_status_history
+    - subscribers
+    - usage_daily
+  checks:
+    - active_after_port_out
+    - previous_end_equals_closing
+    - recharge_not_positive
+    - recharge_without_subscriber
+    - unmapped_channel_share
+    - usage_outside_service_period
+  parity_profiles: [subscriber_ratios, usage_and_recharge]
+  source_systems: [billing_and_top_up_gateway, usage_records_and_subscriber_base]
+  evals: [TEL-001, TEL-002, TEL-003]

@@ -1,0 +1,69 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G2
+migration: TEL-003
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T03:58:56Z'
+review_bundle: build/signoff/TEL-003/G2/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:59:00Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.telco.recharge_channels.odcs.yaml
+    sha256: c8609bcea2f571c81239c93e21d9caa0cbb94b579f594afc59392d66a236934d
+  - path: catalog/contracts/input/in.telco.recharges.odcs.yaml
+    sha256: 00c023d585432681b694206d801faafccf5b1e6119ea7de63f036e28cc8940fe
+  - path: catalog/contracts/landing/land.telco.recharge.odcs.yaml
+    sha256: d965f94d2fa3be658c2e75aae2236e6d1672aa1d98c22eb46e9ab108429061ad
+  - path: catalog/contracts/system/sys.telco.recharge.odcs.yaml
+    sha256: fbd0354eb38ae84ad7df426a67fef9d45ca0bd671fcc0ebe1cf7b79d4542470c
+  - path: catalog/contracts/target/mart.telco.recharge_hourly.odcs.yaml
+    sha256: 535c190afba25bb54b02155d597a257c18aa62e9eb4725a8710705651d0e1a12
+  - path: ingestion/bssdb/recharge.ingest.yaml
+    sha256: 95131053c947c172ddd5d2d7c91ef5c4483e85b4f7c590f8f84d7cba2fa177d2
+  - path: reconciliations/control_figures/recharge_close/2026-03.yaml
+    sha256: adaf21b3f0117ef948511eb5c2fce690b0224cdd6f22af22b343736263036a04
+  - path: reconciliations/telco/l2_recharge_channels.recon.yaml
+    sha256: b941d0ffa221185933ab0102c0268c476e64d33551d0a65be9f370807f9da9f2
+  - path: reconciliations/telco/l2_recharge_hourly.recon.yaml
+    sha256: d9a911eb32376e85d9d5d48eb712b37b81c0610eaf5d756e8c7376af0fc64b72
+  - path: reconciliations/telco/recharge_close.recon.yaml
+    sha256: ee82239829eaf98c26f5cc3cf383de9127229d234bc437bb9d383e672afec59b
+  - path: transforms/staging/telco/stg_bssdb__recharge.sql
+    sha256: 1402064d944639e9957e21c783a96aa05c7bcec4a27c509c090580280d4378b8
+  - path: transforms/staging/telco/stg_bssdb__recharge.transform.yaml
+    sha256: 6b74df89e0cf2a917aea57bccbad2f65ab9cfe8f8aac34048c5659fba8d3f74b
+- role: platform_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:59:04Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.telco.recharge_channels.odcs.yaml
+    sha256: c8609bcea2f571c81239c93e21d9caa0cbb94b579f594afc59392d66a236934d
+  - path: catalog/contracts/input/in.telco.recharges.odcs.yaml
+    sha256: 00c023d585432681b694206d801faafccf5b1e6119ea7de63f036e28cc8940fe
+  - path: catalog/contracts/landing/land.telco.recharge.odcs.yaml
+    sha256: d965f94d2fa3be658c2e75aae2236e6d1672aa1d98c22eb46e9ab108429061ad
+  - path: catalog/contracts/system/sys.telco.recharge.odcs.yaml
+    sha256: fbd0354eb38ae84ad7df426a67fef9d45ca0bd671fcc0ebe1cf7b79d4542470c
+  - path: catalog/contracts/target/mart.telco.recharge_hourly.odcs.yaml
+    sha256: 535c190afba25bb54b02155d597a257c18aa62e9eb4725a8710705651d0e1a12
+  - path: ingestion/bssdb/recharge.ingest.yaml
+    sha256: 95131053c947c172ddd5d2d7c91ef5c4483e85b4f7c590f8f84d7cba2fa177d2
+  - path: reconciliations/control_figures/recharge_close/2026-03.yaml
+    sha256: adaf21b3f0117ef948511eb5c2fce690b0224cdd6f22af22b343736263036a04
+  - path: reconciliations/telco/l2_recharge_channels.recon.yaml
+    sha256: b941d0ffa221185933ab0102c0268c476e64d33551d0a65be9f370807f9da9f2
+  - path: reconciliations/telco/l2_recharge_hourly.recon.yaml
+    sha256: d9a911eb32376e85d9d5d48eb712b37b81c0610eaf5d756e8c7376af0fc64b72
+  - path: reconciliations/telco/recharge_close.recon.yaml
+    sha256: ee82239829eaf98c26f5cc3cf383de9127229d234bc437bb9d383e672afec59b
+  - path: transforms/staging/telco/stg_bssdb__recharge.sql
+    sha256: 1402064d944639e9957e21c783a96aa05c7bcec4a27c509c090580280d4378b8
+  - path: transforms/staging/telco/stg_bssdb__recharge.transform.yaml
+    sha256: 6b74df89e0cf2a917aea57bccbad2f65ab9cfe8f8aac34048c5659fba8d3f74b
+status: approved

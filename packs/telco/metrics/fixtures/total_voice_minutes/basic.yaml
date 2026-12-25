@@ -1,0 +1,11 @@
+# Normal case, one month and one prefix.
+# 2026-02-12: 10 + 25 = 35
+description: >-
+  Two subscribers with calls on one day.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-12", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 100, charge_amount: 3000, currency_code: VND}
+    - {usage_date: "2026-02-12", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 25, data_mb: 0, charge_amount: 7000, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-12", total_voice_minutes: 35}
+tolerance: {abs: 0}

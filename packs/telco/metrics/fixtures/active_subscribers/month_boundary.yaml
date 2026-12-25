@@ -1,0 +1,19 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Boundary: a loss on the first day of a month.
+#   101 is ported out on 2026-03-01: active on 02-28 (T/T/T in February), not from 03-01 on (T/F/F in March)
+#   102 and 103 stay
+# 2026-02-01: 101, 102, 103 -> 3; 2026-03-01: 102, 103 -> 2
+description: >-
+  A number that is ported out on 1 March is still active at the end of February.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-02-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: false, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-03-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-02-01", active_subscribers: 3}
+  - {month_start: "2026-03-01", active_subscribers: 2}
+tolerance: {abs: 0}

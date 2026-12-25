@@ -1,0 +1,11 @@
+# reconciliations/control_figures/revenue_close/2026-03.yaml (ORACLE, signed by the data owner)
+# Synthetic: computed in Python from the demo estate (`demo/estate/expected_telco.py`), never from a mart.
+source: revenue_close
+period: "2026-03"
+provided_by: telco-finance-controller@example.com
+provided_at: "2026-04-05T10:00:00+07:00"
+figures:
+  - {grain: {report_month: "2026-03", msisdn_prefix: "840010"}, measure: revenue, value: 8107400, unit: VND}
+  - {grain: {report_month: "2026-03", msisdn_prefix: "840011"}, measure: revenue, value: 8545800, unit: VND}
+  - {grain: {report_month: "2026-03", msisdn_prefix: "840020"}, measure: revenue, value: 5815900, unit: VND}
+sign_off: migrations/TEL-001-average-revenue-per-user-by-month/signoffs/G2.yaml

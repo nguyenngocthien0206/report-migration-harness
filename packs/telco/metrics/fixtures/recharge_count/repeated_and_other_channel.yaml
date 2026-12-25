@@ -1,0 +1,16 @@
+# Edge case: the same subscriber again, and channel OTHER.
+# 2026-04-20: 101 twice in one minute with the same amount but two ids -> 2; 102 in OTHER -> 1; together 3
+#             (2 different subscribers)
+# 2026-04-21: 102 in OTHER -> 1
+description: >-
+  Recharges are counted, not subscribers; the channel OTHER counts.
+inputs:
+  recharges:
+    - {recharge_id: 1, subscriber_id: 101, recharged_at: "2026-04-20T03:30:10Z", recharge_date: "2026-04-20", channel: USSD, amount: 20000, currency_code: VND}
+    - {recharge_id: 2, subscriber_id: 101, recharged_at: "2026-04-20T03:30:45Z", recharge_date: "2026-04-20", channel: USSD, amount: 20000, currency_code: VND}
+    - {recharge_id: 3, subscriber_id: 102, recharged_at: "2026-04-20T06:00:00Z", recharge_date: "2026-04-20", channel: OTHER, amount: 50000, currency_code: VND}
+    - {recharge_id: 4, subscriber_id: 102, recharged_at: "2026-04-21T06:00:00Z", recharge_date: "2026-04-21", channel: OTHER, amount: 50000, currency_code: VND}
+expected:
+  - {recharge_date: "2026-04-20", recharge_count: 3}
+  - {recharge_date: "2026-04-21", recharge_count: 1}
+tolerance: {abs: 0}

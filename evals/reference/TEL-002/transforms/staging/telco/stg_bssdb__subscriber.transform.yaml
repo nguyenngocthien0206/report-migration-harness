@@ -1,0 +1,15 @@
+# Staging of the landed dbo.Subscriber, for TEL-001 and TEL-002.
+id: tr.staging.telco.stg_bssdb__subscriber
+layer: staging
+pattern: select
+description: Clean dbo.Subscriber - keep the prefix of the phone number and drop the rest.
+output:
+  contract: in.telco.subscribers
+  name: stg_bssdb__subscriber
+inputs:
+  subscriber: land.telco.subscriber
+sql: stg_bssdb__subscriber.sql
+materialization: view
+grain: [subscriber_id]
+owner: telco-owner@example.com
+binding_hints: {}

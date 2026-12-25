@@ -2,8 +2,8 @@
 
 Each migration has a test file of its own, so that CI can split them: `class TestRet002(RootChecks)`
 with its `Root`. The cases, the measures and the metrics are in `root_migrations.py`; the numbers
-come from the golden answers of the demo estate, `tests/golden/legacy/<ID>/<case>.report.csv`,
-which are the legacy rows after the postfilter or the workbook formula.
+come from the golden answers of the demo estate, `tests/golden/legacy/<ID>/`, which are the legacy
+rows after the postfilter or the workbook formula.
 
 "Green" (owner, 2026-12-24): V1 to V9, V5b and V13 pass; V10 to V12 and V14 belong to other
 problems. A control figure counts only once the data owner signed it. V1 refuses it before (REC-003)

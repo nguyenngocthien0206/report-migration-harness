@@ -13,18 +13,17 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from fractions import Fraction
-from pathlib import Path
 from typing import Any
 
+import pack_checks
 import pytest
-from estate_project import Results, parallel
-from retail_oracle import METRICS, as_series, exact, expected_rows, rounded
-from semantic_support import DEFAULT_BINDINGS, ROOT, Done, harness, read_yaml, root_copy
+from estate_project import Results
+from metric_oracle import as_series, assert_expected, exact, rounded
+from retail_oracle import METRICS, expected_rows
+from semantic_support import ROOT, Done, read_yaml
 
-from harness.core.lint import lint
-
-PACK = "packs/retail-ecommerce"
-GROUPS = 4
+NAME = "retail-ecommerce"
+PACK = f"packs/{NAME}"
 
 # id -> (type, entity, grain, time column, decimals after the aggregation, unit is money)
 type Shape = tuple[str, str | None, str, str, int | None, bool]
@@ -146,14 +145,11 @@ def pack() -> Any:
 
 
 def definition(name: str) -> Any:
-    path = ROOT / PACK / "metrics" / f"{name}.yaml"
-    assert path.is_file(), f"the metric {name} is missing"
-    return read_yaml(path)
+    return pack_checks.definition(NAME, name)
 
 
 def fixtures(name: str) -> dict[str, Any]:
-    folder = ROOT / PACK / "metrics"
-    return {Path(path).stem: read_yaml(folder / path) for path in definition(name)["fixtures"]}
+    return pack_checks.fixtures(NAME, name)
 
 
 # --- the pack -------------------------------------------------------------------------------------
@@ -199,43 +195,18 @@ def test_customers_hold_no_personal_data() -> None:
 
 
 def test_the_glossary_has_thirty_terms_or_more_in_both_languages() -> None:
-    path = ROOT / PACK / "glossary" / "terms.yaml"
-    assert path.is_file()
-    terms = read_yaml(path)["terms"]
-    assert len(terms) >= 30
-    ids = [term["id"] for term in terms]
-    assert len(set(ids)) == len(ids)
-    for term in terms:
-        for key in ("term_en", "term_vi", "definition_en", "definition_vi"):
-            assert str(term.get(key) or "").strip(), (term["id"], key)
-        assert term["definition_en"] != term["definition_vi"], term["id"]
+    pack_checks.assert_glossary(NAME)
 
 
 def test_the_pack_ships_checks_profiles_notes_and_a_readme_in_both_languages() -> None:
     """SPEC 15.4: every industry pack has them. `tests/unit/test_pack_core_content.py` runs the
     examples of every check of every pack on the reference engine."""
-    provides = pack()["provides"]
-    assert provides["checks"]
-    assert provides["parity_profiles"]
-    notes = [path for path in (ROOT / PACK / "source-systems").glob("*") if path.is_file()]
-    assert notes
-    for name in ("README.md", "README.vi.md"):
-        assert (ROOT / PACK / name).is_file(), name
+    pack_checks.assert_has_the_other_parts(NAME)
 
 
-@pytest.fixture(scope="module")
-def lint_errors() -> list[str]:
-    """Every finding of the pack rules. Lint only reads."""
-    return [
-        f"{f.rule} {f.location}: {f.message}"
-        for f in lint(ROOT).findings
-        if f.location.startswith(f"{PACK}/")
-    ]
-
-
-def test_the_pack_rules_find_nothing(lint_errors: list[str]) -> None:
+def test_the_pack_rules_find_nothing() -> None:
     assert (ROOT / PACK / "metrics" / "net_revenue.yaml").is_file(), "there is nothing to check"
-    assert lint_errors == []
+    assert pack_checks.lint_findings(NAME) == []
 
 
 # --- what the metrics mean ------------------------------------------------------------------------
@@ -278,17 +249,7 @@ def test_a_metric_has_three_fixtures_or_more_that_differ(name: str) -> None:
 def test_the_expected_rows_equal_a_computation_without_sql(name: str) -> None:
     for case, data in fixtures(name).items():
         wanted = expected_rows(name, data["inputs"])
-        given = as_series(data["expected"], SHAPES[name][3], name)
-        assert set(given) == set(wanted), f"{case}: other periods"
-        tolerance = exact(data["tolerance"].get("abs", 0))
-        for start, value in wanted.items():
-            shown = given[start]
-            if value is None or shown is None:
-                assert shown == value, f"{case} {start}: {shown} instead of {value}"
-            else:
-                assert abs(shown - value) <= tolerance, (
-                    f"{case} {start}: {float(shown)} instead of {float(value)}"
-                )
+        assert_expected(name, SHAPES[name][3], wanted, data, case)
 
 
 @pytest.mark.parametrize("name", SHAPES)
@@ -340,32 +301,11 @@ def test_the_second_computation_rounds_half_away_from_zero() -> None:
 
 @pytest.fixture(scope="module")
 def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Results[int, Done]]:
-    """`harness metrics test` on groups of metrics, side by side in copies of their own."""
-    folder = tmp_path_factory.mktemp("retail-pack")
-    names = sorted(SHAPES)
-
-    def run(index: int) -> Done:
-        root = root_copy(folder / f"project-{index}")
-        refs = [f"retail-ecommerce/{name}" for name in names[index::GROUPS]]
-        return harness(root, "metrics", "test", *refs)
-
-    jobs = {index: (lambda index=index: run(index)) for index in range(GROUPS)}
-    yield parallel(jobs, workers=GROUPS)
+    yield pack_checks.run_groups(tmp_path_factory.mktemp("retail-pack"), NAME, sorted(SHAPES))
 
 
 @pytest.mark.parametrize("name", sorted(SHAPES))
 def test_a_metric_passes_its_fixtures_through_both_bindings(
     runs: Results[int, Done], name: str
 ) -> None:
-    cases = set(fixtures(name))
-    done = runs[sorted(SHAPES).index(name) % GROUPS]
-    assert done.code in (0, 1), done.text
-    data = done.data
-    assert data["bindings"] == DEFAULT_BINDINGS
-    ref = f"retail-ecommerce/{name}@1"
-    mine = [case for case in data["cases"] if case["metric"] == ref]
-    assert {(case["binding"], case["case"]) for case in mine} == {
-        (binding, case) for binding in DEFAULT_BINDINGS for case in cases
-    }
-    assert [case for case in mine if not case["passed"]] == []
-    assert [item for item in data["disagreements"] if item["metric"] == ref] == []
+    pack_checks.assert_passed(runs, NAME, sorted(SHAPES), name)

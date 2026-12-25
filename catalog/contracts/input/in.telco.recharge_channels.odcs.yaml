@@ -1,0 +1,48 @@
+# Input contract: the recharges that marts read. Implements the pack entity `recharges`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.recharge_channels
+name: int_recharge_channels
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per recharge with its reporting channel.
+  usage: Group by recharge_date for business days and by recharged_at for the UTC hours of the legacy report.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: int_recharge_channels
+    physicalName: int_recharge_channels
+    physicalType: table
+    quality:
+      - {id: recharge_channels_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: recharge_channels_pk, type: library, metric: duplicateValues, arguments: {properties: [recharge_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: recharge_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Recharge key."}
+      - {name: subscriber_id, logicalType: integer, required: true, classification: internal, description: "Subscriber that was recharged."}
+      - {name: recharged_at, logicalType: timestamp, required: true, classification: internal, description: "Time of the recharge in UTC."}
+      - {name: recharge_date, logicalType: date, required: true, classification: internal, description: "Business date of the recharge in Vietnam (UTC+7)."}
+      - {name: channel, logicalType: string, required: true, classification: internal, description: "Reporting channel (ref.telco.recharge_channel_map); OTHER for a code without a row."}
+      - {name: amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount of the recharge, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.telco.int_recharge_channels
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: telco/recharges@1
+  - property: harness.columnMap
+    value:
+      recharge_id: recharge_id
+      subscriber_id: subscriber_id
+      recharged_at: recharged_at
+      recharge_date: recharge_date
+      channel: channel
+      amount: amount
+      currency_code: {const: VND}

@@ -1,0 +1,40 @@
+# packs/telco/metrics/recharge_amount.yaml - canonical, tool-neutral definition (D-004).
+id: recharge_amount
+version: 1.0.0
+type: simple
+entity: recharges
+name_en: Recharge amount
+name_vi: Tổng tiền nạp
+description_en: Sum of the amounts subscribers paid to top up their balance, by the local business date of the recharge.
+description_vi: Tổng số tiền thuê bao đã nạp vào tài khoản, tính theo ngày nghiệp vụ tại địa phương của lần nạp.
+measure: {agg: sum, expr: amount}
+filters: []
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: recharge_date
+grain: day
+unit: currency
+currency: {column: currency_code}
+edge_cases:
+  - >-
+    It is money received, not revenue: the credit becomes revenue when it is used or expires. Never add it
+    to usage_revenue, which would count prepaid money twice.
+  - >-
+    The day is the local business day. A recharge at 17:00 UTC is on the next day in Asia/Ho_Chi_Minh, and
+    on the last day of a month it is in the next month.
+  - >-
+    The amount is what the subscriber paid. Bonus credit from a promotion is not in it; some operators
+    report the credited value, which is higher.
+  - Recharges in the channel OTHER count. Leaving them out makes the total too low.
+  - >-
+    Test SIMs are not filtered here, because the entity has no such flag; a report without them removes
+    them in its input.
+  - Rounding to 2 decimals happens after the sum, never per recharge.
+  - A day without a recharge gives no row, not a zero.
+fixtures:
+  - fixtures/recharge_amount/basic.yaml
+  - fixtures/recharge_amount/local_day_boundary.yaml
+  - fixtures/recharge_amount/other_channel.yaml
+  - fixtures/recharge_amount/rounding_after_sum.yaml
+synonyms_en: [top-up amount, recharge value, top-up value, refill amount]
+synonyms_vi: [doanh số nạp tiền, số tiền nạp, giá trị nạp thẻ, tiền nạp tài khoản]
+owner_sme: telco-sme@example.com

@@ -1,0 +1,16 @@
+# Written by hand: no metric covers the step from staging to the joined usage.
+id: rec.l2.telco.usage_days
+level: L2
+description: The join of usage, subscribers and test SIMs keeps every row of usage once.
+owner: telco-owner@example.com
+severity: high
+left: {ref: in.telco.usage}
+right: {ref: in.telco.usage_days}
+grain: [usage_month_date]
+left_grain_expr: {usage_month_date: "date_trunc('month', usage_date)"}
+right_grain_expr: {usage_month_date: "date_trunc('month', usage_date)"}
+counts: true
+measures:
+  - {name: charge_amount, left_expr: sum(charge_amount), right_expr: sum(charge_amount)}
+  - {name: voice_minutes, left_expr: sum(voice_minutes), right_expr: sum(voice_minutes)}
+  - {name: data_mb, left_expr: sum(data_mb), right_expr: sum(data_mb)}

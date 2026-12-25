@@ -1,0 +1,26 @@
+# Reference entity `recharges` of the telco pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.telco.recharges
+name: recharges
+version: 1.0.0
+status: active
+domain: revenue
+description:
+  purpose: One row per successful recharge (top-up) of a subscriber, with its reporting channel.
+  limitations: >-
+    Failed and reversed recharges are left out upstream. The amount is what the subscriber paid, without
+    bonus credit, and it is no revenue yet: revenue comes when the credit is used. The channel is mapped
+    upstream; a source code without a mapping becomes OTHER and keeps its row.
+schema:
+  - name: recharges
+    physicalType: table
+    properties:
+      - {name: recharge_id, logicalType: integer, required: true, primaryKey: true, description: "Recharge identifier. A message the gateway sends twice has one row."}
+      - {name: subscriber_id, logicalType: integer, required: true, description: "Subscriber whose balance was topped up, who may not be the one who paid."}
+      - {name: recharged_at, logicalType: timestamp, required: true, description: "Time of the recharge in UTC."}
+      - {name: recharge_date, logicalType: date, required: true, description: "Business date of recharged_at in the business timezone of the report. 2026-05-31T17:00:00Z is on 2026-06-01 in Asia/Ho_Chi_Minh."}
+      - {name: channel, logicalType: string, required: true, description: "Reporting channel, for example USSD, MOBILE_APP, SCRATCH_CARD or BANKING; OTHER when the source code has no mapping."}
+      - {name: amount, logicalType: number, required: true, description: "Amount paid, above 0. In currency_code."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the amount, for example VND."}

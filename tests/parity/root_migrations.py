@@ -1,23 +1,36 @@
-"""The three retail migrations of this repository: their cases, measures and metrics, by hand.
+"""The migrations of this repository with a solution: their cases, measures and metrics, by hand.
 
 `root_support.RootChecks` compares the committed evidence with them. The numbers come from the
-golden answers of the demo estate, `tests/golden/legacy/<ID>/<case>.report.csv`.
+golden answers of the demo estate, `tests/golden/legacy/<ID>/`: `<case>.report.csv` is what people
+read, `<case>.oracle.csv` what the legacy object returned. The retail workbooks keep the grain of
+the object, so their reports are the answer of a case. The telco workbooks add prefixes and hours
+up, so there it is the legacy rows after the postfilter and the `legacy_expr` of the manifest.
 """
 
 from __future__ import annotations
 
 import csv
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "conformance" / "verify"))
 
 from verify_support import folder_of  # noqa: E402
 
+type Row = dict[str, str]
+type Answer = Literal["report", "oracle"]  # which golden file
+
 SNAPSHOT = "workbook_snapshot"  # compared as well when the manifest names one (SPEC 6.6)
+
+
+def unchanged(row: Row) -> Row | None:
+    """The golden row is what the case compares."""
+    return row
 
 
 @dataclass(frozen=True)
@@ -35,6 +48,9 @@ class Root:
     snapshots: tuple[str, ...] = ()  # the cases also compared with the workbook
     # Measures whose target is rounded before it is added: allowed distance of a total per row.
     rounded: dict[str, Decimal] = field(default_factory=dict)
+    answer: Answer = "report"
+    # What the manifest does to a legacy row: the postfilter (None: left out) and `legacy_expr`.
+    prepared: Callable[[Row], Row | None] = unchanged
 
     @property
     def folder(self) -> str:
@@ -55,9 +71,10 @@ class Root:
         """`diffs/<case>.csv` for the oracle of the manifest, `<case>.<mode>.csv` for the other."""
         return f"{case}.csv" if mode == self.mode else f"{case}.{mode}.csv"
 
-    def golden(self, case: str) -> list[dict[str, str]]:
-        """The answer of a case: what the business saw."""
-        return golden_file(self.id, self.cases[case])
+    def golden(self, case: str) -> list[Row]:
+        """The answer of a case at the grain of the parity keys."""
+        rows = golden_file(self.id, self.cases[case], self.answer)
+        return [kept for row in rows if (kept := self.prepared(row)) is not None]
 
     def total(self, case: str, measure: str) -> Decimal:
         """The total of a measure in the golden answer."""
@@ -65,9 +82,9 @@ class Root:
         return sum((Decimal(row[column]) for row in self.golden(case)), Decimal(0))
 
 
-def golden_file(migration: str, name: str) -> list[dict[str, str]]:
-    """The rows of `tests/golden/legacy/<ID>/<name>.report.csv`."""
-    path = ROOT / "tests" / "golden" / "legacy" / migration / f"{name}.report.csv"
+def golden_file(migration: str, name: str, answer: Answer = "report") -> list[Row]:
+    """The rows of `tests/golden/legacy/<ID>/<name>.<answer>.csv`."""
+    path = ROOT / "tests" / "golden" / "legacy" / migration / f"{name}.{answer}.csv"
     with path.open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
 
@@ -109,4 +126,60 @@ RET_003 = Root(
     keys=("StoreCode",),
     attributes=("StoreName",),
 )
-ROOTS = {root.id: root for root in (RET_001, RET_002, RET_003)}
+
+
+TEST_SIMS = ("840098", "840099")  # the sheet `SIM test` of the workbook of TEL-001
+
+
+def without_test_sims_in_thousand_vnd(row: Row) -> Row | None:
+    """The postfilter of TEL-001 and `RevenueVND / 1000`, what the workbook does to the rows."""
+    if row["MsisdnPrefix"] in TEST_SIMS:
+        return None
+    return row | {"RevenueVND": str(Decimal(row["RevenueVND"]) / 1000)}
+
+
+TEL_001 = Root(
+    id="TEL-001",
+    mode="emulated",
+    cases={"h1_2026": "h1_2026", "feb_boundary": "feb_boundary"},
+    measures={name: name for name in ("RevenueVND", "AvgDailyActives")},
+    refs=frozenset(
+        f"telco/{name}@1"
+        for name in (
+            "usage_revenue",
+            "active_subscriber_days",
+            "average_daily_active_subscribers",
+            "arpu",
+        )
+    ),
+    contract="mart.telco.arpu_monthly",
+    keys=("ReportMonth", "MsisdnPrefix"),
+    answer="oracle",
+    prepared=without_test_sims_in_thousand_vnd,
+)
+TEL_002 = Root(
+    id="TEL-002",
+    mode="emulated",
+    cases={"jun_2026": "jun_2026", "feb_2026_boundary": "feb_2026"},
+    measures={name: name for name in ("ActiveAtStart", "ChurnedCount", "ChurnRate")},
+    refs=frozenset(
+        f"telco/{name}@1"
+        for name in ("opening_active_subscribers", "churned_subscribers", "churn_rate")
+    ),
+    contract="mart.telco.churn_monthly",
+    keys=("MonthEnd", "SubscriptionType"),
+    answer="oracle",
+)
+TEL_003 = Root(
+    id="TEL-003",
+    mode="emulated",
+    cases={"h1_2026": "h1_2026", "first_of_june_boundary": "first_of_june"},
+    measures={name: name for name in ("RechargeCount", "AmountVND")},
+    refs=frozenset({"telco/recharge_count@1", "telco/recharge_amount@1"}),
+    contract="mart.telco.recharge_hourly",
+    keys=("RechargeHourUtc", "Channel"),
+    answer="oracle",
+)
+RETAIL = {root.id: root for root in (RET_001, RET_002, RET_003)}
+TELCO = {root.id: root for root in (TEL_001, TEL_002, TEL_003)}
+ROOTS = RETAIL | TELCO

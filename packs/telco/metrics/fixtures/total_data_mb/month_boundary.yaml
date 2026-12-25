@@ -1,0 +1,16 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   101: 800 MB from 2026-06-30T15:00:00Z = 22:00 local on 06-30 -> 06-30
+#   101: 1200 MB from 2026-06-30T17:00:00Z = 00:00 local on 07-01 -> 07-01
+#   102: 300 MB on 07-01
+# 2026-06-30: 800; 2026-07-01: 1200 + 300 = 1500
+description: >-
+  Data used after local midnight counts in the next month.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-06-30", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 800, charge_amount: 2400, currency_code: VND}
+    - {usage_date: "2026-07-01", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 1200, charge_amount: 3600, currency_code: VND}
+    - {usage_date: "2026-07-01", subscriber_id: 102, msisdn_prefix: "840011", subscription_type: POSTPAID, is_test_sim: false, voice_minutes: 6, data_mb: 300, charge_amount: 2000, currency_code: VND}
+expected:
+  - {usage_date: "2026-06-30", total_data_mb: 800}
+  - {usage_date: "2026-07-01", total_data_mb: 1500}
+tolerance: {abs: 0}

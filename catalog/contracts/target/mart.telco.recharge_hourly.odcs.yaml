@@ -1,0 +1,98 @@
+# Target contract: the output port that replaces TEL-003.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.telco.recharge_hourly
+name: mart_recharge_hourly
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: Count and amount of recharges by hour and channel, with the business date in Vietnam. Replaces TEL-003.
+  usage: Group by recharge_date for daily reports; the hour is UTC. Both measures can be added.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_recharge_hourly
+    physicalName: mart_recharge_hourly
+    physicalType: table
+    quality:
+      - {id: recharge_hourly_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: recharge_hourly_pk, type: library, metric: duplicateValues, arguments: {properties: [recharge_hour_at, channel]}, mustBe: 0, severity: error}
+    properties:
+      - name: recharge_hour_at
+        logicalType: timestamp
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: Start of the hour of the recharges in UTC.
+      - name: channel
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: Reporting channel; OTHER for source codes that nobody has mapped.
+      - name: recharge_date
+        logicalType: date
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: Business date of that hour in Vietnam (UTC+7).
+      - name: recharge_count
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: recharges, locale: en}
+          - {synonym: number of top-ups, locale: en}
+          - {synonym: số lượt nạp tiền, locale: vi}
+        classification: internal
+        description: Number of recharges.
+        customProperties:
+          - {property: harness.metricRef, value: telco/recharge_count@1}
+          - {property: harness.controlTotal, value: true}
+      - name: recharge_amount
+        logicalType: number
+        physicalType: "decimal(38,2)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: recharge value, locale: en}
+          - {synonym: top-up amount, locale: en}
+          - {synonym: số tiền nạp, locale: vi}
+          - {synonym: doanh thu nạp tiền, locale: vi}
+        classification: internal
+        description: "Amount of the recharges, currency VND."
+        customProperties:
+          - {property: harness.metricRef, value: telco/recharge_amount@1}
+          - {property: harness.controlTotal, value: true}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.telco.tel_003_vw_export_recharge_daily@1.0.0
+  - property: harness.transform
+    value: tr.mart.telco.recharge_hourly
+  - property: harness.retentionClass
+    value: standard_7y

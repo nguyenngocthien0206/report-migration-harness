@@ -1,0 +1,52 @@
+# Input contract: the usage that marts read. Implements the pack entity `usage_daily`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.usage_days
+name: int_usage_days
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per subscriber and day with usage, with the prefix and type of the number and the mark of test SIMs.
+  usage: One row is one active subscriber on one day. Leave out is_test_sim in every report on real subscribers.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: int_usage_days
+    physicalName: int_usage_days
+    physicalType: table
+    quality:
+      - {id: usage_days_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: usage_days_pk, type: library, metric: duplicateValues, arguments: {properties: [usage_date, subscriber_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: usage_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Day of the usage (local)."}
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Subscriber that used the service."}
+      - {name: msisdn_prefix, logicalType: string, required: true, classification: internal, description: "First 6 digits of the phone number: country code and operator prefix. The full number stays in landing."}
+      - {name: subscription_type, logicalType: string, required: true, classification: internal, description: "PREPAID or POSTPAID, as it is today."}
+      - {name: is_test_sim, logicalType: boolean, required: true, classification: internal, description: "True when the prefix is on the list of test SIMs on that day (ref.telco.test_sim_prefix)."}
+      - {name: voice_minutes, logicalType: integer, required: true, classification: internal, description: "Minutes of calls of the day."}
+      - {name: data_mb, logicalType: integer, required: true, classification: internal, description: "Data of the day in megabytes."}
+      - {name: charge_amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount charged for the usage of the day, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.telco.int_usage_days
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: telco/usage_daily@1
+  - property: harness.columnMap
+    value:
+      usage_date: usage_date
+      subscriber_id: subscriber_id
+      msisdn_prefix: msisdn_prefix
+      subscription_type: subscription_type
+      is_test_sim: is_test_sim
+      voice_minutes: voice_minutes
+      data_mb: data_mb
+      charge_amount: charge_amount
+      currency_code: {const: VND}

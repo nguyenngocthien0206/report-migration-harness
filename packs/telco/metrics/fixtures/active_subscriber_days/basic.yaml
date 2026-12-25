@@ -1,0 +1,12 @@
+# Normal case, one month and one prefix.
+# 2026-02-10: 101, 102 and 103 have usage -> 3
+description: >-
+  Three subscribers with usage on one day.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-10", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 300, charge_amount: 4000, currency_code: VND}
+    - {usage_date: "2026-02-10", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 800, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-10", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 7, data_mb: 0, charge_amount: 1000, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-10", active_subscriber_days: 3}
+tolerance: {abs: 0}

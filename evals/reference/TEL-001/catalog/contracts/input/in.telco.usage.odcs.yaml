@@ -1,0 +1,36 @@
+# Input contract: the usage per subscriber and day as the source has it.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.usage
+name: stg_bssdb__usage_daily
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per subscriber and day with usage.
+  usage: Test SIMs are still here; in.telco.usage_days marks them.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: stg_bssdb__usage_daily
+    physicalName: stg_bssdb__usage_daily
+    physicalType: view
+    quality:
+      - {id: usage_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: usage_pk, type: library, metric: duplicateValues, arguments: {properties: [usage_date, subscriber_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: usage_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Day of the usage (local)."}
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Subscriber that used the service."}
+      - {name: voice_minutes, logicalType: integer, required: true, classification: internal, description: "Minutes of calls of the day."}
+      - {name: data_mb, logicalType: integer, required: true, classification: internal, description: "Data of the day in megabytes."}
+      - {name: charge_amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount charged for the usage of the day, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.telco.stg_bssdb__usage_daily
+  - property: harness.retentionClass
+    value: standard_3y

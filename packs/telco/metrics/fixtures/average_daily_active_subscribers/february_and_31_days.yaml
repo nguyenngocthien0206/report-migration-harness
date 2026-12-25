@@ -1,0 +1,26 @@
+# The same usage in February (28 days) and March (31 days): 7 active days each.
+#   101 on 4 days, 102 on 3 days = 7
+# 2026-02-01: 7 / 28 = 0.25
+# 2026-03-01: 7 / 31 = 0.225806... -> 0.2258
+description: >-
+  Equal usage gives a lower daily average in a longer month.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-02", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-03", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-04", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-02", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-03", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-04", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-03-02", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-03-03", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-03-04", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-03-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-03-02", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-03-03", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-03-04", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-01", average_daily_active_subscribers: 0.25}
+  - {usage_date: "2026-03-01", average_daily_active_subscribers: 0.2258}
+tolerance: {abs: 0}

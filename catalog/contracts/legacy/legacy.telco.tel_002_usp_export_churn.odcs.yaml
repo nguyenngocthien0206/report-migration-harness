@@ -1,0 +1,64 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.telco.tel_002_usp_export_churn
+name: tel_002_usp_export_churn
+version: 1.0.0
+status: deprecated
+domain: telco
+description:
+  purpose: Result set of procedure dbo.usp_ExportChurn, pasted into the workbook "Churn.xlsx".
+  limitations: >-
+    Reads dbo.SubscriberDaily, which the nightly procedure dbo.usp_LoadSubscriberDaily fills, so both days of
+    the month must have been loaded. Counts test SIMs. The workbook only draws a chart.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - server: bssdb-legacy
+    type: sqlserver
+    host: legacy-sql02                   # label only; the real address is the secret BSSDB_URL
+    database: BssDB
+    schema: dbo
+schema:
+  - name: usp_ExportChurn
+    physicalName: usp_ExportChurn
+    physicalType: query                  # a result set, not a table (Q-003)
+    properties:
+      - name: MonthEnd
+        logicalType: date
+        required: true
+        classification: internal
+        description: "The parameter @MonthEnd, last day of the month."
+      - name: SubscriptionType
+        logicalType: string
+        required: true
+        classification: internal
+        description: "PREPAID or POSTPAID."
+      - name: ActiveAtStart
+        logicalType: integer
+        required: true
+        classification: internal
+        description: "Subscribers with the operator on the first day of the month and a recharge in the 90 days before."
+      - name: ChurnedCount
+        logicalType: integer
+        required: true
+        classification: internal
+        description: "Those of ActiveAtStart that had a churn reason, or no recharge for 90 days, on @MonthEnd."
+      - name: ChurnRate
+        logicalType: number
+        required: false
+        classification: internal
+        description: "ChurnedCount divided by ActiveAtStart, 4 decimals. Empty without a base."
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "BssDB.dbo.usp_ExportChurn#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/Churn.xlsx"]

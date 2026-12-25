@@ -1,0 +1,16 @@
+# TEL-003: recharges with their reporting channel.
+id: tr.intermediate.telco.int_recharge_channels
+layer: intermediate
+pattern: select
+description: One row per recharge with its reporting channel; codes nobody has mapped are OTHER.
+output:
+  contract: in.telco.recharge_channels
+  name: int_recharge_channels
+inputs:
+  recharges: in.telco.recharges
+  channels: ref.telco.recharge_channel_map
+sql: int_recharge_channels.sql
+materialization: table
+grain: [recharge_id]
+owner: telco-owner@example.com
+binding_hints: {}

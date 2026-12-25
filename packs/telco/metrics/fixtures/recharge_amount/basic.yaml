@@ -1,0 +1,11 @@
+# Normal case. Amounts in VND.
+# 2026-02-10: 50000 + 100000 = 150000
+description: >-
+  Two recharges on one day through two channels.
+inputs:
+  recharges:
+    - {recharge_id: 1, subscriber_id: 101, recharged_at: "2026-02-10T02:15:00Z", recharge_date: "2026-02-10", channel: USSD, amount: 50000, currency_code: VND}
+    - {recharge_id: 2, subscriber_id: 102, recharged_at: "2026-02-10T08:40:00Z", recharge_date: "2026-02-10", channel: BANKING, amount: 100000, currency_code: VND}
+expected:
+  - {recharge_date: "2026-02-10", recharge_amount: 150000}
+tolerance: {abs: 0}

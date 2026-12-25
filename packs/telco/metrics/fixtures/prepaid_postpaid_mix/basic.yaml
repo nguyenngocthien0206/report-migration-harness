@@ -1,0 +1,17 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Normal case, June 2026, both types.
+#   prepaid: 101, 102 T/T/T, 103 F/F/T active at the end = 3; 104 T/T/F lost
+#   postpaid: 201 T/T/T = 1
+# 2026-06-01: 3 / (3 + 1) = 0.75
+description: >-
+  Three of four active subscribers are prepaid.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-06-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 103, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 104, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 201, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-06-01", prepaid_postpaid_mix: 0.75}
+tolerance: {abs: 0}

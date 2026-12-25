@@ -14,3 +14,7 @@ functions:
   monday_of: "toMonday({0})"
   # round on Float64 is half to even; as a decimal it rounds half away from zero (D-038). Q-035
   round: "round(CAST({0} AS Decimal(38, 9)), {1})"
+  # toStartOfHour returns DateTime unless a setting says otherwise; the cast gives the type of the typemap.
+  hour_start: "CAST(toStartOfHour({0}) AS DateTime64(6, 'UTC'))"
+  # substring counts bytes.
+  substring: "substringUTF8({0}, {1}, {2})"

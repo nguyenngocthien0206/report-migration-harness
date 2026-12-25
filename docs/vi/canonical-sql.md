@@ -45,9 +45,9 @@ Danh mục nằm ở [`platforms/_canonical/functions.yaml`](../../platforms/_ca
 | --- | --- |
 | Null | `coalesce`, `nullif` |
 | Số | `round`, `round_half_even` (không có trên Fabric), `abs`, `greatest`, `least`, `safe_divide` |
-| Ngày | `date_trunc`, `date_trunc_week`, `week_of_year`, `format_year_month`, `date_add`, `date_diff` |
+| Ngày | `date_trunc`, `date_trunc_week`, `week_of_year`, `format_year_month`, `date_add`, `date_diff`, `hour_start` |
 | Múi giờ | `to_local`, `to_utc` |
-| Chữ | `trim`, `lower`, `upper`, `concat`, `surrogate_key` |
+| Chữ | `trim`, `lower`, `upper`, `concat`, `substring`, `surrogate_key` |
 | Hàm gộp | `sum`, `count`, `min`, `max`, `avg` |
 | Hàm cửa sổ | `row_number`, `rank`, `dense_rank`, `lag`, `lead` |
 
@@ -59,6 +59,8 @@ Những ý nghĩa khác với một số nền tảng:
 - `date_trunc`, `date_add` và `date_trunc_week` trả về kiểu date. Đơn vị là `day`, `week`, `month`, `quarter`, `year`. Một `week` bắt đầu từ thứ Hai (ISO); `date_trunc_week(d, 'sunday')` cho tuần bắt đầu từ Chủ nhật.
 - `date_diff(unit, start, end)` đếm số mốc đã vượt qua, nên `date_diff('month', '2026-01-31', '2026-02-01')` ra 1. Hàm không nhận `week`.
 - `to_local` đọc timestamp theo UTC và trả về giờ địa phương của một múi giờ; `to_utc` làm ngược lại. Lúc đổi giờ, giờ bị bỏ qua được đọc theo độ lệch trước khi đổi, còn giờ lặp lại được đọc là lần thứ hai. Tài liệu của BigQuery và Fabric chọn cách khác, nên những thời điểm này có thể cho kết quả khác trên hai nền tảng đó cho tới khi Q-035 được giải quyết trong `platform-rendering`.
+- `hour_start` trả về đầu giờ dưới dạng timestamp; `date_trunc` luôn trả về ngày nên không có đơn vị `hour`. Hàm không đổi múi giờ.
+- `substring(text, start, length)` đếm theo ký tự, bắt đầu từ 1. Vị trí bắt đầu nhỏ hơn 1 hoặc độ dài âm, khi viết thẳng bằng số, sẽ không qua được bước kiểm tra, vì mỗi nền tảng xử lý một kiểu.
 - `surrogate_key` băm các đối số bằng SHA-256 thành chuỗi hex chữ thường. Đối số null được viết là `\N`, các đối số nối với nhau bằng `|`.
 
 ## Múi giờ nghiệp vụ

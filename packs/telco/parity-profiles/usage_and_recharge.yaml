@@ -1,0 +1,17 @@
+# packs/telco/parity-profiles/usage_and_recharge.yaml - defaults for parity specs of usage and recharge reports.
+# A manifest names it in `parity.profile`; values set in the manifest win.
+name: usage_and_recharge
+description_en: >-
+  Reports that add up recharges or usage by hour, day, month, channel or number prefix, with amounts in
+  VND, counts, minutes and megabytes. Keys must match exactly, every measure must be equal, and totals are
+  checked: a difference points to a day in the wrong time zone, a channel mapping, a test SIM or a missing
+  file of the source, never to a tolerance.
+description_vi: >-
+  Báo cáo cộng dồn nạp tiền hoặc sử dụng dịch vụ theo giờ, ngày, tháng, kênh hoặc đầu số, có số tiền bằng
+  VND, số lượt, số phút và dung lượng MB. Khóa phải khớp tuyệt đối, mọi độ đo phải bằng nhau và số tổng được
+  kiểm tra: chênh lệch là do ngày tính sai múi giờ, bảng ánh xạ kênh, SIM test hoặc thiếu tệp từ hệ thống
+  nguồn, không được xử lý bằng cách nới ngưỡng.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures: {abs_tolerance: 0, rel_tolerance: 0}
+max_key_mismatch: 0
+fail_on_total: true

@@ -7,18 +7,99 @@ reviewers:
 - platform-owner@example.com
 priority: high
 regulatory: false
-status: inventoried
+status: implemented
 history:
 - from: null
   to: inventoried
   at: '2026-12-20T05:06:32Z'
   by: harness
   note: inventory plan --create
+- {from: inventoried, to: extracted, at: "2026-12-25T01:48:30Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
+- {from: extracted, to: analyzed, at: "2026-12-25T03:58:20Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:902721dda95f0d227e113972cca2d3f7a5c8a61dfdc297dcccad4ee39416612c", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-25T04:03:16Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-25T04:03:30Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:4cc0d43cbba01d32ba0f5637858deece5e522ea39f831b8ff83efe15091dc0dd", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-25T04:03:44Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: bssdb
   tool: sqlserver_object
   object: BssDB.dbo.usp_ExportChurn
   dataset: 0
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/churn.workbook.yaml]
+  contract: legacy.telco.tel_002_usp_export_churn
+  oracle:
+    mode: emulated
+    emulation: legacy/emulation.sql
   upstream:
   - object: BssDB.dbo.usp_LoadSubscriberDaily
     decision: transform
+    target_ref: tr.intermediate.telco.int_subscriber_daily
+ingestion:
+- ingestion/bssdb/subscriber.ingest.yaml
+- ingestion/bssdb/port_out.ingest.yaml
+- ingestion/bssdb/recharge.ingest.yaml
+transforms:
+- transforms/staging/telco/stg_bssdb__subscriber.transform.yaml
+- transforms/staging/telco/stg_bssdb__port_out.transform.yaml
+- transforms/staging/telco/stg_bssdb__recharge.transform.yaml
+- transforms/intermediate/telco/int_subscriber_daily.transform.yaml
+- transforms/intermediate/telco/int_subscriber_months.transform.yaml
+- transforms/mart/telco/mart_churn_monthly.transform.yaml
+target:
+  product: target.telco.subscriber-reporting
+  contract: mart.telco.churn_monthly
+  transform: tr.mart.telco.churn_monthly
+  inputs:
+  - in.telco.subscriber_months
+  platforms:
+  - duckdb
+reconciliations:
+- rec.l0.bssdb.subscriber
+- rec.l0.bssdb.port_out
+- rec.l0.bssdb.recharge
+- rec.l1.telco.stg_bssdb__subscriber
+- rec.l1.telco.stg_bssdb__port_out
+- rec.l1.telco.stg_bssdb__recharge
+- rec.l2.telco.port_outs
+- rec.l2.telco.subscriber_daily
+- rec.l2.telco.subscriber_months
+- rec.l2.telco.churn_monthly
+- rec.l4.telco.churn_report
+parity:
+  profile: telco/subscriber_ratios
+  keys:
+    MonthEnd: month_end_date
+    SubscriptionType: subscription_type
+  measures:
+    ActiveAtStart:
+      column: opening_active_subscribers
+      abs_tolerance: 0
+    ChurnedCount:
+      column: churned_subscribers
+      abs_tolerance: 0
+    ChurnRate:
+      column: churn_rate
+  cases:
+  - name: jun_2026
+    legacy_params:
+      MonthEnd: '2026-06-30'
+    target_filter: month_end_date = date '2026-06-30'
+  - name: feb_2026_boundary
+    legacy_params:
+      MonthEnd: '2026-02-28'
+    target_filter: month_end_date = date '2026-02-28'
+presentation:
+- ref: workbook:churn/charts[0]
+  disposition: report
+  note: Column chart of churn_rate by subscription type; for the report spec of report-layer
+distribution:
+- id: TEL-002#dist-1
+  who_ran: role:telco_analyst
+  cadence: monthly, on the first days of the next month
+  parameters: the last day of the month
+  file_naming: Churn.xlsx
+  channel: share_folder
+  audience_groups: [group:telco-retention, group:telco-analysts]
+  evidence: [legacy/bundle.yaml#distribution_hints, analysis.md#distribution]
+  note: The delivery or the retirement is decided before G5 (DLV-001)
+accepted_differences: []

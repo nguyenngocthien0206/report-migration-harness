@@ -1,0 +1,17 @@
+# TEL-001: usage with what the report needs from the subscriber.
+id: tr.intermediate.telco.int_usage_days
+layer: intermediate
+pattern: select
+description: Usage per subscriber and day with the prefix and type of the number and a mark for test SIMs.
+output:
+  contract: in.telco.usage_days
+  name: int_usage_days
+inputs:
+  usage: in.telco.usage
+  subscribers: in.telco.subscribers
+  test_sims: ref.telco.test_sim_prefix
+sql: int_usage_days.sql
+materialization: table
+grain: [usage_date, subscriber_id]
+owner: telco-owner@example.com
+binding_hints: {}

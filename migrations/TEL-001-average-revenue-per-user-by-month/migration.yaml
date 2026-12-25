@@ -7,15 +7,107 @@ reviewers:
 - platform-owner@example.com
 priority: high
 regulatory: false
-status: inventoried
+status: implemented
 history:
 - from: null
   to: inventoried
   at: '2026-12-20T05:06:32Z'
   by: harness
   note: inventory plan --create
+- {from: inventoried, to: extracted, at: "2026-12-25T01:48:25Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
+- {from: extracted, to: analyzed, at: "2026-12-25T03:58:15Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:650309af6bd821607869d7ed13ef22f4ced4e029df31ba5c8a1d52047edf84fd", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-25T04:03:12Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-25T04:03:25Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:1ea93fbe12f89fd1aacf1f13d0fd4fb21868667263f9fd3ec392fb959fc232e6", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-25T04:03:39Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: bssdb
   tool: sqlserver_object
   object: BssDB.dbo.vw_ExportArpu
   dataset: 0
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/arpu.workbook.yaml]
+  contract: legacy.telco.tel_001_vw_export_arpu
+  oracle:
+    mode: emulated
+    postfilter: MsisdnPrefix not in ('840098', '840099')
+ingestion:
+- ingestion/bssdb/usage_daily.ingest.yaml
+- ingestion/bssdb/subscriber.ingest.yaml
+transforms:
+- transforms/staging/telco/stg_bssdb__usage_daily.transform.yaml
+- transforms/staging/telco/stg_bssdb__subscriber.transform.yaml
+- transforms/intermediate/telco/int_usage_days.transform.yaml
+- transforms/mart/telco/mart_arpu_monthly.transform.yaml
+target:
+  product: target.telco.subscriber-reporting
+  contract: mart.telco.arpu_monthly
+  transform: tr.mart.telco.arpu_monthly
+  inputs:
+  - in.telco.usage_days
+  platforms:
+  - duckdb
+reconciliations:
+- rec.l0.bssdb.usage_daily
+- rec.l0.bssdb.subscriber
+- rec.l1.telco.stg_bssdb__usage_daily
+- rec.l1.telco.stg_bssdb__subscriber
+- rec.l2.telco.usage_days
+- rec.l2.telco.arpu_monthly
+- rec.l4.telco.revenue_close
+parity:
+  profile: telco/subscriber_ratios
+  keys:
+    ReportMonth: report_month
+    MsisdnPrefix: msisdn_prefix
+  measures:
+    RevenueVND:
+      column: revenue_thousand_vnd
+      legacy_expr: RevenueVND * 0.001
+      abs_tolerance: 0
+    AvgDailyActives:
+      column: average_daily_active_subscribers
+  cases:
+  - name: h1_2026
+    legacy_filter: ReportMonth >= '2026-01' and ReportMonth < '2026-07'
+    target_filter: report_month >= '2026-01' and report_month < '2026-07'
+  - name: feb_boundary
+    legacy_filter: ReportMonth = '2026-02'
+    target_filter: report_month = '2026-02'
+presentation:
+- ref: workbook:arpu/formulas[0]
+  disposition: mart
+  target_ref: mart.telco.arpu_monthly
+  note: RevenueVND / 1000 is revenue_thousand_vnd; the metrics stay in VND
+- ref: workbook:arpu/pivots/pvtArpu/values[0]
+  disposition: semantic
+  target_ref: telco/usage_revenue@1
+  note: The metric is in VND and the pivot shows thousand VND, a number format of the report
+- ref: workbook:arpu/pivots/pvtArpu/values[1]
+  disposition: semantic
+  target_ref: telco/average_daily_active_subscribers@1
+- ref: workbook:arpu/pivots/pvtArpu/values[2]
+  disposition: semantic
+  target_ref: telco/arpu@1
+  note: The calculated field below
+- ref: workbook:arpu/pivots/pvtArpu/filters[0]
+  disposition: refdata
+  target_ref: ref.telco.test_sim_prefix
+  note: The pivot hides the prefixes of the sheet SIM test; the steward now keeps the list
+- ref: workbook:arpu/pivots/pvtArpu/calculated_fields[0]
+  disposition: semantic
+  target_ref: telco/arpu@1
+  note: RevenueKVND / AvgDailyActives over the sums of a month, in thousand VND; the metric is in VND
+- ref: workbook:arpu/pivots/pvtArpu/layout
+  disposition: report
+  note: One row per month with grand totals; for the report spec of report-layer
+distribution:
+- id: TEL-001#dist-1
+  who_ran: role:telco_analyst
+  cadence: about twice a month
+  parameters: none; the view returns every month
+  file_naming: ARPU.xlsx
+  channel: share_folder
+  audience_groups: [group:telco-product-managers, group:telco-analysts]
+  evidence: [legacy/bundle.yaml#distribution_hints, analysis.md#distribution]
+  note: The delivery or the retirement is decided before G5 (DLV-001)
+accepted_differences: []
