@@ -418,30 +418,28 @@ def test_hours_moved_over_both_edges_of_the_period_are_time() -> None:
     assert edge(AFTER, BEFORE) == "time"
 
 
-def test_hours_missing_at_one_edge_are_time_even_in_the_bucket_other() -> None:
-    """No data follows the last hour, so only one edge shows."""
-    assert edge(BEFORE, []) == "time"
+def test_hours_of_one_edge_only_are_no_moved_period() -> None:
+    """A late load, `<` instead of `<=` and the bucket OTHER look like this too."""
+    assert edge(AFTER, []) == "filters"
+    assert edge([], AFTER) == "filters"
+    assert edge(BEFORE, []) == "reference_data"
 
 
-def test_an_hour_inside_the_period_is_no_moved_edge() -> None:
-    inside = [("2026-06-01T03:00:00", "OTHER")]
-    assert edge([*BEFORE, *inside], []) == "reference_data"
-    assert edge([*AFTER, ("2026-06-01T03:00:00", "BANKING")], []) == "filters"
-
-
-def test_one_hour_alone_proves_no_moved_edge() -> None:
-    assert edge(AFTER[:1], []) == "filters"
+def test_an_hour_inside_the_period_is_no_moved_period() -> None:
+    assert edge([*BEFORE, ("2026-06-01T03:00:00", "BANKING")], AFTER) == "reference_data"
+    assert edge(BEFORE[:1], [*AFTER, ("2026-06-01T03:00:00", "BANKING")]) == "filters"
 
 
 def test_hours_further_than_a_day_away_are_another_filter() -> None:
-    assert edge([*AFTER, ("2026-06-03T00:00:00", "USSD")], []) == "filters"
+    assert edge(BEFORE[:1], [*AFTER, ("2026-06-03T00:00:00", "USSD")]) == "filters"
 
 
-def test_both_kinds_at_the_same_edge_are_no_moved_edge() -> None:
+def test_both_kinds_at_the_same_edge_are_no_moved_period() -> None:
     assert edge(AFTER[:1], AFTER[1:]) == "filters"
+    assert edge(BEFORE[:1], [("2026-05-31T18:00:00", "USSD"), *AFTER]) == "filters"
 
 
 def test_different_values_or_nothing_in_common_say_nothing_about_edges() -> None:
     pair = Difference(SHARED[0], "amount", Decimal(5), Decimal(7))
-    assert edge(AFTER, [], pairs=(pair,)) == "filters"
-    assert edge(AFTER, [], shared=()) == "filters"
+    assert edge(BEFORE[:1], AFTER, pairs=(pair,)) == "filters"
+    assert edge(BEFORE[:1], AFTER, shared=()) == "filters"

@@ -220,10 +220,9 @@ def _edges(
     extra: Collection[tuple[Any, ...]],
     shared: Collection[tuple[Any, ...]],
 ) -> str:
-    """The period starts or ends at another time: every row of one side only lies within a day
-    before or after the rows of both, and each end has too few or too many, never both. One such
-    row alone proves nothing."""
-    if len(missing) + len(extra) < 2 or not shared:
+    """The period moved: one side has rows before those of both, the other side after them, all
+    within a day. Rows at one end only may as well be a late load or another bound."""
+    if not missing or not extra or not shared:
         return ""
     for position, name in enumerate(keys):
         both = _times(position, shared)
@@ -236,11 +235,12 @@ def _edges(
             return ""
         if min(moved) < first - DAY_LONG or max(moved) > last + DAY_LONG:
             return ""
-        if {value < first for value in gone} & {value < first for value in added}:
+        ends = [{value < first for value in side} for side in (gone, added)]
+        if ends not in ([{True}, {False}], [{False}, {True}]):
             return ""
         return (
-            f"every row of one side only is within a day of the first or the last `{name}` that "
-            "both sides have, so the period has other edges"
+            f"one side has rows before the first `{name}` of both and the other side after the "
+            "last, all within a day, so the period moved"
         )
     return ""
 
