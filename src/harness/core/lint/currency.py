@@ -137,6 +137,13 @@ def _parts(project: Project, metric: Artifact) -> Iterator[Finding]:
     if len(fixed) > 1:
         message = f"`{metric.data.get('id')}` mixes amounts in {' and '.join(fixed)}."
         yield finding(metric, ("unit",), RULE, message, "Convert them to one currency first.")
+    open_column = next((str(i["column"]) for i in money if not _code(i) and i.get("column")), None)
+    if fixed and open_column:
+        message = (
+            f"`{metric.data.get('id')}` mixes amounts in {' and '.join(fixed)} with amounts in the "
+            f"currency of the column `{open_column}`, which can be any."
+        )
+        yield finding(metric, ("unit",), RULE, message, "Convert them to one currency first.")
 
 
 def _code(currency: Mapping[str, Any]) -> str | None:

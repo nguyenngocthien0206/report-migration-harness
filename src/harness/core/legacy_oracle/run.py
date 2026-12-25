@@ -91,11 +91,8 @@ def run_oracle(
     shaping = _shaping(context, selected, chosen, typed)
     keys = context.oracle.deduplicate if context.oracle else None
     if keys:
-        # The rows are compared as the legacy returned them, before an expression changes them.
-        if shaping.predicates:
-            rows = _shaped(context, columns, rows, shaping.only_predicates())
+        # First of all: a filter of a case could hide one of two rows that differ (Q-122).
         rows = unique_rows(columns, rows, keys, context.label)
-        shaping = shaping.only_expressions()
     if not shaping.is_empty:
         rows = _shaped(context, columns, rows, shaping)
     columns += shaping.computed(columns)

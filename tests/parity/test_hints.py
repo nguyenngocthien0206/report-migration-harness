@@ -202,14 +202,26 @@ def test_two_values_with_one_factor_may_be_an_accident() -> None:
     assert_category(run(spec(), legacy(*left), target(*right)), "filters")
 
 
+def test_equal_values_or_few_digits_show_no_rate() -> None:
+    """The same change three times is one change, and 3 to 4 fits many factors."""
+    same = [("2026-02", r, Decimal("35000"), 1) for r in ("DN", "HCM", "HN")]
+    right = [(m, r, Decimal("33000"), c) for m, r, _, c in same]
+    assert_category(run(tolerance(abs_tolerance=0), legacy(*same), target(*right)), "filters")
+    few = [(r, Decimal(a), Decimal(b)) for r, a, b in (("DN", 3, 4), ("HCM", 4, 5), ("HN", 5, 7))]
+    left = [("2026-02", r, a, 1) for r, a, _ in few]
+    right = [("2026-02", r, b, 1) for r, _, b in few]
+    result = run(tolerance(abs_tolerance=0), legacy(*left), target(*right))
+    assert "units_currency" not in categories(result), show(result)
+
+
 def test_one_value_with_another_factor_is_not_units_currency() -> None:
     left, right = converted("25745"), converted("25582")
     right[1] = (*right[1][:2], right[1][2] - 100000, right[1][3])
     assert_category(run(spec(), legacy(*left), target(*right)), "filters")
 
 
-@pytest.mark.parametrize("factor", ["2", "3", "0.5"])
-def test_a_whole_number_of_times_is_not_units_currency(factor: str) -> None:
+@pytest.mark.parametrize("factor", ["2", "3", "7", "0.5", "1.5", "0.75"])
+def test_a_factor_that_rows_give_is_not_units_currency(factor: str) -> None:
     """Rows that a join doubles look like this, and no rate does."""
     right = scaled(list(FEB), factor)
     assert_category(run(spec(), legacy(*FEB), target(*right)), "filters")
@@ -309,7 +321,9 @@ def test_reference_data_rows_that_leave_the_bucket() -> None:
 def test_rows_that_move_between_real_values_too_are_filters() -> None:
     """The shape of MKT-002 `any_age`: another lookback changes known channels as well."""
     left, right = orders("UNKNOWN", "DIRECT", "SEARCH"), orders("SEARCH", "VIDEO", "SEARCH")
-    assert_category(run(spec(), legacy(*left), target(*right)), "filters")
+    result = run(spec(), legacy(*left), target(*right))
+    assert_category(result, "filters")
+    assert any("UNKNOWN moved too" in f.hint for f in errors(result)), show(result)
 
 
 # --- 8. filters ---------------------------------------------------------------------------------

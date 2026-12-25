@@ -3,7 +3,8 @@
 A table is covered in one of four ways:
 - an ingestion spec of the migration loads it
 - `legacy.upstream` names it with `decision: ingest_output`, and the migration lists the ingestion
-  spec of `target_ref`, which loads the same data from its files or API (Q-124)
+  spec of `target_ref`, which loads the same data from files or an API and fills no other table
+  (Q-124)
 - `legacy.upstream` names every procedure that fills it with `decision: transform`, and the
   migration lists the transform of each `target_ref`; then what they read has to be covered, and the
   inventory has to know what that is
@@ -13,6 +14,7 @@ A table is covered in one of four ways:
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from typing import Any
 
@@ -83,8 +85,21 @@ def _upstream(manifest: Artifact) -> list[Mapping[str, Any]]:
 
 
 def _replaced(project: Project, manifest: Artifact) -> set[str]:
-    """Legacy tables that a listed ingestion spec or the reference data of a transform replaces."""
-    listed = {str(spec.get("id")) for spec in _ingestion(project, manifest)}
+    """Legacy tables that the reference data of a transform or a load of files or an API replaces.
+
+    A spec that reads a database names its own table, and one spec fills one table (Q-124).
+    """
+    filled = Counter(
+        str(entry["target_ref"])
+        for entry in _upstream(manifest)
+        if entry.get("decision") == "ingest_output"
+    )
+    listed = {
+        name
+        for spec in _ingestion(project, manifest)
+        if not ((spec.get("source") or {}).get("object") or {}).get("table")
+        and filled[name := str(spec.get("id"))] == 1
+    }
     read = {
         str(contract)
         for spec in _transforms(project, manifest)

@@ -9,7 +9,7 @@ snake_case stand-in (`c_1`, `c_2`, ...), which the reference engine table also u
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any
 
 from harness.core.project import Project
@@ -34,14 +34,6 @@ class Shaping:
     def is_empty(self) -> bool:
         """Tell whether the rows stay as the legacy returned them."""
         return not self.predicates and not self.expressions
-
-    def only_predicates(self) -> Shaping:
-        """Return the part that chooses rows."""
-        return replace(self, expressions={})
-
-    def only_expressions(self) -> Shaping:
-        """Return the part that computes measures."""
-        return replace(self, predicates=())
 
     def computed(self, columns: Sequence[str]) -> tuple[str, ...]:
         """Return the measures that are no oracle column: the workbook computes them (Q-123)."""

@@ -216,6 +216,9 @@ PARTS: list[tuple[str, dict[str, Any], dict[str, Any], tuple[str, ...]]] = [
     ("a column converted, the other in dong", FROM_COLUMN, VND, ()),
     ("a column converted, the other in dollars", FROM_COLUMN, USD, ("VND", "USD")),
     ("dollars converted, the other in dollars", FROM_USD, USD, ("VND", "USD")),
+    ("converted, the other in any currency", FROM_USD, COLUMN, ("VND", "currency_code")),
+    ("in dong, the other in any currency", VND, COLUMN, ("VND", "currency_code")),
+    ("both in any currency", COLUMN, COLUMN, ()),
     (
         "converted to two currencies",
         FROM_COLUMN,
@@ -244,6 +247,15 @@ def test_the_parts_of_a_ratio_agree_after_their_conversion(
         refused(root, path, *texts)
     else:
         assert lint_findings(root) == []
+
+
+def test_a_derived_metric_adds_no_unconverted_part(root: Path) -> None:
+    """The case of the problem: dong and an amount in whatever currency the source has."""
+    edit(root, METRIC, money(currency=FROM_USD))
+    add_metric(root, "widget_fees", "simple", unit="currency", currency=COLUMN)
+    expression = "widget_total - widget_fees"
+    path = add_metric(root, "widget_margin", "derived", unit="currency", expression=expression)
+    refused(root, path, "VND", "currency_code")
 
 
 def test_a_nested_converted_part_must_agree_too(root: Path) -> None:

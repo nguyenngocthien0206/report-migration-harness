@@ -162,7 +162,7 @@ Mọi mode đều trả giá trị theo kiểu của result set trong bundle, n�
 
 - `parity.cases[].legacy_filter` chọn các dòng của một case cho view, ví dụ `ReportMonth between '2026-01' and '2026-06'`.
 - `legacy.oracle.postfilter` tái hiện những gì Excel ẩn đi, ví dụ một pivot filter: `CategoryCode <> 'GIFT'`.
-- `legacy.oracle.deduplicate` liệt kê các cột mà báo cáo dùng để bỏ dòng trùng, giống "Remove duplicates" trong Excel: `[OrderID]`. Mỗi khóa giữ lại một dòng, sau cả hai filter trên. Nếu các dòng cùng khóa mà khác nhau ở bất kỳ cột nào thì lệnh fail với mã thoát 1, vì không có gì cho biết báo cáo giữ dòng nào (Q-122).
+- `legacy.oracle.deduplicate` liệt kê các cột mà báo cáo dùng để bỏ dòng trùng, giống "Remove duplicates" trong Excel: `[OrderID]`. Mỗi khóa giữ lại một dòng, trước cả hai filter trên. Nếu các dòng cùng khóa mà khác nhau ở bất kỳ cột nào thì lệnh fail với mã thoát 1, vì không có gì cho biết báo cáo giữ dòng nào (Q-122).
 - `parity.measures.<cột>.legacy_expr` tái hiện một giá trị Excel tính ra, ví dụ `round(NetRevenueRaw, 0)`. Measure có tên không phải cột kết quả thì là một cột mới, ví dụ `ROAS` tính từ hai cột khác (Q-123).
 
 Các filter và `legacy_expr` đều là canonical SQL: chỉ dùng hàm trong catalog, `:Param` cho tham số của case. Chúng gọi các cột kết quả của oracle đúng như bundle ghi. Chúng chạy sau khi đã lấy câu trả lời, nên dùng được cả cho procedure và snapshot. Ngày tháng cần cast: `cast('2026-01-01' as date)`.

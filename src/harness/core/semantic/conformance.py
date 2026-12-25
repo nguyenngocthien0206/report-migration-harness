@@ -172,6 +172,11 @@ def _compared(
 ) -> CaseCheck:
     measure = metric.metric.measure
     agg = measure.agg if measure and metric.metric.type == "simple" else None
+    if agg in ADDITIVE and None in expected and None not in values:
+        # A period that cannot be computed, such as one without a rate, is no 0 (Q-121).
+        result.expected, result.actual = None, _sum(values)
+        result.passed = False
+        return result
     if agg in ADDITIVE:
         result.expected, result.actual = _sum(expected), _sum(values)
     elif agg in ("min", "max"):

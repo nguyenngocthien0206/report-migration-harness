@@ -148,17 +148,26 @@ def test_repeated_rows_are_looked_for_in_the_workbook_too(root: Path) -> None:
         run(root, "RET-001", None, mode="workbook_snapshot")
 
 
-def test_repeated_rows_are_looked_for_after_both_filters(root: Path) -> None:
-    """A region has one row in February, whether the case or the postfilter chooses the month."""
+def test_no_filter_hides_a_row_that_differs(root: Path) -> None:
+    """A region has a row in each month. Whether the case or the postfilter chooses February, the
+    macro saw them all, so nobody knows which one it kept."""
     set_oracle(root, "RET-001", deduplicate=["Region"])
-    _, february = golden_table("RET-001", "feb_boundary")
-    assert list(run(root, "RET-001", "feb_boundary", mode="emulated").rows) == february
+    with pytest.raises(CheckFailedError):
+        run(root, "RET-001", "feb_boundary", mode="emulated")
+    set_oracle(root, "RET-001", postfilter="ReportMonth = '2026-02'")
     with pytest.raises(CheckFailedError):
         run(root, "RET-001", "h1_2026", mode="emulated")
-    set_oracle(root, "RET-001", postfilter="ReportMonth = '2026-02'")
-    assert list(run(root, "RET-001", "h1_2026", mode="emulated").rows) == february
 
 
+def test_an_order_on_both_sides_of_the_edge_of_a_case_is_refused(root: Path) -> None:
+    january, february = (("WEB-000001", day, "SEARCH", "653000") for day in EDGE)
+    snapshot_of(root, [january, february])
+    for case in ("h1_2026", "feb_boundary"):
+        with pytest.raises(CheckFailedError, match="WEB-000001"):
+            run(root, "MKT-002", case)
+
+
+EDGE = ("2026-01-31", "2026-02-01")
 ROW = ("WEB-000001", "2026-06-15", "SEARCH", "653000")
 OTHERS = {
     "date": ("WEB-000001", "2026-06-16", "SEARCH", "653000"),

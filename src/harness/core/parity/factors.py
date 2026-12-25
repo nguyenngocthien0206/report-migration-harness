@@ -8,8 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
+from fractions import Fraction
 
-FACTOR_VALUES = 3  # so many values of one column show that the factor is no accident
+FACTOR_VALUES = 3  # so many different values of a column show that the factor is no accident
+EXACT = Decimal("0.001")  # and they have enough digits to tell it within 0.1 %
+SMALL = 5  # rows that a join repeats or a filter drops give factors such as 2, 3/2 or 2/3
 
 type Pair = tuple[Decimal, Decimal]
 
@@ -18,18 +21,18 @@ def one_factor(columns: Mapping[str, Sequence[Pair]]) -> tuple[str, Decimal] | N
     """The column with the most exact factor and the factor, or None when some column has none.
 
     `columns` holds the legacy and the target value of every difference. Each column has a factor of
-    its own, because a ratio to a converted amount moves the other way. A whole number of times is
-    no rate: a join that doubles the rows gives it.
+    its own, because a ratio to a converted amount moves the other way. A fraction of
+    small numbers is no rate: rows that are there twice or not at all give it.
     """
     found = []
     for column, pairs in sorted(columns.items()):
         bounds = factor_bounds(pairs)
-        if bounds is None or bounds[0] <= 1 <= bounds[1] or _whole(*bounds):
+        if bounds is None or bounds[0] <= 1 <= bounds[1] or _of_rows(*bounds):
             return None
         found.append((bounds[1] - bounds[0], column, (bounds[0] + bounds[1]) / 2))
-    if not any(len(pairs) >= FACTOR_VALUES for pairs in columns.values()):
+    width, column, factor = min(found)
+    if width > EXACT * factor or len({a for a, _ in columns[column]}) < FACTOR_VALUES:
         return None
-    _, column, factor = min(found)
     return column, factor
 
 
@@ -51,7 +54,8 @@ def _half_unit(values: Sequence[Decimal]) -> Decimal:
     return Decimal(1).scaleb(min(0, *(e for e in exponents if isinstance(e, int)))) / 2
 
 
-def _whole(low: Decimal, high: Decimal) -> bool:
-    middle = (low + high) / 2
-    times = max(middle, 1 / middle).to_integral_value()
-    return low <= times <= high or low <= 1 / times <= high
+def _of_rows(low: Decimal, high: Decimal) -> bool:
+    """True for a factor such as 2, 3/2 or 2/3, which repeated or dropped rows give."""
+    near = Fraction((low + high) / 2).limit_denominator(SMALL)
+    simple = near.numerator <= SMALL or near.denominator == 1
+    return simple and Fraction(low) <= near <= Fraction(high)

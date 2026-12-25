@@ -72,9 +72,14 @@ def converted_metric(root: Path) -> None:
         [sold(1, 11, "USD")],
         [{"order_date": DAY, METRIC: 260000}],
     )
-    for data_of in (in_dong, in_dollars):
+    unknown = fixture(
+        "An order without a value: the day is empty, as a month without a rate would be.",
+        [sold(1, 11, "VND") | {"gross_amount_incl_tax": None}],
+        [{"order_date": DAY, METRIC: None}],
+    )
+    for data_of in (in_dong, in_dollars, unknown):
         data_of["inputs"][RATES] = [rate("2026-02-01", 26000)]
-    add_metric(root, data, {"in_dong": in_dong, "in_dollars": in_dollars})
+    add_metric(root, data, {"in_dong": in_dong, "in_dollars": in_dollars, "unknown": unknown})
     replace_in(root / MART_CONTRACT, "value: retail-ecommerce/net_revenue@1", f"value: {REF}")
 
 
@@ -83,9 +88,15 @@ def changed_formula(root: Path) -> None:
     replace_in(root / MART_SQL, "gross_amount / 1.1", "gross_amount")
 
 
+def null_is_zero(root: Path) -> None:
+    converted_metric(root)
+    replace_in(root / MART_SQL, "gross_amount / 1.1", "coalesce(gross_amount, 0) / 1.1")
+
+
 SCENARIOS: dict[str, Callable[[Path], None]] = {
     "converted metric": converted_metric,
     "changed formula": changed_formula,
+    "null is zero": null_is_zero,
 }
 
 
@@ -124,3 +135,11 @@ def test_a_wrong_mart_still_fails_on_those_amounts(outcomes: Results[str, Done])
     named = [f for f in found["findings"] if f["rule"] == "V8/fixture" and REF in f["message"]]
     assert len(named) == 1, found["findings"]
     assert "in_dong" in named[0]["message"]
+
+
+def test_a_mart_with_0_where_the_metric_has_no_value_fails(outcomes: Results[str, Done]) -> None:
+    found = v8(outcomes["null is zero"])
+    assert found["status"] == "fail", found
+    named = [f for f in found["findings"] if f["rule"] == "V8/fixture" and REF in f["message"]]
+    assert len(named) == 1, found["findings"]
+    assert "unknown" in named[0]["message"]

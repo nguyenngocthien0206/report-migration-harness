@@ -41,10 +41,12 @@ def messages(
     second: str | None = None,
     known: tuple[str, ...] = (),
     specs: tuple[str, ...] = (),
+    from_table: str | None = None,
 ) -> list[str]:
     """The findings of a migration whose legacy object reads some tables.
 
-    `known` are ingestion specs from files or an API, by id; `specs` are those it lists.
+    `known` are ingestion specs from files or an API, by id; `specs` are those it lists. With
+    `from_table` they read that table of a database instead.
     """
     loader = loader or {"reads": ["BssDB.dbo.Recharge"], "writes": ["BssDB.dbo.Daily"]}
     objects = [
@@ -74,7 +76,7 @@ def messages(
     for name in known:
         files[f"ingestion/drops/{name}.ingest.yaml"] = {
             "id": name,
-            "source": {"object": {"path": "drops/adspend_*.csv"}},
+            "source": {"object": {"table": from_table} if from_table else {"path": "drops/*.csv"}},
         }
     project = Project.build(Path("/nowhere"), files, lambda path: dump(files[path]))
     found = coverage(project, project.artifacts[f"{FOLDER}/migration.yaml"])
@@ -219,6 +221,18 @@ def test_only_the_named_table_is_covered() -> None:
 def test_a_spec_that_the_migration_does_not_list_covers_nothing(known: tuple[str, ...]) -> None:
     found = messages(["MktDB.dbo.AdSpendDaily"], upstream=dropped(), known=known)
     assert len(found) == 1
+
+
+def test_a_spec_that_reads_a_database_replaces_no_other_table() -> None:
+    """It names its own table, so the manifest cannot make it a load of files (Q-124)."""
+    options: dict[str, Any] = {"upstream": dropped(), "known": (FILES,), "specs": (FILES,)}
+    assert len(messages(["MktDB.dbo.AdSpendDaily"], from_table="Campaign", **options)) == 1
+
+
+def test_one_spec_does_not_replace_two_tables() -> None:
+    tables = ["MktDB.dbo.AdSpendDaily", "MktDB.dbo.Touchpoint"]
+    upstream = [entry for table in tables for entry in dropped(object=table)]
+    assert len(messages(tables, upstream=upstream, known=(FILES,), specs=(FILES,))) == 2
 
 
 def test_a_reference_to_another_spec_covers_nothing() -> None:

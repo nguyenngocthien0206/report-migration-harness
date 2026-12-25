@@ -162,7 +162,7 @@ All modes give values of the types of the bundle's result set, so `live` and `em
 
 - `parity.cases[].legacy_filter` selects the rows of a case of a view, for example `ReportMonth between '2026-01' and '2026-06'`.
 - `legacy.oracle.postfilter` reproduces what Excel hides, for example a pivot filter: `CategoryCode <> 'GIFT'`.
-- `legacy.oracle.deduplicate` lists the columns by which the report removes repeated rows, like "Remove duplicates" in Excel: `[OrderID]`. One row per key stays after both filters. When the rows of a key differ in any column, the command fails with exit 1, because nothing says which one the report keeps (Q-122).
+- `legacy.oracle.deduplicate` lists the columns by which the report removes repeated rows, like "Remove duplicates" in Excel: `[OrderID]`. One row per key stays, before both filters. When the rows of a key differ in any column, the command fails with exit 1, because nothing says which one the report keeps (Q-122).
 - `parity.measures.<column>.legacy_expr` reproduces a value that Excel computes, for example `round(NetRevenueRaw, 0)`. A measure whose name is no result column is a new column, for example `ROAS` from two others (Q-123).
 
 The filters and `legacy_expr` are canonical SQL: functions of the catalog only, `:Param` for a parameter of the case. They name the result columns of the oracle as the bundle writes them, and they run after the answer is collected, so they also work for procedures and snapshots. Dates need a cast: `cast('2026-01-01' as date)`.

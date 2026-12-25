@@ -135,7 +135,9 @@ def classify(
     found = _buckets(keys, missing, extra, masked)
     if found:
         return "reference_data", found
-    return "filters", _direction(pairs, missing, extra)
+    moved = _bucket_key(keys, [*missing, *extra], masked)
+    also = f"; keys such as {moved} moved too, so check the mappings as well" if moved else ""
+    return "filters", _direction(pairs, missing, extra) + also
 
 
 def _number(value: Any) -> Decimal | None:
@@ -359,6 +361,17 @@ def _buckets(
             if _is_bucket(value) and not _other_moves(position, missing, extra):
                 side = "legacy" if key in missing else "target"
                 return f"`{name}` = {shown(name, value, masked)} exists only in the {side}"
+    return ""
+
+
+def _bucket_key(
+    keys: Sequence[str], found: Sequence[tuple[Any, ...]], masked: Collection[str]
+) -> str:
+    """The first key value such as OTHER, as the message quotes it."""
+    for key in found:
+        for name, value in zip(keys, key, strict=True):
+            if _is_bucket(value):
+                return f"`{name}` = {shown(name, value, masked)}"
     return ""
 
 
