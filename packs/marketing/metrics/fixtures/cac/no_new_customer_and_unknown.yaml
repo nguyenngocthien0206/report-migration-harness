@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: a missing part, and customers who are not known.
 # 2026-03-01: 50 USD spent; the orders have is_new_customer null and false -> no new customer -> null
 # 2026-04-01: 1 new customer, no spend -> null, not 0

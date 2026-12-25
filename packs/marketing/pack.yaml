@@ -1,5 +1,4 @@
 # packs/marketing/pack.yaml
-# status: draft-needs-sme-review
 name: marketing
 version: 1.0.0
 status: stable

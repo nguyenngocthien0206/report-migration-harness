@@ -1,5 +1,4 @@
 # packs/marketing/checks/spend_without_rate.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: spend_without_rate
 title_en: Every month with spend has an exchange rate
 title_vi: Tháng nào có chi phí quảng cáo cũng có tỷ giá

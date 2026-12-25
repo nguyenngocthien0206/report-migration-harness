@@ -1,5 +1,4 @@
 # packs/marketing/checks/last_touch_equals_touchpoints.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: last_touch_equals_touchpoints
 title_en: The stored last campaign touch is the one of the touchpoints
 title_vi: Lượt chạm chiến dịch cuối đã lưu khớp với dữ liệu lượt chạm

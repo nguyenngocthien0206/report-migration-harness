@@ -1,7 +1,6 @@
 # packs/marketing/glossary/terms.yaml - bilingual glossary of the pack. Sorted by id.
 # Agents search it before naming columns; `related` names other terms of the same file. General data terms
 # (business date, exchange rate, reporting currency) are in packs/core.
-# status: draft-needs-sme-review
 terms:
   - id: ad_account
     term_en: Ad account

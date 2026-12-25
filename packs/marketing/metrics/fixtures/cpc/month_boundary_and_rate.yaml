@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Boundary: the same spend and clicks on both sides of a month edge, with two rates, rounded to 2 decimals.
 # 2026-01-31: 100 x 25000 = 2500000; / 300 = 8333.333... -> 8333.33
 # 2026-02-01: 100 x 25100 = 2510000; / 300 = 8366.666... -> 8366.67

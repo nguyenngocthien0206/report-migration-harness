@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Normal case, lookback 7 days.
 #   1: last campaign touch 2 days before -> in; 2: 1 hour before -> in; 3: no campaign touch -> out
 # 2026-02-10: 2 (all orders: 3)

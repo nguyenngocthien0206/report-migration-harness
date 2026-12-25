@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: June has no FIRST_DAY rate yet, only a DAILY one.
 # 2026-05-31: 100 USD x 25400 = 2540000
 # 2026-06-03: 100 USD without a rate, plus 400000 VND -> null, not the partial sum 400000 and not

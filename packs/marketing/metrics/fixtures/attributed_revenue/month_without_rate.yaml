@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: June has no rate from USD. All touches are 1 day old, except order 4, which has none.
 # 2026-06-10: 40 USD without a rate, plus 500000 VND -> null, not the partial sum 500000
 # 2026-06-11: 300000 VND = 300000; order 4 of 40 USD has no touch, so it is not in the sum and its missing rate

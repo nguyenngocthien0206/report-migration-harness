@@ -1,5 +1,4 @@
 # packs/marketing/metrics/new_customers.yaml - canonical, tool-neutral definition (D-004).
-# status: draft-needs-sme-review
 id: new_customers
 version: 1.0.0
 type: simple

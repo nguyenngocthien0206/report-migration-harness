@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Marketing pack
 
 This pack holds what reports on advertising share: terms, metrics with fixtures, reference entities, checks,

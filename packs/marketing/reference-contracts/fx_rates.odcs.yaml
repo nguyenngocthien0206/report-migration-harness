@@ -1,6 +1,5 @@
 # Reference entity `fx_rates` of the marketing pack: the columns metrics and fixtures are written against.
 # Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
-# status: draft-needs-sme-review
 apiVersion: v3.2.0
 kind: DataContract
 id: ref.marketing.fx_rates

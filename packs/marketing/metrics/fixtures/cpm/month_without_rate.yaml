@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: June has no rate.
 # 2026-05-31: 50 x 25400 = 1270000; x 1000 / 20000 = 63500
 # 2026-06-03: 50 USD without a rate, plus 400000 VND -> the spend is null, so the value is null

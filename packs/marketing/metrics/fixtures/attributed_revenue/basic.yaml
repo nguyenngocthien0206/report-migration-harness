@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Normal case, lookback 7 days. Orders in VND.
 #   1: last campaign touch 2 days before the order -> 500000
 #   2: last campaign touch 1 hour before the order -> 300000

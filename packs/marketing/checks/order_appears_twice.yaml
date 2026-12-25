@@ -1,5 +1,4 @@
 # packs/marketing/checks/order_appears_twice.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: order_appears_twice
 title_en: Every order appears once
 title_vi: Mỗi đơn hàng chỉ xuất hiện một lần

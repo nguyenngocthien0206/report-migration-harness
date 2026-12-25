@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Normal case, February 2026. Numerator ad_spend, denominator new_customers. Rate: 25100.
 #   spend: (120 + 80) x 25100 = 5020000
 #   new customers: orders 1 and 2; order 2 has no campaign touch and counts all the same (blended)

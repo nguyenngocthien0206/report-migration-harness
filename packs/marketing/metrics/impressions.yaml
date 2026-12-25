@@ -1,5 +1,4 @@
 # packs/marketing/metrics/impressions.yaml - canonical, tool-neutral definition (D-004).
-# status: draft-needs-sme-review
 id: impressions
 version: 1.0.0
 type: simple

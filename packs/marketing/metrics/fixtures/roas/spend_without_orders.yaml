@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: one part is missing.
 # 2026-03-01: 50 USD spent, no order -> no attributed revenue row -> null, not 0
 # 2026-04-01: revenue 500000, no spend -> null, no error

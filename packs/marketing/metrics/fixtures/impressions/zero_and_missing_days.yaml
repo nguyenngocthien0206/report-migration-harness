@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: 0 and no row are different.
 # 2026-03-05: 0 + 7000 = 7000; CP006 is billed per click and its partner reports no impressions
 # 2026-03-06: only CP006 -> 0

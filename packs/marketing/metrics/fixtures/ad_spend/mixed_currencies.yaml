@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: three currencies, and rates that must not be used.
 # 2026-04-05: 10 USD x 25300 = 253000, plus 500000 VND as they are = 753000
 #             Not expected: 10 + 500000 = 500010 (added without converting); 500000 x a rate (converted again);

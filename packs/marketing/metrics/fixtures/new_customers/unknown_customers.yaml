@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: is_new_customer is null when the shop does not know the customer, for example a guest order.
 # 2026-03-05: 1 true, 2 null, 3 false -> 1 (with null as new it would be 2)
 # 2026-03-06: only null and false -> nothing qualifies -> no row, not 0

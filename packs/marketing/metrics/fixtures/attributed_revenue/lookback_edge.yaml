@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Boundary: the end of the lookback of 7 days, in exact time. Every order is placed at 2026-06-15T09:00:00Z.
 #   1: touch 2026-06-08T09:00:00Z, exactly 7 x 24 hours before -> in, 1000000
 #   2: touch 2026-06-08T08:59:00Z, one minute more -> out (700000), although the dates are 7 days apart as well

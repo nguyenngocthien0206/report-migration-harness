@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: June and July have a rate for USD and none for EUR.
 # 2026-06-01: spend 100 USD and 50 EUR -> spend is null -> null
 #             Not expected: 5100000 / (100 x 25500) = 2 from the days that have a rate

@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: rounding to 2 decimals once, after the conversion and the sum. A bank rate can have decimals.
 # 2026-02-10: 3 x 0.01 x 25100.4 = 3 x 251.004 = 753.012 -> 753.01 (rounded per row: 3 x 251.00 = 753.00)
 # 2026-02-11: 2 x 0.01 x 25100.4 = 2 x 251.004 = 502.008 -> 502.01 (rounded per row: 2 x 251.00 = 502.00)

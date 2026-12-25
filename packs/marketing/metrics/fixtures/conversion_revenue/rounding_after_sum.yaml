@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: rounding to 2 decimals once, after the sum. Such amounts come from a shop that spreads a voucher.
 # 2026-04-10: 3 x 100000.004 = 300000.012 -> 300000.01 (rounded per order: 300000.00)
 # 2026-04-11: 2 x 50000.006 = 100000.012 -> 100000.01 (rounded per order: 2 x 50000.01 = 100000.02)

@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Gói marketing
 
 Gói này chứa phần tri thức dùng chung cho các báo cáo về quảng cáo: thuật ngữ, chỉ số có fixture, entity chuẩn,

@@ -1,5 +1,4 @@
 # packs/marketing/checks/spend_without_campaign.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: spend_without_campaign
 title_en: All spend has a known campaign
 title_vi: Mọi khoản chi phí đều thuộc một chiến dịch có trong danh sách

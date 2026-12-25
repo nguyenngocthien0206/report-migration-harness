@@ -1,5 +1,4 @@
 # packs/marketing/checks/clicks_above_impressions.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: clicks_above_impressions
 title_en: Clicks are not above impressions
 title_vi: Số lượt nhấp không vượt quá số lượt hiển thị

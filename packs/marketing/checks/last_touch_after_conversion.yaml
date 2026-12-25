@@ -1,5 +1,4 @@
 # packs/marketing/checks/last_touch_after_conversion.yaml - pack check: canonical SQL that returns the rows breaking the rule.
-# status: draft-needs-sme-review
 id: last_touch_after_conversion
 title_en: No last campaign touch is later than its order
 title_vi: Lượt chạm chiến dịch cuối không muộn hơn thời điểm đặt hàng

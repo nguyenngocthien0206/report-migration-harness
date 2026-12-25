@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: 0 and no row are different.
 # 2026-03-05: 0 + 60 = 60
 # 2026-03-06: shown 800 times, nobody clicked -> 0

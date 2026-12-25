@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: visits without a campaign, and orders without any touch.
 # 2026-03-05:
 #   1: campaign touch on 03-02, then a direct visit one hour before the order -> the campaign touch counts -> in

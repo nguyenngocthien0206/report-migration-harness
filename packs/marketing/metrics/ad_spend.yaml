@@ -1,5 +1,4 @@
 # packs/marketing/metrics/ad_spend.yaml - canonical, tool-neutral definition (D-004).
-# status: draft-needs-sme-review
 id: ad_spend
 version: 1.0.0
 type: simple

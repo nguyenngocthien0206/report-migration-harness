@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Ad platform exports
 
 Generic notes on the systems that usually feed `ad_spend_daily`, `campaigns` and `fx_rates`. They describe types of systems, not products. Treat every point as a question to ask about the source at hand, not as a fact about it.

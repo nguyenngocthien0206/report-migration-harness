@@ -1,5 +1,4 @@
 # packs/marketing/metrics/cpa.yaml - canonical, tool-neutral definition (D-004).
-# status: draft-needs-sme-review
 id: cpa
 version: 1.0.0
 type: ratio

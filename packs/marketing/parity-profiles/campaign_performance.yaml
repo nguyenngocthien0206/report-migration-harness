@@ -1,6 +1,5 @@
 # packs/marketing/parity-profiles/campaign_performance.yaml - defaults for parity specs of campaign and channel reports.
 # A manifest names it in `parity.profile`; values set in the manifest win.
-# status: draft-needs-sme-review
 name: campaign_performance
 description_en: >-
   Marketing reports keyed by month, campaign, channel or order, with spend, revenue, counts and a ratio such

@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: which orders count. Every order does, whatever led to it.
 # 2026-03-05: 450000 (touch 1 day old) + 200000 (no touch) + 350000 (touch 40 days old) = 1000000
 # 2026-03-07: one order paid in full with a voucher -> 0

@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Normal case, February 2026. Numerator attributed_revenue, denominator ad_spend, both in VND. Rate: 25100.
 #   spend: (120 + 80) x 25100 = 5020000
 #   attributed revenue: 9000000 + 6060000 = 15060000; order 3 (2000000) has no campaign touch

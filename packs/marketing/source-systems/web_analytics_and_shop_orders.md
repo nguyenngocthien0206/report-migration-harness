@@ -1,4 +1,3 @@
-<!-- status: draft-needs-sme-review -->
 # Web analytics and shop orders
 
 Generic notes on the systems that usually feed `touchpoints` and `conversions`. They describe types of systems, not products. Treat every point as a question to ask about the source at hand, not as a fact about it.

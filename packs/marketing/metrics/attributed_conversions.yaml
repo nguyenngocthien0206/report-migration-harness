@@ -1,5 +1,4 @@
 # packs/marketing/metrics/attributed_conversions.yaml - canonical, tool-neutral definition (D-004).
-# status: draft-needs-sme-review
 id: attributed_conversions
 version: 1.0.0
 type: simple

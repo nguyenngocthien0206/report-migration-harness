@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Boundary: a month edge. 100 USD on each day; the rate is the FIRST_DAY one dated the first of the own month.
 # 2026-01-31: 100 x 25000 (2026-01-01) = 2500000
 # 2026-02-01: 100 x 25100 (2026-02-01) = 2510000

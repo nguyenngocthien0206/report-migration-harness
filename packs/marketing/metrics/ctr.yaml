@@ -1,5 +1,4 @@
 # packs/marketing/metrics/ctr.yaml - canonical, tool-neutral definition (D-004).
-# status: draft-needs-sme-review
 id: ctr
 version: 1.0.0
 type: ratio

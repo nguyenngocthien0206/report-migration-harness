@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Edge case: one part is missing.
 # 2026-03-01: 50 USD spent, no order -> null, no error and not 0
 # 2026-04-01: 1 attributed order, no spend -> null (0 would say that the order was free)

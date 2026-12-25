@@ -1,4 +1,3 @@
-# status: draft-needs-sme-review
 # Boundary: month edge and timezone edge, two rates, rounded to 4 decimals. Asia/Ho_Chi_Minh (UTC+7).
 #   May:  spend 100 x 25400 = 2540000; revenue 3000000 + 1000000 (2026-05-31T16:59:59Z = 23:59:59 local) = 4000000
 #   June: spend 100 x 25500 = 2550000; revenue 2000000 (2026-05-31T17:00:00Z = 00:00 local on 06-01)
