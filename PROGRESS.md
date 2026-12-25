@@ -204,6 +204,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-119 (the pattern of the shared transform of TEL-002), Q-120 (what covers a table in V4), from `telco-pack`, each with a default in use; Q-035 (timestamps and `substring` on Databricks) and Q-083 (the hint `time` for a moved period) got additions. SPEC changes to propose: 32 rule 4 (TEL-002 uses `fact_periodic_snapshot`), 5.3 (a decision for a lookup table that reference data replaces).
 - Q-111 (parts of a ratio at another grain), Q-112 (the currency field of a metric, answers Q-051), Q-113 (`expect.first`), Q-114 (PAR-003 against a procedure snapshot, with Q-078), Q-115 (hints for ranks and whole numbers), Q-116 (switched-off filters in a bridge), Q-117 (one target product per legacy product), Q-118 (when a mart reads the calendar), from `industry-packs`, each with a default in use. SPEC changes to propose: 15.2 (`currency`, grain of the parts), 5.3 (one snapshot per case), 32 rule 4 (which marts read the calendar).
 - Q-104 (`counts` on L2 and L4), Q-105 (overlapping bridge items), Q-106 (who accepts a break), Q-107 (partitions of L0), Q-108 (when a deadline starts again), Q-110 (rounding of doubles), from `reconciliation`, each with a default in use. Q-109 (an acceptance of a break is not signed) is for the owner, before `operations`.
 - Q-100 (null in a CSV), Q-101 (both ends of a range), Q-102 (who approves, and when the data owner is added), Q-103 (what "before" means and the check against consumers), from `reference-data`, each with a default in use.
@@ -235,8 +236,8 @@ From `telco-pack`:
 - The newest day of the daily status, and so the newest month of churn, is provisional until the next load. `orchestration` should run the load after the day is complete.
 - `rec.l2.telco.subscriber_daily` does not see the last day missing for a whole subscription type, and no reconciliation compares the last recharge date per day. Parity covers February and June, the control figures April, and a test compares the whole table with the legacy one on the demo data.
 From `industry-packs`:
-- SPEC 24 criterion 12 for all demo migrations is complete only when TEL and MKT have their recons and signed control figures (`telco-pack`, `marketing-pack`); the three retail migrations have L0 to L2 and one L4 each.
-- The control figures of RET-002 and RET-003 cover 2026Q1, which no parity case compares. They are synthetic, from the demo estate in Python.
+- SPEC 24 criterion 12 for all demo migrations is complete only when MKT has its recons and signed control figures (`marketing-pack`); the three retail and the three telco migrations have L0 to L2 and one L4 each.
+- The control figures of RET-002 and RET-003 cover 2026Q1, which no parity case compares. They are synthetic, from the demo estate in Python. No test compares the retail figures with the demo estate; the telco ones have such a test.
 - `stock` metrics such as `closing_inventory_units` must not be added up over time, and nothing in a metric says so (Q-111). No metric of the packs does it.
 - The bridges of `rec.l2.retail.top_products_months` and `_quarters` name the category GIFT, while the mart reads `ref.retail.gift_category`. When the steward changes that list, both recons need the same change, or they open a break.
 - V8 compares totals per fixture (Q-088). Three fixtures of `inventory_turnover` are not compared because their rows do not fit the mart, and RET-001 leaves out the fixture `mixed_tax_rates`. The metric itself runs on every fixture in `harness metrics test`.
