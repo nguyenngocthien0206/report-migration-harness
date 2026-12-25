@@ -1,0 +1,27 @@
+# Reference entity `ad_spend_daily` of the marketing pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+# status: draft-needs-sme-review
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.marketing.ad_spend_daily
+name: ad_spend_daily
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per campaign and day with activity on an advertising platform, with spend, impressions and clicks.
+  limitations: >-
+    A day without activity has no row. The spend is what the platform charges for showing the ads, without
+    agency fees and content. Platforms correct past days for some time, so a recent day can still change. A
+    campaign that is billed in two currencies on one day does not fit this key; keep one billing currency per
+    campaign.
+schema:
+  - name: ad_spend_daily
+    physicalType: table
+    properties:
+      - {name: spend_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, description: "Day of the spend as the platform reports it, in the time zone of the ad account. The contract of the project says which one that is."}
+      - {name: campaign_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, description: "Campaign, a code of campaigns."}
+      - {name: spend_amount, logicalType: number, required: true, description: "Amount charged for the day, 0 when nothing was charged. In currency_code. The contract of the project says whether VAT is included."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the amount, for example USD: the billing currency of the ad account."}
+      - {name: impressions, logicalType: integer, required: true, description: "Number of times the ads were shown, 0 when the platform reports none."}
+      - {name: clicks, logicalType: integer, required: true, description: "Number of clicks on the ads. The contract of the project says whether these are all clicks or clicks on the link only."}

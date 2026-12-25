@@ -1,0 +1,15 @@
+# status: draft-needs-sme-review
+# Edge case: a small campaign with a high rate beside a large one with a low rate.
+#   CP003 (search): 50 / 1000 = 0.05
+#   CP004 (video):  10 / 4000 = 0.0025
+# 2026-04-10: (50 + 10) / (1000 + 4000) = 60 / 5000 = 0.012
+# Not expected: the average of the two rates, (0.05 + 0.0025) / 2 = 0.02625 -> 0.0263
+description: >-
+  The rate of several campaigns is the ratio of their totals, not the average of their rates.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-04-10", campaign_code: CP003, spend_amount: 30.00, currency_code: USD, impressions: 1000, clicks: 50}
+    - {spend_date: "2026-04-10", campaign_code: CP004, spend_amount: 20.00, currency_code: USD, impressions: 4000, clicks: 10}
+expected:
+  - {spend_date: "2026-04-10", ctr: 0.012}
+tolerance: {abs: 0}

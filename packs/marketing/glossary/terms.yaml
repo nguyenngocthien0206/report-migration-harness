@@ -1,0 +1,533 @@
+# packs/marketing/glossary/terms.yaml - bilingual glossary of the pack. Sorted by id.
+# Agents search it before naming columns; `related` names other terms of the same file. General data terms
+# (business date, exchange rate, reporting currency) are in packs/core.
+# status: draft-needs-sme-review
+terms:
+  - id: ad_account
+    term_en: Ad account
+    term_vi: Tài khoản quảng cáo
+    definition_en: >-
+      The account at an advertising platform to which campaigns are billed. It has one billing currency and
+      one time zone, which decide in which money and on which day the spend is reported.
+    definition_vi: >-
+      Tài khoản tại một nền tảng quảng cáo, dùng để chạy chiến dịch và thanh toán. Mỗi tài khoản có một loại
+      tiền thanh toán và một múi giờ, quyết định chi phí được ghi bằng tiền gì và vào ngày nào.
+    synonyms_en: [advertising account, billing account]
+    synonyms_vi: [tài khoản chạy quảng cáo, tài khoản ads]
+    related: [ad_platform, ad_spend]
+  - id: ad_platform
+    term_en: Ad platform
+    term_vi: Nền tảng quảng cáo
+    definition_en: >-
+      A service that shows ads and charges for them, for example for search, social media or video. It counts
+      impressions, clicks and conversions by its own rules, so two platforms can both claim one order.
+    definition_vi: >-
+      Dịch vụ phân phối quảng cáo và tính tiền cho việc đó, ví dụ quảng cáo tìm kiếm, mạng xã hội hoặc video.
+      Mỗi nền tảng đếm lượt hiển thị, lượt nhấp và chuyển đổi theo quy tắc riêng, nên hai nền tảng có thể cùng
+      nhận một đơn hàng là của mình.
+    synonyms_en: [advertising platform, ad network]
+    synonyms_vi: [kênh chạy quảng cáo, mạng quảng cáo]
+    related: [ad_account, channel, platform_conversion]
+  - id: ad_spend
+    term_en: Ad spend
+    term_vi: Chi phí quảng cáo
+    definition_en: >-
+      What the platforms charge for showing ads. In this pack it is media cost only: agency fees, content and
+      salaries are not in it.
+    definition_vi: >-
+      Số tiền các nền tảng tính cho việc chạy quảng cáo. Trong gói này, đây chỉ là tiền trả cho nền tảng,
+      không gồm phí đại lý, chi phí sản xuất nội dung và tiền lương.
+    synonyms_en: [media cost, media spend]
+    synonyms_vi: [chi tiêu quảng cáo, tiền chạy ads]
+    related: [ad_account, agency_fee, cost_per_acquisition, return_on_ad_spend]
+  - id: affiliate
+    term_en: Affiliate
+    term_vi: Đối tác tiếp thị liên kết
+    definition_en: >-
+      A partner who sends visitors to the shop and is usually paid per order. The commission is a cost of the
+      order and can be corrected when the order is cancelled.
+    definition_vi: >-
+      Đối tác đưa khách đến cửa hàng và thường được trả tiền theo đơn hàng. Hoa hồng là chi phí gắn với đơn
+      hàng và có thể được điều chỉnh khi đơn bị hủy.
+    synonyms_en: [affiliate partner, publisher]
+    synonyms_vi: [cộng tác viên affiliate, tiếp thị liên kết]
+    related: [channel, cost_per_acquisition]
+  - id: agency_fee
+    term_en: Agency fee
+    term_vi: Phí đại lý
+    definition_en: >-
+      What an agency charges for planning and running campaigns, often a percentage of the ad spend. It is on
+      an invoice of its own and not in the figures of the platforms.
+    definition_vi: >-
+      Khoản đại lý thu cho việc lập kế hoạch và vận hành chiến dịch, thường tính theo phần trăm chi phí quảng
+      cáo. Khoản này nằm trên hóa đơn riêng, không có trong số liệu của các nền tảng.
+    synonyms_en: [management fee, service fee]
+    synonyms_vi: [phí dịch vụ agency, phí quản lý quảng cáo]
+    related: [ad_spend, customer_acquisition_cost]
+  - id: attributed_revenue
+    term_en: Attributed revenue
+    term_vi: Doanh thu gán cho chiến dịch
+    definition_en: >-
+      The value of the orders that the attribution rule gives to campaigns. In this pack it is the last touch
+      of the 7 days before the order. The rest of the revenue belongs to no campaign.
+    definition_vi: >-
+      Giá trị các đơn hàng được quy tắc phân bổ gán cho chiến dịch. Trong gói này, đó là lượt chạm cuối trong
+      7 ngày trước khi đặt hàng. Phần doanh thu còn lại không thuộc chiến dịch nào.
+    synonyms_en: [campaign revenue, last-touch revenue]
+    synonyms_vi: [doanh thu từ quảng cáo, doanh thu theo lượt chạm cuối]
+    related: [attribution, last_touch, lookback_window, return_on_ad_spend]
+  - id: attribution
+    term_en: Attribution
+    term_vi: Phân bổ chuyển đổi
+    definition_en: >-
+      The rule that gives an order to the touches that came before it. It sorts orders by campaign; it does
+      not prove that the campaign caused them.
+    definition_vi: >-
+      Quy tắc xác định đơn hàng được tính cho lượt chạm nào trong số các lượt chạm trước đó. Quy tắc này phân
+      loại đơn hàng theo chiến dịch, chứ không chứng minh rằng chiến dịch đã tạo ra đơn hàng.
+    synonyms_en: [attribution model, conversion attribution]
+    synonyms_vi: [mô hình phân bổ, quy tắc gán chuyển đổi, attribution]
+    related: [first_touch, incrementality, last_touch, lookback_window, multi_touch]
+  - id: campaign
+    term_en: Campaign
+    term_vi: Chiến dịch quảng cáo
+    definition_en: >-
+      A set of ads with one goal, one budget and one period. In reports it is known by its code, because names
+      change and are used again.
+    definition_vi: >-
+      Nhóm quảng cáo có chung mục tiêu, ngân sách và thời gian chạy. Trong báo cáo, chiến dịch được nhận biết
+      bằng mã, vì tên có thể thay đổi hoặc được dùng lại.
+    synonyms_en: [ad campaign, marketing campaign]
+    synonyms_vi: [chiến dịch, chiến dịch marketing]
+    related: [campaign_code, channel, paused_campaign]
+  - id: campaign_code
+    term_en: Campaign code
+    term_vi: Mã chiến dịch
+    definition_en: >-
+      The code the marketing team gives to a campaign. It stands in every platform and in the links of the
+      ads, so that spend, visits and orders can be joined.
+    definition_vi: >-
+      Mã do bộ phận marketing đặt cho chiến dịch. Mã này được dùng trên mọi nền tảng và trong đường dẫn của
+      quảng cáo, nhờ đó nối được chi phí, lượt truy cập và đơn hàng.
+    synonyms_en: [campaign id, tracking code]
+    synonyms_vi: [mã campaign, ID chiến dịch]
+    related: [campaign, campaign_parameters]
+  - id: campaign_parameters
+    term_en: Campaign parameters
+    term_vi: Tham số chiến dịch trong đường dẫn
+    definition_en: >-
+      Values added to the link of an ad that say from which source, channel and campaign a visit comes. A link
+      without them makes a paid visit look like a direct or an organic one.
+    definition_vi: >-
+      Các giá trị gắn thêm vào đường dẫn của quảng cáo, cho biết lượt truy cập đến từ nguồn, kênh và chiến
+      dịch nào. Nếu đường dẫn thiếu các tham số này, lượt truy cập từ quảng cáo sẽ bị ghi nhận như truy cập
+      trực tiếp hoặc tự nhiên.
+    synonyms_en: [UTM parameters, link tags]
+    synonyms_vi: [tham số UTM, UTM, gắn thẻ đường dẫn]
+    related: [campaign_code, direct_visit, organic_traffic]
+  - id: channel
+    term_en: Channel
+    term_vi: Kênh tiếp thị
+    definition_en: >-
+      The way a visitor reaches the shop: search, social media, video, e-mail, a partner, or directly. One
+      channel has many campaigns.
+    definition_vi: >-
+      Con đường khách đến với cửa hàng: tìm kiếm, mạng xã hội, video, email, đối tác hoặc truy cập trực tiếp.
+      Mỗi kênh có nhiều chiến dịch.
+    synonyms_en: [marketing channel, traffic channel]
+    synonyms_vi: [kênh marketing, kênh quảng cáo, kênh truy cập]
+    related: [ad_platform, campaign, direct_visit]
+  - id: click
+    term_en: Click
+    term_vi: Lượt nhấp
+    definition_en: >-
+      One click on an ad. It is not yet a visit: some clicks never load the page. Some reports count every
+      click on the ad, others only clicks on the link.
+    definition_vi: >-
+      Một lần nhấp vào quảng cáo. Lượt nhấp chưa phải là lượt truy cập, vì có lượt nhấp mà trang không kịp
+      tải. Có báo cáo đếm mọi lượt nhấp trên quảng cáo, có báo cáo chỉ đếm lượt nhấp vào đường dẫn.
+    synonyms_en: [ad click, link click]
+    synonyms_vi: [lượt click, lượt nhấp chuột]
+    related: [click_through_rate, cost_per_click, impression, invalid_traffic]
+  - id: click_through_rate
+    term_en: Click-through rate
+    term_vi: Tỷ lệ nhấp
+    definition_en: >-
+      Clicks divided by impressions. It says how well an ad draws attention, not whether it sells.
+    definition_vi: >-
+      Số lượt nhấp chia cho số lượt hiển thị. Tỷ lệ này cho biết quảng cáo thu hút đến đâu, không cho biết
+      quảng cáo có bán được hàng hay không.
+    synonyms_en: [CTR, click rate]
+    synonyms_vi: [CTR, tỷ lệ nhấp chuột, tỷ lệ click]
+    related: [click, impression]
+  - id: consent
+    term_en: Tracking consent
+    term_vi: Đồng ý cho phép theo dõi
+    definition_en: >-
+      The permission of a visitor to be tracked. Visits of people who refuse are missing from the web
+      analytics, so touches and tracked orders are lower than the real ones.
+    definition_vi: >-
+      Việc khách cho phép ghi nhận hành vi truy cập. Lượt truy cập của người từ chối không có trong dữ liệu
+      phân tích web, nên số lượt chạm và số đơn theo dõi được thấp hơn thực tế.
+    synonyms_en: [cookie consent, opt-in]
+    synonyms_vi: [chấp thuận cookie, cho phép theo dõi]
+    related: [touchpoint, visitor]
+  - id: conversion
+    term_en: Conversion
+    term_vi: Chuyển đổi
+    definition_en: >-
+      What a campaign wants a visitor to do. In this pack it is an order in the web shop; elsewhere it can be
+      a sign-up, a call or an app install.
+    definition_vi: >-
+      Hành động mà chiến dịch mong khách thực hiện. Trong gói này, đó là đặt đơn hàng trên cửa hàng trực
+      tuyến; ở nơi khác có thể là đăng ký, gọi điện hoặc cài ứng dụng.
+    synonyms_en: [converted order, goal completion]
+    synonyms_vi: [lượt chuyển đổi, đơn hàng chuyển đổi]
+    related: [attribution, cost_per_acquisition, duplicate_conversion, platform_conversion]
+  - id: cost_per_acquisition
+    term_en: Cost per acquisition
+    term_vi: Chi phí trên mỗi chuyển đổi
+    definition_en: >-
+      Ad spend divided by the orders that campaigns brought. Dividing by all orders gives a lower number. The
+      customer need not be new.
+    definition_vi: >-
+      Chi phí quảng cáo chia cho số đơn hàng do chiến dịch mang lại. Nếu chia cho mọi đơn hàng thì con số sẽ
+      thấp hơn. Khách không nhất thiết là khách mới.
+    synonyms_en: [CPA, cost per order]
+    synonyms_vi: [CPA, chi phí trên mỗi đơn hàng]
+    related: [ad_spend, conversion, customer_acquisition_cost]
+  - id: cost_per_click
+    term_en: Cost per click
+    term_vi: Chi phí mỗi lượt nhấp
+    definition_en: >-
+      Ad spend divided by clicks. It is the average price really paid, which differs from the highest bid.
+    definition_vi: >-
+      Chi phí quảng cáo chia cho số lượt nhấp. Đây là giá bình quân thực trả, khác với giá thầu tối đa.
+    synonyms_en: [CPC, average CPC]
+    synonyms_vi: [CPC, giá mỗi lượt nhấp, chi phí mỗi click]
+    related: [ad_spend, click]
+  - id: cost_per_thousand_impressions
+    term_en: Cost per thousand impressions
+    term_vi: Chi phí trên 1.000 lượt hiển thị
+    definition_en: >-
+      Ad spend for each 1000 impressions. It compares the price of attention between channels, whatever way
+      they are billed.
+    definition_vi: >-
+      Chi phí quảng cáo cho mỗi 1.000 lượt hiển thị. Chỉ số này giúp so sánh giá mua lượt hiển thị giữa các
+      kênh, bất kể kênh tính tiền theo cách nào.
+    synonyms_en: [CPM, cost per mille]
+    synonyms_vi: [CPM, giá 1.000 lượt hiển thị]
+    related: [ad_spend, impression]
+  - id: customer_acquisition_cost
+    term_en: Customer acquisition cost
+    term_vi: Chi phí thu hút khách hàng mới
+    definition_en: >-
+      Cost of winning one new customer. In this pack it is blended with media cost only: all ad spend over all
+      new customers. A full calculation adds fees, content and salaries.
+    definition_vi: >-
+      Chi phí để có một khách hàng mới. Trong gói này, đó là toàn bộ chi phí quảng cáo chia cho toàn bộ khách
+      hàng mới, chỉ gồm tiền trả cho nền tảng. Cách tính đầy đủ cộng thêm phí đại lý, nội dung và tiền lương.
+    synonyms_en: [CAC, blended CAC]
+    synonyms_vi: [CAC, chi phí có một khách hàng mới]
+    related: [ad_spend, agency_fee, lifetime_value, new_customer]
+  - id: direct_visit
+    term_en: Direct visit
+    term_vi: Truy cập trực tiếp
+    definition_en: >-
+      A visit without a known source: the address was typed or bookmarked, or the source was lost. It has no
+      campaign and is never the last campaign touch.
+    definition_vi: >-
+      Lượt truy cập không rõ nguồn: khách gõ địa chỉ, mở từ dấu trang, hoặc thông tin nguồn bị mất. Lượt này
+      không gắn chiến dịch nên không bao giờ là lượt chạm chiến dịch cuối.
+    synonyms_en: [direct traffic, untagged visit]
+    synonyms_vi: [lưu lượng trực tiếp, vào thẳng trang, direct]
+    related: [campaign_parameters, channel, last_touch]
+  - id: duplicate_conversion
+    term_en: Duplicate conversion
+    term_vi: Chuyển đổi bị ghi trùng
+    definition_en: >-
+      One order that was reported more than once, usually because the confirmation page was loaded again. Only
+      the first row counts; the order number shows the copies.
+    definition_vi: >-
+      Một đơn hàng được ghi nhận nhiều lần, thường do khách tải lại trang xác nhận đơn hàng. Chỉ tính dòng đầu
+      tiên; có thể nhận ra các dòng trùng nhờ mã đơn hàng.
+    synonyms_en: [repeated order, double-counted conversion]
+    synonyms_vi: [đơn trùng, chuyển đổi trùng, đơn bị đếm hai lần]
+    related: [conversion, tracking_tag]
+  - id: first_day_rate
+    term_en: First-day rate
+    term_vi: Tỷ giá ngày đầu tháng
+    definition_en: >-
+      The exchange rate of the first day of a month, used for all amounts of that month. It is simple and
+      stable; a rate of the day follows the market more closely.
+    definition_vi: >-
+      Tỷ giá của ngày đầu tháng, áp dụng cho mọi khoản tiền phát sinh trong tháng. Cách này đơn giản và ổn
+      định; tỷ giá theo ngày thì sát thị trường hơn.
+    synonyms_en: [monthly rate, month-start FX rate]
+    synonyms_vi: [tỷ giá đầu tháng, tỷ giá cố định theo tháng]
+    related: [ad_spend, return_on_ad_spend]
+  - id: first_touch
+    term_en: First touch
+    term_vi: Lượt chạm đầu
+    definition_en: >-
+      The first visit of a visitor from a campaign, or the rule that gives the whole order to it. It favours
+      campaigns that bring in new visitors.
+    definition_vi: >-
+      Lượt truy cập đầu tiên của khách từ một chiến dịch, hoặc quy tắc gán toàn bộ đơn hàng cho lượt đó. Quy
+      tắc này có lợi cho các chiến dịch thu hút khách mới.
+    synonyms_en: [first click, first-touch attribution]
+    synonyms_vi: [lượt nhấp đầu, first touch]
+    related: [attribution, last_touch, multi_touch]
+  - id: frequency
+    term_en: Frequency
+    term_vi: Tần suất hiển thị
+    definition_en: >-
+      How often one person saw the ad on average: impressions divided by reach. Above a certain level more
+      showings bring little.
+    definition_vi: >-
+      Số lần trung bình một người thấy quảng cáo, bằng số lượt hiển thị chia cho số người tiếp cận. Vượt quá
+      một mức nào đó, hiển thị thêm hầu như không mang lại hiệu quả.
+    synonyms_en: [average frequency, exposure frequency]
+    synonyms_vi: [tần suất, tần suất quảng cáo]
+    related: [impression, reach]
+  - id: impression
+    term_en: Impression
+    term_vi: Lượt hiển thị
+    definition_en: >-
+      One showing of an ad. Platforms differ in when they count it: when the ad is sent, or when a part of it
+      is visible for some time.
+    definition_vi: >-
+      Một lần quảng cáo được hiển thị. Mỗi nền tảng đếm khác nhau: ngay khi quảng cáo được phân phối, hoặc chỉ
+      khi một phần quảng cáo xuất hiện trên màn hình trong một khoảng thời gian.
+    synonyms_en: [ad impression, ad view]
+    synonyms_vi: [lần hiển thị, impression]
+    related: [click_through_rate, cost_per_thousand_impressions, frequency, reach]
+  - id: incrementality
+    term_en: Incrementality
+    term_vi: Hiệu quả tăng thêm
+    definition_en: >-
+      The orders that would not have come without the ad. Attribution cannot show it; it takes a test with a
+      group that does not see the ad.
+    definition_vi: >-
+      Số đơn hàng sẽ không có nếu không chạy quảng cáo. Quy tắc phân bổ không cho biết điều này; cần thử
+      nghiệm với một nhóm khách không thấy quảng cáo.
+    synonyms_en: [incremental lift, causal effect]
+    synonyms_vi: [mức tăng thêm nhờ quảng cáo, lift]
+    related: [attribution, retargeting]
+  - id: invalid_traffic
+    term_en: Invalid traffic
+    term_vi: Lưu lượng không hợp lệ
+    definition_en: >-
+      Clicks and impressions of robots, or made on purpose to use up a budget. Platforms take a part of them
+      off later, which lowers the spend of past days.
+    definition_vi: >-
+      Lượt nhấp và lượt hiển thị do bot hoặc do cố ý tạo ra để làm hao ngân sách. Nền tảng sẽ trừ một phần sau
+      đó, làm giảm chi phí của những ngày trước.
+    synonyms_en: [click fraud, bot traffic]
+    synonyms_vi: [click ảo, nhấp chuột gian lận, lưu lượng ảo]
+    related: [ad_spend, click, impression]
+  - id: landing_page
+    term_en: Landing page
+    term_vi: Trang đích
+    definition_en: >-
+      The page a visitor sees first after the click on an ad. A slow or unsuitable page costs orders although
+      the ad is good.
+    definition_vi: >-
+      Trang đầu tiên khách thấy sau khi nhấp vào quảng cáo. Trang tải chậm hoặc không phù hợp sẽ làm mất đơn
+      dù quảng cáo tốt.
+    synonyms_en: [destination page, entry page]
+    synonyms_vi: [landing page, trang đến]
+    related: [click, touchpoint]
+  - id: last_touch
+    term_en: Last touch
+    term_vi: Lượt chạm cuối
+    definition_en: >-
+      The last visit of a visitor from a campaign before the order, or the rule that gives the whole order to
+      it. In this pack visits without a campaign are ignored.
+    definition_vi: >-
+      Lượt truy cập cuối cùng của khách từ một chiến dịch trước khi đặt hàng, hoặc quy tắc gán toàn bộ đơn
+      hàng cho lượt đó. Trong gói này, lượt truy cập không gắn chiến dịch được bỏ qua.
+    synonyms_en: [last click, last-touch attribution, last non-direct click]
+    synonyms_vi: [lượt nhấp cuối, last touch, last click]
+    related: [attribution, direct_visit, first_touch, lookback_window]
+  - id: lifetime_value
+    term_en: Customer lifetime value
+    term_vi: Giá trị vòng đời khách hàng
+    definition_en: >-
+      What a customer brings over the whole relationship, as revenue or as margin. It is compared with the
+      cost of winning the customer, on the same basis.
+    definition_vi: >-
+      Giá trị mà một khách hàng mang lại trong suốt thời gian mua hàng, tính theo doanh thu hoặc lãi gộp. Con
+      số này được so với chi phí thu hút khách hàng trên cùng một cơ sở tính.
+    synonyms_en: [CLV, LTV]
+    synonyms_vi: [LTV, CLV, giá trị trọn đời của khách hàng]
+    related: [customer_acquisition_cost, new_customer]
+  - id: lookback_window
+    term_en: Lookback window
+    term_vi: Thời gian nhìn lại
+    definition_en: >-
+      How old a touch may be to count for an order. It is 7 days in this pack, in exact time; 28 and 30 days
+      are common too. A longer window gives more orders to campaigns.
+    definition_vi: >-
+      Khoảng thời gian tối đa giữa lượt chạm và đơn hàng để lượt chạm còn được tính. Trong gói này là 7 ngày,
+      tính chính xác đến từng thời điểm; mốc 28 hoặc 30 ngày cũng phổ biến. Thời gian càng dài thì càng nhiều
+      đơn được gán cho chiến dịch.
+    synonyms_en: [attribution window, conversion window]
+    synonyms_vi: [cửa sổ phân bổ, khoảng thời gian ghi nhận chuyển đổi, lookback]
+    related: [attribution, last_touch]
+  - id: marketing_efficiency_ratio
+    term_en: Marketing efficiency ratio
+    term_vi: Tỷ lệ doanh thu trên tổng chi phí marketing
+    definition_en: >-
+      All revenue divided by all marketing spend, without any attribution. It cannot be argued about, and it
+      says nothing about one campaign.
+    definition_vi: >-
+      Toàn bộ doanh thu chia cho toàn bộ chi phí marketing, không cần quy tắc phân bổ. Con số này ít gây tranh
+      cãi nhưng không cho biết hiệu quả của từng chiến dịch.
+    synonyms_en: [MER, blended ROAS]
+    synonyms_vi: [MER, ROAS gộp]
+    related: [ad_spend, return_on_ad_spend]
+  - id: multi_touch
+    term_en: Multi-touch attribution
+    term_vi: Phân bổ theo nhiều lượt chạm
+    definition_en: >-
+      A rule that divides one order among all touches before it, evenly or by weights. The parts add up to one
+      order, so counts are no whole numbers.
+    definition_vi: >-
+      Quy tắc chia một đơn hàng cho tất cả lượt chạm trước đó, chia đều hoặc theo trọng số. Tổng các phần bằng
+      đúng một đơn, nên số đơn của từng chiến dịch có thể là số lẻ.
+    synonyms_en: [MTA, fractional attribution]
+    synonyms_vi: [phân bổ đa điểm chạm, MTA]
+    related: [attribution, first_touch, last_touch]
+  - id: new_customer
+    term_en: New customer
+    term_vi: Khách hàng mới
+    definition_en: >-
+      A customer whose order is the first one in the shop. Some organizations also count those who come back
+      after a year. A guest order is unknown, not new.
+    definition_vi: >-
+      Khách có đơn hàng đầu tiên tại cửa hàng. Một số doanh nghiệp tính cả khách quay lại sau một năm. Đơn của
+      khách không đăng nhập thì chưa xác định được, không coi là khách mới.
+    synonyms_en: [first-time buyer, acquired customer]
+    synonyms_vi: [khách mới, khách mua lần đầu]
+    related: [customer_acquisition_cost, lifetime_value]
+  - id: organic_traffic
+    term_en: Organic traffic
+    term_vi: Lưu lượng tự nhiên
+    definition_en: >-
+      Visits that nobody paid for, for example from the free results of a search or from a shared link. They
+      have no campaign and no spend.
+    definition_vi: >-
+      Lượt truy cập không phải trả tiền, ví dụ từ kết quả tìm kiếm tự nhiên hoặc từ đường dẫn được chia sẻ.
+      Các lượt này không gắn chiến dịch và không có chi phí.
+    synonyms_en: [unpaid traffic, organic visits]
+    synonyms_vi: [truy cập tự nhiên, organic, traffic không trả phí]
+    related: [campaign_parameters, channel, direct_visit]
+  - id: paused_campaign
+    term_en: Paused campaign
+    term_vi: Chiến dịch tạm dừng
+    definition_en: >-
+      A campaign that shows no ads for now and can start again. Its earlier spend and orders stay in the
+      reports of their months.
+    definition_vi: >-
+      Chiến dịch đang tạm ngừng hiển thị quảng cáo và có thể chạy lại. Chi phí và đơn hàng phát sinh trước đó
+      vẫn nằm trong báo cáo của các tháng tương ứng.
+    synonyms_en: [inactive campaign, stopped campaign]
+    synonyms_vi: [chiến dịch tạm ngưng, campaign đang dừng]
+    related: [ad_spend, campaign]
+  - id: platform_conversion
+    term_en: Platform-reported conversion
+    term_vi: Chuyển đổi do nền tảng báo cáo
+    definition_en: >-
+      An order that an ad platform counts for itself, by its own window and often also for ads that were only
+      seen. The sum over platforms is above the real orders.
+    definition_vi: >-
+      Đơn hàng mà nền tảng quảng cáo tự ghi nhận cho mình, theo khoảng thời gian riêng và thường tính cả quảng
+      cáo chỉ được xem. Cộng các nền tảng lại sẽ nhiều hơn số đơn thực tế.
+    synonyms_en: [self-reported conversion, in-platform conversion]
+    synonyms_vi: [chuyển đổi trên nền tảng, số chuyển đổi của kênh quảng cáo]
+    related: [ad_platform, conversion, view_through]
+  - id: reach
+    term_en: Reach
+    term_vi: Số người tiếp cận
+    definition_en: >-
+      How many different people saw the ad. It cannot be added over days, campaigns or platforms, because the
+      same person is in several of them.
+    definition_vi: >-
+      Số người khác nhau đã thấy quảng cáo. Không thể cộng số này theo ngày, chiến dịch hay nền tảng, vì cùng
+      một người có thể xuất hiện ở nhiều nơi.
+    synonyms_en: [unique reach, people reached]
+    synonyms_vi: [lượng tiếp cận, độ phủ, reach]
+    related: [frequency, impression]
+  - id: retargeting
+    term_en: Retargeting
+    term_vi: Tiếp thị lại
+    definition_en: >-
+      Ads for people who have already visited the shop. They often have a high return under last touch,
+      because many of these people would have bought anyway.
+    definition_vi: >-
+      Quảng cáo nhắm đến người đã từng truy cập cửa hàng. Theo quy tắc lượt chạm cuối, hình thức này thường
+      cho hiệu quả cao, vì nhiều người trong số đó vốn đã định mua.
+    synonyms_en: [remarketing, repeat targeting]
+    synonyms_vi: [remarketing, quảng cáo bám đuổi]
+    related: [incrementality, last_touch]
+  - id: return_on_ad_spend
+    term_en: Return on ad spend
+    term_vi: Doanh thu trên chi phí quảng cáo
+    definition_en: >-
+      Attributed revenue divided by ad spend, both in one currency. It compares revenue with cost and is no
+      profit.
+    definition_vi: >-
+      Doanh thu gán cho chiến dịch chia cho chi phí quảng cáo, cả hai tính theo cùng một loại tiền. Chỉ số này
+      so doanh thu với chi phí, không phải lợi nhuận.
+    synonyms_en: [ROAS, ad return]
+    synonyms_vi: [ROAS, hiệu quả chi phí quảng cáo]
+    related: [ad_spend, attributed_revenue, marketing_efficiency_ratio]
+  - id: touchpoint
+    term_en: Touchpoint
+    term_vi: Lượt chạm
+    definition_en: >-
+      One contact of a visitor with the shop before an order. In this pack it is a visit, from a campaign or
+      without one; an ad that was only seen is not recorded.
+    definition_vi: >-
+      Một lần khách tiếp xúc với cửa hàng trước khi đặt hàng. Trong gói này, đó là một lượt truy cập, có hoặc
+      không gắn chiến dịch; quảng cáo chỉ được xem thì không ghi nhận.
+    synonyms_en: [touch, interaction]
+    synonyms_vi: [điểm chạm, lượt tương tác, touch]
+    related: [attribution, direct_visit, last_touch, visitor]
+  - id: tracking_tag
+    term_en: Tracking tag
+    term_vi: Thẻ theo dõi
+    definition_en: >-
+      A small script on a page that reports a visit or an order. When it is missing the order is not seen, and
+      when it fires twice the order is there twice.
+    definition_vi: >-
+      Đoạn mã nhỏ gắn trên trang để ghi nhận lượt truy cập hoặc đơn hàng. Thiếu thẻ thì đơn không được ghi
+      nhận, thẻ chạy hai lần thì đơn bị ghi trùng.
+    synonyms_en: [tracking pixel, conversion tag]
+    synonyms_vi: [pixel, mã theo dõi, tag chuyển đổi]
+    related: [consent, duplicate_conversion]
+  - id: view_through
+    term_en: View-through conversion
+    term_vi: Chuyển đổi sau khi xem
+    definition_en: >-
+      An order of someone who saw an ad and did not click it. Many platforms count it for themselves; this
+      pack does not count it for a campaign.
+    definition_vi: >-
+      Đơn hàng của người đã thấy quảng cáo nhưng không nhấp. Nhiều nền tảng tự tính các đơn này; gói này không
+      gán chúng cho chiến dịch.
+    synonyms_en: [view-through, post-view conversion]
+    synonyms_vi: [chuyển đổi lượt xem, view-through]
+    related: [impression, platform_conversion, touchpoint]
+  - id: visitor
+    term_en: Visitor
+    term_vi: Khách truy cập
+    definition_en: >-
+      A browser or device that the web analytics knows by a number. One person with a phone and a laptop is
+      two visitors, and a deleted cookie makes a new one.
+    definition_vi: >-
+      Trình duyệt hoặc thiết bị được công cụ phân tích web nhận biết bằng một mã số. Một người dùng cả điện
+      thoại và máy tính là hai khách truy cập, và khi cookie bị xóa thì lại thành khách mới.
+    synonyms_en: [unique visitor, user of the site]
+    synonyms_vi: [người truy cập, visitor, người dùng web]
+    related: [consent, touchpoint]

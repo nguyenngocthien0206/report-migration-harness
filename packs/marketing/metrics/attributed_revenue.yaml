@@ -1,0 +1,75 @@
+# packs/marketing/metrics/attributed_revenue.yaml - canonical, tool-neutral definition (D-004).
+# status: draft-needs-sme-review
+id: attributed_revenue
+version: 1.0.0
+type: simple
+entity: conversions
+name_en: Attributed revenue
+name_vi: Doanh thu gán cho lượt chạm cuối
+description_en: >-
+  Sum of the value of the orders whose last campaign touch was at most lookback_days before the order, in VND,
+  by the local business date of the order.
+description_vi: >-
+  Tổng giá trị các đơn hàng có lượt chạm chiến dịch gần nhất cách thời điểm đặt hàng không quá lookback_days
+  ngày, tính bằng VND theo ngày nghiệp vụ tại địa phương của đơn hàng.
+measure: {agg: sum, expr: revenue}
+filters:
+  - "last_campaign_touch_at >= timestamp_add('day', -:lookback_days, converted_at)"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: conversion_date
+grain: day
+unit: currency
+currency:
+  column: currency_code
+  convert: {to: VND, entity: fx_rates, rate_type: FIRST_DAY, rate_date: month_start}
+edge_cases:
+  - >-
+    Last touch: the whole order goes to the last campaign before it. First touch gives it to the campaign that
+    brought the visitor in, and multi-touch divides it among all of them; both need the full history of
+    touches and give another split between campaigns.
+  - >-
+    The lookback is 7 days by default. 28 and 30 days are also common, give more orders to campaigns, and are
+    set with lookback_days. Two reports compare only with the same lookback.
+  - >-
+    The lookback is exact time, 7 times 24 hours. A touch exactly 7 days before the order counts, one minute
+    more does not. A touch at the moment of the order counts.
+  - >-
+    The last touch is the last visit from a campaign. Direct visits after it are ignored, so an order after a
+    campaign and then a direct visit belongs to the campaign. Reports that let a direct visit win attribute
+    less.
+  - >-
+    Ads that were seen and not clicked are no touch. Platforms often count such orders for themselves, and
+    several platforms can count the same order, so their totals are higher.
+  - >-
+    The input stores the last campaign touch however old it is, and only the metric applies the lookback. An
+    input that already cuts at 7 days gives wrong values for a longer lookback_days without an error.
+  - >-
+    The revenue counts on the day of the order, not of the touch or the click.
+  - >-
+    It shows which campaign came last, not what the campaign caused. Some of these orders would have come
+    without the ad.
+  - >-
+    The value is the one at the moment of the order, before cancellations and returns.
+  - >-
+    The rate is that of the first day of the month in which the amount falls (rate type FIRST_DAY), for every
+    day of the month. Finance often uses the rate of the day or the average of the month, and the platform
+    bill has a rate of its own, so their totals differ a little.
+  - >-
+    A period with an attributed order whose rate is missing gives null, never the sum of the others. An order
+    that is not attributed does not matter here. An amount already in VND needs no rate.
+  - >-
+    A day with orders and none of them attributed gives no row, not a zero.
+parameters:
+  lookback_days:
+    type: integer
+    default: 7
+    description: Days between the last campaign touch and the order, at most. A day is 24 hours.
+fixtures:
+  - fixtures/attributed_revenue/basic.yaml
+  - fixtures/attributed_revenue/local_month_and_rate.yaml
+  - fixtures/attributed_revenue/lookback_edge.yaml
+  - fixtures/attributed_revenue/direct_visits_and_no_touch.yaml
+  - fixtures/attributed_revenue/month_without_rate.yaml
+synonyms_en: [last-touch revenue, last-click revenue, revenue attributed to campaigns, campaign revenue]
+synonyms_vi: [doanh thu gán cho chiến dịch, doanh thu theo lượt chạm cuối, doanh thu từ quảng cáo, doanh thu last touch]
+owner_sme: marketing-sme@example.com

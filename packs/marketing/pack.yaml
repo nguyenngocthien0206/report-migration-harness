@@ -1,16 +1,49 @@
-# Empty for now: `pack-framework` and `industry-packs` add the content.
+# packs/marketing/pack.yaml
+# status: draft-needs-sme-review
 name: marketing
-version: 0.1.0
-status: skeleton
+version: 1.0.0
+status: stable
 industry: marketing
-id_prefix: MKT
+id_prefix: MKT                        # prefix of the ids of its migrations (D-053)
 description:
-  en: Marketing knowledge pack.
-  vi: Gói tri thức marketing.
+  en: Marketing knowledge pack - glossary, KPIs with fixtures, reference entities, checks, parity profiles and source-system notes.
+  vi: Gói tri thức marketing - thuật ngữ, KPI có fixture, entity chuẩn, check, profile parity và ghi chú về hệ thống nguồn.
 maintainers:
   - {name: Marketing SME, email: marketing-sme@example.com, role: owner}
 license: MIT
-requires: {harness: ">=0.1,<0.2"}
-depends_on: []
+requires: {harness: ">=0.1,<0.2", odcs: "3.2.0"}
+depends_on:
+  - {name: core, version: "^1.0"}
 provides:
-  parity_profiles: []
+  glossary_terms: 44
+  metrics:
+    - ad_spend
+    - attributed_conversions
+    - attributed_revenue
+    - cac
+    - clicks
+    - conversion_revenue
+    - conversions
+    - cpa
+    - cpc
+    - cpm
+    - ctr
+    - impressions
+    - new_customers
+    - roas
+  reference_contracts:
+    - ad_spend_daily
+    - campaigns
+    - conversions
+    - fx_rates
+    - touchpoints
+  checks:
+    - clicks_above_impressions
+    - last_touch_after_conversion
+    - last_touch_equals_touchpoints
+    - order_appears_twice
+    - spend_without_campaign
+    - spend_without_rate
+  parity_profiles: [campaign_performance]
+  source_systems: [ad_platform_exports, web_analytics_and_shop_orders]
+  evals: [MKT-001, MKT-002]

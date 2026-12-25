@@ -1,0 +1,27 @@
+# status: draft-needs-sme-review
+# Edge case: a missing part, and customers who are not known.
+# 2026-03-01: 50 USD spent; the orders have is_new_customer null and false -> no new customer -> null
+# 2026-04-01: 1 new customer, no spend -> null, not 0
+# 2026-05-01: 50 x 25400 = 1270000; one true, one null -> 1270000 / 1 = 1270000 (with null as new: 635000)
+description: >-
+  Without a new customer or without spend there is no value; an unknown customer is not counted as
+  new.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-03-10", campaign_code: CP001, spend_amount: 50.00, currency_code: USD, impressions: 20000, clicks: 150}
+    - {spend_date: "2026-05-10", campaign_code: CP001, spend_amount: 50.00, currency_code: USD, impressions: 20000, clicks: 150}
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-03-10T03:00:00Z", conversion_date: "2026-03-10", revenue: 500000, currency_code: VND, is_new_customer: null, last_campaign_code: CP001, last_campaign_touch_at: "2026-03-10T02:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-03-11T03:00:00Z", conversion_date: "2026-03-11", revenue: 500000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-03-11T02:00:00Z", visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-04-10T03:00:00Z", conversion_date: "2026-04-10", revenue: 500000, currency_code: VND, is_new_customer: true, last_campaign_code: CP001, last_campaign_touch_at: "2026-04-10T02:00:00Z", visitor_id: 103}
+    - {order_id: WEB-000004, converted_at: "2026-05-10T03:00:00Z", conversion_date: "2026-05-10", revenue: 500000, currency_code: VND, is_new_customer: true, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-10T02:00:00Z", visitor_id: 104}
+    - {order_id: WEB-000005, converted_at: "2026-05-11T03:00:00Z", conversion_date: "2026-05-11", revenue: 500000, currency_code: VND, is_new_customer: null, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-11T02:00:00Z", visitor_id: 105}
+  fx_rates:
+    - {rate_date: "2026-03-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25250}
+    - {rate_date: "2026-04-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25300}
+    - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+expected:
+  - {period_start: "2026-03-01", cac: null}
+  - {period_start: "2026-04-01", cac: null}
+  - {period_start: "2026-05-01", cac: 1270000}
+tolerance: {abs: 0}

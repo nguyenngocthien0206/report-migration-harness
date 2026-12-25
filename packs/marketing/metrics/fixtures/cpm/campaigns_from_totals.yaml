@@ -1,0 +1,17 @@
+# status: draft-needs-sme-review
+# Edge case: an expensive and a cheap campaign on one day. Rate of 2026-04-01: 25300.
+#   CP003: 40 x 25300 x 1000 / 5000 = 202400
+#   CP004: 60 x 25300 x 1000 / 45000 = 33733.33
+# 2026-04-10: (40 + 60) x 25300 x 1000 / (5000 + 45000) = 2530000 x 1000 / 50000 = 50600
+# Not expected: the average of the two, (202400 + 33733.33) / 2 = 118066.67
+description: >-
+  The cost of several campaigns comes from total spend and total impressions.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-04-10", campaign_code: CP003, spend_amount: 40.00, currency_code: USD, impressions: 5000, clicks: 150}
+    - {spend_date: "2026-04-10", campaign_code: CP004, spend_amount: 60.00, currency_code: USD, impressions: 45000, clicks: 200}
+  fx_rates:
+    - {rate_date: "2026-04-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25300}
+expected:
+  - {spend_date: "2026-04-10", cpm: 50600}
+tolerance: {abs: 0}

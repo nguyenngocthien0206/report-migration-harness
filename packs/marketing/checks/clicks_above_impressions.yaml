@@ -1,0 +1,41 @@
+# packs/marketing/checks/clicks_above_impressions.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+# status: draft-needs-sme-review
+id: clicks_above_impressions
+title_en: Clicks are not above impressions
+title_vi: Số lượt nhấp không vượt quá số lượt hiển thị
+description_en: >-
+  Returns the days and campaigns with more clicks than impressions. An ad has to be shown before somebody can
+  click it, so a large difference means that two columns were swapped, that a file has impressions in
+  thousands, or that a part of the impressions is missing. Severity is warning, because two cases are real: a
+  click after midnight on an ad shown before it, and a partner that is paid per click and reports no
+  impressions, whose rows have 0. Rows with 0 impressions are returned too.
+description_vi: >-
+  Trả về các ngày và chiến dịch có số lượt nhấp lớn hơn số lượt hiển thị. Quảng cáo phải hiển thị thì mới có người
+  nhấp, nên chênh lệch lớn nghĩa là hai cột bị đảo cho nhau, tệp ghi số lượt hiển thị theo đơn vị nghìn, hoặc thiếu
+  một phần số lượt hiển thị. Mức độ là cảnh báo vì có hai trường hợp là bình thường: khách nhấp sau nửa đêm vào
+  quảng cáo hiển thị trước đó, và đối tác tính tiền theo lượt nhấp không báo số lượt hiển thị nên dòng dữ liệu ghi
+  0. Các dòng có 0 lượt hiển thị cũng được trả về.
+severity: warning
+inputs:
+  ad_spend_daily: {spend_date: date, campaign_code: string, impressions: integer, clicks: integer}
+params: {}
+sql: |
+  select spend_date, campaign_code, impressions, clicks
+  from ad_spend_daily
+  where clicks > impressions
+examples:
+  - description: Fewer clicks than impressions, as many, and none of both.
+    inputs:
+      ad_spend_daily:
+        - {spend_date: "2026-06-01", campaign_code: CP001, impressions: 40000, clicks: 300}
+        - {spend_date: "2026-06-01", campaign_code: CP003, impressions: 2, clicks: 2}
+        - {spend_date: "2026-06-01", campaign_code: CP004, impressions: 0, clicks: 0}
+    violations: 0
+  - description: >-
+      CP001 has its two columns swapped, CP006 has clicks of a partner without impressions; CP003 is fine. 2 rows.
+    inputs:
+      ad_spend_daily:
+        - {spend_date: "2026-06-01", campaign_code: CP001, impressions: 300, clicks: 40000}
+        - {spend_date: "2026-06-01", campaign_code: CP003, impressions: 10000, clicks: 100}
+        - {spend_date: "2026-06-01", campaign_code: CP006, impressions: 0, clicks: 35}
+    violations: 2

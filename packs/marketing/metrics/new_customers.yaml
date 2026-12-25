@@ -1,0 +1,42 @@
+# packs/marketing/metrics/new_customers.yaml - canonical, tool-neutral definition (D-004).
+# status: draft-needs-sme-review
+id: new_customers
+version: 1.0.0
+type: simple
+entity: conversions
+name_en: New customers
+name_vi: Số khách hàng mới
+description_en: >-
+  Number of orders that are the first order of their customer, by the local business date of the order.
+description_vi: >-
+  Số đơn hàng là đơn đầu tiên của khách, tính theo ngày nghiệp vụ tại địa phương của đơn hàng.
+measure: {agg: count, expr: order_id}
+filters:
+  - is_new_customer
+time_dimension: conversion_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    New means the first order ever in the shop. Some organizations also call a customer new who comes back
+    after 12 months or more, or who is new on the web shop but known in the stores; the input decides, and the
+    contract of the project says how.
+  - >-
+    is_new_customer is null when the shop does not know the customer, for example for a guest order. Such an
+    order is not counted, so the value is too low and cac too high when many orders are of guests.
+  - >-
+    It counts first orders, one per customer. A customer with a second account or another phone number counts
+    twice.
+  - >-
+    A first order that is cancelled later still counts.
+  - >-
+    Every new customer counts, with or without a campaign touch.
+  - >-
+    A day with orders and no new customer gives no row, not a zero.
+fixtures:
+  - fixtures/new_customers/basic.yaml
+  - fixtures/new_customers/local_month_boundary.yaml
+  - fixtures/new_customers/unknown_customers.yaml
+synonyms_en: [new buyers, first-time customers, first orders, acquired customers]
+synonyms_vi: [khách mới, khách mua lần đầu, số khách hàng mua lần đầu]
+owner_sme: marketing-sme@example.com

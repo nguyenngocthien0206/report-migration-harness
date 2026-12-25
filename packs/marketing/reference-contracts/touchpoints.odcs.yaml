@@ -1,0 +1,27 @@
+# Reference entity `touchpoints` of the marketing pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+# status: draft-needs-sme-review
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.marketing.touchpoints
+name: touchpoints
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: >-
+    One row per visit of a visitor to the shop, from a campaign or without one. The last campaign touch of a
+    conversion is found from these rows.
+  limitations: >-
+    Only visits: an ad that was seen and not clicked has no row. A visitor is a browser or a device, not a
+    person, so a visit on the phone and an order on the laptop are two visitors. Visitors who refuse tracking
+    are missing. Two touches of one visitor at the same moment are ordered by touchpoint_id.
+schema:
+  - name: touchpoints
+    physicalType: table
+    properties:
+      - {name: touchpoint_id, logicalType: integer, required: true, primaryKey: true, description: Touchpoint identifier of the web analytics.}
+      - {name: visitor_id, logicalType: integer, required: true, description: "Number of the visitor in the web analytics. It stands for one person's device, so it stays out of marts and reports."}
+      - {name: campaign_code, logicalType: string, required: false, description: "Campaign that brought the visit, a code of campaigns. Null for a visit without a campaign."}
+      - {name: channel, logicalType: string, required: true, description: "Channel of the visit, for example SEARCH or SOCIAL; DIRECT for a direct visit, which has no campaign."}
+      - {name: touched_at, logicalType: timestamp, required: true, description: "Time of the visit in UTC."}

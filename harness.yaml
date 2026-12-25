@@ -11,7 +11,7 @@ packs:                                   # locked in packs.lock (name, version, 
   - {name: core, version: "^1.0"}
   - {name: retail-ecommerce, version: "^1.0"}
   - {name: telco, version: "^1.0"}
-  - {name: marketing, version: "^0.1"}
+  - {name: marketing, version: "^1.0"}
 
 platforms:
   reference_engine: duckdb

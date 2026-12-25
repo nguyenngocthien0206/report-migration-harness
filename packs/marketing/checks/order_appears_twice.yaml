@@ -1,0 +1,52 @@
+# packs/marketing/checks/order_appears_twice.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+# status: draft-needs-sme-review
+id: order_appears_twice
+title_en: Every order appears once
+title_vi: Mỗi đơn hàng chỉ xuất hiện một lần
+description_en: >-
+  Returns the order numbers with more than one row in conversions, with the number of rows and the first and
+  last time. Such an order counts twice in orders and revenue, which makes cpa too low and roas too high. The
+  usual cause is a tracking tag that fires again when the customer reloads the confirmation page; the copies
+  are then seconds or days apart. An export that is loaded twice gives copies with the same time. Keep the
+  first row of each order.
+description_vi: >-
+  Trả về các mã đơn hàng có nhiều hơn một dòng trong bảng conversions, kèm số dòng, thời điểm đầu và thời điểm
+  cuối. Đơn như vậy bị tính hai lần vào số đơn và doanh thu, khiến cpa thấp hơn và roas cao hơn thực tế. Nguyên
+  nhân thường gặp là thẻ theo dõi ghi nhận thêm một lần khi khách tải lại trang xác nhận đơn hàng; các dòng trùng
+  khi đó cách nhau vài giây hoặc vài ngày. Tệp xuất bị nạp hai lần thì cho các dòng trùng có cùng thời điểm. Cần
+  giữ lại dòng đầu tiên của mỗi đơn.
+severity: error
+inputs:
+  conversions: {order_id: string, converted_at: timestamp}
+params: {}
+sql: |
+  select d.order_id, d.row_count, d.first_converted_at, d.last_converted_at
+  from (
+    select
+      order_id,
+      count(order_id) as row_count,
+      min(converted_at) as first_converted_at,
+      max(converted_at) as last_converted_at
+    from conversions
+    group by order_id
+  ) as d
+  where d.row_count > 1
+examples:
+  - description: Three orders, two of them at the same moment. Different numbers are different orders.
+    inputs:
+      conversions:
+        - {order_id: W1, converted_at: "2026-06-05T02:00:00Z"}
+        - {order_id: W2, converted_at: "2026-06-05T02:00:00Z"}
+        - {order_id: W3, converted_at: "2026-06-05T04:00:00Z"}
+    violations: 0
+  - description: >-
+      W1 was sent twice within 20 seconds, W2 three times over two days, W3 once. One row per order, 2 rows.
+    inputs:
+      conversions:
+        - {order_id: W1, converted_at: "2026-06-05T02:00:00Z"}
+        - {order_id: W1, converted_at: "2026-06-05T02:00:20Z"}
+        - {order_id: W2, converted_at: "2026-06-05T03:00:00Z"}
+        - {order_id: W2, converted_at: "2026-06-05T03:00:00Z"}
+        - {order_id: W2, converted_at: "2026-06-07T03:00:00Z"}
+        - {order_id: W3, converted_at: "2026-06-05T04:00:00Z"}
+    violations: 2

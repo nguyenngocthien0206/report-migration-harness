@@ -1,0 +1,38 @@
+# packs/marketing/metrics/ctr.yaml - canonical, tool-neutral definition (D-004).
+# status: draft-needs-sme-review
+id: ctr
+version: 1.0.0
+type: ratio
+name_en: Click-through rate
+name_vi: Tỷ lệ nhấp
+description_en: >-
+  Clicks divided by impressions, as a fraction: 0.02 is 2 clicks for 100 times shown.
+description_vi: >-
+  Số lượt nhấp chia cho số lượt hiển thị, tính dưới dạng phân số: 0,02 là 2 lượt nhấp trên 100 lượt hiển thị.
+numerator: clicks
+denominator: impressions
+rounding: {decimals: 4, apply: after_aggregation}
+grain: day
+unit: ratio
+edge_cases:
+  - >-
+    The rate of several campaigns or days is their total clicks over their total impressions, never the
+    average of the rates, which gives a small campaign the weight of a large one.
+  - >-
+    Search ads have a much higher rate than display and video ads, so a change of the mix moves the total
+    although no campaign changed.
+  - >-
+    Rates of two platforms are comparable only when both count the same clicks (all clicks or link clicks).
+  - >-
+    0 impressions give null, also when there are clicks. Impressions without a click give 0.
+  - >-
+    The value can be above 1 for one small row, when a click is counted after midnight and its impression
+    before it; see the check clicks_above_impressions.
+fixtures:
+  - fixtures/ctr/basic.yaml
+  - fixtures/ctr/month_boundary_and_rounding.yaml
+  - fixtures/ctr/campaigns_from_totals.yaml
+  - fixtures/ctr/zero_impressions_and_clicks.yaml
+synonyms_en: [CTR, click rate, clickthrough rate]
+synonyms_vi: [CTR, tỷ lệ nhấp chuột, tỷ lệ click, tỷ lệ nhấp trên lượt hiển thị]
+owner_sme: marketing-sme@example.com

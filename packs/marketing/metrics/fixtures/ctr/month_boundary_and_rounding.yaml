@@ -1,0 +1,14 @@
+# status: draft-needs-sme-review
+# Boundary: both sides of a month edge, rounded to 4 decimals after the division.
+# 2026-01-31: 25 / 1500 = 0.016666... -> 0.0167
+# 2026-02-01: 20 / 1300 = 0.015384... -> 0.0154
+description: >-
+  Each day is divided on its own and rounded once.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-01-31", campaign_code: CP001, spend_amount: 10.00, currency_code: USD, impressions: 1500, clicks: 25}
+    - {spend_date: "2026-02-01", campaign_code: CP001, spend_amount: 9.00, currency_code: USD, impressions: 1300, clicks: 20}
+expected:
+  - {spend_date: "2026-01-31", ctr: 0.0167}
+  - {spend_date: "2026-02-01", ctr: 0.0154}
+tolerance: {abs: 0}

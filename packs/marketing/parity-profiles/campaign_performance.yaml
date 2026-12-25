@@ -1,0 +1,28 @@
+# packs/marketing/parity-profiles/campaign_performance.yaml - defaults for parity specs of campaign and channel reports.
+# A manifest names it in `parity.profile`; values set in the manifest win.
+# status: draft-needs-sme-review
+name: campaign_performance
+description_en: >-
+  Marketing reports keyed by month, campaign, channel or order, with spend, revenue, counts and a ratio such
+  as ROAS rounded to 4 decimals. A ratio may differ by one unit in its last decimal; amounts with 2 decimals
+  and counts then still have to be equal. The total of a ratio has no business meaning, so totals do not fail
+  parity here; a report without a ratio sets fail_on_total to true in its manifest. A difference in an
+  amount points to the lookback, the exchange rate, a campaign that was left out or an order counted twice,
+  never to a tolerance.
+description_vi: >-
+  Báo cáo marketing theo tháng, chiến dịch, kênh hoặc đơn hàng, có chi phí, doanh thu, số đếm và một tỷ số
+  như ROAS làm tròn 4 chữ số thập phân. Tỷ số được phép lệch một đơn vị ở chữ số cuối; số tiền có 2 chữ số
+  thập phân và số đếm vẫn phải bằng nhau. Tổng của một tỷ số không có ý nghĩa nghiệp vụ, nên ở đây chênh lệch
+  số tổng không bị tính là lỗi; báo cáo không có tỷ số thì đặt fail_on_total là true trong manifest. Chênh
+  lệch về số tiền là do thời gian nhìn lại, tỷ giá, chiến dịch bị bỏ sót hoặc đơn hàng bị tính hai lần, không
+  được xử lý bằng cách nới ngưỡng.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures:
+  abs_tolerance: 0.0001
+  rel_tolerance: 0
+  reason: >-
+    A ratio is a division: one engine divides decimals and cuts the digits, another divides doubles, so a
+    value close to the middle can round to the next unit of the fourth decimal (Q-035). One such unit,
+    0.0001, covers that and is below the smallest step of an amount (0.01) and of a count (1).
+max_key_mismatch: 0
+fail_on_total: false

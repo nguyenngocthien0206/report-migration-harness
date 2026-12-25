@@ -1,0 +1,38 @@
+# packs/marketing/metrics/cpm.yaml - canonical, tool-neutral definition (D-004).
+# status: draft-needs-sme-review
+id: cpm
+version: 1.0.0
+type: derived
+name_en: Cost per thousand impressions
+name_vi: Chi phí trên 1.000 lượt hiển thị
+description_en: >-
+  Ad spend in VND for each 1000 impressions of the same day.
+description_vi: >-
+  Chi phí quảng cáo tính bằng VND cho mỗi 1.000 lượt hiển thị trong cùng ngày.
+expression: "safe_divide(ad_spend * 1000, impressions)"
+rounding: {decimals: 2, apply: after_aggregation}
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    All spend is in it, also that of campaigns billed per click. Platforms call this the effective CPM; the
+    price agreed for an impression campaign can be another number.
+  - >-
+    The M stands for the Latin mille, one thousand. A value per single impression is 1000 times lower.
+  - >-
+    The value of several campaigns or days comes from total spend and total impressions, never from the
+    average of the values.
+  - >-
+    Spend at a partner that reports no impressions raises the value of all campaigns together.
+  - >-
+    A day with spend and no impressions gives null, not 0. Impressions without spend give 0. A day with an
+    amount whose rate is missing gives null.
+fixtures:
+  - fixtures/cpm/basic.yaml
+  - fixtures/cpm/month_boundary_and_rate.yaml
+  - fixtures/cpm/campaigns_from_totals.yaml
+  - fixtures/cpm/month_without_rate.yaml
+  - fixtures/cpm/zero_impressions_and_free_impressions.yaml
+synonyms_en: [CPM, cost per mille, effective CPM, eCPM]
+synonyms_vi: [CPM, chi phí mỗi nghìn lượt hiển thị, giá trên 1.000 lượt hiển thị, chi phí 1.000 lần hiển thị]
+owner_sme: marketing-sme@example.com

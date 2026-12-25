@@ -1,0 +1,14 @@
+# status: draft-needs-sme-review
+# Normal case. Orders in VND, so no rate is needed.
+# 2026-02-10: 450000 + 900000 = 1350000
+description: >-
+  Two orders on one day.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-02-10T02:15:00Z", conversion_date: "2026-02-10", revenue: 450000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-02-08T03:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-02-10T08:40:00Z", conversion_date: "2026-02-10", revenue: 900000, currency_code: VND, is_new_customer: false, last_campaign_code: CP003, last_campaign_touch_at: "2026-02-09T12:00:00Z", visitor_id: 102}
+  fx_rates:
+    - {rate_date: "2026-02-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25100}
+expected:
+  - {conversion_date: "2026-02-10", conversion_revenue: 1350000}
+tolerance: {abs: 0}

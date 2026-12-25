@@ -1,0 +1,49 @@
+# packs/marketing/metrics/cac.yaml - canonical, tool-neutral definition (D-004).
+# status: draft-needs-sme-review
+id: cac
+version: 1.0.0
+type: ratio
+name_en: Customer acquisition cost
+name_vi: Chi phí thu hút khách hàng mới
+description_en: >-
+  Ad spend of the month divided by all new customers of the month, in VND. It is the blended cost with media
+  cost only.
+description_vi: >-
+  Chi phí quảng cáo trong tháng chia cho tổng số khách hàng mới trong tháng, tính bằng VND. Đây là chi phí gộp
+  chung mọi nguồn khách và chỉ gồm tiền trả cho nền tảng quảng cáo.
+numerator: ad_spend
+denominator: new_customers
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: period_start
+grain: month
+unit: currency
+edge_cases:
+  - >-
+    Blended: all ad spend over all new customers, also those who came without an ad. The paid cost divides by
+    the new customers with a campaign touch only and is higher.
+  - >-
+    Media cost only. The fully loaded cost adds agency fees, content, tools and salaries of marketing and
+    sales, is much higher, and is the one to compare with the lifetime value of a customer.
+  - >-
+    All spend is in the numerator, also for ads to known customers. A strong retargeting budget raises the
+    value although it wins nobody.
+  - >-
+    The value by campaign has no meaning, because a new customer without a touch belongs to no campaign.
+  - >-
+    Customers who are not known (is_new_customer null) are not in the denominator, which makes the value too
+    high. Look at their share before comparing months.
+  - >-
+    The value of a quarter is total spend over total new customers, never the average of the months.
+  - >-
+    A month with spend and no new customer gives null, and so does a month with new customers and no spend.
+  - >-
+    A month with one amount whose rate is missing gives null.
+fixtures:
+  - fixtures/cac/basic.yaml
+  - fixtures/cac/month_boundary_and_rounding.yaml
+  - fixtures/cac/month_from_totals.yaml
+  - fixtures/cac/month_without_rate.yaml
+  - fixtures/cac/no_new_customer_and_unknown.yaml
+synonyms_en: [CAC, blended CAC, cost per new customer]
+synonyms_vi: [CAC, chi phí có được một khách hàng mới, chi phí tìm khách hàng mới, chi phí trên mỗi khách hàng mới]
+owner_sme: marketing-sme@example.com

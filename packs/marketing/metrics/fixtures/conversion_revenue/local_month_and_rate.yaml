@@ -1,0 +1,22 @@
+# status: draft-needs-sme-review
+# Boundary: month edge and timezone edge. Asia/Ho_Chi_Minh (UTC+7). The rate follows the local month too.
+#   1: 2026-05-31T16:59:59Z = 23:59:59 local on 05-31, 40 USD x 25400 (2026-05-01) = 1016000
+#   2: 2026-05-31T17:30:00Z = 00:30 local on 06-01, 40 USD x 25500 (2026-06-01) = 1020000
+#   3: 2026-06-01T03:00:00Z, 500000 VND as they are
+# 2026-05-31: 1016000
+# 2026-06-01: 1020000 + 500000 = 1520000 (with the rate of the UTC month: 1016000 + 500000 = 1516000)
+description: >-
+  An order after local midnight belongs to June and uses the rate of June, although it is still May
+  in UTC.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-05-31T16:59:59Z", conversion_date: "2026-05-31", revenue: 40.00, currency_code: USD, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-30T03:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-05-31T17:30:00Z", conversion_date: "2026-06-01", revenue: 40.00, currency_code: USD, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-31T10:00:00Z", visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-06-01T03:00:00Z", conversion_date: "2026-06-01", revenue: 500000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 103}
+  fx_rates:
+    - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+    - {rate_date: "2026-06-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25500}
+expected:
+  - {conversion_date: "2026-05-31", conversion_revenue: 1016000}
+  - {conversion_date: "2026-06-01", conversion_revenue: 1520000}
+tolerance: {abs: 0}

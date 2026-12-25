@@ -1,0 +1,12 @@
+# status: draft-needs-sme-review
+# Normal case.
+# 2026-02-10: 40000 + 10000 = 50000
+description: >-
+  Two campaigns on one day.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-02-10", campaign_code: CP001, spend_amount: 120.00, currency_code: USD, impressions: 40000, clicks: 300}
+    - {spend_date: "2026-02-10", campaign_code: CP003, spend_amount: 80.00, currency_code: USD, impressions: 10000, clicks: 100}
+expected:
+  - {spend_date: "2026-02-10", impressions: 50000}
+tolerance: {abs: 0}

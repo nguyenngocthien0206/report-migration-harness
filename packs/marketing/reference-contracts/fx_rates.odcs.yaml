@@ -1,0 +1,27 @@
+# Reference entity `fx_rates` of the marketing pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+# status: draft-needs-sme-review
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.marketing.fx_rates
+name: fx_rates
+version: 1.0.0
+status: active
+domain: finance
+description:
+  purpose: >-
+    One row per date, pair of currencies and type of rate. Metrics on money convert through it with a declared
+    rule: which date and which rate type.
+  limitations: >-
+    A missing row is a missing rate: the converted amount is null, and no neighbouring date is used. The
+    opposite direction of a pair is a row of its own and is never computed as 1 divided by the rate. The
+    metrics of this pack read the type FIRST_DAY on the first day of the month.
+schema:
+  - name: fx_rates
+    physicalType: table
+    properties:
+      - {name: rate_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, description: "Date the rate is valid for. A FIRST_DAY rate is dated the first day of the month in which it is used."}
+      - {name: from_currency, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, description: "ISO 4217 code of the currency to convert from, for example USD."}
+      - {name: to_currency, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 3, description: "ISO 4217 code of the currency to convert to, for example VND."}
+      - {name: rate_type, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 4, description: "Rule that picked the rate. FIRST_DAY is the rate of the first day of the month, used for all of it; DAILY or AVERAGE are other types."}
+      - {name: rate, logicalType: number, required: true, description: "Units of to_currency for one unit of from_currency, above 0: 25100 for USD to VND."}

@@ -1,0 +1,102 @@
+# packs/marketing/checks/last_touch_equals_touchpoints.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+# status: draft-needs-sme-review
+id: last_touch_equals_touchpoints
+title_en: The stored last campaign touch is the one of the touchpoints
+title_vi: Lượt chạm chiến dịch cuối đã lưu khớp với dữ liệu lượt chạm
+description_en: >-
+  Finds the last campaign touch of every order again from touchpoints and returns the orders whose stored
+  campaign or time is another one, or is missing on one side. The last campaign touch is the latest visit of
+  the visitor that has a campaign, at or before the order; visits without a campaign are ignored, and of two
+  touches at the same moment the higher touchpoint_id wins. There is no limit of days, because the metric
+  applies the lookback. Only orders with a visitor_id are checked. Common causes are touchpoints that arrived
+  after the orders were built, a lookback that is already applied in the input, a direct visit taken as the
+  last touch, and one time in UTC and the other in local time.
+description_vi: >-
+  Tìm lại lượt chạm chiến dịch cuối của từng đơn hàng từ bảng touchpoints và trả về các đơn có chiến dịch hoặc
+  thời điểm đã lưu khác với kết quả tìm lại, hoặc chỉ một bên có dữ liệu. Lượt chạm chiến dịch cuối là lượt
+  truy cập gần nhất có gắn chiến dịch của khách, diễn ra trước hoặc đúng lúc đặt hàng; lượt truy cập không gắn
+  chiến dịch được bỏ qua, và nếu hai lượt chạm cùng thời điểm thì lấy lượt có touchpoint_id lớn hơn. Check không
+  giới hạn số ngày, vì chỉ số mới là nơi áp dụng thời gian nhìn lại. Chỉ kiểm tra các đơn có visitor_id. Nguyên
+  nhân thường gặp là dữ liệu lượt chạm đến sau khi đã dựng bảng đơn hàng, dữ liệu đầu vào đã cắt sẵn theo số
+  ngày, lấy cả lượt truy cập trực tiếp làm lượt chạm cuối, hoặc một mốc thời gian theo UTC còn mốc kia theo giờ
+  địa phương.
+severity: error
+inputs:
+  conversions:
+    order_id: string
+    visitor_id: integer
+    converted_at: timestamp
+    last_campaign_code: string
+    last_campaign_touch_at: timestamp
+  touchpoints: {touchpoint_id: integer, visitor_id: integer, campaign_code: string, touched_at: timestamp}
+params: {}
+sql: |
+  select
+    c.order_id,
+    c.converted_at,
+    c.last_campaign_code,
+    c.last_campaign_touch_at,
+    f.campaign_code as found_campaign_code,
+    f.touched_at as found_touch_at
+  from conversions as c
+  left join (
+    select
+      o.order_id,
+      t.campaign_code,
+      t.touched_at,
+      row_number() over (partition by o.order_id order by t.touched_at desc, t.touchpoint_id desc) as touch_rank
+    from conversions as o
+    inner join touchpoints as t
+      on t.visitor_id = o.visitor_id
+        and t.touched_at <= o.converted_at
+    where t.campaign_code is not null
+  ) as f on f.order_id = c.order_id and f.touch_rank = 1
+  where c.visitor_id is not null
+    and (
+      c.last_campaign_code <> f.campaign_code
+      or c.last_campaign_touch_at <> f.touched_at
+      or (c.last_campaign_code is null and f.campaign_code is not null)
+      or (c.last_campaign_code is not null and f.campaign_code is null)
+      or (c.last_campaign_touch_at is null and f.touched_at is not null)
+      or (c.last_campaign_touch_at is not null and f.touched_at is null)
+    )
+examples:
+  - description: >-
+      W1 has two campaign touches, then a direct visit, then a touch after the order: the second campaign
+      touch is stored. W2 was touched at the moment of the order. W3 has direct visits only and W4 a touch 60
+      days old, which is stored all the same. W5 has no visitor and is not checked.
+    inputs:
+      touchpoints:
+        - {touchpoint_id: 1, visitor_id: 101, campaign_code: CP001, touched_at: "2026-06-01T02:00:00Z"}
+        - {touchpoint_id: 2, visitor_id: 101, campaign_code: CP003, touched_at: "2026-06-03T02:00:00Z"}
+        - {touchpoint_id: 3, visitor_id: 101, campaign_code: null, touched_at: "2026-06-05T01:00:00Z"}
+        - {touchpoint_id: 4, visitor_id: 101, campaign_code: CP004, touched_at: "2026-06-05T02:01:00Z"}
+        - {touchpoint_id: 5, visitor_id: 102, campaign_code: CP001, touched_at: "2026-06-05T04:00:00Z"}
+        - {touchpoint_id: 6, visitor_id: 103, campaign_code: null, touched_at: "2026-06-05T04:30:00Z"}
+        - {touchpoint_id: 7, visitor_id: 104, campaign_code: CP001, touched_at: "2026-04-06T05:00:00Z"}
+      conversions:
+        - {order_id: W1, visitor_id: 101, converted_at: "2026-06-05T02:00:00Z", last_campaign_code: CP003, last_campaign_touch_at: "2026-06-03T02:00:00Z"}
+        - {order_id: W2, visitor_id: 102, converted_at: "2026-06-05T04:00:00Z", last_campaign_code: CP001, last_campaign_touch_at: "2026-06-05T04:00:00Z"}
+        - {order_id: W3, visitor_id: 103, converted_at: "2026-06-05T05:00:00Z", last_campaign_code: null, last_campaign_touch_at: null}
+        - {order_id: W4, visitor_id: 104, converted_at: "2026-06-05T05:00:00Z", last_campaign_code: CP001, last_campaign_touch_at: "2026-04-06T05:00:00Z"}
+        - {order_id: W5, visitor_id: null, converted_at: "2026-06-05T06:00:00Z", last_campaign_code: CP001, last_campaign_touch_at: "2026-06-04T06:00:00Z"}
+    violations: 0
+  - description: >-
+      W1 stores the first touch instead of the last. W2 has a touch 60 days old that is not stored. W3 stores a
+      campaign that no touchpoint shows. W4 has the right campaign with a time 7 hours later. W5 is correct:
+      two touches at the same moment, and the higher id wins. 4 rows.
+    inputs:
+      touchpoints:
+        - {touchpoint_id: 1, visitor_id: 101, campaign_code: CP001, touched_at: "2026-06-01T02:00:00Z"}
+        - {touchpoint_id: 2, visitor_id: 101, campaign_code: CP003, touched_at: "2026-06-03T02:00:00Z"}
+        - {touchpoint_id: 3, visitor_id: 102, campaign_code: CP001, touched_at: "2026-04-06T05:00:00Z"}
+        - {touchpoint_id: 4, visitor_id: 104, campaign_code: CP001, touched_at: "2026-06-04T02:00:00Z"}
+        - {touchpoint_id: 5, visitor_id: 105, campaign_code: CP001, touched_at: "2026-06-04T03:00:00Z"}
+        - {touchpoint_id: 6, visitor_id: 105, campaign_code: CP004, touched_at: "2026-06-04T03:00:00Z"}
+      conversions:
+        - {order_id: W1, visitor_id: 101, converted_at: "2026-06-05T02:00:00Z", last_campaign_code: CP001, last_campaign_touch_at: "2026-06-01T02:00:00Z"}
+        - {order_id: W2, visitor_id: 102, converted_at: "2026-06-05T05:00:00Z", last_campaign_code: null, last_campaign_touch_at: null}
+        - {order_id: W3, visitor_id: 103, converted_at: "2026-06-05T05:00:00Z", last_campaign_code: CP001, last_campaign_touch_at: "2026-06-04T05:00:00Z"}
+        - {order_id: W4, visitor_id: 104, converted_at: "2026-06-05T05:00:00Z", last_campaign_code: CP001, last_campaign_touch_at: "2026-06-04T09:00:00Z"}
+        - {order_id: W5, visitor_id: 105, converted_at: "2026-06-05T05:00:00Z", last_campaign_code: CP004, last_campaign_touch_at: "2026-06-04T03:00:00Z"}
+    violations: 4
