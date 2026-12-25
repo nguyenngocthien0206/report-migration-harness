@@ -2,8 +2,9 @@
 
 A table is covered in one of three ways:
 - an ingestion spec of the migration loads it
-- `legacy.upstream` names the ETL procedure that fills it with `decision: transform`, and the
-  migration lists the transform of `target_ref`; then what the procedure reads has to be covered
+- `legacy.upstream` names every procedure that fills it with `decision: transform`, and the
+  migration lists the transform of each `target_ref`; then what they read has to be covered, and the
+  inventory has to know what that is
 - `legacy.upstream` names the table itself, and a transform of the migration reads the reference
   data contract of `target_ref`
 """
@@ -29,7 +30,7 @@ def coverage(project: Project, manifest: Artifact) -> list[Finding]:
         return []
     loaded = _loaded(project, manifest)
     replaced = _replaced(project, manifest)
-    procedures = _procedures(project, manifest)
+    absorbed = _absorbed(project, manifest)
     found = []
     waiting = [(str(t), "The legacy object") for t in (bundle.data.get("lineage") or {})["reads"]]
     seen: set[str] = set()
@@ -40,11 +41,14 @@ def coverage(project: Project, manifest: Artifact) -> list[Finding]:
         seen.add(name)
         if ".".join(name.split(".")[-2:]) in loaded or name in replaced:
             continue
-        fillers = [entry for entry in procedures if name in _names(entry, "writes")]
-        for entry in fillers:
-            waiting += [(str(read), f"`{entry['object']}`") for read in entry.get("reads") or []]
-        if not fillers:
+        writers = [entry for entry in _objects(project) if name in _names(entry, "writes")]
+        if not writers or not {str(entry.get("object")).lower() for entry in writers} <= absorbed:
             found.append(_missing(table, reader, manifest))
+            continue
+        for entry in writers:
+            waiting += [(str(read), f"`{entry['object']}`") for read in entry.get("reads") or []]
+            if not _known(entry):
+                found.append(_unknown(entry, manifest))
     return found
 
 
@@ -83,20 +87,41 @@ def _replaced(project: Project, manifest: Artifact) -> set[str]:
     return {str(e["object"]).lower() for e in _upstream(manifest) if e["target_ref"] in read}
 
 
-def _procedures(project: Project, manifest: Artifact) -> list[Mapping[str, Any]]:
-    """Inventory entries of the ETL procedures that a transform of the migration replaces."""
+def _absorbed(project: Project, manifest: Artifact) -> set[str]:
+    """The ETL procedures that a transform of the migration replaces."""
     listed = {str(spec.get("id")) for spec in _transforms(project, manifest)}
-    absorbed = {
+    return {
         str(entry["object"]).lower()
         for entry in _upstream(manifest)
         if entry.get("decision") == "transform" and entry["target_ref"] in listed
     }
+
+
+def _objects(project: Project) -> list[Mapping[str, Any]]:
+    """Every object of the inventory."""
     return [
         entry
         for inventory in project.of("inventory")
         for entry in inventory.data.get("objects") or []
-        if str(entry.get("object")).lower() in absorbed
     ]
+
+
+def _known(entry: Mapping[str, Any]) -> bool:
+    """The scan read the whole procedure and found a source outside the tables it writes."""
+    outside = _names(entry, "reads") - _names(entry, "writes")
+    return entry.get("parse_status") == "complete" and bool(outside)
+
+
+def _unknown(entry: Mapping[str, Any], manifest: Artifact) -> Finding:
+    return Finding(
+        rule=RULE,
+        severity="error",
+        message=f"The inventory does not say where `{entry['object']}` gets its rows from: its "
+        f"parse status is `{entry.get('parse_status')}`, and it reads "
+        f"{', '.join(map(str, entry.get('reads') or [])) or 'nothing'}.",
+        hint="Load its output with an ingestion spec (`ingest_output`), or scan it completely.",
+        location=manifest.path,
+    )
 
 
 def _missing(table: str, reader: str, manifest: Artifact) -> Finding:
