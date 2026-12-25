@@ -1,7 +1,9 @@
 """V4: every table behind the legacy object reaches the migration (SPEC 11, 6.1, Q-120).
 
-A table is covered in one of three ways:
+A table is covered in one of four ways:
 - an ingestion spec of the migration loads it
+- `legacy.upstream` names it with `decision: ingest_output`, and the migration lists the ingestion
+  spec of `target_ref`, which loads the same data from its files or API (Q-124)
 - `legacy.upstream` names every procedure that fills it with `decision: transform`, and the
   migration lists the transform of each `target_ref`; then what they read has to be covered, and the
   inventory has to know what that is
@@ -59,11 +61,15 @@ def _names(entry: Mapping[str, Any], key: str) -> set[str]:
 def _loaded(project: Project, manifest: Artifact) -> set[str]:
     """`schema.table` of every ingestion spec of the migration."""
     found = set()
-    for path in ingestion_files(project, manifest):
-        obj = (project.artifacts[path].data.get("source") or {}).get("object") or {}
+    for spec in _ingestion(project, manifest):
+        obj = (spec.get("source") or {}).get("object") or {}
         if obj.get("table"):
             found.add(f"{obj.get('schema', '')}.{obj['table']}".lower())
     return found
+
+
+def _ingestion(project: Project, manifest: Artifact) -> list[Mapping[str, Any]]:
+    return [project.artifacts[path].data for path in ingestion_files(project, manifest)]
 
 
 def _transforms(project: Project, manifest: Artifact) -> list[Mapping[str, Any]]:
@@ -77,14 +83,20 @@ def _upstream(manifest: Artifact) -> list[Mapping[str, Any]]:
 
 
 def _replaced(project: Project, manifest: Artifact) -> set[str]:
-    """Legacy tables whose reference data a transform of the migration reads."""
+    """Legacy tables that a listed ingestion spec or the reference data of a transform replaces."""
+    listed = {str(spec.get("id")) for spec in _ingestion(project, manifest)}
     read = {
         str(contract)
         for spec in _transforms(project, manifest)
         for contract in (spec.get("inputs") or {}).values()
         if str(contract).startswith(REFERENCE)
     }
-    return {str(e["object"]).lower() for e in _upstream(manifest) if e["target_ref"] in read}
+    return {
+        str(entry["object"]).lower()
+        for entry in _upstream(manifest)
+        if entry["target_ref"] in read
+        or (entry.get("decision") == "ingest_output" and entry["target_ref"] in listed)
+    }
 
 
 def _absorbed(project: Project, manifest: Artifact) -> set[str]:
