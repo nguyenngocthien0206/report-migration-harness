@@ -1,0 +1,14 @@
+# Written by hand: the harness cannot derive the UTC hour of the mart from the metric, which counts local
+# days. Local day and channel are enough to see a lost or doubled recharge.
+id: rec.l2.telco.recharge_hourly
+level: L2
+description: Recharges by local day and channel tie out to the hours of the mart.
+owner: telco-owner@example.com
+severity: high
+left: {ref: in.telco.recharge_channels}
+right: {ref: mart.telco.recharge_hourly}
+grain: [recharge_date, channel]
+counts: false
+measures:
+  - {name: recharge_count, left_expr: count(*), right_expr: sum(recharge_count)}
+  - {name: recharge_amount, left_expr: sum(amount), right_expr: sum(recharge_amount)}

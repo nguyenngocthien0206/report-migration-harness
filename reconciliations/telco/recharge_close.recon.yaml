@@ -1,0 +1,13 @@
+# Written by hand: control figures come from the business (SPEC 25.3). The month is local, so a wrong business date breaks it.
+id: rec.l4.telco.recharge_close
+level: L4
+description: Recharges by channel and local month equal the recharge close of the month.
+owner: telco-owner@example.com
+severity: critical
+left: {ref: mart.telco.recharge_hourly, filter: "date_trunc('month', recharge_date) = date '2026-03-01'"}
+right: {ref: reconciliations/control_figures/recharge_close/2026-03.yaml}
+grain: [report_month, channel]
+left_grain_expr: {report_month: "format_year_month(recharge_date)"}
+counts: false
+measures:
+  - {name: recharge_amount, left_expr: sum(recharge_amount), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}

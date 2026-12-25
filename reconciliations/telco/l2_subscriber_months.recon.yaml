@@ -1,0 +1,21 @@
+# Written by hand: a month takes three days of the daily status. The rows of its last day are its rows.
+id: rec.l2.telco.subscriber_months
+level: L2
+description: The subscribers of the last day of a month tie out to the rows of that month.
+owner: telco-owner@example.com
+severity: high
+left:
+  ref: in.telco.subscriber_daily
+  # 2025-12-31 only opens January.
+  filter: "snapshot_date = date_add('day', -1, date_add('month', 1, date_trunc('month', snapshot_date))) and snapshot_date >= date '2026-01-01'"
+right: {ref: in.telco.subscriber_months}
+grain: [month_start_date, subscription_type]
+left_grain_expr: {month_start_date: "date_trunc('month', snapshot_date)"}
+counts: true
+measures:
+  - name: active_at_end
+    left_expr: "sum(case when is_active and date_diff('day', last_recharge_date, snapshot_date) < 90 then 1 else 0 end)"
+    right_expr: "sum(case when is_active_at_end then 1 else 0 end)"
+  - name: moved
+    left_expr: "count(churn_reason)"
+    right_expr: "count(churn_reason)"

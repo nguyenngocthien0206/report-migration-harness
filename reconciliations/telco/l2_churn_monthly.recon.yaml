@@ -1,0 +1,18 @@
+# Written by hand: a rate does not add up over rows, so the two counts behind it are compared.
+id: rec.l2.telco.churn_monthly
+level: L2
+description: Subscribers by month tie out to the base and the lost subscribers of the mart.
+owner: telco-owner@example.com
+severity: high
+left: {ref: in.telco.subscriber_months}
+right: {ref: mart.telco.churn_monthly}
+grain: [month_end_date, subscription_type]
+left_grain_expr: {month_end_date: "date_add('day', -1, date_add('month', 1, month_start_date))"}
+counts: false
+measures:
+  - name: opening_active_subscribers
+    left_expr: "sum(case when is_active_at_start then 1 else 0 end)"
+    right_expr: sum(opening_active_subscribers)
+  - name: churned_subscribers
+    left_expr: "sum(case when is_active_at_start and not is_active_at_end then 1 else 0 end)"
+    right_expr: sum(churned_subscribers)

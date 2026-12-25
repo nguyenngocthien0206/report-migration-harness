@@ -1,0 +1,12 @@
+# reconciliations/control_figures/churn_report/2026-04.yaml (ORACLE, signed by the data owner)
+# Synthetic: computed in Python from the demo estate (`demo/estate/expected_telco.py`), never from a mart.
+source: churn_report
+period: "2026-04"
+provided_by: subscriber-base-manager@example.com
+provided_at: "2026-05-05T10:00:00+07:00"
+figures:
+  - {grain: {month_end_date: "2026-04-30", subscription_type: POSTPAID}, measure: opening_active_subscribers, value: 72, unit: subscribers}
+  - {grain: {month_end_date: "2026-04-30", subscription_type: POSTPAID}, measure: churned_subscribers, value: 2, unit: subscribers}
+  - {grain: {month_end_date: "2026-04-30", subscription_type: PREPAID}, measure: opening_active_subscribers, value: 183, unit: subscribers}
+  - {grain: {month_end_date: "2026-04-30", subscription_type: PREPAID}, measure: churned_subscribers, value: 2, unit: subscribers}
+sign_off: migrations/TEL-002-monthly-churn-by-subscription-type/signoffs/G2.yaml

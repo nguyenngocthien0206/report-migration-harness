@@ -1,0 +1,19 @@
+# Written by hand: the averages of the mart do not add up over rows, so only the sums are compared.
+id: rec.l2.telco.arpu_monthly
+level: L2
+description: Usage by month and number prefix ties out to the mart, apart from the test SIMs.
+owner: telco-owner@example.com
+severity: high
+left: {ref: in.telco.usage_days}
+right: {ref: mart.telco.arpu_monthly}
+grain: [report_month, msisdn_prefix]
+left_grain_expr: {report_month: "format_year_month(usage_date)"}
+counts: false
+measures:
+  - {name: revenue, left_expr: sum(charge_amount), right_expr: sum(revenue)}
+  - {name: active_subscriber_days, left_expr: count(*), right_expr: sum(active_subscriber_days)}
+bridge:
+  - name: test_sims
+    description: Test SIMs of the operator are no customers.
+    predicate: is_test_sim
+    expected: reduces

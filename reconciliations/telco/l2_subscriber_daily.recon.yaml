@@ -1,0 +1,13 @@
+# Written by hand: the daily table has one row per day, its source one per subscriber. So the subscribers
+# are counted once, and nobody is lost on the way.
+id: rec.l2.telco.subscriber_daily
+level: L2
+description: Every subscriber is in the daily status, from its activation on.
+owner: telco-owner@example.com
+severity: high
+left: {ref: in.telco.subscribers}
+right: {ref: in.telco.subscriber_daily}
+grain: [subscription_type]
+counts: false
+measures:
+  - {name: subscribers, left_expr: count(distinct subscriber_id), right_expr: count(distinct subscriber_id)}

@@ -1,0 +1,13 @@
+# Written by hand: control figures come from the business (SPEC 25.3). No parity case has this month.
+id: rec.l4.telco.churn_report
+level: L4
+description: Churn by subscription type equals the figures that the business reported for the month.
+owner: telco-owner@example.com
+severity: critical
+left: {ref: mart.telco.churn_monthly, filter: "month_end_date = date '2026-04-30'"}
+right: {ref: reconciliations/control_figures/churn_report/2026-04.yaml}
+grain: [month_end_date, subscription_type]
+counts: false
+measures:
+  - {name: opening_active_subscribers, left_expr: sum(opening_active_subscribers), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}
+  - {name: churned_subscribers, left_expr: sum(churned_subscribers), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}
