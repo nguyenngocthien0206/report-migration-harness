@@ -1,0 +1,90 @@
+# Target contract: the output port that replaces MKT-002.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.marketing.channel_conversions_daily
+name: mart_channel_conversions_daily
+version: 1.0.0
+status: draft
+domain: marketing
+description:
+  purpose: Orders of the web shop and their value by day and channel. Feeds the pivot that replaces the one of MKT-002.
+  usage: Both measures can be added over days and channels.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_channel_conversions_daily
+    physicalName: mart_channel_conversions_daily
+    physicalType: table
+    quality:
+      - {id: channel_conversions_daily_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: channel_conversions_daily_pk, type: library, metric: duplicateValues, arguments: {properties: [conversion_date, channel]}, mustBe: 0, severity: error}
+    properties:
+      - name: conversion_date
+        logicalType: date
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: Business date of the orders in Vietnam (UTC+7).
+      - name: channel
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: "Channel that is credited with the orders, DIRECT or UNKNOWN when there is no other."
+      - name: order_count
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: conversions, locale: en}
+          - {synonym: number of orders, locale: en}
+          - {synonym: số đơn hàng, locale: vi}
+        classification: internal
+        description: Number of orders. An order that the shop sent twice counts once.
+        customProperties:
+          - {property: harness.metricRef, value: marketing/conversions@1}
+          - {property: harness.controlTotal, value: true}
+      - name: revenue
+        logicalType: number
+        physicalType: "decimal(38,2)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: conversion revenue, locale: en}
+          - {synonym: doanh thu đơn hàng, locale: vi}
+        classification: internal
+        description: "Value of the orders, currency VND."
+        customProperties:
+          - {property: harness.metricRef, value: marketing/conversion_revenue@1}
+          - {property: harness.controlTotal, value: true}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.marketing.mkt_002_vw_export_touchpoint_conversions@1.0.0
+  - property: harness.transform
+    value: tr.mart.marketing.channel_conversions_daily
+  - property: harness.retentionClass
+    value: standard_7y

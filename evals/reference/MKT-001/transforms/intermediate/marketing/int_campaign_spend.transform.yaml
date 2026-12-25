@@ -1,0 +1,16 @@
+# MKT-001: ad spend with the status of its campaign.
+id: tr.intermediate.marketing.int_campaign_spend
+layer: intermediate
+pattern: select
+description: Spend per campaign and day with the status of the campaign, so that a report can tell what it leaves out.
+output:
+  contract: in.marketing.campaign_spend
+  name: int_campaign_spend
+inputs:
+  ad_spend: in.marketing.ad_spend_daily
+  campaigns: in.marketing.campaigns
+sql: int_campaign_spend.sql
+materialization: table
+grain: [spend_date, campaign_code]
+owner: marketing-owner@example.com
+binding_hints: {}

@@ -1,0 +1,36 @@
+# Input contract: the contacts of visitors with a channel.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.marketing.touchpoints
+name: stg_web_analytics_api__touchpoint
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per contact of a visitor with a channel.
+  usage: Only in.marketing.order_touches reads it. The visitor stays here.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: stg_web_analytics_api__touchpoint
+    physicalName: stg_web_analytics_api__touchpoint
+    physicalType: view
+    quality:
+      - {id: touchpoints_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: touchpoints_pk, type: library, metric: duplicateValues, arguments: {properties: [touchpoint_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: touchpoint_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Key of the contact."}
+      - {name: visitor_id, logicalType: integer, required: true, classification: confidential, description: "Visitor in the analytics tool. It stays in staging."}
+      - {name: campaign_id, logicalType: integer, required: false, classification: internal, description: "Campaign of the contact. Empty for a visit without a campaign."}
+      - {name: channel, logicalType: string, required: true, classification: internal, description: "Channel, DIRECT for a direct visit."}
+      - {name: touched_at, logicalType: timestamp, required: true, classification: internal, description: "Time of the contact in UTC."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.marketing.stg_web_analytics_api__touchpoint
+  - property: harness.retentionClass
+    value: standard_3y

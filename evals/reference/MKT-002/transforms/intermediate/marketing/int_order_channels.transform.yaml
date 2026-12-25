@@ -1,0 +1,15 @@
+# MKT-002: the one channel that gets the order.
+id: tr.intermediate.marketing.int_order_channels
+layer: intermediate
+pattern: select
+description: One row per order with the channel that is credited with it.
+output:
+  contract: in.marketing.order_channels
+  name: int_order_channels
+inputs:
+  orders: in.marketing.order_touches
+sql: int_order_channels.sql
+materialization: table
+grain: [order_id]
+owner: marketing-owner@example.com
+binding_hints: {}

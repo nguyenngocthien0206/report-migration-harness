@@ -1,0 +1,22 @@
+# A plausible wrong transform of MKT-002 (SPEC 15.5, quirk "direct only when it is the only channel").
+migration: MKT-002
+description: >-
+  Gives the order to the last touch of all, direct visits too. In the legacy view a direct visit counts only
+  when the visitor came through no other channel in the 30 days.
+covers: []
+replaces:
+  transforms/intermediate/marketing/int_order_channels.sql: |
+    -- Wrong on purpose (golden): a later direct visit wins over a channel.
+    select
+        order_id,
+        conversion_date,
+        case
+            when last_direct_touch_at > last_channel_touch_at
+                and last_direct_touch_at >= timestamp_add('day', -30, converted_at) then 'DIRECT'
+            when last_channel_touch_at >= timestamp_add('day', -30, converted_at) then last_channel
+            when last_direct_touch_at >= timestamp_add('day', -30, converted_at) then 'DIRECT'
+            else 'UNKNOWN'
+        end as channel,
+        revenue
+    from orders
+expect: {step: V9, hint: filters}

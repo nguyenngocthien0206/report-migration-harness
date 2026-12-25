@@ -1,0 +1,36 @@
+# Input contract: the ad spend per campaign and day as the files have it.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.marketing.ad_spend_daily
+name: stg_adspend_drop__ad_spend
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per campaign and day with spend.
+  usage: The amounts are in USD. Marts read in.marketing.campaign_spend, which has the status of the campaign too.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: stg_adspend_drop__ad_spend
+    physicalName: stg_adspend_drop__ad_spend
+    physicalType: view
+    quality:
+      - {id: ad_spend_daily_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: ad_spend_daily_pk, type: library, metric: duplicateValues, arguments: {properties: [spend_date, campaign_code]}, mustBe: 0, severity: error}
+    properties:
+      - {name: spend_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Day of the spend (local)."}
+      - {name: campaign_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Code of the campaign."}
+      - {name: spend_usd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount spent, currency USD."}
+      - {name: impressions, logicalType: integer, required: true, classification: internal, description: "Times the ads were shown."}
+      - {name: clicks, logicalType: integer, required: true, classification: internal, description: "Clicks on the ads."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.marketing.stg_adspend_drop__ad_spend
+  - property: harness.retentionClass
+    value: standard_3y
