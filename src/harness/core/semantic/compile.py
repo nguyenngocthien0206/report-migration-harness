@@ -238,13 +238,18 @@ def _parts(metric: ResolvedMetric) -> tuple[str, list[str]]:
     The parts have the grain of the metric (`metrics.resolve`), but maybe another time column.
     """
     names = list(metric.parts)
-    ctes = [f"{name} as ({metric_sql(metric.parts[name])})" for name in names]
+    ctes = [f"{_cte(metric, name)} as ({metric_sql(metric.parts[name])})" for name in names]
     union = " union ".join(
-        f"select {_time_of(metric, name)} from {name}"  # noqa: S608
+        f"select {_time_of(metric, name)} from {_cte(metric, name)}"  # noqa: S608
         for name in names
     )
     ctes.append(f"periods as ({union})")
     return "with " + ", ".join(ctes), names
+
+
+def _cte(metric: ResolvedMetric, name: str) -> str:
+    """The CTE of a part. One with the name of an entity would hide the entity from the parts."""
+    return f"harness_part_{name}" if name in metric.entities() else name
 
 
 def _time_of(metric: ResolvedMetric, name: str) -> str:
@@ -256,8 +261,8 @@ def _time_of(metric: ResolvedMetric, name: str) -> str:
 def _joined(metric: ResolvedMetric, names: list[str]) -> str:
     time = metric.time_dimension
     return "from periods " + " ".join(
-        f"left join {name} on {name}.{metric.parts[name].time_dimension} = periods.{time}"
-        for name in names
+        f"left join {cte} on {cte}.{metric.parts[name].time_dimension} = periods.{time}"
+        for name, cte in ((name, _cte(metric, name)) for name in names)
     )
 
 
@@ -266,7 +271,8 @@ def _ratio(metric: ResolvedMetric) -> str:
     head, names = _parts(metric)
     time, name = metric.time_dimension, metric.metric.id
     numerator, denominator = str(metric.metric.numerator), str(metric.metric.denominator)
-    value = _rounded(metric, f"safe_divide({numerator}.{numerator}, {denominator}.{denominator})")
+    top, bottom = _cte(metric, numerator), _cte(metric, denominator)
+    value = _rounded(metric, f"safe_divide({top}.{numerator}, {bottom}.{denominator})")
     return f"{head} select periods.{time} as {time}, {value} as {name} {_joined(metric, names)}"
 
 

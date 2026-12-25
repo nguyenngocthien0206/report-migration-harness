@@ -41,7 +41,8 @@ def _load(
 ) -> None:
     columns = {column.name: column for column in entity.columns}
     definition = ", ".join(f'"{c.name}" {c.physical_type}' for c in entity.columns)
-    engine.execute(f'create table "{entity.relation}" ({definition})')
+    table = ".".join(f'"{part}"' for part in entity.relation.split("."))
+    engine.execute(f"create table {table} ({definition})")
     for row in rows:
         extra = sorted(set(row) - set(columns))
         if extra:
@@ -54,7 +55,7 @@ def _load(
         [typed(row.get(name), columns[name].logical_type, where) for name in names] for row in rows
     ]
     if values:
-        engine.insert(f'"{entity.relation}"', names, values)
+        engine.insert(table, names, values)
 
 
 def typed(value: Any, logical: str, where: str) -> Any:
