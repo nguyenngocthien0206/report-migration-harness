@@ -1,8 +1,8 @@
 """Rows that a marketing transform loses or doubles outside the parity cases are found by V13.
 
-"Numbers are conserved at every hop" (SPEC 25). Parity compares February and June of MKT-001, and
-the orders of MKT-002 but never the daily mart, so the reconciliations have to see the other months
-of spend and revenue, the spend of draft campaigns, and the days.
+"Numbers are conserved at every hop" (SPEC 25). Parity compares every month of MKT-001 but
+April, and the orders of MKT-002 but never the daily mart, so the reconciliations have to see the
+spend and the revenue of April, the spend of draft campaigns, and the days.
 
 `mart.marketing.order_channels` has no fault of its own: parity compares every order that exists.
 """
@@ -98,7 +98,7 @@ def test_the_reconciliation_notices_what_parity_cannot_see(
 def test_the_faults_are_outside_the_parity_cases() -> None:
     """Otherwise V9 would fail as well and the tests above say nothing about V13."""
     months = {row["SpendMonth"] for case in MKT_001.cases for row in MKT_001.golden(case)}
-    assert months == {"2026-02", "2026-06"}
+    assert "2026-04" not in months
     orders = {row["OrderID"] for case in MKT_002.cases for row in MKT_002.golden(case)}
     everyone = {row["OrderID"] for row in built().rows("MktDB", "Conversion")}
     assert orders == everyone, "MKT-002 has an order without a parity case: add its mart here"

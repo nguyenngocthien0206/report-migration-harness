@@ -1,7 +1,7 @@
 """`harness verify MKT-001` is green at the root, with committed evidence (`marketing-pack`).
 
-Spend, attributed revenue and ROAS by month and campaign. Parity has February and June, so here all
-six months are compared with the demo estate, and the touches and the rates that the mart reads.
+Spend, attributed revenue and ROAS by month and campaign. Parity has every month but April, so here
+all six months are compared with the demo estate, and the touches and the rates that the mart reads.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ class TestMkt001(RootChecks):
 
     @pytest.mark.parametrize("binding", TRANSFORM_BINDINGS)
     def test_the_mart_equals_the_workbook_for_every_month(self, fresh: Fresh, binding: str) -> None:
-        """February and June are the control: V9 compares them as well."""
+        """April is the month that V9 does not compare."""
         wanted = campaign_rows()
         assert {row["report_month"] for row in wanted} == set(MONTHS)
         rows = built_rows(fresh, MKT_001, binding, MKT_001.contract, CAMPAIGN)

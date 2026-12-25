@@ -11,7 +11,7 @@ tỷ giá, đồng tiền báo cáo) và check của core không được lặp 
 - **Chỉ số** (`metrics/`): 11 KPI và 3 chỉ số thành phần hoặc dùng để so sánh, mỗi chỉ số có ít nhất ba fixture,
   phép tính được ghi ngay trong tệp.
 - **Entity chuẩn** (`reference-contracts/`): 5 bảng mà các chỉ số và check dựa vào.
-- **Check** (`checks/`): 6 quy tắc viết bằng SQL chuẩn (canonical SQL), mỗi quy tắc có ví dụ đạt và không đạt.
+- **Check** (`checks/`): 7 quy tắc viết bằng SQL chuẩn (canonical SQL), mỗi quy tắc có ví dụ đạt và không đạt.
 - **Profile parity** (`parity-profiles/`): giá trị mặc định cho parity spec của một migration.
 - **Ghi chú về hệ thống nguồn** (`source-systems/`): những điểm bất thường hay gặp ở tệp xuất từ nền tảng quảng
   cáo, công cụ phân tích web và đơn hàng trực tuyến, cùng các câu hỏi cần đặt ra. Ghi chú nói về loại hệ thống,
@@ -109,6 +109,7 @@ Check `spend_without_rate` liệt kê các tháng và loại tiền đang chờ 
 | `last_touch_equals_touchpoints` | lỗi | đơn hàng có lượt chạm chiến dịch cuối đã lưu khác với dữ liệu lượt chạm |
 | `last_touch_after_conversion` | lỗi | đơn hàng có lượt chạm chiến dịch cuối muộn hơn thời điểm đặt hàng |
 | `order_appears_twice` | lỗi | đơn hàng có nhiều hơn một dòng |
+| `rate_appears_twice` | lỗi | ngày và loại tiền có nhiều hơn một tỷ giá cùng loại, làm khoản tiền bị nhân lên |
 | `spend_without_rate` | lỗi | tháng và loại tiền có chi phí nhưng chưa có tỷ giá |
 | `spend_without_campaign` | lỗi | chi phí của chiến dịch không có trong danh sách |
 | `clicks_above_impressions` | cảnh báo | ngày và chiến dịch có số lượt nhấp lớn hơn số lượt hiển thị |

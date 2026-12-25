@@ -57,8 +57,8 @@ The report has no personal data. `VisitorID` is a pseudonymous key that joins to
 - **Two lookbacks.** This report looks back 7 days, MKT-002 looks back 30. The two reports give the same order to different channels, on purpose.
 - **Old status.** The status is the one of today. A campaign that becomes a draft again would disappear from past months too, as in the legacy report.
 - The legacy tables have Vietnamese local time and the API has UTC. Staging turns both into UTC, and the business date is the local one. Vietnam has had one offset, UTC+7, since 1975.
-- The parity check copies the six rates from the sheet `Ty gia`, not from the reference table, so that a wrong rate in the reference table shows as a difference.
-- With spend and no attributed revenue the workbook shows a ROAS of 0, and so does the mart. The metric `marketing/roas` gives no value there, because it has no row for the revenue. V8 does not compare that case, parity does.
-- A month without a rate has no spend in VND and no ROAS, and never a partial sum. The workbook shows `#N/A` there.
+- The parity check copies the six rates from the sheet `Ty gia`, not from the reference table, so that a wrong rate in the reference table shows as a difference. Every month has a parity case, except April, which the signed control figure covers.
+- **Metric references.** Two columns name a pack metric and differ from it on purpose, as the owner decided on 2026-12-25. `spend` leaves out the draft campaign, which `marketing/ad_spend` counts, so its total is about 14 percent lower. `roas` is 0 with spend and no attributed revenue, as in the workbook, where `marketing/roas` gives no value. All other rows are equal, and parity compares every column with the legacy report.
+- A month without a rate has no spend in VND and no ROAS, and never a partial sum. The workbook shows `#N/A` there. All six months have a rate, so a fixture of `marketing/ad_spend` checks this rule in V8 (wrong transform `missing_rate_is_zero`).
 
 ## Parity diagnosis log

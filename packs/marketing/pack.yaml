@@ -41,6 +41,7 @@ provides:
     - last_touch_after_conversion
     - last_touch_equals_touchpoints
     - order_appears_twice
+    - rate_appears_twice
     - spend_without_campaign
     - spend_without_rate
   parity_profiles: [campaign_performance]

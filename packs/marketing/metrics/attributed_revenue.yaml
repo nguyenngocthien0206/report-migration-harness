@@ -55,7 +55,8 @@ edge_cases:
     bill has a rate of its own, so their totals differ a little.
   - >-
     A period with an attributed order whose rate is missing gives null, never the sum of the others. An order
-    that is not attributed does not matter here. An amount already in VND needs no rate.
+    that is not attributed does not matter here. An amount already in VND needs no rate. An amount of 0 without a rate gives
+    null too.
   - >-
     A day with orders and none of them attributed gives no row, not a zero.
 parameters:

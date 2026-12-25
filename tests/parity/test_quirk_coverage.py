@@ -67,7 +67,10 @@ QUIRKS: dict[str, dict[str, str]] = {
     },
 }
 # Wrong in another way than a listed quirk: the month in business time (`parity`).
-EXTRA = {"RET-001": {"utc_month"}}
+EXTRA = {
+    "RET-001": {"utc_month"},
+    "MKT-001": {"missing_rate_is_zero"},  # all months of the demo have a rate (Q-121)
+}
 # The category that a person would name first (SPEC Appendix D), None where nothing but the golden
 # decides. `test_wrong_transforms.py` holds the whole expectation of RET-001.
 HINTS = {

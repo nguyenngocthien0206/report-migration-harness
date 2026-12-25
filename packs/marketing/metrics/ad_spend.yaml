@@ -30,7 +30,8 @@ edge_cases:
     bill has a rate of its own, so their totals differ a little.
   - >-
     A period with an amount whose rate is missing gives null, never the sum of the other amounts. An amount
-    already in VND needs no rate.
+    already in VND needs no rate. An amount of 0 without a rate gives
+    null too.
   - >-
     Campaigns of every status count: a paused or ended campaign keeps the spend it had. Leaving out paused
     campaigns makes past months too low.
@@ -50,6 +51,7 @@ fixtures:
   - fixtures/ad_spend/month_start_rate.yaml
   - fixtures/ad_spend/mixed_currencies.yaml
   - fixtures/ad_spend/month_without_rate.yaml
+  - fixtures/ad_spend/dollars_without_rate.yaml
   - fixtures/ad_spend/rounding_after_sum.yaml
 synonyms_en: [advertising spend, media spend, ad cost, marketing spend]
 synonyms_vi: [chi tiêu quảng cáo, ngân sách quảng cáo đã chi, tiền chạy quảng cáo, chi phí chạy ads]

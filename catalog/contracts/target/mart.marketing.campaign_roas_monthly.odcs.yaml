@@ -81,7 +81,7 @@ schema:
           - {synonym: campaign spend, locale: en}
           - {synonym: chi phí quảng cáo, locale: vi}
         classification: internal
-        description: "Ad spend of the month, currency VND, at the rate of the first day of the month. Empty when the month has no rate."
+        description: "Ad spend of the month, currency VND, at the rate of the first day of the month. Empty when the month has no rate. Drafts are left out, so the total is lower than the metric ad_spend."
         customProperties:
           - {property: harness.metricRef, value: marketing/ad_spend@1}
           - {property: harness.controlTotal, value: true}
@@ -109,7 +109,7 @@ schema:
           - {synonym: return on ad spend, locale: en}
           - {synonym: doanh thu trên chi phí quảng cáo, locale: vi}
         classification: internal
-        description: "Return on ad spend: attributed revenue divided by spend, both in VND, 4 decimals. Empty without spend, 0 with spend and no attributed revenue."
+        description: "Return on ad spend: attributed revenue divided by spend, both in VND, 4 decimals. Empty without spend, 0 with spend and no attributed revenue, where the metric roas gives no value."
         customProperties:
           - {property: harness.metricRef, value: marketing/roas@1}
 slaProperties:

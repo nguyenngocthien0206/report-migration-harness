@@ -82,7 +82,8 @@ parity:
     CampaignName: campaign_name
     StatusCode: status
   # The two formulas of the workbook. The rates are copied from its sheet "Ty gia", so that a wrong
-  # rate in ref.marketing.fx_rate_monthly shows as a difference.
+  # rate in ref.marketing.fx_rate_monthly shows as a difference. Every month has a case, except April,
+  # which the control figure covers.
   measures:
     SpendUSD:
       column: spend_usd
@@ -108,6 +109,18 @@ parity:
     legacy_params:
       Month: '2026-02'
     target_filter: report_month = '2026-02'
+  - name: jan_2026
+    legacy_params:
+      Month: '2026-01'
+    target_filter: report_month = '2026-01'
+  - name: mar_2026
+    legacy_params:
+      Month: '2026-03'
+    target_filter: report_month = '2026-03'
+  - name: may_2026
+    legacy_params:
+      Month: '2026-05'
+    target_filter: report_month = '2026-05'
 presentation:
 - ref: workbook:roas/formulas[0]
   disposition: mart

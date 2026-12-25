@@ -39,7 +39,8 @@ edge_cases:
     bill has a rate of its own, so their totals differ a little.
   - >-
     A period with an amount whose rate is missing gives null, never the sum of the other amounts. An amount
-    already in VND needs no rate.
+    already in VND needs no rate. An amount of 0 without a rate gives
+    null too.
   - >-
     Rounding to 2 decimals happens after the conversion and the sum, never per order.
   - >-

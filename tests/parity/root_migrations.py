@@ -22,7 +22,11 @@ from typing import Literal
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "conformance" / "verify"))
 
+from estate_support import built  # noqa: E402
 from verify_support import folder_of  # noqa: E402
+
+from estate.catalog import Case  # noqa: E402
+from estate.expected_marketing import spend_report  # noqa: E402
 
 type Row = dict[str, str]
 type Answer = Literal["report", "oracle"]  # which golden file
@@ -91,8 +95,26 @@ class Root:
         return sum((Decimal(row[column]) for row in self.golden(case)), Decimal(0))
 
 
+# Cases without a golden file: the answer comes from `demo/estate/expected_marketing.py`, which
+# `tests/estate/test_expected.py` holds against the golden files of the other months.
+COMPUTED = {
+    "MKT-001": {"jan_2026": "2026-01", "mar_2026": "2026-03", "may_2026": "2026-05"},
+}
+
+
+def computed(month: str) -> list[Row]:
+    """The report of MKT-001 for a month, as text like a golden file."""
+    table = spend_report(built(), Case("computed", {"Month": month}), frozenset())
+    return [
+        {name: "" if v is None else str(v) for name, v in zip(table.columns, row, strict=True)}
+        for row in table.rows
+    ]
+
+
 def golden_file(migration: str, name: str, answer: Answer = "report") -> list[Row]:
-    """The rows of `tests/golden/legacy/<ID>/<name>.<answer>.csv`."""
+    """The rows of `tests/golden/legacy/<ID>/<name>.<answer>.csv`, or the computed ones."""
+    if month := COMPUTED.get(migration, {}).get(name):
+        return computed(month)
     path = ROOT / "tests" / "golden" / "legacy" / migration / f"{name}.{answer}.csv"
     with path.open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream))
@@ -199,7 +221,8 @@ def without_roas_is_zero(row: Row) -> Row:
 MKT_001 = Root(
     id="MKT-001",
     mode="emulated",
-    cases={"jun_2026": "jun_2026", "feb_2026_boundary": "feb_2026"},
+    cases={"jun_2026": "jun_2026", "feb_2026_boundary": "feb_2026"}
+    | {name: name for name in COMPUTED["MKT-001"]},
     measures={name: name for name in ("SpendUSD", "RevenueVND", "SpendVND", "ROAS")},
     refs=frozenset(f"marketing/{name}@1" for name in ("ad_spend", "attributed_revenue", "roas")),
     contract="mart.marketing.campaign_roas_monthly",

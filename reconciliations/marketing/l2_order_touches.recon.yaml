@@ -1,16 +1,15 @@
-# Written by hand: the input has an order twice when the shop sent it twice, so orders are counted, not
-# rows.
+# Written by hand: the input has an order twice when the shop sent it twice, so each order is compared,
+# not each row.
 id: rec.l2.marketing.order_touches
 level: L2
-description: Every order of the web shop is there once, with its value.
+description: Every order of the web shop is there once, with its value and its date.
 owner: marketing-owner@example.com
 severity: high
 left: {ref: in.marketing.conversions_raw}
 right: {ref: in.marketing.order_touches}
-grain: [conversion_month_date]
-left_grain_expr: {conversion_month_date: "date_trunc('month', conversion_date)"}
-right_grain_expr: {conversion_month_date: "date_trunc('month', conversion_date)"}
+grain: [order_id]
 counts: false
 measures:
   - {name: order_count, left_expr: "count(distinct order_id)", right_expr: "count(*)"}
-  - {name: converted_days, left_expr: "count(distinct conversion_date)", right_expr: "count(distinct conversion_date)"}
+  - {name: revenue, left_expr: max(revenue), right_expr: sum(revenue)}
+  - {name: day_number, left_expr: "min(date_diff('day', date '2000-01-01', conversion_date))", right_expr: "min(date_diff('day', date '2000-01-01', conversion_date))"}

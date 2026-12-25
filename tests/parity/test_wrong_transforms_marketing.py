@@ -35,6 +35,8 @@ EXPECT: dict[str, dict[str, str]] = {
     "MKT-001/touch_30_days.yaml": {"step": "V9", "hint": "filters"},
     "MKT-001/paused_left_out.yaml": {"step": "V9", "hint": "filters"},
     "MKT-001/previous_month_rate.yaml": {"step": "V9", "hint": "units_currency"},
+    # Every month of the demo has a rate, so only a fixture of the pack shows it.
+    "MKT-001/missing_rate_is_zero.yaml": {"step": "V8", "rule": "V8/fixture"},
     "MKT-002/direct_can_win.yaml": {"step": "V9", "hint": "filters"},
     "MKT-002/any_age.yaml": {"step": "V9", "hint": "filters"},
     "MKT-002/duplicates_kept.yaml": {"step": "V9", "hint": "grain"},

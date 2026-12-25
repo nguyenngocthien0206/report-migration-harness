@@ -11,7 +11,7 @@ rate, reporting currency) and checks are not repeated here.
 - **Metrics** (`metrics/`): 11 KPIs and 3 metrics they are built from or compared with, each with at least
   three fixtures whose arithmetic is written in the file.
 - **Reference entities** (`reference-contracts/`): the 5 tables the metrics and checks are written against.
-- **Checks** (`checks/`): 6 rules in canonical SQL, each with examples that pass and fail.
+- **Checks** (`checks/`): 7 rules in canonical SQL, each with examples that pass and fail.
 - **Parity profile** (`parity-profiles/`): defaults for a migration's parity spec.
 - **Source-system notes** (`source-systems/`): common quirks of ad platform exports, web analytics and shop
   orders, and the questions to ask. They describe types of systems, not products.
@@ -106,6 +106,7 @@ The check `spend_without_rate` names the months and currencies that wait for a r
 | `last_touch_equals_touchpoints` | error | orders whose stored last campaign touch is not the one in the touchpoints |
 | `last_touch_after_conversion` | error | orders with a last campaign touch later than the order |
 | `order_appears_twice` | error | orders with more than one row |
+| `rate_appears_twice` | error | days and currencies with more than one rate of a type, which double the amounts |
 | `spend_without_rate` | error | months and currencies with spend and no exchange rate |
 | `spend_without_campaign` | error | spend whose campaign is not in the list |
 | `clicks_above_impressions` | warning | days and campaigns with more clicks than impressions |
