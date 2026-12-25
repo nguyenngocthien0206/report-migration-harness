@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: high
 regulatory: false
-status: extracted
+status: analyzed
 history:
 - from: null
   to: inventoried
@@ -15,6 +15,7 @@ history:
   by: harness
   note: inventory plan --create
 - {from: inventoried, to: extracted, at: "2026-12-25T01:48:25Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
+- {from: extracted, to: analyzed, at: "2026-12-25T03:58:15Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:650309af6bd821607869d7ed13ef22f4ced4e029df31ba5c8a1d52047edf84fd", signoff: "signoffs/G1.yaml"}
 legacy:
   system: bssdb
   tool: sqlserver_object

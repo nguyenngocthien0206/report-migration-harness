@@ -1,0 +1,93 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G2
+migration: TEL-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T03:58:29Z'
+review_bundle: build/signoff/TEL-001/G2/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:58:33Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.telco.subscribers.odcs.yaml
+    sha256: 3616b2bc81fa79e3f8c0815fc9530c1c44749ead7b49a01b89dfb63746ef0a56
+  - path: catalog/contracts/input/in.telco.usage.odcs.yaml
+    sha256: ff99707143879c3231ff99754a48f1a0460badd57ae08d4226df9e51fe6139a4
+  - path: catalog/contracts/input/in.telco.usage_days.odcs.yaml
+    sha256: 1556f505596c799020205e5a9859ed7c736ab527441c5073a1912ab8c615c0b4
+  - path: catalog/contracts/landing/land.telco.subscriber.odcs.yaml
+    sha256: 7a334e484640e3e3d82c17b717dfa639e080592182fda8d1b624b12802cccfc1
+  - path: catalog/contracts/landing/land.telco.usage_daily.odcs.yaml
+    sha256: e5abb115e14c3fd4630a7cf0e7a72fc36cb7d789309f3fdc247e1b6a9deae80d
+  - path: catalog/contracts/system/sys.telco.subscriber.odcs.yaml
+    sha256: ea8121349e94d9485311b3c704e7408bfc6cc5421968589318c11e1ed287df3a
+  - path: catalog/contracts/system/sys.telco.usage_daily.odcs.yaml
+    sha256: 607ce67e3fe8b8d0f32ad0b9642a943cb1eb90a6965633026dd4a92ccd52eb28
+  - path: catalog/contracts/target/mart.telco.arpu_monthly.odcs.yaml
+    sha256: 2ddd9f1ef90064c865fddbfa5612e1bb3a3dd3b32b2ca3eb50e829325b4370f0
+  - path: ingestion/bssdb/subscriber.ingest.yaml
+    sha256: dcbd5aeb4c651cc727959dbf60d382bbdcb3dceb338eba74af25c510ba399732
+  - path: ingestion/bssdb/usage_daily.ingest.yaml
+    sha256: 2dc63ca72ddb81e2501bd0ed9d5f2f87329126b9af8079541e82b063010a0091
+  - path: reconciliations/control_figures/revenue_close/2026-03.yaml
+    sha256: a0bbbb126fc01ae50ac10ad05b63e49fd9371f30bc9a46bde3d8544d6d38cd73
+  - path: reconciliations/telco/l2_arpu_monthly.recon.yaml
+    sha256: dea437f2cdbd4d18d467361f280bcc38ba305a88040459ca790ab638d2d9588c
+  - path: reconciliations/telco/l2_usage_days.recon.yaml
+    sha256: 001a7a4ef2ceaee08d55da4f39c4472a561f1080ab9f4c5103ea17118978bf3a
+  - path: reconciliations/telco/revenue_close.recon.yaml
+    sha256: 91587cbe2b9426c1b24d36ee88410218ba2e0f771d739c2c9896e85c37a8f8dc
+  - path: transforms/staging/telco/stg_bssdb__subscriber.sql
+    sha256: 94549c72062b320bb6f211bc81421315df3834cd4535cdba6cc6169e00a35d18
+  - path: transforms/staging/telco/stg_bssdb__subscriber.transform.yaml
+    sha256: 9b20ee7ba7a11b37f0e386fa8be0ca3ddb3ecc7f99123c8233debeb0fcf3f090
+  - path: transforms/staging/telco/stg_bssdb__usage_daily.sql
+    sha256: d2e5c40fad014da55a1b9a7a809ba1a7ac1dc199cf77a10ba94039ee21bdf500
+  - path: transforms/staging/telco/stg_bssdb__usage_daily.transform.yaml
+    sha256: 3a397811a0a81a5d12549816f5a1c52b7d394647f51e668296ed1f701118040d
+- role: platform_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T03:58:38Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.telco.subscribers.odcs.yaml
+    sha256: 3616b2bc81fa79e3f8c0815fc9530c1c44749ead7b49a01b89dfb63746ef0a56
+  - path: catalog/contracts/input/in.telco.usage.odcs.yaml
+    sha256: ff99707143879c3231ff99754a48f1a0460badd57ae08d4226df9e51fe6139a4
+  - path: catalog/contracts/input/in.telco.usage_days.odcs.yaml
+    sha256: 1556f505596c799020205e5a9859ed7c736ab527441c5073a1912ab8c615c0b4
+  - path: catalog/contracts/landing/land.telco.subscriber.odcs.yaml
+    sha256: 7a334e484640e3e3d82c17b717dfa639e080592182fda8d1b624b12802cccfc1
+  - path: catalog/contracts/landing/land.telco.usage_daily.odcs.yaml
+    sha256: e5abb115e14c3fd4630a7cf0e7a72fc36cb7d789309f3fdc247e1b6a9deae80d
+  - path: catalog/contracts/system/sys.telco.subscriber.odcs.yaml
+    sha256: ea8121349e94d9485311b3c704e7408bfc6cc5421968589318c11e1ed287df3a
+  - path: catalog/contracts/system/sys.telco.usage_daily.odcs.yaml
+    sha256: 607ce67e3fe8b8d0f32ad0b9642a943cb1eb90a6965633026dd4a92ccd52eb28
+  - path: catalog/contracts/target/mart.telco.arpu_monthly.odcs.yaml
+    sha256: 2ddd9f1ef90064c865fddbfa5612e1bb3a3dd3b32b2ca3eb50e829325b4370f0
+  - path: ingestion/bssdb/subscriber.ingest.yaml
+    sha256: dcbd5aeb4c651cc727959dbf60d382bbdcb3dceb338eba74af25c510ba399732
+  - path: ingestion/bssdb/usage_daily.ingest.yaml
+    sha256: 2dc63ca72ddb81e2501bd0ed9d5f2f87329126b9af8079541e82b063010a0091
+  - path: reconciliations/control_figures/revenue_close/2026-03.yaml
+    sha256: a0bbbb126fc01ae50ac10ad05b63e49fd9371f30bc9a46bde3d8544d6d38cd73
+  - path: reconciliations/telco/l2_arpu_monthly.recon.yaml
+    sha256: dea437f2cdbd4d18d467361f280bcc38ba305a88040459ca790ab638d2d9588c
+  - path: reconciliations/telco/l2_usage_days.recon.yaml
+    sha256: 001a7a4ef2ceaee08d55da4f39c4472a561f1080ab9f4c5103ea17118978bf3a
+  - path: reconciliations/telco/revenue_close.recon.yaml
+    sha256: 91587cbe2b9426c1b24d36ee88410218ba2e0f771d739c2c9896e85c37a8f8dc
+  - path: transforms/staging/telco/stg_bssdb__subscriber.sql
+    sha256: 94549c72062b320bb6f211bc81421315df3834cd4535cdba6cc6169e00a35d18
+  - path: transforms/staging/telco/stg_bssdb__subscriber.transform.yaml
+    sha256: 9b20ee7ba7a11b37f0e386fa8be0ca3ddb3ecc7f99123c8233debeb0fcf3f090
+  - path: transforms/staging/telco/stg_bssdb__usage_daily.sql
+    sha256: d2e5c40fad014da55a1b9a7a809ba1a7ac1dc199cf77a10ba94039ee21bdf500
+  - path: transforms/staging/telco/stg_bssdb__usage_daily.transform.yaml
+    sha256: 3a397811a0a81a5d12549816f5a1c52b7d394647f51e668296ed1f701118040d
+status: approved
