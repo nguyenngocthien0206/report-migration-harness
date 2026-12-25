@@ -1,0 +1,52 @@
+# Landing contract: the table as ingested on the target platform, with snake_case names. Columns that an
+# ingestion binding adds for itself are declared by that binding, not here. One server per platform.
+apiVersion: v3.2.0
+kind: DataContract
+id: land.telco.port_out
+name: port_out
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Raw copy of dbo.PortOut on the target platform, replaced as a whole every night.
+  usage: Read only by staging models. Never read from marts.
+team:
+  name: data-platform
+  members:
+    - username: platform-owner@example.com
+      role: owner
+servers:
+  - server: duckdb-local
+    type: duckdb
+    database: .local/target.duckdb
+    schema: landing_bssdb
+  - server: databricks-dev
+    type: databricks
+    catalog: dev
+    schema: landing_bssdb
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: lh_landing
+    schema: landing_bssdb
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: port_out
+    physicalName: port_out
+    physicalType: table
+    quality:
+      - {id: land_port_out_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: land_port_out_pk, type: library, metric: duplicateValues, arguments: {properties: [port_out_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: port_out_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "From PortOutID."}
+      - {name: subscriber_id, logicalType: integer, required: true, classification: internal, description: "From SubscriberID."}
+      - {name: port_out_date, logicalType: date, required: true, classification: internal, description: "From PortOutDate (local date)."}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: land
+  - property: harness.ingestionSpec
+    value: ing.bssdb.port_out
+  - property: harness.retentionClass
+    value: landing_90d

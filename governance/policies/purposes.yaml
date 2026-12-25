@@ -1,0 +1,6 @@
+# governance/policies/purposes.yaml
+# What personal data may be used for (SPEC 37). `harness.personalData` names an id of this list.
+owner: privacy@example.com
+review_date: "2027-12-25"
+purposes:
+  - {id: service_reporting, description: "Aggregate reports on subscribers, usage and recharges, without a detail that points to a person."}

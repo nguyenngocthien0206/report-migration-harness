@@ -1,0 +1,65 @@
+# System contract: operational table as-is. Structure from `harness discover bssdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.telco.recharge
+name: Recharge
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: Recharges written by the top-up gateway into BssDB (SQL Server). One row per recharge.
+  limitations: RechargedAtUtc is UTC, unlike the dates of the other tables. SourceCode is the raw code of the gateway.
+team:
+  name: bss-app
+  members:
+    - username: bss-app-owner@example.com
+      role: owner
+servers:
+  - server: bssdb-legacy
+    type: sqlserver
+    host: legacy-sql02                   # label only; the real address is the secret BSSDB_URL
+    database: BssDB
+    schema: dbo
+schema:
+  - name: Recharge
+    physicalName: dbo.Recharge
+    physicalType: table
+    properties:
+      - name: RechargeID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: "Recharge key."
+      - name: SubscriberID
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: internal
+        description: "Subscriber that was recharged."
+      - name: RechargedAtUtc
+        logicalType: timestamp
+        physicalType: datetime2(0)
+        required: true
+        classification: internal
+        description: "Time of the recharge in UTC."
+      - name: AmountVND
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: "Amount of the recharge in VND."
+      - name: SourceCode
+        logicalType: string
+        physicalType: varchar(20)
+        required: true
+        classification: internal
+        description: "Raw source code of the gateway, such as APP or KIOSK9."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

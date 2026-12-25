@@ -1,0 +1,37 @@
+# Input contract: the recharges as the source has them.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.recharges
+name: stg_bssdb__recharge
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per recharge with its time in UTC and its business date.
+  usage: Count by recharge_date. The channel names are in in.telco.recharge_channels.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: stg_bssdb__recharge
+    physicalName: stg_bssdb__recharge
+    physicalType: view
+    quality:
+      - {id: recharges_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: recharges_pk, type: library, metric: duplicateValues, arguments: {properties: [recharge_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: recharge_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Recharge key."}
+      - {name: subscriber_id, logicalType: integer, required: true, classification: internal, description: "Subscriber that was recharged."}
+      - {name: recharged_at, logicalType: timestamp, required: true, classification: internal, description: "Time of the recharge in UTC."}
+      - {name: recharge_date, logicalType: date, required: true, classification: internal, description: "Business date of the recharge in Vietnam (UTC+7)."}
+      - {name: source_code, logicalType: string, required: true, classification: internal, description: "Raw source code of the gateway."}
+      - {name: amount, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount of the recharge, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.telco.stg_bssdb__recharge
+  - property: harness.retentionClass
+    value: standard_3y

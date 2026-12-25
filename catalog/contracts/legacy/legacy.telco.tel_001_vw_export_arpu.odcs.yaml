@@ -1,0 +1,59 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.telco.tel_001_vw_export_arpu
+name: tel_001_vw_export_arpu
+version: 1.0.0
+status: deprecated
+domain: telco
+description:
+  purpose: Result set of view dbo.vw_ExportArpu, pasted into the workbook "ARPU.xlsx".
+  limitations: >-
+    Runs on the OLTP database with NOLOCK. The view returns test SIMs; a pivot filter of the workbook hides
+    their prefixes. The ARPU that people see is a calculated field of the pivot, in thousand VND.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - server: bssdb-legacy
+    type: sqlserver
+    host: legacy-sql02                   # label only; the real address is the secret BSSDB_URL
+    database: BssDB
+    schema: dbo
+schema:
+  - name: vw_ExportArpu
+    physicalName: vw_ExportArpu
+    physicalType: view
+    properties:
+      - name: ReportMonth
+        logicalType: string
+        required: true
+        classification: internal
+        description: "Month of the usage as 'YYYY-MM' (local dates)."
+      - name: MsisdnPrefix
+        logicalType: string
+        required: true
+        classification: internal
+        description: "First 6 digits of the phone number. The pivot leaves out 840098 and 840099."
+      - name: RevenueVND
+        logicalType: number
+        required: true
+        classification: internal
+        description: "Charges of the month in VND. The workbook divides them by 1000."
+      - name: AvgDailyActives
+        logicalType: number
+        required: true
+        classification: internal
+        description: "Rows of usage divided by the calendar days of the month, 4 decimals. One row is one subscriber on one day."
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "BssDB.dbo.vw_ExportArpu#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/ARPU.xlsx"]

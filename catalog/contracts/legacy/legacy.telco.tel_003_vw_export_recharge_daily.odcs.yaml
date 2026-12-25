@@ -1,0 +1,59 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.telco.tel_003_vw_export_recharge_daily
+name: tel_003_vw_export_recharge_daily
+version: 1.0.0
+status: deprecated
+domain: telco
+description:
+  purpose: Result set of view dbo.vw_ExportRechargeDaily, pasted into the workbook "Nap tien theo kenh.xlsx".
+  limitations: >-
+    Runs on the OLTP database with NOLOCK. The name says daily, but rows are per UTC hour; Power Query of the
+    workbook adds 7 hours and groups them by local day.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - server: bssdb-legacy
+    type: sqlserver
+    host: legacy-sql02                   # label only; the real address is the secret BSSDB_URL
+    database: BssDB
+    schema: dbo
+schema:
+  - name: vw_ExportRechargeDaily
+    physicalName: vw_ExportRechargeDaily
+    physicalType: view
+    properties:
+      - name: RechargeHourUtc
+        logicalType: timestamp
+        required: true
+        classification: internal
+        description: "Start of the hour of the recharges in UTC."
+      - name: Channel
+        logicalType: string
+        required: true
+        classification: internal
+        description: "Channel name from dbo.RechargeChannel, OTHER for a source code without a row."
+      - name: RechargeCount
+        logicalType: integer
+        required: true
+        classification: internal
+        description: "Number of recharges."
+      - name: AmountVND
+        logicalType: number
+        required: true
+        classification: internal
+        description: "Amount of the recharges in VND."
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "BssDB.dbo.vw_ExportRechargeDaily#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/Nap tien theo kenh.xlsx"]

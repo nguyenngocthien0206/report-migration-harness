@@ -1,0 +1,36 @@
+# Legacy product: SQL Server export views and procedures on BssDB (and the Excel workbooks built on them) being migrated.
+apiVersion: v1.1.0
+kind: DataProduct
+id: legacy.telco.bssdb-exports
+name: Legacy BssDB Excel exports
+version: 1.0.0
+status: deprecated
+domain: telco
+description:
+  purpose: Views and stored procedures on the BssDB billing database that users ran to export data to Excel.
+  limitations: Business logic is spread across view and procedure SQL, a nightly ETL procedure and Excel workbooks (formulas, pivots, Power Query).
+  usage: Parity oracle only. Do not build new consumers on this product.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+outputPorts:
+  - name: tel_001_vw_export_arpu
+    description: TEL-001 Average revenue per user by month, view dbo.vw_ExportArpu
+    type: tables
+    version: 1.0.0
+    contractId: legacy.telco.tel_001_vw_export_arpu
+  - name: tel_002_usp_export_churn
+    description: TEL-002 Monthly churn by subscription type, procedure dbo.usp_ExportChurn
+    type: tables
+    version: 1.0.0
+    contractId: legacy.telco.tel_002_usp_export_churn
+  - name: tel_003_vw_export_recharge_daily
+    description: TEL-003 Recharges by hour and channel, view dbo.vw_ExportRechargeDaily
+    type: tables
+    version: 1.0.0
+    contractId: legacy.telco.tel_003_vw_export_recharge_daily
+customProperties:
+  - property: harness.replacedBy
+    value: target.telco.subscriber-reporting
