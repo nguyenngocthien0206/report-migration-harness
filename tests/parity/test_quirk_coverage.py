@@ -1,10 +1,11 @@
 """Every quirk of the solved migrations has a wrong transform (SPEC 15.5; bullet 3 of
-`industry-packs` for RET-001 to RET-003 and of `telco-pack` for TEL-001 to TEL-003).
+`industry-packs` for RET-001 to RET-003, of `telco-pack` for TEL-001 to TEL-003, and
+`marketing-pack` for MKT-001 and MKT-002).
 
 The map is written by hand, quirk ids of the demo catalog against golden files, so that a quirk that
-nobody broke, or a golden that breaks nothing known, shows up. `test_wrong_transforms.py` and
-`test_wrong_transforms_telco.py` run the files and check that each fails at its intended step with
-its intended hint.
+nobody broke, or a golden that breaks nothing known, shows up. The modules
+`test_wrong_transforms*.py` run the files and check that each fails at its intended step with its
+intended hint.
 """
 
 from __future__ import annotations
@@ -54,6 +55,16 @@ QUIRKS: dict[str, dict[str, str]] = {
         "other_channel": "raw_channel",
         "local_day": "utc_day",  # a Power Query step of the workbook
     },
+    "MKT-001": {
+        "last_touch_7_days": "touch_30_days",
+        "paused": "paused_left_out",
+        "first_day_fx": "previous_month_rate",  # a lookup in the sheet `Ty gia`
+    },
+    "MKT-002": {
+        "direct_only_if_sole": "direct_can_win",
+        "lookback_30_days": "any_age",
+        "duplicates": "duplicates_kept",  # what a macro of the workbook removes
+    },
 }
 # Wrong in another way than a listed quirk: the month in business time (`parity`).
 EXTRA = {"RET-001": {"utc_month"}}
@@ -70,6 +81,12 @@ HINTS = {
     ("TEL-002", "port_outs_ignored"): "filters",
     ("TEL-003", "raw_channel"): "reference_data",
     ("TEL-003", "utc_day"): "time",
+    ("MKT-001", "touch_30_days"): "filters",
+    ("MKT-001", "paused_left_out"): "filters",
+    ("MKT-001", "previous_month_rate"): "units_currency",
+    ("MKT-002", "direct_can_win"): "filters",
+    ("MKT-002", "any_age"): "filters",
+    ("MKT-002", "duplicates_kept"): "grain",
 }
 PAIRS = [(migration, quirk) for migration, quirks in QUIRKS.items() for quirk in quirks]
 

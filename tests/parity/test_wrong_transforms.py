@@ -7,12 +7,13 @@ Every `tests/golden/wrong_transforms/<ID>/<name>.yaml` is a plausible wrong vers
 transform: `replaces` maps transform files to full replacement canonical SQL, and `expect` names
 the step that must fail, with its Appendix D hint (V9) or its quality rule (V7). It is the first
 step that fails, unless `first: V8` says that the metric of the mart is wrong as well (since
-`industry-packs` the marts name pack metrics, and V8 runs before V9). The runner
+`industry-packs` the marts name pack metrics, and V8 runs before V9), or `first: V5b` that a row is
+there twice. The runner
 `harness.core.parity.wrong` copies a verify workspace, applies the replacement and runs verify.
 `test_quirk_coverage.py` maps the quirks to the files.
 
 The checks of the files and of the loader here are for every migration. The verify runs here are
-those of the retail ones; `test_wrong_transforms_telco.py` has the telco ones.
+those of the retail ones; the modules of `RUN_IN` have the others.
 """
 
 from __future__ import annotations
@@ -48,7 +49,11 @@ IDS = [str(path.relative_to(WRONG)) for path in FILES]
 STEPS = ("V9", "V7")
 RETAIL = files_of("RET")
 # Every golden has to run in one module, and each module is a part of its own in CI.
-RUN_IN = {"RET": "test_wrong_transforms.py", "TEL": "test_wrong_transforms_telco.py"}
+RUN_IN = {
+    "RET": "test_wrong_transforms.py",
+    "TEL": "test_wrong_transforms_telco.py",
+    "MKT": "test_wrong_transforms_marketing.py",
+}
 
 # SPEC 15.5, RET-001 "Hidden quirks", by the quirk ids of the demo catalog -> the files that
 # break each of them. Written by hand; the test below checks the catalog has no other quirk.
@@ -121,7 +126,7 @@ def test_a_golden_is_well_formed(path: Path) -> None:
     if expect["step"] == "V9":
         assert set(expect) - {"first"} == {"step", "hint"}, expect
         assert expect["hint"] in CATEGORIES, expect
-        assert expect.get("first", FIRST) == FIRST, expect
+        assert expect.get("first", "V8") in FIRST, expect
     else:
         assert set(expect) == {"step", "rule"} and expect["rule"], expect
     load_wrong(path)  # the runner accepts it
@@ -218,7 +223,7 @@ def extra_files(folder: Path) -> dict[str, Path]:
         "expect": {"step": "V9", "hint": "filters"},
     }
     mislabelled = {**raw(WRONG / "RET-001" / "no_vat.yaml")}
-    mislabelled["expect"] = {"step": "V9", "hint": "rounding", "first": FIRST}
+    mislabelled["expect"] = {"step": "V9", "hint": "rounding", "first": "V8"}
     found = {}
     for name, data in ((CONTROL, control), (MISLABELLED, mislabelled)):
         path = folder / "RET-001" / f"{name}.yaml"
@@ -265,7 +270,7 @@ def test_a_wrong_expectation_is_not_as_expected(outcomes: Outcomes) -> None:
     outcome = outcomes[MISLABELLED].result()
     # The mart without `/ 1.1` is not `net_revenue` either, so V8 fails before V9. The rules are
     # those of V9 all the same.
-    assert outcome.first_failed_step == FIRST, describe(outcome)
+    assert outcome.first_failed_step == "V8", describe(outcome)
     assert "V9/units_currency" in outcome.rules, describe(outcome)
     assert outcome.as_expected is False
 
