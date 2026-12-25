@@ -16,3 +16,5 @@ functions:
   format_year_month: "FORMAT_DATETIME('%Y-%m', {0})"
   # SHA256 returns BYTES.
   sha256_hex: "TO_HEX(SHA256({0}))"
+  # Timestamps are DATETIME (typemap); TIMESTAMP_TRUNC takes a TIMESTAMP.
+  hour_start: "DATETIME_TRUNC({0}, HOUR)"

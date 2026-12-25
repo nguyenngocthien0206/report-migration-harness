@@ -1,0 +1,2 @@
+SELECT
+  SUBSTRING('HN', 2, 5) AS result

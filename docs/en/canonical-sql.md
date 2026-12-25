@@ -45,9 +45,9 @@ The catalog is [`platforms/_canonical/functions.yaml`](../../platforms/_canonica
 | --- | --- |
 | Nulls | `coalesce`, `nullif` |
 | Numbers | `round`, `round_half_even` (not on Fabric), `abs`, `greatest`, `least`, `safe_divide` |
-| Dates | `date_trunc`, `date_trunc_week`, `week_of_year`, `format_year_month`, `date_add`, `date_diff` |
+| Dates | `date_trunc`, `date_trunc_week`, `week_of_year`, `format_year_month`, `date_add`, `date_diff`, `hour_start` |
 | Time zones | `to_local`, `to_utc` |
-| Text | `trim`, `lower`, `upper`, `concat`, `surrogate_key` |
+| Text | `trim`, `lower`, `upper`, `concat`, `substring`, `surrogate_key` |
 | Aggregates | `sum`, `count`, `min`, `max`, `avg` |
 | Windows | `row_number`, `rank`, `dense_rank`, `lag`, `lead` |
 
@@ -59,6 +59,8 @@ Meanings that differ from some platforms:
 - `date_trunc`, `date_add` and `date_trunc_week` return a date. Units are `day`, `week`, `month`, `quarter`, `year`. A `week` starts on Monday (ISO); `date_trunc_week(d, 'sunday')` starts it on Sunday.
 - `date_diff(unit, start, end)` counts the boundaries crossed, so `date_diff('month', '2026-01-31', '2026-02-01')` is 1. It does not accept `week`.
 - `to_local` reads a timestamp as UTC and returns the wall-clock time in a zone; `to_utc` does the reverse. At a clock change, a skipped time is read with the offset before the change, and a repeated time is read as the second one. BigQuery and Fabric document other choices, so such times may differ there until Q-035 is settled in `platform-rendering`.
+- `hour_start` returns the start of the hour as a timestamp; `date_trunc` always returns a date, so it has no unit `hour`. It does not convert time zones.
+- `substring(text, start, length)` counts characters from 1. A start below 1 or a negative length fails the check, because platforms disagree about them.
 - `surrogate_key` hashes its arguments with SHA-256 into lowercase hex. A null argument is written as `\N`, and arguments are joined with `|`.
 
 ## The business timezone

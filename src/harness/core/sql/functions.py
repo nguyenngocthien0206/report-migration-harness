@@ -56,6 +56,13 @@ def _format_year_month(args: Sequence[exp.Expr]) -> exp.Expr:
     return exp.TimeToStr(this=args[0], format=exp.Literal.string("%Y-%m"))
 
 
+def _hour_start(args: Sequence[exp.Expr]) -> exp.Expr:
+    _arity("hour_start", args, 1)
+    # Keeps the timestamp; `date_trunc` returns a date. The cast gives a bare null its type.
+    value = exp.cast(args[0], exp.DataType.build("timestamp"))
+    return exp.TimestampTrunc(this=value, unit=exp.var("HOUR"))
+
+
 def _to_local(args: Sequence[exp.Expr]) -> exp.Expr:
     _arity("to_local", args, 2)
     source = exp.Literal.string(UTC)
@@ -176,6 +183,7 @@ BUILDERS: dict[str, Builder] = {
     "date_trunc": _date_trunc,
     "date_trunc_week": _date_trunc_week,
     "format_year_month": _format_year_month,
+    "hour_start": _hour_start,
     "safe_divide": _safe_divide,
     SHA256_HEX: _sha256_hex,
     MONDAY_OF: _monday_of,

@@ -1,0 +1,2 @@
+SELECT
+  SUBSTRING(NULL, 1, 6) AS result

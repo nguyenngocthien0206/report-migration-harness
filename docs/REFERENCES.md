@@ -245,6 +245,31 @@ Inference: the canonical vector `round(1.005, 2) = 1.01` holds only for DECIMAL 
 | bigquery | `DATE_TRUNC(d, part)`, `DATETIME_TRUNC`, `TIMESTAMP_TRUNC(ts, part [, tz])` | same type as the first argument [bq-date] | `WEEK` = Sunday, `ISOWEEK` = Monday [bq-date]; TIMESTAMP_TRUNC truncates in UTC unless a zone is given [bq-ts] |
 | clickhouse | `dateTrunc(unit, x)`, `toStartOfMonth`, `toMonday`, `toStartOfWeek(t, mode)` | Date or Date32 for year, quarter, month and week; `toStartOfMonth` and `toMonday` return Date [ch-date] | `toStartOfWeek` mode 0 (default) = Sunday, mode 1 = Monday; `dateTrunc('week')` start not stated in the passages read [ch-date] |
 
+### hour_start
+Retrieved 2026-12-25, for the physical type each typemap renders for `timestamp`. Docs only, not run on an engine.
+
+| Platform | Function | Result type | Notes |
+| --- | --- | --- | --- |
+| duckdb | `date_trunc('hour', ts)`; the docs example gives `1992-09-20 20:00:00` [duck-ts] | TIMESTAMP: the page does not say, but the overload in the source at v1.5.6 is `(VARCHAR, TIMESTAMP) -> TIMESTAMP` [duck-src-trunc] | |
+| databricks | `date_trunc('HOUR', expr)` takes "A `DATE`, `TIMESTAMP`, or `STRING`"; TIMESTAMP_NTZ is not listed [dbx-date_trunc] | TIMESTAMP [dbx-date_trunc] | see below: avoid it for TIMESTAMP_NTZ |
+| fabric | `DATETRUNC(hour, x)`, applies to Warehouse in Microsoft Fabric [ms-datetrunc] | same type and fractional scale as the input, so datetime2(6) [ms-datetrunc] | |
+| snowflake | `DATE_TRUNC('HOUR', x)` [sf-date_trunc] | "the same type as the input value" [sf-date_trunc]; inference: TIMESTAMP_NTZ, which the page does not name | |
+| bigquery | `DATETIME_TRUNC(x, HOUR)` [bq-datetime] | "The same data type as the first argument", so DATETIME [bq-datetime] | the time zone argument exists only for TIMESTAMP input |
+| clickhouse | `toStartOfHour(x)`, `dateTrunc('hour', x)` [ch-date] | DateTime or DateTime64, depending on a setting; see below | |
+
+- databricks:
+  - TIMESTAMP_NTZ is promoted to TIMESTAMP when a function takes only TIMESTAMP [dbx-type-rules]. Inference: `date_trunc` accepts a TIMESTAMP_NTZ through this promotion.
+  - Casting back to TIMESTAMP_NTZ gives the local time in the session time zone; casting TIMESTAMP_NTZ to TIMESTAMP keeps the year to second fields [dbx-cast]. No page read says the round trip is safe, or what happens to a local time that a DST change skips. Inference: a UTC value inside the skipped hour of the session zone cannot keep its fields, so the result can be wrong by an hour. The round trip is safe only when the session zone has no such gap (for example UTC).
+  - `timestampadd` and `timestampdiff` are documented for TIMESTAMP only, and `timestampadd` returns TIMESTAMP [dbx-tsadd], [dbx-tsdiff], so they do not avoid the session zone on paper. The `hour` page lists TIMESTAMP and TIME only [dbx-hour].
+  - `extract(field FROM source)` lists TIMESTAMP_NTZ as a source and returns INTEGER for every field except SECOND [dbx-extract]. `make_timestamp_ntz(year, month, day, hour, min, sec)` returns TIMESTAMP_NTZ, for years 1 to 9999 [dbx-make_ntz]. Operations on TIMESTAMP_NTZ are "performed without taking any time zone into account" [dbx-ntz].
+  - Inference: `make_timestamp_ntz(extract(YEAR FROM x), extract(MONTH FROM x), extract(DAY FROM x), extract(HOUR FROM x), 0, 0)` does not depend on the session zone. NULL input is not documented for `make_timestamp_ntz`; settle it with a vector.
+  - Status: the TIMESTAMP_NTZ type itself is in **Public Preview**; precision 7 to 9 is Beta (DBR 19 and above) [dbx-ntz].
+- clickhouse:
+  - With `enable_extended_results_for_datetime_functions = 0` (the default) `toStartOfHour` returns DateTime for every argument type; with 1 it returns DateTime64 for DateTime64 input [ch-set-enable]. The `dateTrunc` page says only "DateTime64 or DateTime" for `hour` [ch-date].
+  - DateTime covers 1970-01-01 00:00:00 to 2106-02-07 06:28:15 [ch-dt]; DateTime64 up to precision 7 covers years 0000 to 9999 [ch-dt64]. The settings page warns of wrong results outside 1970 to 2149 when the setting is 0 [ch-set-enable]; use the narrower DateTime range.
+  - `toStartOfInterval(x, INTERVAL 1 HOUR)` keeps DateTime64 and its scale since 26.11 (setting `to_start_of_interval_preserves_argument_type`); earlier versions return DateTime for hours [ch-date].
+  - Inference: `CAST(toStartOfHour(x) AS DateTime64(6, 'UTC'))` returns the rendered type under both values of the setting and is right for 1970 to 2106-02-07. The `toDateTime64` section does not list DateTime as an input type [ch-conv], so CAST is preferred; neither was run. From 26.11, `toStartOfInterval` has no such range limit.
+
 ### week_of_year (ISO)
 - duckdb: `week(x)` and `weekofyear(x)`: "ISO Week"; also `isoyear`, `yearweek` [duck-part].
 - databricks: `weekofyear(x)` returns INTEGER: "A week is considered to start on a Monday and week 1 is the first week with >3 days" [dbx-weekofyear]. Inference: this is ISO 8601 numbering, although the page does not name it.
@@ -318,6 +343,25 @@ Inference: the canonical vector `round(1.005, 2) = 1.01` holds only for DECIMAL 
 - snowflake: the result scale is the numerator's scale plus up to 6 digits, capped at 12, and the result is rounded (`2/7` = 0.285714) [sf-arith]; inference: `3/2` = 1.500000. `/` errors on division by zero, and `1/NULL` is NULL [sf-div0null].
 - bigquery: INT64 / INT64 gives FLOAT64; NUMERIC / NUMERIC gives NUMERIC; "Divide by zero operations return an error" [bq-ops]; `DIV(x, y)` is integer division [bq-math].
 - clickhouse: `/` gives Float64 for integer and float arguments unless `sql_compatible_division_for_integers = 1`. Float division by 0 gives inf or nan; Decimal division gives Decimal with scale `S = S1`, discarding digits without rounding, and throws on 0 [ch-arith], [ch-decimal].
+
+### substring
+Retrieved 2026-12-25, for `substring(string, start, length)` with start from 1 and length 0 or more. Every platform takes the arguments in this order. Docs only, not run on an engine.
+
+| Platform | Function | Counts | Start past the end | NULL argument |
+| --- | --- | --- | --- | --- |
+| duckdb | `substring(s, start[, length])`, alias `substr` [duck-text] | characters [duck-text]; the tests at v1.5.6 count `ñ`, `₡` and `🦆` as one each [duck-test-sub8]. `substring_grapheme` counts grapheme clusters [duck-text] | empty: not in the docs, but in the tests at v1.5.6 [duck-test-sub] | NULL: same tests [duck-test-sub] |
+| databricks | `substring(expr, pos[, len])` [dbx-substring] | characters for STRING, bytes for BINARY [dbx-substring] | not documented; Apache Spark 4.1.0 tests expect an empty string [spark-test-str] | not documented; the same Spark tests expect NULL [spark-test-str] |
+| fabric | `SUBSTRING(expression, start[, length])`, applies to Warehouse in Microsoft Fabric [ms-substring] | characters for char and varchar [ms-substring]; see below for supplementary characters | "a zero-length expression is returned" [ms-substring] | NULL length gives NULL [ms-substring]; a NULL expression or start is not stated |
+| snowflake | `SUBSTR` = `SUBSTRING(base, start[, length])` [sf-substr] | UTF-8 characters for VARCHAR, bytes for BINARY [sf-substr] | not stated for a positive start; inference: empty | "If any of the inputs are NULL, NULL is returned" [sf-substr] |
+| bigquery | `SUBSTR(value, position[, length])`, alias `SUBSTRING` [bq-string] | characters for STRING, bytes for BYTES [bq-string] | "produces an empty substring" [bq-string] | NULL, by the general rule for functions [bq-fn] |
+| clickhouse | `substringUTF8(s, offset[, length])` [ch-string] | **code points**; plain `substring` (aliases `substr`, `mid`, `byteSlice`) counts **bytes** [ch-string] | not stated; inference: empty | NULL, by the general rule for functions [ch-fn-null] |
+
+- A length past the end gives what is there: stated for fabric [ms-substring], snowflake [sf-substr] and bigquery [bq-string]; "maximum length" on clickhouse [ch-string]; shown by the duckdb tests [duck-test-sub8]; not stated for databricks.
+- A start below 1 differs, so the canonical function should reject a literal one. Start 0: counts as 1 on snowflake [sf-substr] and bigquery [bq-string]; gives an empty string on clickhouse [ch-string]; uses up one character of the length on fabric [ms-substring] and duckdb (`substr(s, 0, 5)` gives 4 characters) [duck-test-sub8]. A negative start counts from the end, except on fabric.
+- A negative length is an error on fabric [ms-substring] and bigquery [bq-string], and gives an empty string on databricks [dbx-substring] and snowflake [sf-substr].
+- fabric, characters above U+FFFF: `SUBSTRING` counts them as one with a supplementary-character-aware collation and "might split any surrogate pairs" without one; the SC flag cannot be applied to BIN2 collations [ms-collation]. A warehouse has `Latin1_General_100_BIN2_UTF8` (default) or `Latin1_General_100_CI_AS_KS_WS_SC_UTF8` [ms-fabric-coll]. The second has the SC flag. For the default one the docs do not settle the count, because the same page says UTF-8 is available only to collations that support supplementary characters. Settle it with an emoji vector on a warehouse; characters up to U+FFFF are not affected.
+- clickhouse: `substringUTF8` assumes valid UTF-8; otherwise "the result is undefined" and no exception is thrown [ch-string].
+- "Characters" means code points only where the page says so (clickhouse). For the others it is inference, except duckdb, where the tests show it for single code points.
 
 ### SHA-256 as hex
 - duckdb: `sha256(string)` returns VARCHAR; the example is lowercase [duck-util].
@@ -498,6 +542,29 @@ Inference: a harness map has to resolve aliases first (`Asia/Ho_Chi_Minh` to `As
 [bq-conv]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/conversion_rules
 [ch-conv]: https://clickhouse.com/docs/sql-reference/functions/type-conversion-functions
 [ch-kb-tz]: https://clickhouse.com/docs/resources/support-center/knowledge-base/queries-sql/convert-timestamps-with-time-zone-from-column
+[duck-ts]: https://duckdb.org/docs/1.5/sql/functions/timestamp.html
+[duck-text]: https://duckdb.org/docs/1.5/sql/functions/text.html
+[duck-src-trunc]: https://github.com/duckdb/duckdb/blob/v1.5.6/extension/core_functions/scalar/date/date_trunc.cpp
+[duck-test-sub]: https://github.com/duckdb/duckdb/blob/v1.5.6/test/sql/function/string/test_substring.test
+[duck-test-sub8]: https://github.com/duckdb/duckdb/blob/v1.5.6/test/sql/function/string/test_substring_utf8.test
+[dbx-type-rules]: https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-datatype-rules
+[dbx-cast]: https://docs.databricks.com/aws/en/sql/language-manual/functions/cast
+[dbx-tsadd]: https://docs.databricks.com/aws/en/sql/language-manual/functions/timestampadd
+[dbx-tsdiff]: https://docs.databricks.com/aws/en/sql/language-manual/functions/timestampdiff
+[dbx-hour]: https://docs.databricks.com/aws/en/sql/language-manual/functions/hour
+[dbx-extract]: https://docs.databricks.com/aws/en/sql/language-manual/functions/extract
+[dbx-make_ntz]: https://docs.databricks.com/aws/en/sql/language-manual/functions/make_timestamp_ntz
+[dbx-substring]: https://docs.databricks.com/aws/en/sql/language-manual/functions/substring
+[spark-test-str]: https://github.com/apache/spark/blob/v4.1.0/sql/catalyst/src/test/scala/org/apache/spark/sql/catalyst/expressions/StringExpressionsSuite.scala
+[ms-substring]: https://learn.microsoft.com/en-us/sql/t-sql/functions/substring-transact-sql
+[ms-collation]: https://learn.microsoft.com/en-us/sql/relational-databases/collations/collation-and-unicode-support
+[ms-fabric-coll]: https://learn.microsoft.com/en-us/fabric/data-warehouse/collation
+[sf-substr]: https://docs.snowflake.com/en/sql-reference/functions/substr
+[bq-fn]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/functions-reference
+[ch-string]: https://clickhouse.com/docs/sql-reference/functions/string-functions
+[ch-fn-null]: https://clickhouse.com/docs/sql-reference/functions/overview
+[ch-dt]: https://clickhouse.com/docs/sql-reference/data-types/datetime
+[ch-set-enable]: https://clickhouse.com/docs/reference/settings/session-settings/enable
 
 ## Synthetic legacy estate (verified while solving `legacy-estate`)
 
