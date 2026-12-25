@@ -55,7 +55,10 @@ HINTS = {
         PARAMETER_HINT,
     ),
     **dict.fromkeys(("rand", "random", "uuid", "newid"), "Canonical SQL is deterministic."),
-    **dict.fromkeys(("dateadd", "date_add_days", "timestampadd", "add_months"), "Use `date_add`."),
+    **dict.fromkeys(("date_add_days", "add_months"), "Use `date_add`."),
+    **dict.fromkeys(
+        ("dateadd", "timestampadd"), "Use `date_add`, or `timestamp_add` to keep the time."
+    ),
     **dict.fromkeys(("datediff", "timestampdiff", "months_between"), "Use `date_diff`."),
     **dict.fromkeys(
         ("date_format", "strftime", "to_char", "format", "format_date", "formatdatetime"),

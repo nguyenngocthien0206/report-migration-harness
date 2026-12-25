@@ -270,6 +270,38 @@ Retrieved 2026-12-25, for the physical type each typemap renders for `timestamp`
   - `toStartOfInterval(x, INTERVAL 1 HOUR)` keeps DateTime64 and its scale since 26.11 (setting `to_start_of_interval_preserves_argument_type`); earlier versions return DateTime for hours [ch-date].
   - Inference: `CAST(toStartOfHour(x) AS DateTime64(6, 'UTC'))` returns the rendered type under both values of the setting and is right for 1970 to 2106-02-07. The `toDateTime64` section does not list DateTime as an input type [ch-conv], so CAST is preferred; neither was run. From 26.11, `toStartOfInterval` has no such range limit.
 
+### timestamp_add(unit, n, ts)
+Retrieved 2026-12-25, for the physical type each typemap renders for `timestamp`, the units second, minute, hour and day, and an integer `n` that can be negative. Written for `hour`; the other units change only the name unless noted. Docs and source only, not run on an engine.
+
+| Platform | Expression | Result type | NULL argument | Overflow |
+| --- | --- | --- | --- | --- |
+| duckdb | `ts + INTERVAL (n) HOUR`, "parentheses necessary for variable amounts" [duck-interval]; or `ts + to_hours(n)` with `to_seconds`, `to_minutes`, `to_days` [duck-interval-fn] | TIMESTAMP: the overload `(TIMESTAMP, INTERVAL) -> TIMESTAMP` in the source at v1.5.6 [duck-src-arith] | "usually returns `NULL`" [duck-null] | error: "Interval value %s hours out of range" [duck-src-interval], "Date out of range" [duck-src-ivadd] |
+| databricks | `ts + make_dt_interval(0, n, 0, 0)`, arguments days, hours, mins, secs, each may be negative [dbx-make_dt], [dbx-plus]; or `timestampadd(HOUR, n, ts)` [dbx-tsadd] | `+`: "Otherwise, the result type matches `expr1`" [dbx-plus]; `timestampadd`: "A TIMESTAMP" [dbx-tsadd]. See below | `make_dt_interval` gives NULL [dbx-make_dt]; not stated for `+` and `timestampadd` | error; `+` wraps when `spark.sql.ansi.enabled` is false [dbx-plus], [dbx-tsadd] |
+| fabric | `DATEADD(hour, n, ts)`, applies to Warehouse in Microsoft Fabric [ms-dateadd] | "returns the same data type" as the input; the examples keep the 7 fractional digits of a datetime2 [ms-dateadd] | not documented | error 517 for the date, 8115 for `n` outside bigint [ms-dateadd] |
+| snowflake | `DATEADD(hour, n, ts)`, alias `TIMESTAMPADD` with the same arguments [sf-dateadd], [sf-tsadd] | "a timestamp" for a timestamp [sf-dateadd]; inference: TIMESTAMP_NTZ, which the page does not name for this case | not documented | not documented |
+| bigquery | `DATETIME_ADD(ts, INTERVAL n HOUR)` [bq-datetime] | DATETIME [bq-datetime] | NULL, by the general rule for functions [bq-fn] | not documented for `DATETIME_ADD` |
+| clickhouse | `addHours(ts, n)`, also `addSeconds`, `addMinutes`, `addDays` [ch-date] | the docs say "DateTime or DateTime64(3)" (`addDays`: DateTime64) [ch-date]; the source keeps the scale and zone of the input. See below | NULL, by the general rule for functions [ch-fn-null] | not documented for these functions; `addDate` says "the result is undefined" [ch-date] |
+
+- A day is 24 hours on every one of these types, because none of them follows a clock change:
+  - databricks: "Day-time intervals are strictly based on 86400s/day" [dbx-interval], and operations on TIMESTAMP_NTZ take no time zone into account [dbx-ntz].
+  - fabric: datetime2 is not daylight saving aware and has no offset [ms-datetime2]. snowflake: operations on TIMESTAMP_NTZ take no time zone into account [sf-dt-types]. bigquery: DATETIME is "independent of time zone" [bq-types].
+  - duckdb: an interval stores days apart from microseconds because "days can be 25 hours or 23 hours long" [duck-interval]. Inference: that matters for TIMESTAMPTZ only; on TIMESTAMP a day is 24 hours.
+  - clickhouse: `addDays` works on the calendar of the column's zone, and the operators page shows that a day and 86400 seconds differ at a clock change in `Asia/Istanbul` [ch-ops]. Inference: with zone `UTC` (the typemap) they are equal; a DateTime64 in another zone would differ.
+- databricks:
+  - Neither page names TIMESTAMP_NTZ as an argument. If a function takes only TIMESTAMP, the value is promoted [dbx-type-rules], and the cast back goes through the session zone (see `hour_start`).
+  - Apache Spark 4.1.0 keeps the type: `TimestampAdd` takes `(LongType, AnyTimestampType)`, returns the type of its timestamp and uses UTC for TIMESTAMP_NTZ; `TimestampAddInterval` (the `+`) does the same [spark-src-dt]. Its expected test output for `timestampadd(MINUTE, 58, ...)` on a TIMESTAMP_NTZ has the type `timestamp_ntz` [spark-test-ntz]. Inference: Databricks behaves the same; its docs do not say so for `timestampadd`.
+  - Inference: the `+` form is the safer one on paper, because its page states the result type. Settle both with `typeof(...)` in a session zone that has clock changes.
+  - The unit of `timestampadd` is a bare keyword; a quoted `'SECOND'` is a parse error in Spark 4.1.0 [spark-test-ntz].
+  - `make_dt_interval` raises `INTERVAL_ARITHMETIC_OVERFLOW` for 2147483647 days [dbx-make_dt]; a day-time interval holds at most 106,751,991 days [dbx-interval].
+- duckdb: at v1.5.6 `to_minutes` and `to_hours` take BIGINT, `to_seconds` takes DOUBLE (exact for integers up to 2^53), and `to_days` is stored as a 32-bit number of days [duck-src-interval]. An infinite timestamp stays infinite [duck-ts].
+- fabric: `n` is a bigint on Fabric, and an int on SQL Server 2022 and earlier; a fraction is truncated. The datepart cannot be a variable. A string literal as `ts` returns `datetime`, not datetime2, so cast it first [ms-dateadd].
+- snowflake: a negative `value` subtracts [sf-dateadd]. A DATE input returns a DATE for `day` and a TIMESTAMP_NTZ for smaller units [sf-dateadd]. How a non-integer value is handled is not documented. `INTERVAL '...'` constants take integers only, not an expression [sf-dt-types].
+- bigquery: the step is an INT64 expression, and `INTERVAL -5 DAY` is an example of a negative one [bq-lex]. `TIMESTAMP_ADD` is the function for TIMESTAMP and is not the one for DATETIME [bq-ts].
+- clickhouse:
+  - `num` is `(U)Int*` or `Float*` [ch-date]. Inference: a negative Int is fine; no page read says so in words.
+  - At v26.8.75.5-lts the result scale is `max(from_scale, target_scale.value_or(from_scale))` with the zone of the argument, and only milli-, micro- and nanosecond functions have a target scale [ch-src-add]. Inference: DateTime64(6, 'UTC') stays DateTime64(6, 'UTC'), so the "DateTime64(3)" of the docs is only an example. The test at the same tag shows it for scale 3 [ch-test-dt64].
+  - Prefer these functions to `ts + toIntervalHour(n)`: the interval page calls the stored value "an unsigned integer value" [ch-interval], although `toIntervalHour` accepts Int types [ch-conv].
+
 ### week_of_year (ISO)
 - duckdb: `week(x)` and `weekofyear(x)`: "ISO Week"; also `isoyear`, `yearweek` [duck-part].
 - databricks: `weekofyear(x)` returns INTEGER: "A week is considered to start on a Monday and week 1 is the first week with >3 days" [dbx-weekofyear]. Inference: this is ISO 8601 numbering, although the page does not name it.
@@ -565,6 +597,24 @@ Inference: a harness map has to resolve aliases first (`Asia/Ho_Chi_Minh` to `As
 [ch-fn-null]: https://clickhouse.com/docs/sql-reference/functions/overview
 [ch-dt]: https://clickhouse.com/docs/sql-reference/data-types/datetime
 [ch-set-enable]: https://clickhouse.com/docs/reference/settings/session-settings/enable
+[duck-interval]: https://duckdb.org/docs/1.5/sql/data_types/interval.html
+[duck-interval-fn]: https://duckdb.org/docs/1.5/sql/functions/interval.html
+[duck-null]: https://duckdb.org/docs/1.5/sql/data_types/nulls.html
+[duck-src-arith]: https://github.com/duckdb/duckdb/blob/v1.5.6/src/function/scalar/operator/arithmetic.cpp
+[duck-src-interval]: https://github.com/duckdb/duckdb/blob/v1.5.6/extension/core_functions/scalar/date/to_interval.cpp
+[duck-src-ivadd]: https://github.com/duckdb/duckdb/blob/v1.5.6/src/common/types/interval.cpp
+[dbx-plus]: https://docs.databricks.com/aws/en/sql/language-manual/functions/plussign
+[dbx-make_dt]: https://docs.databricks.com/aws/en/sql/language-manual/functions/make_dt_interval
+[dbx-interval]: https://docs.databricks.com/aws/en/sql/language-manual/data-types/interval-type
+[spark-src-dt]: https://github.com/apache/spark/blob/v4.1.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/datetimeExpressions.scala
+[spark-test-ntz]: https://github.com/apache/spark/blob/v4.1.0/sql/core/src/test/resources/sql-tests/results/timestampNTZ/timestamp-ansi.sql.out
+[ms-datetime2]: https://learn.microsoft.com/en-us/sql/t-sql/data-types/datetime2-transact-sql
+[sf-tsadd]: https://docs.snowflake.com/en/sql-reference/functions/timestampadd
+[bq-lex]: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/lexical
+[ch-ops]: https://clickhouse.com/docs/sql-reference/operators
+[ch-interval]: https://clickhouse.com/docs/sql-reference/data-types/special-data-types/interval
+[ch-src-add]: https://github.com/ClickHouse/ClickHouse/blob/v26.8.75.5-lts/src/Functions/FunctionDateOrDateTimeAddInterval.h
+[ch-test-dt64]: https://github.com/ClickHouse/ClickHouse/blob/v26.8.75.5-lts/tests/queries/0_stateless/00921_datetime64_compatibility_long.reference
 
 ## Synthetic legacy estate (verified while solving `legacy-estate`)
 

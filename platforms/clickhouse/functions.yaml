@@ -18,3 +18,8 @@ functions:
   hour_start: "CAST(toStartOfHour({0}) AS DateTime64(6, 'UTC'))"
   # substring counts bytes.
   substring: "substringUTF8({0}, {1}, {2})"
+  # These keep the scale and zone of a DateTime64 (source); an interval holds unsigned values. Q-035
+  add_seconds: "addSeconds({0}, {1})"
+  add_minutes: "addMinutes({0}, {1})"
+  add_hours: "addHours({0}, {1})"
+  add_days: "addDays({0}, {1})"
