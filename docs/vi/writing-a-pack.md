@@ -31,7 +31,7 @@ Metric là định nghĩa trung lập với công cụ (SPEC 15.2): một measur
 
 Mỗi metric cần ít nhất ba file fixture khác nhau nằm trong thư mục riêng của nó `metrics/fixtures/<id>/`, mỗi file liệt kê đúng một lần trong `fixtures`, cộng `edge_cases` không rỗng (PCK-002). Mục liệt kê trùng, hay fixture của metric khác, không được tính. SPEC 15.3 đòi một case bình thường, một case biên và một edge case, nhưng fixture chưa có trường nào cho biết nó thuộc loại nào (Q-050), nên hãy đặt tên file theo điều nó kiểm.
 
-Đổi công thức của metric thì phải tăng major version (PCK-003). Công thức gồm `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (giá trị mặc định của chúng đi vào SQL) và `unit`. `harness guard` so các trường này với base branch; label `oracle-change-approved` không gỡ được luật này.
+Đổi công thức của metric thì phải tăng major version (PCK-003). Công thức gồm `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (giá trị mặc định của chúng đi vào SQL), `unit` và `currency` khi bị sửa. `harness guard` so các trường này với base branch; label `oracle-change-approved` không gỡ được luật này.
 
 Metric cộng tiền (`simple` hoặc `cumulative` có `unit: currency`) phải khai báo đơn vị tiền (PCK-001, Q-112): cột text của entity chứa mã tiền tệ, hoặc một mã cố định.
 
@@ -39,7 +39,24 @@ Metric cộng tiền (`simple` hoặc `cumulative` có `unit: currency`) phải 
 currency: {column: currency_code}   # hoặc {const: VND}
 ```
 
-Hiện chưa có gì quy đổi tiền, nên các dòng của một fixture phải cùng một loại tiền; fixture có hai loại tiền thì fail. Metric `ratio` hoặc `derived` không khai báo tiền: nó lấy từ các phần của nó, và các phần không được có hai mã cố định khác nhau, dù kết quả có đơn vị gì. Hãy viết `unit: currency`, đừng viết mã tiền như `unit: VND`.
+Khi không quy đổi, các dòng của một fixture phải cùng một loại tiền; fixture có hai loại tiền thì fail. Metric nhận tiền thuộc nhiều loại thì phải quy đổi (Q-121):
+
+```yaml
+currency:
+  column: currency_code
+  convert:
+    to: VND
+    entity: fx_rates          # một reference entity của pack
+    rate_type: FIRST_DAY      # loại tỷ giá được dùng
+    rate_date: month_start    # ngày đầu tháng của khoản tiền, hoặc `day`
+```
+
+- Entity tỷ giá có các cột `rate_date` (date), `from_currency`, `to_currency`, `rate_type` (string) và `rate` (number): số đơn vị `to_currency` đổi được từ một đơn vị `from_currency`.
+- Khoản tiền đã ở loại tiền `to` thì giữ nguyên và không cần tỷ giá.
+- Kỳ có một khoản tiền thiếu tỷ giá thì kết quả là null, không bao giờ là tổng của các khoản còn lại. Metric ratio hoặc derived dựa trên nó cũng null.
+- Làm tròn sau khi cộng. Fixture liệt kê các tỷ giá nó dùng ở `inputs.fx_rates`.
+
+Metric `ratio` hoặc `derived` không khai báo tiền: nó lấy từ các phần của nó, và các phần không được ra hai mã cố định khác nhau (tính sau khi quy đổi), dù kết quả có đơn vị gì. Hãy viết `unit: currency`, đừng viết mã tiền như `unit: VND`.
 
 ## Kiểm và render metric
 

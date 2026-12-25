@@ -201,6 +201,59 @@ def test_changing_or_removing_the_currency_needs_a_major_bump(repo: GitRepo, new
     assert pck003(guard(repo)) == []
 
 
+# --- converting an amount changes what the metric returns -----------------------------------------
+
+CONVERTED = (
+    "currency: {const: VND, convert: "
+    "{to: USD, entity: fx_rates, rate_type: FIRST_DAY, rate_date: month_start}}\n"
+)
+CONVERSIONS = {
+    "another target": ("to: USD", "to: EUR"),
+    "another rate table": ("entity: fx_rates", "entity: bank_rates"),
+    "another rate type": ("rate_type: FIRST_DAY", "rate_type: CLOSING"),
+    "another rate date": ("rate_date: month_start", "rate_date: day"),
+}
+
+
+def changed_currency(repo: GitRepo, old: str, new: str) -> None:
+    """Only a new major version lets the currency line change from `old` to `new`."""
+    repo.edit(METRIC, old, new)
+    found = pck003(guard(repo))
+    assert [f.location.partition(":")[0] for f in found] == [METRIC]
+    assert "`currency`" in found[0].message
+    repo.edit(METRIC, "version: 1.0.0", "version: 1.1.0")
+    assert pck003(guard(repo)), "a minor version is not enough"
+    repo.edit(METRIC, "version: 1.1.0", "version: 2.0.0")
+    assert pck003(guard(repo)) == []
+
+
+@pytest.mark.parametrize("change", CONVERSIONS)
+def test_changing_a_conversion_needs_a_major_bump(repo: GitRepo, change: str) -> None:
+    repo.edit(METRIC, currency_line(repo), CONVERTED)
+    repo.commit_to_base()
+    old, new = CONVERSIONS[change]
+    changed_currency(repo, CONVERTED, CONVERTED.replace(old, new))
+
+
+@pytest.mark.parametrize("added", [True, False], ids=["added", "removed"])
+def test_adding_or_removing_a_conversion_needs_a_major_bump(repo: GitRepo, added: bool) -> None:
+    plain = currency_line(repo)
+    if added:
+        changed_currency(repo, plain, CONVERTED)
+    else:
+        repo.edit(METRIC, plain, CONVERTED)
+        repo.commit_to_base()
+        changed_currency(repo, CONVERTED, plain)
+
+
+def test_a_first_currency_that_converts_at_once_needs_a_major_bump(repo: GitRepo) -> None:
+    """Naming the currency changes no number, but converting the amounts does."""
+    line = currency_line(repo)
+    repo.edit(METRIC, line, "")
+    repo.commit_to_base()
+    changed_currency(repo, "unit: currency\n", f"unit: currency\n{CONVERTED}")
+
+
 def test_new_metric_needs_no_bump(repo: GitRepo) -> None:
     text = (repo.root / ORDERS).read_text("utf-8").replace("id: orders_count", "id: orders_total")
     repo.write("packs/retail-ecommerce/metrics/orders_total.yaml", text)

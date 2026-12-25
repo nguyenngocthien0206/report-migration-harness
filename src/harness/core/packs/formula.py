@@ -70,10 +70,13 @@ def formula_findings(before: Project, after: Project, changed: Sequence[str]) ->
 def changed_fields(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
     """Return the formula fields whose values differ, in the order of `FORMULA`.
 
-    A metric that names its currency for the first time returns what it returned before.
+    A metric that names its currency for the first time returns what it returned before, unless it
+    converts its amounts too.
     """
     found = [name for name in FORMULA if old.get(name) != new.get(name)]
-    if old.get("currency") is not None and old["currency"] != new.get("currency"):
+    was, now = old.get("currency"), new.get("currency")
+    converts = isinstance(now, dict) and now.get("convert") is not None
+    if was != now and (was is not None or converts):
         found.append("currency")
     return found
 

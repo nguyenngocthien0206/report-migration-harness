@@ -104,6 +104,8 @@ def _measured(project: Project, transform: str, column: str, ref: str) -> Measur
     measure, kind = metric.metric.measure, metric.metric.type
     if kind != "simple" or measure is None or metric.entity is None:
         raise NotDerivable(f"`{ref}` is a {kind} metric, which does not add up over rows.")
+    if metric.conversion:
+        raise NotDerivable(f"`{ref}` converts currencies, and a recon reads one input per side.")
     if measure.agg not in TOTALS:
         raise NotDerivable(f"`{ref}` is a `{measure.agg}`, which does not add up over partitions.")
     found = implementers(project, metric, transform)[metric.entity.name]

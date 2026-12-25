@@ -31,7 +31,7 @@ A metric is a tool-neutral definition (SPEC 15.2): a measure in canonical SQL ov
 
 Each metric needs at least three distinct fixture files in its own folder `metrics/fixtures/<id>/`, listed once each in `fixtures`, and a non-empty `edge_cases` (PCK-002). A duplicate entry, or a fixture of another metric, does not count. SPEC 15.3 asks for a normal case, a boundary and an edge case, but a fixture has no field that says which one it is (Q-050), so name the files after what they cover.
 
-A change to the formula of a metric needs a new major version (PCK-003). The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (their defaults feed the SQL) and `unit`. `harness guard` compares them with the base branch; the label `oracle-change-approved` does not lift this rule.
+A change to the formula of a metric needs a new major version (PCK-003). The formula is `type`, `entity`, `measure`, `filters`, `numerator`, `denominator`, `expression`, `window`, `rounding`, `time_dimension`, `grain`, `parameters` (their defaults feed the SQL), `unit` and a changed `currency`. `harness guard` compares them with the base branch; the label `oracle-change-approved` does not lift this rule.
 
 A metric that adds money (`simple` or `cumulative` with `unit: currency`) names its currency (PCK-001, Q-112): the text column of the entity that holds it, or one fixed code.
 
@@ -39,7 +39,24 @@ A metric that adds money (`simple` or `cumulative` with `unit: currency`) names 
 currency: {column: currency_code}   # or {const: VND}
 ```
 
-Nothing converts amounts yet, so the rows of one fixture have one currency; two currencies in one fixture fail. A ratio or derived metric names no currency: it takes it from its parts, which may not have two different fixed codes, whatever the unit of the result. Write `unit: currency`, never a code such as `unit: VND`.
+Without a conversion the rows of one fixture have one currency; two currencies in one fixture fail. A metric that gets amounts in several currencies converts them (Q-121):
+
+```yaml
+currency:
+  column: currency_code
+  convert:
+    to: VND
+    entity: fx_rates          # a reference entity of the pack
+    rate_type: FIRST_DAY      # the rates that count
+    rate_date: month_start    # the first day of the month of the amount, or `day`
+```
+
+- The rate entity has the columns `rate_date` (date), `from_currency`, `to_currency`, `rate_type` (strings) and `rate` (number): the units of `to_currency` for one unit of `from_currency`.
+- An amount that is in `to` already keeps its value and needs no rate.
+- A period with an amount that has no rate is null, never the sum of the others. A ratio or derived metric on it is null too.
+- Rounding comes after the sum. A fixture lists the rates that it uses under `inputs.fx_rates`.
+
+A ratio or derived metric names no currency: it takes it from its parts, which may not end up in two different fixed codes (after their conversion), whatever the unit of the result. Write `unit: currency`, never a code such as `unit: VND`.
 
 ## Testing and rendering metrics
 

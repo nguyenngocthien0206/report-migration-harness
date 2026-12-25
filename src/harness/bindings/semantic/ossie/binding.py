@@ -171,6 +171,12 @@ def _expression(item: SemanticMetric, done: dict[str, str], lost: list[dict[str,
         if item.type == "cumulative":
             window = f"{item.window.value} {item.window.unit}" if item.window else "all time"
             note("cumulative window", f"{window}; the export holds the base aggregate only")
+        if convert := item.conversion:
+            note(
+                "currency conversion",
+                f"amounts to `{convert.to}` by the `{convert.rate_type}` rates of "
+                f"`{convert.entity}` ({convert.rate_date}); the export adds them unconverted",
+            )
     elif item.type == "ratio":
         numerator, denominator = done[str(item.numerator)], done[str(item.denominator)]
         text = f"({numerator}) * 1.0 / NULLIF({denominator}, 0)"

@@ -9,9 +9,21 @@ from harness.core.ingestion.job import read_typemap
 from harness.core.ingestion.types import ColumnKind, physical_type
 from harness.core.planner import read_profile
 from harness.core.project import Project
-from harness.core.semantic.compile import base_sql, metric_sql, parameters, period_of, rendered
+from harness.core.semantic.compile import (
+    base_sql,
+    metric_sql,
+    parameters,
+    period_of,
+    rate_column,
+    rate_match,
+    rates_sql,
+    rendered,
+    unconverted_expr,
+    value_expr,
+)
 from harness.core.semantic.metrics import ResolvedMetric
 from harness.core.semantic.models import (
+    Conversion,
     EntityColumn,
     SemanticEntity,
     SemanticJob,
@@ -80,10 +92,18 @@ def _compiled(
             return _expression(project, item, platform, text, relations)
 
         native = {
-            "measure_sql": expr(measure.expr),
+            "measure_sql": expr(value_expr(item)),
             "filters_sql": tuple(expr(text) for text in definition.filters),
             "period_sql": expr(period_of(item)),
         }
+        if convert := item.conversion:
+            native["conversion"] = Conversion(
+                **convert.model_dump(),
+                rate_column=rate_column(item),
+                rates_sql=rendered(project, item, rates_sql(item), platform, relations),
+                match_sql=expr(rate_match(item)),
+                unconverted_sql=expr(unconverted_expr(item)),
+            )
     window = definition.window
     return SemanticMetric(
         ref=item.ref,

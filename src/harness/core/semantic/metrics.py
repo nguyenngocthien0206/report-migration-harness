@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from harness.core.artifacts.knowledge import Grain, Metric, MetricFixture
+from harness.core.artifacts.knowledge import CurrencyConversion, Grain, Metric, MetricFixture
 from harness.core.project import Artifact, Project
 from harness.core.sql.expressions import column_names
 from harness.errors import ConfigError
@@ -39,7 +39,8 @@ class Fixture:
 class ResolvedMetric:
     """A metric of a pack with the metrics it is built from, its entity and its fixtures.
 
-    `parts` holds the sibling metrics of a ratio or derived metric, by id, resolved too.
+    `parts` holds the sibling metrics of a ratio or derived metric, by id, resolved too. `rates` is
+    the entity that a metric with `currency.convert` takes its exchange rates from.
     """
 
     pack: str
@@ -48,6 +49,13 @@ class ResolvedMetric:
     entity: Entity | None
     parts: dict[str, ResolvedMetric] = field(default_factory=dict)
     fixtures: tuple[Fixture, ...] = ()
+    rates: Entity | None = None
+
+    @property
+    def conversion(self) -> CurrencyConversion | None:
+        """How this metric converts its own amounts, if it does; not its parts."""
+        currency = self.metric.currency
+        return currency.convert if currency else None
 
     @property
     def ref(self) -> str:
@@ -74,9 +82,16 @@ class ResolvedMetric:
 
     def entities(self) -> dict[str, Entity]:
         """Every entity the metric reads, through its parts too."""
-        found = {self.entity.name: self.entity} if self.entity else {}
+        found = {entity.name: entity for entity in (self.entity, self.rates) if entity}
         for part in self.parts.values():
             found |= part.entities()
+        return found
+
+    def rate_entities(self) -> set[str]:
+        """The entities that only hold exchange rates, through its parts too."""
+        found = {self.rates.name} if self.rates else set()
+        for part in self.parts.values():
+            found |= part.rate_entities()
         return found
 
 
@@ -129,7 +144,10 @@ def _resolve(
         for part in _part_names(project, pack, metric)
     }
     entity = _entity(project, pack, metric.entity, path) if metric.entity else None
-    return ResolvedMetric(pack, path, metric, entity, parts, _fixtures(project, pack, metric))
+    convert = metric.currency.convert if metric.currency else None
+    rates = _entity(project, pack, convert.entity, path) if convert else None
+    fixtures = _fixtures(project, pack, metric)
+    return ResolvedMetric(pack, path, metric, entity, parts, fixtures, rates)
 
 
 def _at_grain(part: ResolvedMetric, grain: Grain, where: str) -> ResolvedMetric:

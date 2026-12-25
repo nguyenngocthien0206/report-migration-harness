@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ParseError, TokenError
@@ -32,8 +34,8 @@ def first_expression(select: str, dialect: str) -> str:
     return value.sql(dialect=dialect)
 
 
-def template_columns(sql: str, dialect: str, template: str) -> str:
-    """An expression with each column `c` replaced by `template.format(c)`, written as is.
+def template_columns(sql: str, dialect: str, template: Callable[[str], str]) -> str:
+    """An expression with each column `c` replaced by `template(c)`, written as is.
 
     MetricFlow filters name dimensions this way: `{{ Dimension('orders__status') }}`.
     """
@@ -41,7 +43,7 @@ def template_columns(sql: str, dialect: str, template: str) -> str:
 
     def swap(node: exp.Expr) -> exp.Expr:
         if isinstance(node, exp.Column):
-            return exp.Var(this=template.format(node.name))
+            return exp.Var(this=template(node.name))
         return node
 
     select = tree.transform(swap)

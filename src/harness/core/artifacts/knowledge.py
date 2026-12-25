@@ -98,11 +98,30 @@ class Rounding(Model):
     apply: Literal["after_aggregation"]
 
 
+type CurrencyCode = Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
+
+
+class CurrencyConversion(Model):
+    """How a metric brings its amounts into one currency (Q-121).
+
+    `entity` is a reference entity of the pack with the columns `rate_date`, `from_currency`,
+    `to_currency`, `rate_type` and `rate`: the units of `to_currency` for one unit of
+    `from_currency`. `rate_date` says which rate an amount takes, from the time dimension of its
+    metric: that of its day, or that of the first day of its month.
+    """
+
+    to: CurrencyCode
+    entity: Identifier
+    rate_type: Text
+    rate_date: Literal["month_start", "day"]
+
+
 class MetricCurrency(Model):
     """The currency of the amounts a metric adds: a column of its entity, or one fixed code."""
 
     column: Identifier | None = None
-    const: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
+    const: CurrencyCode | None = None
+    convert: CurrencyConversion | None = None
 
     @model_validator(mode="after")
     def _one_kind(self) -> Self:

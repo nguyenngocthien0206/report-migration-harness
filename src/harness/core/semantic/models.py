@@ -38,6 +38,24 @@ class Window(Model):
     unit: Literal["minute", "hour", "day", "week", "month"]
 
 
+class Conversion(Model):
+    """How a metric brings its amounts into one currency, rendered for the platform (Q-121).
+
+    `rates_sql` selects the rates, `match_sql` joins one of them to a row of the entity, and
+    `unconverted_sql` is 1 for a row whose amount has no rate. All their names are of this metric
+    only. `measure_sql` of the metric reads `rate_column`.
+    """
+
+    to: str
+    entity: str
+    rate_type: str
+    rate_date: Literal["month_start", "day"]
+    rate_column: str
+    rates_sql: str
+    match_sql: str
+    unconverted_sql: str
+
+
 class SemanticMetric(Model):
     """One metric, compiled for one platform.
 
@@ -78,6 +96,7 @@ class SemanticMetric(Model):
     unit: str | None = None
     parameters: dict[str, Any] = Field(default_factory=dict)
     parts: tuple[str, ...] = ()
+    conversion: Conversion | None = None
 
 
 class SemanticJob(Model):

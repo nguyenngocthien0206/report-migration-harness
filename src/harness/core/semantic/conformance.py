@@ -217,6 +217,8 @@ def _load_inputs(
     typemap = read_typemap(project, PLATFORM)
     contracts = project.by_id("contract")
     for entity, contract_ids in implementers(project, metric, transform_id).items():
+        if not contract_ids and entity in metric.rate_entities():
+            continue  # the mart gets amounts that are converted already (Q-121)
         if not contract_ids:
             raise ConfigError(
                 f"No `in.*` input of `{transform_id}` implements `{metric.pack}/{entity}` "

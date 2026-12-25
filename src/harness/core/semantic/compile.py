@@ -6,6 +6,10 @@ The SQL is built from a checked pack definition and then checked against the can
 Every metric query returns two columns: the period start of its time dimension, named after the
 time dimension, and the value, named after the metric. A period without qualifying rows gives no
 row. The `sql_views` binding renders this SQL; other bindings read the same definition.
+
+A metric with `currency.convert` joins each row to its exchange rate (Q-121). An amount that is in
+the target currency keeps its value. A period with an amount that has no rate gives null, never
+the sum of the others.
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from harness.core.artifacts.knowledge import CurrencyConversion
 from harness.core.project import Project
 from harness.core.semantic.metrics import ResolvedMetric
 from harness.core.sql.check import SqlContext, check_sql
@@ -28,6 +33,7 @@ AGGREGATES = {
     "max": "max({})",
 }
 VALUE = "value"
+UNCONVERTED = "unconverted"  # 1 for an amount without a rate, else 0
 
 
 def metric_sql(metric: ResolvedMetric) -> str:
@@ -114,22 +120,96 @@ def base_sql(metric: ResolvedMetric) -> str:
     if measure is None or entity is None:  # the model refuses this; kept for the type checker
         raise ConfigError(f"{metric.path}: a `{metric.metric.type}` metric needs a measure.")
     time = metric.time_dimension
+    columns, joined = f"{measure.expr} as {VALUE}", ""
+    if metric.conversion:
+        columns = f"{value_expr(metric)} as {VALUE}, {unconverted_expr(metric)} as {UNCONVERTED}"
+        joined = f" left join ({rates_sql(metric)}) as harness_rates on {rate_match(metric)}"
     return (
-        f"select {period_of(metric)} as {time}, {measure.expr} as {VALUE} "  # noqa: S608
-        f"from {entity.name}{_where(metric)}"
+        f"select {period_of(metric)} as {time}, {columns} "  # noqa: S608
+        f"from {entity.name}{joined}{_where(metric)}"
     )
 
 
-def _aggregate(metric: ResolvedMetric, column: str) -> str:
+def rate_column(metric: ResolvedMetric) -> str:
+    """The column of `rates_sql` with the rate. It names the metric, so two joins never clash."""
+    return f"harness_rate_{metric.metric.id}"
+
+
+def rates_sql(metric: ResolvedMetric) -> str:
+    """The rates that the metric may use: the date, the currency and the rate.
+
+    The columns get names of their own, because the entity may have a column `rate` too.
+    """
+    convert, name = _conversion(metric), metric.metric.id
+    return (
+        f"select rate_date as harness_rate_date_{name}, "  # noqa: S608
+        f"from_currency as harness_rate_from_{name}, rate as {rate_column(metric)} "
+        f"from {convert.entity} where to_currency = '{convert.to}' "
+        f"and rate_type = {_quoted(convert.rate_type)}"
+    )
+
+
+def rate_match(metric: ResolvedMetric) -> str:
+    """Which row of `rates_sql` belongs to a row of the entity."""
+    unit = {"day": "day", "month_start": "month"}[_conversion(metric).rate_date]
+    name = metric.metric.id
+    return (
+        f"harness_rate_date_{name} = date_trunc('{unit}', {metric.time_dimension}) "
+        f"and harness_rate_from_{name} = {_currency(metric)}"
+    )
+
+
+def value_expr(metric: ResolvedMetric) -> str:
+    """The measure of one row, in the target currency when the metric converts."""
+    measure = metric.metric.measure
+    expr = measure.expr if measure else ""
+    if not metric.conversion:
+        return expr
+    return (
+        f"case when {_currency(metric)} = '{metric.conversion.to}' then ({expr}) "
+        f"else ({expr}) * {rate_column(metric)} end"
+    )
+
+
+def unconverted_expr(metric: ResolvedMetric) -> str:
+    """1 for a row with an amount that has no rate, or no currency; else 0."""
+    measure = metric.metric.measure
+    expr = measure.expr if measure else ""
+    return f"case when ({expr}) is not null and ({value_expr(metric)}) is null then 1 else 0 end"
+
+
+def _conversion(metric: ResolvedMetric) -> CurrencyConversion:
+    if metric.conversion is None:
+        raise ConfigError(f"{metric.path}: the metric converts no currency.")
+    return metric.conversion
+
+
+def _currency(metric: ResolvedMetric) -> str:
+    """The currency of a row: its column, or the fixed code."""
+    currency = metric.metric.currency
+    if currency is None:  # pragma: no cover - only a metric that converts comes here
+        raise ConfigError(f"{metric.path}: no currency.")
+    return currency.column or _quoted(str(currency.const))
+
+
+def _quoted(text: str) -> str:
+    return "'" + text.replace("'", "''") + "'"
+
+
+def _aggregate(metric: ResolvedMetric, table: str = "") -> str:
+    """The aggregate of the base rows; null when one of them could not be converted."""
     measure = metric.metric.measure
     if measure is None:  # pragma: no cover - the model refuses it
         raise ConfigError(f"{metric.path}: no measure.")
-    return AGGREGATES[measure.agg].format(column)
+    total = AGGREGATES[measure.agg].format(f"{table}{VALUE}")
+    if not metric.conversion:
+        return total
+    return f"case when max({table}{UNCONVERTED}) = 0 then {total} end"
 
 
 def _simple(metric: ResolvedMetric) -> str:
     time, name = metric.time_dimension, metric.metric.id
-    value = _rounded(metric, _aggregate(metric, VALUE))
+    value = _rounded(metric, _aggregate(metric))
     base = base_sql(metric)
     return f"select {time}, {value} as {name} from ({base}) as base group by {time}"  # noqa: S608
 
@@ -143,7 +223,7 @@ def _cumulative(metric: ResolvedMetric) -> str:
         if window
         else ""
     )
-    value = _rounded(metric, _aggregate(metric, f"base.{VALUE}"))
+    value = _rounded(metric, _aggregate(metric, "base."))
     return (
         f"with base as ({base_sql(metric)}), periods as (select distinct {time} from base) "  # noqa: S608
         f"select periods.{time} as {time}, {value} as {name} "
