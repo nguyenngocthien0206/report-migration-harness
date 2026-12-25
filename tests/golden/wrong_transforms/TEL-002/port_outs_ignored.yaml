@@ -1,12 +1,12 @@
 # A plausible wrong transform of TEL-002 (SPEC 15.5, quirk "port-outs are churn").
 migration: TEL-002
 description: >-
-  Forgets the numbers that moved to another operator. The nightly procedure marks them as churn from the day
-  of the move, also when their last recharge is recent.
+  Keeps a number active after it moved to another operator, and only notes the reason. The nightly procedure
+  counts it as churn from the day of the move, also when its last recharge is recent.
 covers: []
 replaces:
   transforms/intermediate/telco/int_subscriber_daily.sql: |
-    -- Wrong on purpose (golden): nobody ever moves to another operator.
+    -- Wrong on purpose (golden): a number that moved stays active.
     with digits as (
         select 0 as digit
         union all
@@ -61,7 +61,7 @@ replaces:
             d.snapshot_date,
             s.subscriber_id,
             s.subscription_type,
-            false as has_left
+            p.subscriber_id is not null as has_left
         from days as d
         inner join last_day as l on d.snapshot_date <= l.last_date
         inner join subscribers as s on d.snapshot_date >= s.activation_date
@@ -74,7 +74,7 @@ replaces:
         s.snapshot_date,
         s.subscriber_id,
         s.subscription_type,
-        not s.has_left as is_active,
+        true as is_active,
         max(r.recharge_date) as last_recharge_date,
         -- a number that moved to another operator counts as churn from that day on
         case when s.has_left then 'PORT_OUT' end as churn_reason

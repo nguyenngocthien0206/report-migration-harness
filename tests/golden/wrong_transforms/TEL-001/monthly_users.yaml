@@ -37,7 +37,7 @@ replaces:
         -- the unit of the workbook
         revenue * 0.001 as revenue_thousand_vnd,
         active_subscriber_days,
-        round(monthly_users, 4) as average_daily_active_subscribers,
+        cast(monthly_users as number(18, 4)) as average_daily_active_subscribers,
         round(safe_divide(revenue, monthly_users), 2) as arpu
     from months
 expect: {step: V9, hint: filters, first: V8}
