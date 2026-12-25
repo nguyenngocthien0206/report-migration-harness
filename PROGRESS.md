@@ -26,8 +26,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
 | `industry-packs` | solved | 2026-12-24 | merged in PR #25; retail only since the split |
-| `telco-pack` | solved | 2026-12-25 | branch `problem/telco-pack`, PR to open |
-| `marketing-pack` | open | 2026-12-24 | new, split from `industry-packs` |
+| `telco-pack` | solved | 2026-12-25 | merged in PR #26 |
+| `marketing-pack` | in-progress | 2026-12-25 | branch `problem/marketing-pack` |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
 | `healthcare-packs` | open | 2026-12-22 | new, D-053 |
@@ -60,7 +60,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `telco-pack` is solved; `marketing-pack` follows.
+- `marketing-pack` is in progress; the other main-path problems follow.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom

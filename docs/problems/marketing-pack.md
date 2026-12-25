@@ -1,6 +1,6 @@
 # `marketing-pack`: Marketing migrations start from a blank page
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`industry-packs`](industry-packs.md)
 - **SPEC:** 15.4, 15.5, 11, 25; D-038
 
@@ -32,3 +32,4 @@ Spend is in USD and revenue in VND: a ROAS that mixes them, or takes the rate of
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-25: plan approved. Owner decisions: the duplicate orders that the macro of MKT-002 removes are declared in `legacy.oracle`; a period with an amount that has no rate has no converted total; the transform finds the last touch and the metric filters it by a number of days; the goal is `implemented`, with G1 and G2 of both migrations signed in one go at the end. Status in-progress.
