@@ -1,0 +1,9 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G1
+migration: TEL-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T03:40:14Z'
+review_bundle: build/signoff/TEL-001/G1/
+approvals: []
+status: pending
