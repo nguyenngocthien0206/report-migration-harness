@@ -1,6 +1,6 @@
 # `telco-pack`: Telco migrations start from a blank page
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`industry-packs`](industry-packs.md)
 - **SPEC:** 15.4, 15.5, 11, 25
 
@@ -13,7 +13,7 @@ Churn and ARPU are the numbers that telco reports argue about most: who counts a
 ## Scope
 - `telco` complete and `stable` with the metrics and reference entities of SPEC 15.4
 - TEL-001, TEL-002 and TEL-003 with reference solutions, wrong-transform goldens, reconciliation and control figures, like the retail migrations
-- The root transform that replaces the ETL procedure `usp_LoadSubscriberDaily`, shared and named by `target_ref` (Q-080, SPEC 24 criterion 26)
+- The root transform that replaces the ETL procedure `usp_LoadSubscriberDaily`, shared and named by `target_ref` (Q-080, SPEC 24 criterion 26): one row per subscriber and day, as in the legacy table (Q-119)
 - `ref.telco.test_sim_prefix` and `ref.telco.recharge_channel_map` read by root transforms
 
 ## Solved when
@@ -30,3 +30,4 @@ Churn and ARPU are the numbers that telco reports argue about most: who counts a
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-25: plan approved. Owner decisions: the shared transform keeps the subscriber status per day, built from the activation, port-out and recharge dates, and `dimension_scd2` stays proven in the test project (Q-119); the goal is `implemented`, with G1 and G2 of the three migrations signed in one go at the end. Status in-progress.

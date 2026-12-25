@@ -25,8 +25,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `reconciliation` | solved | 2026-12-24 | merged in PR #24 |
 | `parity` | solved | 2026-12-23 | merged in PR #20 |
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
-| `industry-packs` | solved | 2026-12-24 | branch `problem/industry-packs`, not merged yet; retail only since the split |
-| `telco-pack` | open | 2026-12-24 | new, split from `industry-packs` |
+| `industry-packs` | solved | 2026-12-24 | merged in PR #25; retail only since the split |
+| `telco-pack` | in-progress | 2026-12-25 | branch `problem/telco-pack` |
 | `marketing-pack` | open | 2026-12-24 | new, split from `industry-packs` |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
@@ -60,10 +60,11 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `industry-packs` is solved and waits for its merge. Next: `/next-problem`; `telco-pack` and `marketing-pack` follow the retail pack.
+- `telco-pack` is in progress; `marketing-pack` follows.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-25 (owner, `telco-pack`): the shared transform that replaces `usp_LoadSubscriberDaily` holds one row per subscriber and day, built from the dates of the sources, because a `dimension_scd2` knows no day before its first run (Q-119). The three telco migrations stop at `implemented` and are signed in one go at the end.
 - 2026-12-24 (owner, `industry-packs`): the problem is split into retail (here), `telco-pack` and `marketing-pack`; the goal is the state `implemented`, because `verified` waits for V10 to V12 and V14; the owner signs G1 and G2 of the three retail migrations at the end; `evals/reference/RET-001` may get declarations only.
 - 2026-12-24 (owner, `industry-packs`): all 18 retail metric definitions are approved, and so are the glossary, checks, parity profiles, source-system notes and READMEs of the retail pack. `return_rate` and `inventory_turnover` give 0, not null, when only the numerator has no row. RET-003 stays in mode `snapshot` with one case, with a PAR-003 waiver.
 - 2026-12-24 (`industry-packs`): RET-002 has two marts. `top_products` holds one ranking per period type (month, quarter), period and product, which is what the procedure answers; `product_sales_monthly` holds the additive amounts and names the metrics, because adding a month row and a quarter row would count sales twice in V8. Ranks are made before gift products are hidden, as in the legacy.
