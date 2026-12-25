@@ -9,42 +9,46 @@ the step that must fail, with its Appendix D hint (V9) or its quality rule (V7).
 step that fails, unless `first: V8` says that the metric of the mart is wrong as well (since
 `industry-packs` the marts name pack metrics, and V8 runs before V9). The runner
 `harness.core.parity.wrong` copies a verify workspace, applies the replacement and runs verify.
-`test_quirk_coverage.py` maps the quirks of RET-001 to RET-003 to the files.
+`test_quirk_coverage.py` maps the quirks to the files.
 
-The verify runs happen once per module, side by side in fresh processes, on copies of one
-workspace (`tests/conformance/verify/verify_support.py`).
+The checks of the files and of the loader here are for every migration. The verify runs here are
+those of the retail ones; `test_wrong_transforms_telco.py` has the telco ones.
 """
 
 from __future__ import annotations
 
 import difflib
-import multiprocessing
-import os
-import sys
 from collections.abc import Iterator, Mapping
-from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import pytest
-from estate_project import TOKEN, Project
+from estate_project import Project
 from parity_support import CATEGORIES
+from root_migrations import ROOT
 from ruamel.yaml import YAML
+from verify_support import MART_SQL, workspace
+from wrong_support import (
+    FILES,
+    FIRST,
+    WRONG,
+    Outcomes,
+    assert_as_expected,
+    describe,
+    files_of,
+    raw,
+    run_all,
+)
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tests" / "conformance" / "verify"))
+from estate.catalog import REPORTS
+from harness.core.parity.wrong import load_wrong
+from harness.errors import ConfigError
 
-from verify_support import MART_SQL, PRIVATE, workspace  # noqa: E402
-
-from estate.catalog import REPORTS  # noqa: E402
-from harness.core.parity.wrong import WrongOutcome, check_wrong, load_wrong  # noqa: E402
-from harness.errors import ConfigError  # noqa: E402
-
-WRONG = ROOT / "tests" / "golden" / "wrong_transforms"
-FILES = sorted(WRONG.rglob("*.yaml"))
 IDS = [str(path.relative_to(WRONG)) for path in FILES]
 STEPS = ("V9", "V7")
-FIRST = "V8"  # the only step that may fail before the intended one
+RETAIL = files_of("RET")
+# Every golden has to run in one module, and each module is a part of its own in CI.
+RUN_IN = {"RET": "test_wrong_transforms.py", "TEL": "test_wrong_transforms_telco.py"}
 
 # SPEC 15.5, RET-001 "Hidden quirks", by the quirk ids of the demo catalog -> the files that
 # break each of them. Written by hand; the test below checks the catalog has no other quirk.
@@ -74,12 +78,6 @@ RET_001_TRANSFORMS = {
     "transforms/mart/retail/mart_monthly_net_revenue.sql",
     "transforms/staging/sales/stg_salesdb__sales_order.sql",
 }
-
-
-def raw(path: Path) -> dict[str, Any]:
-    """A golden file as plain data."""
-    found: dict[str, Any] = YAML(typ="safe", pure=True).load(path.read_text(encoding="utf-8"))
-    return found
 
 
 def code_lines(text: str) -> list[str]:
@@ -231,88 +229,39 @@ def extra_files(folder: Path) -> dict[str, Path]:
     return found
 
 
-def environment(home: Path) -> dict[str, str]:
-    """What a verify run may see: no address, secret or setting of this machine."""
-    full = {k: v for k, v in os.environ.items() if not k.startswith(PRIVATE) and "_URL" not in k}
-    full.pop("WEB_ANALYTICS_TOKEN", None)
-    return full | {
-        "HOME": str(home),
-        "NO_PROXY": "127.0.0.1,localhost",
-        "WEB_ANALYTICS_TOKEN": TOKEN,
-    }
-
-
 @pytest.fixture(scope="module")
 def pristine(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Project]:
     yield from workspace(tmp_path_factory, "wrong-transforms")
 
 
 @pytest.fixture(scope="module")
-def outcomes(pristine: Project) -> dict[str, Future[WrongOutcome]]:
-    """One outcome per golden file (by its id) and per extra file (by its name)."""
-    base = pristine.root.with_name("runs")
-    jobs = {key: path for key, path in zip(IDS, FILES, strict=True)}
-    jobs |= extra_files(base / "extra")
-    env = environment(pristine.home)
-    pristine.home.mkdir(exist_ok=True)
-    futures: dict[str, Future[WrongOutcome]] = {}
-    with pytest.MonkeyPatch.context() as patch:
-        for name in [n for n in os.environ if n not in env]:
-            patch.delenv(name)
-        for name, value in env.items():
-            patch.setenv(name, value)
-        context = multiprocessing.get_context("spawn")
-        with ProcessPoolExecutor(max_workers=4, mp_context=context) as pool:
-            for index, (key, path) in enumerate(sorted(jobs.items())):
-                futures[key] = pool.submit(
-                    check_wrong,
-                    pristine.root,
-                    load_wrong(path),
-                    workdir=base / f"{index:02d}",
-                    environ=env,
-                )
-            for future in futures.values():
-                future.exception()  # wait; a failed job fails only the tests that read it
-    return futures
+def outcomes(pristine: Project) -> Outcomes:
+    """One outcome per retail golden (by its id) and per extra file (by its name)."""
+    return run_all(pristine, RETAIL | extra_files(pristine.root.with_name("extra")))
 
 
-def describe(outcome: WrongOutcome) -> str:
-    return (
-        f"first failed step {outcome.first_failed_step}, rules {list(outcome.rules)}, "
-        f"messages {list(outcome.messages)}"
-    )
+def test_every_golden_runs_in_one_module() -> None:
+    assert {path.parent.name.partition("-")[0] for path in FILES} <= set(RUN_IN)
+    for prefix, module in RUN_IN.items():
+        text = Path(__file__).with_name(module).read_text(encoding="utf-8")
+        assert f'files_of("{prefix}")' in text, module
 
 
-@pytest.mark.parametrize("path", FILES, ids=IDS)
+@pytest.mark.parametrize("name", RETAIL)
 def test_wrong_transform_fails_at_its_intended_step_with_its_intended_hint(
-    outcomes: dict[str, Future[WrongOutcome]], path: Path
+    outcomes: Outcomes, name: str
 ) -> None:
-    expect = raw(path)["expect"]
-    outcome = outcomes[str(path.relative_to(WRONG))].result()
-    message = f"{path.relative_to(ROOT)} expects {expect}; got {describe(outcome)}"
-    assert outcome.as_expected, message
-    assert outcome.first_failed_step == expect.get("first", expect["step"]), message
-    if expect["step"] == "V9":
-        assert f"V9/{expect['hint']}" in outcome.rules, message
-        named = {r.removeprefix("V9/") for r in outcome.rules} & set(CATEGORIES)
-        earlier = set(CATEGORIES[: CATEGORIES.index(expect["hint"])])
-        assert not named & earlier, f"an earlier category was diagnosed: {message}"
-    else:
-        assert any(expect["rule"] in text for text in outcome.messages), message
+    assert_as_expected(outcomes[name].result(), RETAIL[name])
 
 
-def test_the_reference_sql_fails_nothing_and_is_not_as_expected(
-    outcomes: dict[str, Future[WrongOutcome]],
-) -> None:
+def test_the_reference_sql_fails_nothing_and_is_not_as_expected(outcomes: Outcomes) -> None:
     """Also proves that V9 is green on the workspace: a wrong transform must make it fail."""
     outcome = outcomes[CONTROL].result()
     assert outcome.first_failed_step is None, describe(outcome)
     assert outcome.as_expected is False
 
 
-def test_a_wrong_expectation_is_not_as_expected(
-    outcomes: dict[str, Future[WrongOutcome]],
-) -> None:
+def test_a_wrong_expectation_is_not_as_expected(outcomes: Outcomes) -> None:
     outcome = outcomes[MISLABELLED].result()
     # The mart without `/ 1.1` is not `net_revenue` either, so V8 fails before V9. The rules are
     # those of V9 all the same.
@@ -321,9 +270,7 @@ def test_a_wrong_expectation_is_not_as_expected(
     assert outcome.as_expected is False
 
 
-def test_the_runner_leaves_the_workspace_alone(
-    outcomes: dict[str, Future[WrongOutcome]], pristine: Project
-) -> None:
+def test_the_runner_leaves_the_workspace_alone(outcomes: Outcomes, pristine: Project) -> None:
     for future in outcomes.values():
         future.exception()
     assert (pristine.root / MART_SQL).read_text(encoding="utf-8") == (ROOT / MART_SQL).read_text(

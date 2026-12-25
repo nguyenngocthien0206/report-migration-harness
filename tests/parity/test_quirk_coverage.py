@@ -1,8 +1,10 @@
-"""Every quirk of RET-001 to RET-003 has a wrong transform (`industry-packs`, bullet 3; SPEC 15.5).
+"""Every quirk of the solved migrations has a wrong transform (SPEC 15.5; bullet 3 of
+`industry-packs` for RET-001 to RET-003 and of `telco-pack` for TEL-001 to TEL-003).
 
 The map is written by hand, quirk ids of the demo catalog against golden files, so that a quirk that
-nobody broke, or a golden that breaks nothing known, shows up. `test_wrong_transforms.py` runs the
-files and checks that each fails at its intended step with its intended hint.
+nobody broke, or a golden that breaks nothing known, shows up. `test_wrong_transforms.py` and
+`test_wrong_transforms_telco.py` run the files and check that each fails at its intended step with
+its intended hint.
 """
 
 from __future__ import annotations
@@ -38,14 +40,36 @@ QUIRKS: dict[str, dict[str, str]] = {
         "average_of_ends": "all_month_ends",  # every month end instead of the two quarter ends
         "closed_stores": "closed_included",  # what a macro of the workbook deletes
     },
+    "TEL-001": {
+        "daily_actives": "monthly_users",  # everybody of the month, not the average of its days
+        "thousand_vnd": "plain_vnd",  # a formula of the workbook
+        "test_sims": "test_sims_included",  # what a pivot filter of the workbook hides
+    },
+    "TEL-002": {
+        "no_recharge_90_days": "sixty_days",
+        "active_at_start": "active_at_end",  # the base of the rate
+        "port_outs": "port_outs_ignored",  # what only the ETL procedure knows
+    },
+    "TEL-003": {
+        "other_channel": "raw_channel",
+        "local_day": "utc_day",  # a Power Query step of the workbook
+    },
 }
 # Wrong in another way than a listed quirk: the month in business time (`parity`).
-EXTRA = {"RET-001": {"utc_month"}, "RET-002": set[str](), "RET-003": set[str]()}
+EXTRA = {"RET-001": {"utc_month"}}
 # The category that a person would name first (SPEC Appendix D), None where nothing but the golden
 # decides. `test_wrong_transforms.py` holds the whole expectation of RET-001.
 HINTS = {
     ("RET-002", "gift_included"): "filters",
     ("RET-003", "closed_included"): "filters",
+    ("TEL-001", "monthly_users"): "filters",
+    ("TEL-001", "plain_vnd"): "units_currency",
+    ("TEL-001", "test_sims_included"): "filters",
+    ("TEL-002", "sixty_days"): "filters",
+    ("TEL-002", "active_at_end"): "filters",
+    ("TEL-002", "port_outs_ignored"): "filters",
+    ("TEL-003", "raw_channel"): "reference_data",
+    ("TEL-003", "utc_day"): "time",
 }
 PAIRS = [(migration, quirk) for migration, quirks in QUIRKS.items() for quirk in quirks]
 
@@ -78,7 +102,7 @@ def test_the_map_has_every_quirk_of_the_demo_catalog(migration: str) -> None:
 @pytest.mark.parametrize("migration", sorted(QUIRKS))
 def test_every_golden_of_a_migration_is_in_the_map(migration: str) -> None:
     present = {path.stem for path in (WRONG / migration).glob("*.yaml")}
-    assert present == set(QUIRKS[migration].values()) | EXTRA[migration]
+    assert present == set(QUIRKS[migration].values()) | EXTRA.get(migration, set())
 
 
 @pytest.mark.parametrize(("migration", "quirk"), PAIRS)
