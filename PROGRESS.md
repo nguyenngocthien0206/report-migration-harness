@@ -240,8 +240,10 @@ Memory between sessions. Update whenever a problem changes status and before lon
 From `marketing-pack`:
 - The draft campaign CP010 has 166 days of spend, 8,379.82 USD, that the legacy report hides and the mart too. The L2 bridge shows it. The owner should look at it (risk in the analysis of MKT-001).
 - V8 skips the fixtures with another currency than the constant of the input (D-054), so a mart is checked in one currency only. The conversion itself is checked by `harness metrics test`, parity and the control figures.
+- Two columns of `mart.marketing.campaign_roas_monthly` name a metric and differ from it on purpose (owner, 2026-12-25): `spend` leaves out the draft campaign, about 14 percent of the total, and `roas` is 0 with spend and no attributed revenue. The contract and the analysis say so. A tool that adds the mart up does not get the metric `ad_spend`.
+- Two rates for one day, currency and type double the converted amounts in both semantic bindings. The primary keys of `in.marketing.fx_rates` and of the reference table prevent it here, and the pack check `rate_appears_twice` finds it elsewhere.
 - `last_touch_equals_touchpoints` cannot run on `in.marketing.order_touches`, which has no `visitor_id` on purpose. Parity covers the last touch.
-- No reconciliation compares the spend in VND: L2 reads one input per side, so it compares dollars. Parity covers February and June, and the control figure April.
+- No reconciliation compares the spend in VND: L2 reads one input per side, so it compares dollars. Parity covers every month but April, and the control figure April.
 From `telco-pack`:
 - The type `TIMESTAMP_NTZ`, which every canonical `timestamp` becomes on Databricks, is Public Preview in its docs (2026-12-25, Q-035); `platform-rendering` should say so in the platform profile.
 - The telco source has only the subscription type of today, so a change of type moves a subscriber in past months of churn too, which the legacy report does not do (Q-119, risk in the analysis of TEL-002).

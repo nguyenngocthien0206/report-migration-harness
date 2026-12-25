@@ -63,8 +63,10 @@ jobs:
           - "tests/unit --ignore-glob=*/test_[p-z]*"
           - "tests/unit --ignore-glob=*/test_[a-o]*"
           - "tests/conformance/sql"
-          - "tests/semantic --ignore-glob=*/test_[n-z]*"
-          - "tests/semantic --ignore-glob=*/test_[a-m]*"
+          - "tests/semantic --ignore-glob=*/test_[d-z]*"
+          - "tests/semantic --ignore-glob=*/test_[a-c]* --ignore-glob=*/test_[n-z]*"
+          - "tests/semantic --ignore-glob=*/test_[a-n]* --ignore-glob=*/test_[p-z]*"
+          - "tests/semantic --ignore-glob=*/test_[a-o]*"
           # Everything else, so that a new folder runs without a change here.
           - >-
             --ignore=tests/conformance/ingestion --ignore=tests/conformance/transform
