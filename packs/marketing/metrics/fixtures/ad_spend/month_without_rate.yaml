@@ -1,0 +1,22 @@
+# Edge case: June has no FIRST_DAY rate yet, only a DAILY one.
+# 2026-05-31: 100 USD x 25400 = 2540000
+# 2026-06-03: 100 USD without a rate, plus 400000 VND -> null, not the partial sum 400000 and not
+#             100 x 25400 + 400000 = 2940000 with the rate of May
+# 2026-06-04: 100000 VND need no rate = 100000
+description: >-
+  One amount without a rate leaves the whole day empty; a day with VND only is not touched by the
+  missing rate.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-05-31", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 30000, clicks: 250}
+    - {spend_date: "2026-06-03", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 30000, clicks: 250}
+    - {spend_date: "2026-06-03", campaign_code: CP006, spend_amount: 400000, currency_code: VND, impressions: 6000, clicks: 45}
+    - {spend_date: "2026-06-04", campaign_code: CP006, spend_amount: 100000, currency_code: VND, impressions: 2000, clicks: 15}
+  fx_rates:
+    - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+    - {rate_date: "2026-06-03", from_currency: USD, to_currency: VND, rate_type: DAILY, rate: 25510}
+expected:
+  - {spend_date: "2026-05-31", ad_spend: 2540000}
+  - {spend_date: "2026-06-03", ad_spend: null}
+  - {spend_date: "2026-06-04", ad_spend: 100000}
+tolerance: {abs: 0}

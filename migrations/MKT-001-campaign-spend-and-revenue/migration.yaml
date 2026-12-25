@@ -7,15 +7,141 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: inventoried
+status: implemented
 history:
 - from: null
   to: inventoried
   at: '2026-12-20T05:06:32Z'
   by: harness
   note: inventory plan --create
+- {from: inventoried, to: extracted, at: "2026-12-25T06:05:54Z", by: "agent:claude", note: "legacy SQL, workbook and analysis are in the folder"}
+- {from: extracted, to: analyzed, at: "2026-12-25T09:48:03Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:54ba47264f214d085efeccff5655d466467a5e8ddac1a8359e1f6c8e5a422e46", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-25T09:51:58Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-25T09:52:09Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:b268490c2add06b91ffe9cd78cd09ccd5cdaf24c28554fcec4674f0aa6ca2e28", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-25T09:52:21Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: mktdb
   tool: sqlserver_object
   object: MktDB.dbo.usp_ExportCampaignSpendRevenue
   dataset: 0
+  bundle: legacy/bundle.yaml
+  workbooks: [legacy/workbooks/roas.workbook.yaml]
+  contract: legacy.marketing.mkt_001_usp_export_campaign_spend_revenue
+  oracle:
+    mode: emulated
+  upstream:
+  - object: MktDB.dbo.AdSpendDaily
+    decision: ingest_output
+    target_ref: ing.adspend_drop.ad_spend
+    note: The daily spend files fill this table; the migration reads the files instead
+  - object: MktDB.dbo.Touchpoint
+    decision: ingest_output
+    target_ref: ing.web_analytics_api.touchpoint
+    note: The analytics tool fills this table; the migration reads its API instead
+ingestion:
+- ingestion/adspend_drop/ad_spend.ingest.yaml
+- ingestion/web_analytics_api/touchpoint.ingest.yaml
+- ingestion/mktdb/campaign.ingest.yaml
+- ingestion/mktdb/conversion.ingest.yaml
+transforms:
+- transforms/staging/marketing/stg_adspend_drop__ad_spend.transform.yaml
+- transforms/staging/marketing/stg_web_analytics_api__touchpoint.transform.yaml
+- transforms/staging/marketing/stg_mktdb__campaign.transform.yaml
+- transforms/staging/marketing/stg_mktdb__conversion.transform.yaml
+- transforms/intermediate/marketing/int_campaign_spend.transform.yaml
+- transforms/intermediate/marketing/int_order_touches.transform.yaml
+- transforms/intermediate/marketing/int_fx_rates.transform.yaml
+- transforms/mart/marketing/mart_campaign_roas_monthly.transform.yaml
+target:
+  product: target.marketing.campaign-reporting
+  contract: mart.marketing.campaign_roas_monthly
+  transform: tr.mart.marketing.campaign_roas_monthly
+  inputs:
+  - in.marketing.campaign_spend
+  - in.marketing.order_touches
+  - in.marketing.campaigns
+  - in.marketing.fx_rates
+  platforms:
+  - duckdb
+reconciliations:
+- rec.l0.adspend_drop.ad_spend
+- rec.l0.web_analytics_api.touchpoint
+- rec.l0.mktdb.campaign
+- rec.l0.mktdb.conversion
+- rec.l1.marketing.stg_adspend_drop__ad_spend
+- rec.l1.marketing.stg_web_analytics_api__touchpoint
+- rec.l1.marketing.stg_mktdb__campaign
+- rec.l1.marketing.stg_mktdb__conversion
+- rec.l2.marketing.campaign_spend_status
+- rec.l2.marketing.order_touches
+- rec.l2.marketing.campaign_roas_monthly
+- rec.l2.marketing.campaign_revenue
+- rec.l4.marketing.campaign_close
+parity:
+  profile: marketing/campaign_performance
+  keys:
+    SpendMonth: report_month
+    CampaignCode: campaign_code
+  attributes:
+    CampaignName: campaign_name
+    StatusCode: status
+  # The two formulas of the workbook. The rates are copied from its sheet "Ty gia", so that a wrong
+  # rate in ref.marketing.fx_rate_monthly shows as a difference. Every month has a case, except April,
+  # which the control figure covers.
+  measures:
+    SpendUSD:
+      column: spend_usd
+      abs_tolerance: 0
+    RevenueVND:
+      column: attributed_revenue
+      abs_tolerance: 0
+    SpendVND:
+      column: spend
+      legacy_expr: >-
+        SpendUSD * case SpendMonth when '2026-01' then 25000 when '2026-02' then 25383 when '2026-03' then 25525 when '2026-04' then 25279 when '2026-05' then 25582 when '2026-06' then 25745 end
+      abs_tolerance: 0
+    ROAS:
+      column: roas
+      legacy_expr: >-
+        round(safe_divide(RevenueVND, SpendUSD * case SpendMonth when '2026-01' then 25000 when '2026-02' then 25383 when '2026-03' then 25525 when '2026-04' then 25279 when '2026-05' then 25582 when '2026-06' then 25745 end), 4)
+  cases:
+  - name: jun_2026
+    legacy_params:
+      Month: '2026-06'
+    target_filter: report_month = '2026-06'
+  - name: feb_2026_boundary
+    legacy_params:
+      Month: '2026-02'
+    target_filter: report_month = '2026-02'
+  - name: jan_2026
+    legacy_params:
+      Month: '2026-01'
+    target_filter: report_month = '2026-01'
+  - name: mar_2026
+    legacy_params:
+      Month: '2026-03'
+    target_filter: report_month = '2026-03'
+  - name: may_2026
+    legacy_params:
+      Month: '2026-05'
+    target_filter: report_month = '2026-05'
+presentation:
+- ref: workbook:roas/formulas[0]
+  disposition: mart
+  target_ref: mart.marketing.campaign_roas_monthly
+  note: SpendUSD times the rate of the sheet Ty gia is spend; the steward now keeps the rates in ref.marketing.fx_rate_monthly
+- ref: workbook:roas/formulas[1]
+  disposition: semantic
+  target_ref: marketing/roas@1
+  note: The workbook shows an empty cell without spend, and so do the mart and the metric
+distribution:
+- id: MKT-001#dist-1
+  who_ran: role:marketing_analyst
+  cadence: about twice a month
+  parameters: the month as YYYY-MM
+  file_naming: ROAS.xls
+  channel: share_folder
+  audience_groups: [group:marketing-managers, group:marketing-analysts]
+  evidence: [legacy/bundle.yaml#distribution_hints, analysis.md#distribution]
+  note: The delivery or the retirement is decided before G5 (DLV-001)
+accepted_differences: []

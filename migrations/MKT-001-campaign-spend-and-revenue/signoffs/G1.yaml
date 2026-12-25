@@ -1,0 +1,41 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G1
+migration: MKT-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T08:22:56Z'
+review_bundle: build/signoff/MKT-001/G1/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T09:47:40Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.marketing.mkt_001_usp_export_campaign_spend_revenue.odcs.yaml
+    sha256: 094551c926b2aa2c74a49c681568f7cdbc4655017c21409b9911b5ae676b2b42
+  - path: migrations/MKT-001-campaign-spend-and-revenue/analysis.md
+    sha256: 14e83fa58e62d5018fff0d0e0dd50591106b7eabc6153907d08354d57777f9ab
+  - path: migrations/MKT-001-campaign-spend-and-revenue/legacy/bundle.yaml
+    sha256: a708472ef83a45cbbb0d2267d662047153de3b8ef73280a076c154289e4821d3
+  - path: migrations/MKT-001-campaign-spend-and-revenue/legacy/usp_ExportCampaignSpendRevenue.sql
+    sha256: c6f8c2781490bb4947368889dab5b83b3de849d7093647b727241b95c30744d3
+  - path: migrations/MKT-001-campaign-spend-and-revenue/legacy/workbooks/roas.workbook.yaml
+    sha256: 9dd03214581a9fea9d03b0a45f1822644ae857aec1bd5e717cb431666f806784
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T09:47:46Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.marketing.mkt_001_usp_export_campaign_spend_revenue.odcs.yaml
+    sha256: 094551c926b2aa2c74a49c681568f7cdbc4655017c21409b9911b5ae676b2b42
+  - path: migrations/MKT-001-campaign-spend-and-revenue/analysis.md
+    sha256: 14e83fa58e62d5018fff0d0e0dd50591106b7eabc6153907d08354d57777f9ab
+  - path: migrations/MKT-001-campaign-spend-and-revenue/legacy/bundle.yaml
+    sha256: a708472ef83a45cbbb0d2267d662047153de3b8ef73280a076c154289e4821d3
+  - path: migrations/MKT-001-campaign-spend-and-revenue/legacy/usp_ExportCampaignSpendRevenue.sql
+    sha256: c6f8c2781490bb4947368889dab5b83b3de849d7093647b727241b95c30744d3
+  - path: migrations/MKT-001-campaign-spend-and-revenue/legacy/workbooks/roas.workbook.yaml
+    sha256: 9dd03214581a9fea9d03b0a45f1822644ae857aec1bd5e717cb431666f806784
+status: approved

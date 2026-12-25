@@ -1,5 +1,5 @@
 """`evals/reference/<ID>` is the answer of each root migration, byte by byte (`industry-packs`,
-`telco-pack`).
+`telco-pack`, `marketing-pack`).
 
 Graders read these files and agents must not (SPEC Appendix C), so a copy that stays behind would
 mark a right answer wrong. The folder holds, in the layout of the project root, every transform
@@ -17,7 +17,11 @@ from ruamel.yaml import YAML
 
 ROOT = Path(__file__).resolve().parents[2]
 REFERENCE = ROOT / "evals" / "reference"
-MIGRATIONS = ("RET-001", "RET-002", "RET-003", "TEL-001", "TEL-002", "TEL-003")
+MIGRATIONS = (
+    *("RET-001", "RET-002", "RET-003"),
+    *("TEL-001", "TEL-002", "TEL-003"),
+    *("MKT-001", "MKT-002"),
+)
 NOTES = {"README.md"}  # about the answer, not a part of it
 
 

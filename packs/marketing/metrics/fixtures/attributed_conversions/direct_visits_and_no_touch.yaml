@@ -1,0 +1,19 @@
+# Edge case: visits without a campaign, and orders without any touch.
+# 2026-03-05:
+#   1: campaign touch on 03-02, then a direct visit one hour before the order -> the campaign touch counts -> in
+#   2: direct visits only -> no campaign touch -> out
+#   3: last campaign touch 40 days old -> out
+#   = 1
+# 2026-03-06: only an order without any touch -> nothing qualifies -> no row, not 0
+description: >-
+  A direct visit takes nothing away from the campaign; a day without an attributed order gives no
+  row.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-03-05T04:00:00Z", conversion_date: "2026-03-05", revenue: 450000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-03-02T04:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-03-05T05:00:00Z", conversion_date: "2026-03-05", revenue: 200000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-03-05T06:00:00Z", conversion_date: "2026-03-05", revenue: 350000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-01-24T06:00:00Z", visitor_id: 103}
+    - {order_id: WEB-000004, converted_at: "2026-03-06T02:00:00Z", conversion_date: "2026-03-06", revenue: 600000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 104}
+expected:
+  - {conversion_date: "2026-03-05", attributed_conversions: 1}
+tolerance: {abs: 0}

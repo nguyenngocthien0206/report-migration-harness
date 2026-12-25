@@ -36,7 +36,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`semantic-layer`](semantic-layer.md) | Metrics are defined differently in every tool | `pack-framework`, `transforms` | solved |
 | [`industry-packs`](industry-packs.md) | Retail migrations start from a blank page, and no pack shows how it is done | `semantic-layer`, `modeling-patterns`, `reference-data` | solved |
 | [`telco-pack`](telco-pack.md) | Telco migrations start from a blank page | `industry-packs` | solved |
-| [`marketing-pack`](marketing-pack.md) | Marketing migrations start from a blank page | `industry-packs` | open |
+| [`marketing-pack`](marketing-pack.md) | Marketing migrations start from a blank page | `industry-packs` | solved |
 | [`functional-packs`](functional-packs.md) | Finance, HR, supply chain and sales reports re-derive the same definitions in every industry | `industry-packs` | open |
 | [`financial-services-packs`](financial-services-packs.md) | Banking, insurance and capital markets migrations start from a blank page | `industry-packs` | open |
 | [`healthcare-packs`](healthcare-packs.md) | Healthcare provider, payer and life sciences migrations start from a blank page | `industry-packs` | open |

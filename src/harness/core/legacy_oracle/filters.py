@@ -16,7 +16,7 @@ from harness.core.project import Project
 from harness.core.sql.check import SqlContext, check_sql
 from harness.core.sql.files import catalog_of, render_text
 from harness.core.sql.fragments import renamed as _renamed
-from harness.errors import ConfigError
+from harness.errors import CheckFailedError, ConfigError
 
 TABLE = "oracle"
 REFERENCE = "duckdb"  # the platform of the reference engine (D-024)
@@ -35,6 +35,11 @@ class Shaping:
         """Tell whether the rows stay as the legacy returned them."""
         return not self.predicates and not self.expressions
 
+    def computed(self, columns: Sequence[str]) -> tuple[str, ...]:
+        """Return the measures that are no oracle column: the workbook computes them (Q-123)."""
+        known = {name.lower() for name in columns}
+        return tuple(name for name in self.expressions if name.lower() not in known)
+
 
 def stand_in(position: int) -> str:
     """Return the snake_case name of the column at a position."""
@@ -44,11 +49,13 @@ def stand_in(position: int) -> str:
 def shaping_sql(
     project: Project, columns: Sequence[str], logical: Sequence[str], shaping: Shaping, label: str
 ) -> str:
-    """Return the reference engine SQL that shapes the rows, after the canonical SQL check."""
+    """Return the reference engine SQL that shapes the rows, after the canonical SQL check.
+
+    A computed measure follows the oracle's columns, in the order of the manifest.
+    """
     names = {name.lower(): stand_in(index) for index, name in enumerate(columns)}
-    by_name = {name.lower(): name for name in columns}
     items = []
-    for index, name in enumerate(columns):
+    for index, name in enumerate([*columns, *shaping.computed(columns)]):
         expression = _expression(shaping, name)
         text = stand_in(index)
         if expression is not None:
@@ -62,9 +69,6 @@ def shaping_sql(
     sql = f"select {', '.join(items)} from {TABLE}"  # noqa: S608 - checked as canonical SQL below
     if predicates:
         sql += f" where {' and '.join(predicates)}"
-    unknown = sorted(name for name in shaping.expressions if name.lower() not in by_name)
-    if unknown:
-        raise ConfigError(f"{label}: `{unknown[0]}` of `parity.measures` is no oracle column.")
     context = SqlContext(
         path=label,
         layer="oracle",
@@ -78,6 +82,36 @@ def shaping_sql(
         problems = "; ".join(_named_back(f.message, columns) for f in findings)
         raise ConfigError(f"{label}: the oracle filters are no canonical SQL: {problems}")
     return render_text(project, sql, REFERENCE, {TABLE: TABLE}, None, shaping.parameters)
+
+
+def unique_rows(
+    columns: Sequence[str], rows: Sequence[tuple[Any, ...]], keys: Sequence[str], label: str
+) -> list[tuple[Any, ...]]:
+    """Keep one row per key, as `legacy.oracle.deduplicate` declares (Q-122).
+
+    Rows of one key that differ are an error: the manifest does not say which one the report keeps.
+    """
+    positions = {name.lower(): index for index, name in enumerate(columns)}
+    unknown = sorted(name for name in keys if name.lower() not in positions)
+    if unknown:
+        raise ConfigError(
+            f"{label}: `{unknown[0]}` of `legacy.oracle.deduplicate` is no oracle column. "
+            f"Columns: {', '.join(columns)}."
+        )
+    at = [positions[name.lower()] for name in keys]
+    kept: dict[tuple[Any, ...], tuple[Any, ...]] = {}
+    for row in rows:
+        key = tuple(row[index] for index in at)
+        first = kept.setdefault(key, row)
+        if first != row:
+            pairs = zip(columns, first, row, strict=True)
+            differs = next(name for name, one, other in pairs if one != other)
+            shown = ", ".join(f"{name}={value}" for name, value in zip(keys, key, strict=True))
+            raise CheckFailedError(
+                f"{label}: `legacy.oracle.deduplicate` finds rows of {shown} that differ in "
+                f"`{differs}`, and nothing says which one the report keeps."
+            )
+    return list(kept.values())
 
 
 def _expression(shaping: Shaping, column: str) -> str | None:

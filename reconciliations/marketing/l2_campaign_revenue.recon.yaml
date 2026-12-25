@@ -1,0 +1,19 @@
+# Written by hand: the mart has two inputs with measures, and one recon compares one of them.
+# The mart has a row of 0 for a campaign without revenue, and the input has none.
+id: rec.l2.marketing.campaign_revenue
+level: L2
+description: The value of the orders by month and campaign ties out to the revenue of the campaigns.
+owner: marketing-owner@example.com
+severity: high
+left: {ref: in.marketing.order_touches}
+right: {ref: mart.marketing.campaign_roas_monthly, filter: "attributed_revenue <> 0"}
+grain: [report_month, campaign_code]
+left_grain_expr: {report_month: "format_year_month(conversion_date)", campaign_code: last_campaign_code}
+counts: false
+measures:
+  - {name: attributed_revenue, left_expr: sum(revenue), right_expr: sum(attributed_revenue)}
+bridge:
+  - name: no_campaign_in_7_days
+    description: Orders without a campaign touch in the 7 days before belong to no campaign.
+    predicate: "not coalesce(last_campaign_touch_at >= timestamp_add('day', -7, converted_at), false)"
+    expected: reduces

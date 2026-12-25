@@ -1,0 +1,47 @@
+# Input contract: the ad spend that marts read. Implements the pack entity `ad_spend_daily`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.marketing.campaign_spend
+name: int_campaign_spend
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per campaign and day with spend, with the status of the campaign.
+  usage: The amounts are in USD. A mart in VND converts them with in.marketing.fx_rates.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: int_campaign_spend
+    physicalName: int_campaign_spend
+    physicalType: table
+    quality:
+      - {id: campaign_spend_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: campaign_spend_pk, type: library, metric: duplicateValues, arguments: {properties: [spend_date, campaign_code]}, mustBe: 0, severity: error}
+    properties:
+      - {name: spend_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Day of the spend (local)."}
+      - {name: campaign_code, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Code of the campaign."}
+      - {name: campaign_status, logicalType: string, required: false, classification: internal, description: "ACTIVE, PAUSED, ENDED or DRAFT, as it is today. Empty when MktDB does not know the campaign."}
+      - {name: spend_usd, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Amount spent, currency USD."}
+      - {name: impressions, logicalType: integer, required: true, classification: internal, description: "Times the ads were shown."}
+      - {name: clicks, logicalType: integer, required: true, classification: internal, description: "Clicks on the ads."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.marketing.int_campaign_spend
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: marketing/ad_spend_daily@1
+  - property: harness.columnMap
+    value:
+      spend_date: spend_date
+      campaign_code: campaign_code
+      spend_amount: spend_usd
+      currency_code: {const: USD}
+      impressions: impressions
+      clicks: clicks

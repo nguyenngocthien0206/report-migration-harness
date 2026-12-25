@@ -1,0 +1,14 @@
+# Boundary: the last day of January and the first day of February.
+# 2026-01-31: 12000
+# 2026-02-01: 9000 + 6000 = 15000
+description: >-
+  Impressions count on the day the platform reports for them, on both sides of a month edge.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-01-31", campaign_code: CP001, spend_amount: 40.00, currency_code: USD, impressions: 12000, clicks: 90}
+    - {spend_date: "2026-02-01", campaign_code: CP001, spend_amount: 30.00, currency_code: USD, impressions: 9000, clicks: 70}
+    - {spend_date: "2026-02-01", campaign_code: CP003, spend_amount: 20.00, currency_code: USD, impressions: 6000, clicks: 50}
+expected:
+  - {spend_date: "2026-01-31", impressions: 12000}
+  - {spend_date: "2026-02-01", impressions: 15000}
+tolerance: {abs: 0}

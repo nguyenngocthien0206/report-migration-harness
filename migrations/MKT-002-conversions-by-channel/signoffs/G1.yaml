@@ -1,0 +1,41 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G1
+migration: MKT-002
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T08:23:01Z'
+review_bundle: build/signoff/MKT-002/G1/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T09:47:52Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.marketing.mkt_002_vw_export_touchpoint_conversions.odcs.yaml
+    sha256: fbb9bff1ac0f6f99a5be9613055fce879ec4339cf971b50301845797417d1d24
+  - path: migrations/MKT-002-conversions-by-channel/analysis.md
+    sha256: 33387ceddf495b0d4fd52bff0888fa70c2648f6cd9ef6c0144b359c4b6c8cf3d
+  - path: migrations/MKT-002-conversions-by-channel/legacy/bundle.yaml
+    sha256: bb106a03099c2ae838617f84a3f8f8e6626bfeb043f0b347d797fe2c96e3cc2d
+  - path: migrations/MKT-002-conversions-by-channel/legacy/vw_ExportTouchpointConversions.sql
+    sha256: e1929de26562123a43728f68355dfc4bcf1514d6137c12fff81c9df6ccbc3872
+  - path: migrations/MKT-002-conversions-by-channel/legacy/workbooks/chuyen_doi_theo_kenh.workbook.yaml
+    sha256: 070f7ca15293dfda5ed7622480436526db41535bdbf4c1ecbc4233bd84410a9d
+- role: sme
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T09:47:58Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/legacy/legacy.marketing.mkt_002_vw_export_touchpoint_conversions.odcs.yaml
+    sha256: fbb9bff1ac0f6f99a5be9613055fce879ec4339cf971b50301845797417d1d24
+  - path: migrations/MKT-002-conversions-by-channel/analysis.md
+    sha256: 33387ceddf495b0d4fd52bff0888fa70c2648f6cd9ef6c0144b359c4b6c8cf3d
+  - path: migrations/MKT-002-conversions-by-channel/legacy/bundle.yaml
+    sha256: bb106a03099c2ae838617f84a3f8f8e6626bfeb043f0b347d797fe2c96e3cc2d
+  - path: migrations/MKT-002-conversions-by-channel/legacy/vw_ExportTouchpointConversions.sql
+    sha256: e1929de26562123a43728f68355dfc4bcf1514d6137c12fff81c9df6ccbc3872
+  - path: migrations/MKT-002-conversions-by-channel/legacy/workbooks/chuyen_doi_theo_kenh.workbook.yaml
+    sha256: 070f7ca15293dfda5ed7622480436526db41535bdbf4c1ecbc4233bd84410a9d
+status: approved

@@ -1,0 +1,15 @@
+# Staging of the landed touchpoints, for MKT-001 and MKT-002.
+id: tr.staging.marketing.stg_web_analytics_api__touchpoint
+layer: staging
+pattern: select
+description: Clean the touchpoints of the web analytics API - rename.
+output:
+  contract: in.marketing.touchpoints
+  name: stg_web_analytics_api__touchpoint
+inputs:
+  touchpoint: land.marketing.touchpoint
+sql: stg_web_analytics_api__touchpoint.sql
+materialization: view
+grain: [touchpoint_id]
+owner: marketing-owner@example.com
+binding_hints: {}

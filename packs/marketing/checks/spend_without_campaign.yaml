@@ -1,0 +1,47 @@
+# packs/marketing/checks/spend_without_campaign.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: spend_without_campaign
+title_en: All spend has a known campaign
+title_vi: Mọi khoản chi phí đều thuộc một chiến dịch có trong danh sách
+description_en: >-
+  Returns the rows of ad spend whose campaign code is missing or is not in campaigns. An inner join drops such
+  rows, so a report by campaign shows less spend than the bill, without any error. Common causes are a campaign
+  that was created on the platform and not in the list, a code with a typing error or other letter case, and a
+  campaign that was deleted from the list. The status does not matter: spend of a paused campaign is fine.
+description_vi: >-
+  Trả về các dòng chi phí quảng cáo không có mã chiến dịch hoặc có mã không nằm trong danh sách chiến dịch. Phép
+  inner join sẽ làm mất các dòng này, nên báo cáo theo chiến dịch thấp hơn hóa đơn của nền tảng mà không báo lỗi
+  gì. Nguyên nhân thường gặp là chiến dịch đã tạo trên nền tảng nhưng chưa có trong danh sách, mã gõ sai hoặc khác
+  chữ hoa chữ thường, hoặc chiến dịch đã bị xóa khỏi danh sách. Check không xét trạng thái: chiến dịch đang tạm
+  dừng vẫn có thể có chi phí.
+severity: error
+inputs:
+  ad_spend_daily: {spend_date: date, campaign_code: string, spend_amount: number}
+  campaigns: {campaign_code: string}
+params: {}
+sql: |
+  select s.spend_date, s.campaign_code, s.spend_amount
+  from ad_spend_daily as s
+  left join campaigns as c on c.campaign_code = s.campaign_code
+  where c.campaign_code is null
+examples:
+  - description: Both rows have a known campaign; a campaign without spend is fine.
+    inputs:
+      campaigns:
+        - {campaign_code: CP001}
+        - {campaign_code: CP003}
+        - {campaign_code: CP005}
+      ad_spend_daily:
+        - {spend_date: "2026-06-01", campaign_code: CP001, spend_amount: 100}
+        - {spend_date: "2026-06-01", campaign_code: CP003, spend_amount: 80}
+    violations: 0
+  - description: >-
+      CP999 is not in the list, "cp001" is another code than CP001, and one row has no code. 3 rows.
+    inputs:
+      campaigns:
+        - {campaign_code: CP001}
+      ad_spend_daily:
+        - {spend_date: "2026-06-01", campaign_code: CP001, spend_amount: 100}
+        - {spend_date: "2026-06-01", campaign_code: CP999, spend_amount: 80}
+        - {spend_date: "2026-06-02", campaign_code: cp001, spend_amount: 40}
+        - {spend_date: "2026-06-02", campaign_code: null, spend_amount: 5}
+    violations: 3

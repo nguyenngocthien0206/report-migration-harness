@@ -20,6 +20,7 @@ FOLDER = "migrations/TEL-009-coverage"
 LOADER = "BssDB.dbo.usp_LoadDaily"
 TRANSFORM = "tr.intermediate.telco.int_daily"
 LOOKUP = "ref.telco.channel_map"
+FILES = "ing.adspend_drop.ad_spend"  # the same rows as the table, dropped as files
 
 
 def dump(data: Any) -> str:
@@ -38,8 +39,15 @@ def messages(
     loader: dict[str, list[str]] | None = None,
     status: str = "complete",
     second: str | None = None,
+    known: tuple[str, ...] = (),
+    specs: tuple[str, ...] = (),
+    from_table: str | None = None,
 ) -> list[str]:
-    """The findings of a migration whose legacy object reads some tables."""
+    """The findings of a migration whose legacy object reads some tables.
+
+    `known` are ingestion specs from files or an API, by id; `specs` are those it lists. With
+    `from_table` they read that table of a database instead.
+    """
     loader = loader or {"reads": ["BssDB.dbo.Recharge"], "writes": ["BssDB.dbo.Daily"]}
     objects = [
         {"object": name, "parse_status": status, **loader} for name in (LOADER, second) if name
@@ -48,7 +56,10 @@ def messages(
         f"{FOLDER}/migration.yaml": {
             "id": "TEL-009",
             "legacy": {"bundle": "legacy/bundle.yaml", "upstream": upstream or []},
-            "ingestion": [f"ingestion/bssdb/{table}.ingest.yaml" for table in ingested],
+            "ingestion": [
+                *(f"ingestion/bssdb/{table}.ingest.yaml" for table in ingested),
+                *(f"ingestion/drops/{name}.ingest.yaml" for name in specs),
+            ],
             "transforms": ["transforms/intermediate/telco/int_daily.transform.yaml"] * listed,
         },
         f"{FOLDER}/legacy/bundle.yaml": {"lineage": {"reads": reads}},
@@ -61,6 +72,11 @@ def messages(
     for table in ingested:
         files[f"ingestion/bssdb/{table}.ingest.yaml"] = {
             "source": {"object": {"schema": "dbo", "table": table}}
+        }
+    for name in known:
+        files[f"ingestion/drops/{name}.ingest.yaml"] = {
+            "id": name,
+            "source": {"object": {"table": from_table} if from_table else {"path": "drops/*.csv"}},
         }
     project = Project.build(Path("/nowhere"), files, lambda path: dump(files[path]))
     found = coverage(project, project.artifacts[f"{FOLDER}/migration.yaml"])
@@ -168,4 +184,79 @@ def test_only_reference_data_replaces_a_table() -> None:
     """Another contract is not signed by a steward, so it proves nothing about the table."""
     other = "in.telco.channels"
     found = messages(["BssDB.dbo.Channel"], upstream=lookup(target_ref=other), inputs=(other,))
+    assert len(found) == 1
+
+
+# --- tables whose data arrives as files or through an API (Q-124) --------------------------------
+
+
+def dropped(**changes: str) -> list[dict[str, str]]:
+    entry = {"object": "MktDB.dbo.AdSpendDaily", "decision": "ingest_output", "target_ref": FILES}
+    return [entry | changes]
+
+
+def test_an_ingestion_spec_of_files_covers_the_table_that_the_manifest_names() -> None:
+    options: dict[str, Any] = {"upstream": dropped(), "known": (FILES,), "specs": (FILES,)}
+    assert messages(["MktDB.dbo.AdSpendDaily"], **options) == []
+    assert messages(["MKTDB.DBO.ADSPENDDAILY"], **options) == []
+
+
+def test_the_manifest_has_to_say_which_table_the_files_replace() -> None:
+    """The spec names a path, no table, so nobody else can know it."""
+    (message,) = messages(["MktDB.dbo.AdSpendDaily"], known=(FILES,), specs=(FILES,))
+    assert "MktDB.dbo.AdSpendDaily" in message
+
+
+def test_only_the_named_table_is_covered() -> None:
+    (message,) = messages(
+        ["MktDB.dbo.AdSpendDaily", "MktDB.dbo.Touchpoint"],
+        upstream=dropped(),
+        known=(FILES,),
+        specs=(FILES,),
+    )
+    assert "MktDB.dbo.Touchpoint" in message
+
+
+@pytest.mark.parametrize("known", [(FILES,), ()], ids=["not listed", "unknown"])
+def test_a_spec_that_the_migration_does_not_list_covers_nothing(known: tuple[str, ...]) -> None:
+    found = messages(["MktDB.dbo.AdSpendDaily"], upstream=dropped(), known=known)
+    assert len(found) == 1
+
+
+def test_a_spec_that_reads_a_database_replaces_no_other_table() -> None:
+    """It names its own table, so the manifest cannot make it a load of files (Q-124)."""
+    options: dict[str, Any] = {"upstream": dropped(), "known": (FILES,), "specs": (FILES,)}
+    assert len(messages(["MktDB.dbo.AdSpendDaily"], from_table="Campaign", **options)) == 1
+
+
+def test_one_spec_does_not_replace_two_tables() -> None:
+    tables = ["MktDB.dbo.AdSpendDaily", "MktDB.dbo.Touchpoint"]
+    upstream = [entry for table in tables for entry in dropped(object=table)]
+    assert len(messages(tables, upstream=upstream, known=(FILES,), specs=(FILES,))) == 2
+
+
+def test_a_reference_to_another_spec_covers_nothing() -> None:
+    other = "ing.adspend_drop.clicks"
+    found = messages(
+        ["MktDB.dbo.AdSpendDaily"],
+        upstream=dropped(target_ref=other),
+        known=(FILES,),
+        specs=(FILES,),
+    )
+    assert len(found) == 1
+
+
+@pytest.mark.parametrize("decision", ["transform", "drop"])
+def test_only_the_decision_ingest_output_lets_files_replace_a_table(decision: str) -> None:
+    found = messages(
+        ["MktDB.dbo.AdSpendDaily"],
+        upstream=dropped(decision=decision),
+        known=(FILES,),
+        specs=(FILES,),
+    )
+    assert len(found) == 1
+
+
+def test_a_transform_is_no_ingestion_spec() -> None:
+    found = messages(["MktDB.dbo.AdSpendDaily"], upstream=dropped(target_ref=TRANSFORM))
     assert len(found) == 1

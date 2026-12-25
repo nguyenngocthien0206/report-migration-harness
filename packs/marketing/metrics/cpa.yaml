@@ -1,0 +1,48 @@
+# packs/marketing/metrics/cpa.yaml - canonical, tool-neutral definition (D-004).
+id: cpa
+version: 1.0.0
+type: ratio
+name_en: Cost per acquisition
+name_vi: Chi phí trên mỗi chuyển đổi
+description_en: >-
+  Ad spend of the month divided by the attributed orders of the month, in VND.
+description_vi: >-
+  Chi phí quảng cáo trong tháng chia cho số đơn hàng được gán cho chiến dịch trong tháng, tính bằng VND.
+numerator: ad_spend
+denominator: attributed_conversions
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: period_start
+grain: month
+unit: currency
+edge_cases:
+  - >-
+    The denominator is the orders that a campaign brought: last touch, 7 days (see attributed_conversions).
+    Dividing by all orders gives a lower cost and makes advertising look better than it is; reports that do so
+    call it the blended cost per order.
+  - >-
+    Acquisition means an order here, also of a known customer. The cost of a new customer is cac.
+  - >-
+    The cost in a platform's own report uses the orders the platform claims, which are more, so it is lower.
+  - >-
+    Spend counts on its day and an order on its own day. An order in June after a click at the end of May
+    lowers the cost of June, while the spend is in May.
+  - >-
+    The cost of a quarter or of several campaigns is total spend over total orders, never the average of the
+    costs.
+  - >-
+    A month with spend and no attributed order gives null, not 0 and not a very large number. A month with
+    orders and no spend gives null too.
+  - >-
+    A month with one amount whose rate is missing gives null.
+  - >-
+    lookback_days of attributed_conversions changes this value too: a longer lookback has more orders and a
+    lower cost.
+fixtures:
+  - fixtures/cpa/basic.yaml
+  - fixtures/cpa/month_boundary_and_rounding.yaml
+  - fixtures/cpa/month_from_totals.yaml
+  - fixtures/cpa/month_without_rate.yaml
+  - fixtures/cpa/spend_without_orders.yaml
+synonyms_en: [CPA, cost per order, cost per conversion, cost per action]
+synonyms_vi: [CPA, chi phí trên mỗi đơn hàng, chi phí mỗi chuyển đổi, chi phí quảng cáo một đơn]
+owner_sme: marketing-sme@example.com

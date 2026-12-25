@@ -314,7 +314,7 @@ class RootChecks:
     def fresh(self, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Fresh]:
         """The repository without its evidence and its history, verified with every step."""
         name = f"verify-root-{self.root.id.lower()}"
-        for project in workspace(tmp_path_factory, name, drafts=False):
+        for project in workspace(tmp_path_factory, name, drafts=False, api=True):
             yield Fresh(project, verify(project, migration=self.root.id))
 
     def test_a_fresh_verify_gives_the_committed_results(self, fresh: Fresh) -> None:

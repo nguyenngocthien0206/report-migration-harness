@@ -397,6 +397,10 @@ def test_build_folder_is_never_committed(repo: GitRepo) -> None:
 # --- the manifest ---------------------------------------------------------------------------------
 
 LEGACY_BLOCK = ("postfilter: null", "postfilter: \"Region <> 'HN'\"")
+REMOVED_DUPLICATES = (
+    "postfilter: null",
+    "postfilter: null\n    deduplicate: [ReportMonth, Region]",
+)
 TARGET_BLOCKS = {
     "target contract": ("contract: mart.retail.monthly_net_revenue", "contract: mart.retail.other"),
     "tolerance": ("abs_tolerance: 1\n", "abs_tolerance: 1000\n"),
@@ -406,7 +410,9 @@ TARGET_BLOCKS = {
 
 
 @pytest.mark.parametrize(
-    ("old", "new"), [LEGACY_BLOCK, *TARGET_BLOCKS.values()], ids=["legacy", *TARGET_BLOCKS]
+    ("old", "new"),
+    [LEGACY_BLOCK, REMOVED_DUPLICATES, *TARGET_BLOCKS.values()],
+    ids=["legacy", "removed duplicates", *TARGET_BLOCKS],
 )
 def test_protected_block_of_the_manifest(repo: GitRepo, old: str, new: str) -> None:
     repo.edit(MANIFEST, old, new)

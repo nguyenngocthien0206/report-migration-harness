@@ -1,0 +1,22 @@
+# reconciliations/control_figures/web_sales_close/2026-04.yaml (ORACLE, signed by the data owner)
+# Synthetic: computed in Python from the demo estate (`demo/estate/expected_marketing.py`), never from a mart.
+source: web_sales_close
+period: "2026-04"
+provided_by: web-sales-manager@example.com
+provided_at: "2026-05-05T10:00:00+07:00"
+figures:
+  - {grain: {report_month: "2026-04", channel: AFFILIATE}, measure: order_count, value: 5, unit: orders}
+  - {grain: {report_month: "2026-04", channel: AFFILIATE}, measure: revenue, value: 12351000, unit: VND}
+  - {grain: {report_month: "2026-04", channel: DIRECT}, measure: order_count, value: 13, unit: orders}
+  - {grain: {report_month: "2026-04", channel: DIRECT}, measure: revenue, value: 34822000, unit: VND}
+  - {grain: {report_month: "2026-04", channel: EMAIL}, measure: order_count, value: 5, unit: orders}
+  - {grain: {report_month: "2026-04", channel: EMAIL}, measure: revenue, value: 15425000, unit: VND}
+  - {grain: {report_month: "2026-04", channel: SEARCH}, measure: order_count, value: 14, unit: orders}
+  - {grain: {report_month: "2026-04", channel: SEARCH}, measure: revenue, value: 23267000, unit: VND}
+  - {grain: {report_month: "2026-04", channel: SOCIAL}, measure: order_count, value: 13, unit: orders}
+  - {grain: {report_month: "2026-04", channel: SOCIAL}, measure: revenue, value: 32854000, unit: VND}
+  - {grain: {report_month: "2026-04", channel: UNKNOWN}, measure: order_count, value: 8, unit: orders}
+  - {grain: {report_month: "2026-04", channel: UNKNOWN}, measure: revenue, value: 22243000, unit: VND}
+  - {grain: {report_month: "2026-04", channel: VIDEO}, measure: order_count, value: 3, unit: orders}
+  - {grain: {report_month: "2026-04", channel: VIDEO}, measure: revenue, value: 5994000, unit: VND}
+sign_off: migrations/MKT-002-conversions-by-channel/signoffs/G2.yaml

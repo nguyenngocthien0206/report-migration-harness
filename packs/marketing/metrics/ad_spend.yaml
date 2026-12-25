@@ -1,0 +1,58 @@
+# packs/marketing/metrics/ad_spend.yaml - canonical, tool-neutral definition (D-004).
+id: ad_spend
+version: 1.0.0
+type: simple
+entity: ad_spend_daily
+name_en: Ad spend
+name_vi: Chi phí quảng cáo
+description_en: >-
+  Sum of what the advertising platforms charged for showing ads, converted to VND with the rate of the first
+  day of the month, by the day of the spend.
+description_vi: >-
+  Tổng số tiền các nền tảng quảng cáo tính cho việc chạy quảng cáo, quy đổi sang VND theo tỷ giá ngày đầu
+  tháng, tính theo ngày phát sinh chi phí.
+measure: {agg: sum, expr: spend_amount}
+filters: []
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: spend_date
+grain: day
+unit: currency
+currency:
+  column: currency_code
+  convert: {to: VND, entity: fx_rates, rate_type: FIRST_DAY, rate_date: month_start}
+edge_cases:
+  - >-
+    Media cost only: the amounts the platforms charge. Agency fees, content production, tools and salaries are
+    not in it. A report on the full marketing cost needs those from the accounts.
+  - >-
+    The rate is that of the first day of the month in which the amount falls (rate type FIRST_DAY), for every
+    day of the month. Finance often uses the rate of the day or the average of the month, and the platform
+    bill has a rate of its own, so their totals differ a little.
+  - >-
+    A period with an amount whose rate is missing gives null, never the sum of the other amounts. An amount
+    already in VND needs no rate. An amount of 0 without a rate gives
+    null too.
+  - >-
+    Campaigns of every status count: a paused or ended campaign keeps the spend it had. Leaving out paused
+    campaigns makes past months too low.
+  - >-
+    The day is the day of the ad account, as the platform reports it. When the account runs in another time
+    zone than the report, spend around midnight is on another day, and daily exports cannot repair it.
+  - >-
+    Platforms correct the spend of the last days, for example for invalid clicks, so a recent day can still
+    change.
+  - >-
+    The result keeps 2 decimals, although VND has none in daily use. Rounding happens after the conversion and
+    the sum, never per row.
+  - >-
+    A day without a row in the source gives no row, not a zero.
+fixtures:
+  - fixtures/ad_spend/basic.yaml
+  - fixtures/ad_spend/month_start_rate.yaml
+  - fixtures/ad_spend/mixed_currencies.yaml
+  - fixtures/ad_spend/month_without_rate.yaml
+  - fixtures/ad_spend/dollars_without_rate.yaml
+  - fixtures/ad_spend/rounding_after_sum.yaml
+synonyms_en: [advertising spend, media spend, ad cost, marketing spend]
+synonyms_vi: [chi tiêu quảng cáo, ngân sách quảng cáo đã chi, tiền chạy quảng cáo, chi phí chạy ads]
+owner_sme: marketing-sme@example.com

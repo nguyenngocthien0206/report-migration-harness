@@ -1,7 +1,8 @@
 """What `harness verify` built for a migration, read straight from the sandbox.
 
-Parity compares some months and some columns. The tests of the telco migrations compare the whole
-relation with the demo estate, for both transform bindings, and look for full phone numbers.
+Parity compares some months and some columns. The tests of the telco and marketing migrations
+compare whole relations with the demo estate, for both transform bindings, and look for full phone
+numbers and for visitors.
 """
 
 from __future__ import annotations
@@ -119,3 +120,32 @@ def assert_no_full_number_after_landing(fresh: Fresh, root: Root) -> None:
     landing = {name for name in found if "landing" in name.partition(".")[0]}
     assert landing, "the pattern of a phone number no longer fits the demo estate"
     assert found - landing == set()
+
+
+def visitor_columns(fresh: Fresh, root: Root) -> set[str]:
+    """`schema.table.column` of every column of the sandbox that is named after a visitor."""
+    prefix = f"sbx_{root.id.lower().replace('-', '_')}_"
+    with open_target(fresh) as connection:
+        found = connection.execute(
+            "select table_schema, table_name, column_name from information_schema.columns"
+            " where starts_with(table_schema, ?) and column_name ilike '%visitor%'",
+            [prefix],
+        ).fetchall()
+    return {".".join(map(str, row)) for row in found}
+
+
+def assert_no_visitor_after_staging(fresh: Fresh, root: Root) -> None:
+    """The visitor joins orders and touchpoints and stays behind (SPEC 15.6).
+
+    A visitor is a small number like many others, so the search goes by the name of the column.
+    """
+    found = visitor_columns(fresh, root)
+    for layer in ("landing", "staging"):
+        assert any(layer in name.partition(".")[0] for name in found), f"no visitor in {layer}"
+    later = {n for n in found if not {"landing", "staging"} & set(n.partition(".")[0].split("_"))}
+    assert later == set()
+    homes = (root.home, fresh.project.root / root.folder / "evidence")
+    files = [path for home in homes for path in home.rglob("*") if path.is_file()]
+    assert files, "no evidence was written"
+    texts = {path.name: path.read_text(encoding="utf-8").lower() for path in files}
+    assert [name for name, text in texts.items() if "visitor" in text] == []

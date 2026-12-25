@@ -35,6 +35,7 @@ from harness.core.project import Project  # noqa: E402
 from harness.errors import ConfigError  # noqa: E402
 
 BUNDLE = ROOT / "tests" / "golden" / "bundles" / "RET-001"
+WORKBOOK = "workbooks/doanh_thu_theo_thang.workbook.yaml"
 MANIFEST = f"{FOLDER}/migration.yaml"
 
 PARITY: dict[str, Any] = {
@@ -73,6 +74,8 @@ def pristine(tmp_path_factory: pytest.TempPathFactory) -> Path:
     legacy.mkdir(parents=True, exist_ok=True)
     shutil.copy(BUNDLE / "bundle.yaml", legacy / "bundle.yaml")
     shutil.copy(BUNDLE / "vw_ExportMonthlyRevenue.sql", legacy / "vw_ExportMonthlyRevenue.sql")
+    (legacy / "workbooks").mkdir(exist_ok=True)
+    shutil.copy(ROOT / FOLDER / "legacy" / WORKBOOK, legacy / WORKBOOK)
     return root
 
 
@@ -212,6 +215,65 @@ def test_a_column_that_does_not_exist_is_a_config_error_that_names_it(
     with pytest.raises(ConfigError) as caught:
         resolved(pristine, tmp_path, change)
     assert name in str(caught.value)
+
+
+# --- a measure that the workbook computes -------------------------------------------------------
+
+
+def computed(**fields: Any) -> Change:
+    """Add the measure `NetRevenue`, which the workbook adds to the view with a formula."""
+
+    def change(block: dict[str, Any]) -> None:
+        rule = {"column": "net_revenue", "legacy_expr": "round(NetRevenueRaw, 0)"} | fields
+        block["measures"]["NetRevenue"] = {k: v for k, v in rule.items() if v is not None}
+
+    return change
+
+
+def misspelled(block: dict[str, Any]) -> None:
+    """An expression does not make a column of a name that nobody has."""
+    rule = {"column": "net_revenue", "legacy_expr": "round(NetRevenueRaw, 0)"}
+    block["measures"]["NetRevenueX"] = rule
+
+
+def test_a_column_that_a_formula_adds_needs_no_oracle_column(
+    pristine: Path, tmp_path: Path
+) -> None:
+    parity = resolved(pristine, tmp_path, computed())
+    assert set(parity.measures) == {"NetRevenueRaw", "OrderCount", "NetRevenue"}
+    assert parity.measures["NetRevenue"].legacy_expr == "round(NetRevenueRaw, 0)"
+
+
+@pytest.mark.parametrize(
+    ("change", "name"),
+    [
+        (computed(legacy_expr=None), "NetRevenue"),
+        (computed(column="net_revenuex"), "net_revenuex"),
+        (misspelled, "NetRevenueX"),
+    ],
+    ids=["no expression", "no target column", "no formula of the workbook"],
+)
+def test_a_computed_measure_needs_an_expression_a_formula_and_a_target_column(
+    pristine: Path, tmp_path: Path, change: Change, name: str
+) -> None:
+    with pytest.raises(ConfigError) as caught:
+        resolved(pristine, tmp_path, change)
+    assert name in str(caught.value)
+
+
+@pytest.mark.parametrize("block_name", ["keys", "attributes"])
+def test_a_computed_measure_is_no_key_and_no_attribute(
+    pristine: Path, tmp_path: Path, block_name: str
+) -> None:
+    """Keys and attributes are what the legacy object returned."""
+
+    def change(block: dict[str, Any]) -> None:
+        computed()(block)
+        block.setdefault(block_name, {})["NetRevenue"] = "region"
+
+    with pytest.raises(ConfigError) as caught:
+        resolved(pristine, tmp_path, change)
+    assert "NetRevenue" in str(caught.value)
 
 
 # --- the root manifest --------------------------------------------------------------------------

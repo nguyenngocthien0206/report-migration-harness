@@ -1,0 +1,56 @@
+# packs/marketing/metrics/conversion_revenue.yaml - canonical, tool-neutral definition (D-004).
+id: conversion_revenue
+version: 1.0.0
+type: simple
+entity: conversions
+name_en: Conversion revenue
+name_vi: Doanh thu chuyển đổi
+description_en: >-
+  Sum of the value of all web orders, with or without a campaign before them, in VND, by the local business
+  date of the order.
+description_vi: >-
+  Tổng giá trị của mọi đơn hàng trực tuyến, dù có gắn với chiến dịch hay không, tính bằng VND theo ngày nghiệp
+  vụ tại địa phương của đơn hàng.
+measure: {agg: sum, expr: revenue}
+filters: []
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: conversion_date
+grain: day
+unit: currency
+currency:
+  column: currency_code
+  convert: {to: VND, entity: fx_rates, rate_type: FIRST_DAY, rate_date: month_start}
+edge_cases:
+  - >-
+    It is the revenue of all orders, not of advertising. Dividing it by ad spend gives the marketing
+    efficiency ratio, which is never lower than roas.
+  - >-
+    The value is the one at the moment of the order. Cancellations and returns are not taken off, so it is
+    above the revenue in the accounts.
+  - >-
+    VAT and delivery fees are included or not as the source gives them; the contract of the project says
+    which.
+  - >-
+    The day and the month of the rate are local. An order at 17:30 UTC on 31 May is on 1 June in
+    Asia/Ho_Chi_Minh and uses the rate of June.
+  - >-
+    The rate is that of the first day of the month in which the amount falls (rate type FIRST_DAY), for every
+    day of the month. Finance often uses the rate of the day or the average of the month, and the platform
+    bill has a rate of its own, so their totals differ a little.
+  - >-
+    A period with an amount whose rate is missing gives null, never the sum of the other amounts. An amount
+    already in VND needs no rate. An amount of 0 without a rate gives
+    null too.
+  - >-
+    Rounding to 2 decimals happens after the conversion and the sum, never per order.
+  - >-
+    A day without an order gives no row, not a zero.
+fixtures:
+  - fixtures/conversion_revenue/basic.yaml
+  - fixtures/conversion_revenue/local_month_and_rate.yaml
+  - fixtures/conversion_revenue/month_without_rate.yaml
+  - fixtures/conversion_revenue/orders_without_a_touch.yaml
+  - fixtures/conversion_revenue/rounding_after_sum.yaml
+synonyms_en: [online order value, web revenue, total conversion value, tracked revenue]
+synonyms_vi: [doanh thu đơn hàng trực tuyến, giá trị chuyển đổi, doanh thu từ website]
+owner_sme: marketing-sme@example.com

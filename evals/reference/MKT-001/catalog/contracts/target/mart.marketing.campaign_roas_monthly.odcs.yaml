@@ -1,0 +1,129 @@
+# Target contract: the output port that replaces MKT-001.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.marketing.campaign_roas_monthly
+name: mart_campaign_roas_monthly
+version: 1.0.0
+status: draft
+domain: marketing
+description:
+  purpose: Ad spend, attributed revenue and return on ad spend by month and campaign, without drafts. Replaces MKT-001.
+  usage: Never add or average ROAS; divide the totals. A campaign without spend has no ROAS. Every campaign has a row in every month with spend or orders.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_campaign_roas_monthly
+    physicalName: mart_campaign_roas_monthly
+    physicalType: table
+    quality:
+      - {id: campaign_roas_monthly_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: campaign_roas_monthly_pk, type: library, metric: duplicateValues, arguments: {properties: [report_month, campaign_code]}, mustBe: 0, severity: error}
+    properties:
+      - name: report_month
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: Month as YYYY-MM in local business time.
+      - name: campaign_code
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: Code of the campaign.
+      - name: campaign_name
+        logicalType: string
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: Name of the campaign.
+      - name: status
+        logicalType: string
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: "ACTIVE, PAUSED or ENDED, as it is today."
+      - name: spend_usd
+        logicalType: number
+        physicalType: "decimal(38,2)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: ad spend in dollars, locale: en}
+          - {synonym: chi phí quảng cáo bằng đô la, locale: vi}
+        classification: internal
+        description: "Ad spend of the month, currency USD, as in the spend files."
+        customProperties:
+          - {property: harness.controlTotal, value: true}
+      - name: spend
+        logicalType: number
+        physicalType: "decimal(38,2)"
+        required: false
+        semanticType: measure
+        synonyms:
+          - {synonym: ad spend, locale: en}
+          - {synonym: campaign spend, locale: en}
+          - {synonym: chi phí quảng cáo, locale: vi}
+        classification: internal
+        description: "Ad spend of the month, currency VND, at the rate of the first day of the month. Empty when the month has no rate. Drafts are left out, so the total is lower than the metric ad_spend."
+        customProperties:
+          - {property: harness.metricRef, value: marketing/ad_spend@1}
+          - {property: harness.controlTotal, value: true}
+      - name: attributed_revenue
+        logicalType: number
+        physicalType: "decimal(38,2)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: last-touch revenue, locale: en}
+          - {synonym: campaign revenue, locale: en}
+          - {synonym: doanh thu gán cho chiến dịch, locale: vi}
+        classification: internal
+        description: "Value of the orders whose last campaign touch in the 7 days before was this campaign, currency VND."
+        customProperties:
+          - {property: harness.metricRef, value: marketing/attributed_revenue@1}
+          - {property: harness.controlTotal, value: true}
+      - name: roas
+        logicalType: number
+        physicalType: "decimal(18,4)"
+        required: false
+        semanticType: measure
+        synonyms:
+          - {synonym: ROAS, locale: en}
+          - {synonym: return on ad spend, locale: en}
+          - {synonym: doanh thu trên chi phí quảng cáo, locale: vi}
+        classification: internal
+        description: "Return on ad spend: attributed revenue divided by spend, both in VND, 4 decimals. Empty without spend, 0 with spend and no attributed revenue, where the metric roas gives no value."
+        customProperties:
+          - {property: harness.metricRef, value: marketing/roas@1}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.marketing.mkt_001_usp_export_campaign_spend_revenue@1.0.0
+  - property: harness.transform
+    value: tr.mart.marketing.campaign_roas_monthly
+  - property: harness.retentionClass
+    value: standard_7y

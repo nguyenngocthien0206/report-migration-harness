@@ -1,0 +1,16 @@
+# Edge case: rounding to 2 decimals once, after the sum. Such amounts come from a shop that spreads a voucher.
+# 2026-04-10: 3 x 100000.004 = 300000.012 -> 300000.01 (rounded per order: 300000.00)
+# 2026-04-11: 2 x 50000.006 = 100000.012 -> 100000.01 (rounded per order: 2 x 50000.01 = 100000.02)
+description: >-
+  The totals are right only when rounding happens after the sum.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-04-10T02:00:00Z", conversion_date: "2026-04-10", revenue: 100000.004, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-04-10T03:00:00Z", conversion_date: "2026-04-10", revenue: 100000.004, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-04-10T04:00:00Z", conversion_date: "2026-04-10", revenue: 100000.004, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 103}
+    - {order_id: WEB-000004, converted_at: "2026-04-11T02:00:00Z", conversion_date: "2026-04-11", revenue: 50000.006, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 104}
+    - {order_id: WEB-000005, converted_at: "2026-04-11T03:00:00Z", conversion_date: "2026-04-11", revenue: 50000.006, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 105}
+expected:
+  - {conversion_date: "2026-04-10", conversion_revenue: 300000.01}
+  - {conversion_date: "2026-04-11", conversion_revenue: 100000.01}
+tolerance: {abs: 0}

@@ -156,6 +156,17 @@ functions:
       - {in: [{timestamp: "2026-05-31T17:00:00"}], out: {timestamp: "2026-05-31T17:00:00"}}
       - {in: [{timestamp: "2026-01-01T00:30:00"}], out: {timestamp: "2026-01-01T00:00:00"}}
       - {in: [null], out: null}
+  - name: timestamp_add
+    signature: "(string unit, integer n, timestamp) -> timestamp"
+    semantics: "Adds n units of exact elapsed time ('second', 'minute', 'hour' or 'day'; a day is 24 hours) and keeps the time of day; n may be negative. date_add returns a date instead."
+    nulls: "null in, null out"
+    vectors:
+      - {in: ["day", -7, {timestamp: "2026-03-05T10:20:30"}], out: {timestamp: "2026-02-26T10:20:30"}}
+      - {in: ["hour", 25, {timestamp: "2025-12-31T00:30:00"}], out: {timestamp: "2026-01-01T01:30:00"}}
+      - {in: ["minute", -1, {timestamp: "2026-03-01T00:00:00"}], out: {timestamp: "2026-02-28T23:59:00"}}
+      - {in: ["second", 90, {timestamp: "2026-06-30T23:59:00"}], out: {timestamp: "2026-07-01T00:00:30"}}
+      - {in: ["day", 1, null], out: null}
+      - {in: ["hour", null, {timestamp: "2026-03-05T10:20:30"}], out: null}
   - name: to_local
     signature: "(timestamp, string tz) -> timestamp"
     semantics: "Converts a UTC timestamp to local wall-clock time in tz (IANA name); result has no timezone (D-047)."

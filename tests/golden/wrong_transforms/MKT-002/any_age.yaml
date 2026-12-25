@@ -1,0 +1,20 @@
+# A plausible wrong transform of MKT-002 (SPEC 15.5, quirk "lookback of 30 days").
+migration: MKT-002
+description: >-
+  Takes the last touch however old it is. The legacy view looks back 30 days, and an order without a touch
+  in that time is UNKNOWN.
+covers: []
+replaces:
+  transforms/intermediate/marketing/int_order_channels.sql: |
+    -- Wrong on purpose (golden): a touch counts however old it is.
+    select
+        order_id,
+        conversion_date,
+        case
+            when last_channel_touch_at is not null then last_channel
+            when last_direct_touch_at is not null then 'DIRECT'
+            else 'UNKNOWN'
+        end as channel,
+        revenue
+    from orders
+expect: {step: V9, hint: filters}

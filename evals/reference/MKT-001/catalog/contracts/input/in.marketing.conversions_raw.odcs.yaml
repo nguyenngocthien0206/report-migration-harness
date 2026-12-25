@@ -1,0 +1,37 @@
+# Input contract: the orders as the web shop sent them, also the ones it sent twice.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.marketing.conversions_raw
+name: stg_mktdb__conversion
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per message of the web shop with the time of the order in UTC and its business date.
+  usage: An order can be here twice, so never count or add these rows. in.marketing.order_touches has every order once.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: stg_mktdb__conversion
+    physicalName: stg_mktdb__conversion
+    physicalType: view
+    quality:
+      - {id: conversions_raw_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: conversions_raw_pk, type: library, metric: duplicateValues, arguments: {properties: [conversion_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: conversion_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Key of the message."}
+      - {name: order_id, logicalType: string, required: true, classification: internal, description: "Order of the web shop; not unique here."}
+      - {name: visitor_id, logicalType: integer, required: true, classification: confidential, description: "Visitor in the analytics tool. It stays in staging."}
+      - {name: converted_at, logicalType: timestamp, required: true, classification: internal, description: "Time of the order in UTC."}
+      - {name: conversion_date, logicalType: date, required: true, classification: internal, description: "Business date of the order in Vietnam (UTC+7)."}
+      - {name: revenue, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Value of the order, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.marketing.stg_mktdb__conversion
+  - property: harness.retentionClass
+    value: standard_3y

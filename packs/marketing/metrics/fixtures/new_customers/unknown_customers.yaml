@@ -1,0 +1,15 @@
+# Edge case: is_new_customer is null when the shop does not know the customer, for example a guest order.
+# 2026-03-05: 1 true, 2 null, 3 false -> 1 (with null as new it would be 2)
+# 2026-03-06: only null and false -> nothing qualifies -> no row, not 0
+description: >-
+  A customer who is not known is not counted as new.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-03-05T02:00:00Z", conversion_date: "2026-03-05", revenue: 450000, currency_code: VND, is_new_customer: true, last_campaign_code: CP001, last_campaign_touch_at: "2026-03-04T02:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-03-05T03:00:00Z", conversion_date: "2026-03-05", revenue: 200000, currency_code: VND, is_new_customer: null, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-03-05T04:00:00Z", conversion_date: "2026-03-05", revenue: 350000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 103}
+    - {order_id: WEB-000004, converted_at: "2026-03-06T02:00:00Z", conversion_date: "2026-03-06", revenue: 150000, currency_code: VND, is_new_customer: null, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 104}
+    - {order_id: WEB-000005, converted_at: "2026-03-06T03:00:00Z", conversion_date: "2026-03-06", revenue: 250000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 105}
+expected:
+  - {conversion_date: "2026-03-05", new_customers: 1}
+tolerance: {abs: 0}

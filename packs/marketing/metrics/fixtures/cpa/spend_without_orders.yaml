@@ -1,0 +1,27 @@
+# Edge case: one part is missing.
+# 2026-03-01: 50 USD spent, no order -> null, no error and not 0
+# 2026-04-01: 1 attributed order, no spend -> null (0 would say that the order was free)
+# 2026-05-01: 50 USD spent, 1 order without a campaign touch -> no attributed order -> null
+# 2026-06-01: 50 x 25500 = 1275000; 1 attributed order -> 1275000
+description: >-
+  A month with spend and no attributed order, or with orders and no spend, has no cost per order.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-03-10", campaign_code: CP001, spend_amount: 50.00, currency_code: USD, impressions: 20000, clicks: 150}
+    - {spend_date: "2026-05-10", campaign_code: CP001, spend_amount: 50.00, currency_code: USD, impressions: 20000, clicks: 150}
+    - {spend_date: "2026-06-10", campaign_code: CP001, spend_amount: 50.00, currency_code: USD, impressions: 20000, clicks: 150}
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-04-10T03:00:00Z", conversion_date: "2026-04-10", revenue: 500000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-04-10T02:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-05-10T03:00:00Z", conversion_date: "2026-05-10", revenue: 500000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-06-10T03:00:00Z", conversion_date: "2026-06-10", revenue: 500000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-06-10T02:00:00Z", visitor_id: 103}
+  fx_rates:
+    - {rate_date: "2026-03-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25250}
+    - {rate_date: "2026-04-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25300}
+    - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+    - {rate_date: "2026-06-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25500}
+expected:
+  - {period_start: "2026-03-01", cpa: null}
+  - {period_start: "2026-04-01", cpa: null}
+  - {period_start: "2026-05-01", cpa: null}
+  - {period_start: "2026-06-01", cpa: 1275000}
+tolerance: {abs: 0}

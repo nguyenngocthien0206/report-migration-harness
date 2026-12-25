@@ -1,0 +1,15 @@
+# MKT-002: the additive mart whose columns name the pack metrics.
+id: tr.mart.marketing.channel_conversions_daily
+layer: mart
+pattern: select
+description: Orders and their value by day and channel.
+output:
+  contract: mart.marketing.channel_conversions_daily
+  name: mart_channel_conversions_daily
+inputs:
+  order_channels: in.marketing.order_channels
+sql: mart_channel_conversions_daily.sql
+materialization: table
+grain: [conversion_date, channel]
+owner: marketing-owner@example.com
+binding_hints: {}

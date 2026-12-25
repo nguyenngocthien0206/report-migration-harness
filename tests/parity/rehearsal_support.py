@@ -1,10 +1,10 @@
 """The way of a migration from `inventoried` to `implemented` through G1 and G2, on a copy.
 
-Solved when (`industry-packs`, `telco-pack`): the migrations "are `implemented`, with valid G1 and
-G2 records". Only the owner signs the real ones, once, at the end. This rehearses it on a copy of
-the repository with a synthetic owner and a throwaway key: the same files, only `harness` commands
-and signed commits, so a missing analysis, legacy contract or control figure shows up before the
-owner sits down to sign.
+Solved when (`industry-packs`, `telco-pack`, `marketing-pack`): the migrations "are `implemented`,
+with valid G1 and G2 records". Only the owner signs the real ones, once, at the end. This rehearses
+it on a copy of the repository with a synthetic owner and a throwaway key: the same files, only
+`harness` commands and signed commits, so a missing analysis, legacy contract or control figure
+shows up before the owner sits down to sign.
 
 The order follows from the control figures. V1 refuses a figure that nobody signed (REC-003) and
 stops the run, and `ingestion_ready` asks for a green run, so the owner signs G2 at `analyzed`,
@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
-from estate_project import Done, Project, Results, parallel
+from estate_project import Done, Project, Results, demo_api, parallel
 from root_migrations import ROOT
 from verify_support import as_drafts, evidence, folder_of, harness, setup, statuses, steps, verify
 
@@ -189,14 +189,16 @@ class RehearsalChecks:
         (base.root / "governance" / "roles.yaml").write_text(SOLO_ROLES, encoding="utf-8")
         (base.root / "governance" / "principals.yaml").write_text(SOLO_PRINCIPALS, encoding="utf-8")
         (base.root / ALLOWED_SIGNERS).write_text(signer_line(SOLO_EMAIL, key), encoding="utf-8")
-        commit(base.root, None, "a synthetic owner")
 
         def rehearse(migration: str) -> Story:
             copy = base.copy(base.root.with_name(migration.lower()))
             return walk(Story(copy, migration), key)
 
         jobs = {name: (lambda name=name: rehearse(name)) for name in self.migrations}
-        yield parallel(jobs, workers=3)
+        with demo_api(base):  # MKT-001 and MKT-002 read the touchpoints from it
+            commit(base.root, None, "a synthetic owner")
+            done = parallel(jobs, workers=3)
+        yield done
 
     def test_the_owner_can_take_the_migration_to_implemented(
         self, stories: Results[str, Story], migration: str

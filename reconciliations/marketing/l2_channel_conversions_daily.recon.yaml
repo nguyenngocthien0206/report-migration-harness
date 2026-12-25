@@ -1,0 +1,13 @@
+# Written by hand: the channel is no column of the pack entity, so the harness cannot derive this one.
+id: rec.l2.marketing.channel_conversions_daily
+level: L2
+description: Orders and their value by day and channel tie out to the daily mart.
+owner: marketing-owner@example.com
+severity: high
+left: {ref: in.marketing.order_channels}
+right: {ref: mart.marketing.channel_conversions_daily}
+grain: [conversion_date, channel]
+counts: false
+measures:
+  - {name: order_count, left_expr: "count(*)", right_expr: "sum(order_count)"}
+  - {name: revenue, left_expr: "sum(revenue)", right_expr: "sum(revenue)"}

@@ -8,7 +8,7 @@ in a DuckDB file per fixture under the work folder.
 from __future__ import annotations
 
 import shutil
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -24,6 +24,7 @@ from harness.interfaces import ExecContext
 
 PLATFORM = "duckdb"
 LAYER = "semantic"
+FIXTURE_SCHEMA = "main"
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,10 +105,14 @@ def check_bindings(names: Sequence[str]) -> None:
 
 
 def render_metric(
-    project: Project, metric: ResolvedMetric, binding: str, out: Path
+    project: Project,
+    metric: ResolvedMetric,
+    binding: str,
+    out: Path,
+    relations: Mapping[str, str] | None = None,
 ) -> tuple[Any, SemanticJob]:
     """Render one metric with one binding into `out`, a fresh folder; return the binding and job."""
-    job = semantic_job(project, metric, PLATFORM)
+    job = semantic_job(project, metric, PLATFORM, relations)
     tool = load(LAYER, binding)()
     _clear(tool, out, binding)
     tool.render(job.model_dump(mode="json"), {"name": PLATFORM}, out)
@@ -153,9 +158,12 @@ def test_metrics(
     report = MetricsReport(tuple(bindings))
     for metric in metrics:
         found: dict[str, dict[str, list[Row]]] = {}
+        # With the schema: DuckDB looks for the tables of a view in the schema of the view first,
+        # so a view `metrics.conversions` that reads `conversions` would read itself.
+        tables = {name: f"{FIXTURE_SCHEMA}.{name}" for name in metric.entities()}
         for binding in bindings:
             folder = work / binding / f"{metric.pack}__{metric.metric.id}"
-            tool, job = render_metric(project, metric, binding, folder / "render")
+            tool, job = render_metric(project, metric, binding, folder / "render", tables)
             for fixture in metric.fixtures:
                 database = folder / "data" / f"{fixture.case}.duckdb"
                 rows = run_fixture(project, tool, folder / "render", job, fixture, database)

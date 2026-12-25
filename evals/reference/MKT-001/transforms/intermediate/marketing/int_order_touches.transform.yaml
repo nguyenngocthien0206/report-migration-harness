@@ -1,0 +1,17 @@
+# Shared by MKT-001 and MKT-002: every order once, with the touches that can explain it.
+id: tr.intermediate.marketing.int_order_touches
+layer: intermediate
+pattern: select
+description: One row per order with its last campaign touch, its last touch of a channel and its last direct visit.
+output:
+  contract: in.marketing.order_touches
+  name: int_order_touches
+inputs:
+  conversions: in.marketing.conversions_raw
+  touchpoints: in.marketing.touchpoints
+  campaigns: in.marketing.campaigns
+sql: int_order_touches.sql
+materialization: table
+grain: [order_id]
+owner: marketing-owner@example.com
+binding_hints: {}

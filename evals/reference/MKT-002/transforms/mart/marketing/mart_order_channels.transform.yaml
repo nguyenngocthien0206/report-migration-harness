@@ -1,0 +1,15 @@
+# MKT-002: one row per order, the grain at which the report is compared with the legacy one.
+id: tr.mart.marketing.order_channels
+layer: mart
+pattern: select
+description: Orders with the channel that is credited with them.
+output:
+  contract: mart.marketing.order_channels
+  name: mart_order_channels
+inputs:
+  order_channels: in.marketing.order_channels
+sql: mart_order_channels.sql
+materialization: table
+grain: [order_id]
+owner: marketing-owner@example.com
+binding_hints: {}

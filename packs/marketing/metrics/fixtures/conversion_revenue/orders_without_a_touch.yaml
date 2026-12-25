@@ -1,0 +1,15 @@
+# Edge case: which orders count. Every order does, whatever led to it.
+# 2026-03-05: 450000 (touch 1 day old) + 200000 (no touch) + 350000 (touch 40 days old) = 1000000
+# 2026-03-07: one order paid in full with a voucher -> 0
+description: >-
+  Orders without a campaign and orders after an old touch are part of the revenue.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-03-05T02:00:00Z", conversion_date: "2026-03-05", revenue: 450000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-03-04T02:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-03-05T03:00:00Z", conversion_date: "2026-03-05", revenue: 200000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-03-05T04:00:00Z", conversion_date: "2026-03-05", revenue: 350000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-01-24T04:00:00Z", visitor_id: 103}
+    - {order_id: WEB-000004, converted_at: "2026-03-07T02:00:00Z", conversion_date: "2026-03-07", revenue: 0, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-03-06T02:00:00Z", visitor_id: 104}
+expected:
+  - {conversion_date: "2026-03-05", conversion_revenue: 1000000}
+  - {conversion_date: "2026-03-07", conversion_revenue: 0}
+tolerance: {abs: 0}

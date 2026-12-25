@@ -1,0 +1,16 @@
+# Boundary: the same spend and impressions on both sides of a month edge, with two rates, rounded to 2 decimals.
+# 2026-01-31: 60 x 25000 = 1500000; x 1000 / 35000 = 42857.142... -> 42857.14
+# 2026-02-01: 60 x 25100 = 1506000; x 1000 / 35000 = 43028.571... -> 43028.57
+description: >-
+  The cost in VND changes at the month edge although the cost in USD does not.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-01-31", campaign_code: CP001, spend_amount: 60.00, currency_code: USD, impressions: 35000, clicks: 300}
+    - {spend_date: "2026-02-01", campaign_code: CP001, spend_amount: 60.00, currency_code: USD, impressions: 35000, clicks: 300}
+  fx_rates:
+    - {rate_date: "2026-01-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25000}
+    - {rate_date: "2026-02-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25100}
+expected:
+  - {spend_date: "2026-01-31", cpm: 42857.14}
+  - {spend_date: "2026-02-01", cpm: 43028.57}
+tolerance: {abs: 0}

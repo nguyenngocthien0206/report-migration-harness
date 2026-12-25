@@ -1,0 +1,59 @@
+# packs/marketing/metrics/attributed_conversions.yaml - canonical, tool-neutral definition (D-004).
+id: attributed_conversions
+version: 1.0.0
+type: simple
+entity: conversions
+name_en: Attributed conversions
+name_vi: Số chuyển đổi gán cho lượt chạm cuối
+description_en: >-
+  Number of orders whose last campaign touch was at most lookback_days before the order, by the local business
+  date of the order.
+description_vi: >-
+  Số đơn hàng có lượt chạm chiến dịch gần nhất cách thời điểm đặt hàng không quá lookback_days ngày, tính theo
+  ngày nghiệp vụ tại địa phương của đơn hàng.
+measure: {agg: count, expr: order_id}
+filters:
+  - "last_campaign_touch_at >= timestamp_add('day', -:lookback_days, converted_at)"
+time_dimension: conversion_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    Last touch: the whole order goes to the last campaign before it. First touch gives it to the campaign that
+    brought the visitor in, and multi-touch divides it among all of them; both need the full history of
+    touches and give another split between campaigns.
+  - >-
+    The lookback is 7 days by default. 28 and 30 days are also common, give more orders to campaigns, and are
+    set with lookback_days. Two reports compare only with the same lookback.
+  - >-
+    The lookback is exact time, 7 times 24 hours. A touch exactly 7 days before the order counts, one minute
+    more does not. A touch at the moment of the order counts.
+  - >-
+    The last touch is the last visit from a campaign. Direct visits after it are ignored, so an order after a
+    campaign and then a direct visit belongs to the campaign. Reports that let a direct visit win attribute
+    less.
+  - >-
+    Ads that were seen and not clicked are no touch. Platforms often count such orders for themselves, and
+    several platforms can count the same order, so their totals are higher.
+  - >-
+    Set lookback_days here and in attributed_revenue to the same value, otherwise cpa and roas speak of
+    different orders.
+  - >-
+    Each order counts once, so the values of all campaigns add up to the total.
+  - >-
+    The order counts on its own day, not on the day of the touch.
+  - >-
+    A day with orders and none of them attributed gives no row, not a zero.
+parameters:
+  lookback_days:
+    type: integer
+    default: 7
+    description: Days between the last campaign touch and the order, at most. A day is 24 hours.
+fixtures:
+  - fixtures/attributed_conversions/basic.yaml
+  - fixtures/attributed_conversions/local_month_boundary.yaml
+  - fixtures/attributed_conversions/lookback_edge.yaml
+  - fixtures/attributed_conversions/direct_visits_and_no_touch.yaml
+synonyms_en: [last-touch conversions, last-click conversions, orders from campaigns, attributed orders]
+synonyms_vi: [số đơn gán cho chiến dịch, chuyển đổi theo lượt chạm cuối, số đơn từ quảng cáo]
+owner_sme: marketing-sme@example.com

@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import nullcontext
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -25,7 +26,7 @@ from typing import Any
 import duckdb
 import jsonschema
 import pytest
-from estate_project import FOLDERS, Done, Project, create
+from estate_project import FOLDERS, Done, Project, create, demo_api
 from estate_support import ROOT
 
 from harness.core.artifacts.evidence import Evidence
@@ -230,15 +231,18 @@ def as_drafts(target: Path, *, figures: bool = False) -> None:
 
 
 def workspace(
-    factory: pytest.TempPathFactory, name: str, *, drafts: bool = True
+    factory: pytest.TempPathFactory, name: str, *, drafts: bool = True, api: bool = False
 ) -> Iterator[Project]:
     """A loaded project for one module; its folder, copies included, goes when the module ends.
 
     Without `drafts`, the migrations keep the states and the sign-off records of the repository.
+    With `api`, the web analytics API of the demo runs on a free port, for the copies as well.
     """
     folder = factory.mktemp(name)
     try:
-        yield setup(folder / "pristine", drafts=drafts)
+        project = setup(folder / "pristine", drafts=drafts)
+        with demo_api(project) if api else nullcontext():
+            yield project
     finally:
         shutil.rmtree(folder, ignore_errors=True)
 

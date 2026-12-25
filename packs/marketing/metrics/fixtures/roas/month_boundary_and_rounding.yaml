@@ -1,0 +1,24 @@
+# Boundary: month edge and timezone edge, two rates, rounded to 4 decimals. Asia/Ho_Chi_Minh (UTC+7).
+#   May:  spend 100 x 25400 = 2540000; revenue 3000000 + 1000000 (2026-05-31T16:59:59Z = 23:59:59 local) = 4000000
+#   June: spend 100 x 25500 = 2550000; revenue 2000000 (2026-05-31T17:00:00Z = 00:00 local on 06-01)
+#         + 40 USD x 25500 = 1020000 -> 3020000
+# 2026-05-01: 4000000 / 2540000 = 1.57480... -> 1.5748
+# 2026-06-01: 3020000 / 2550000 = 1.18431... -> 1.1843
+description: >-
+  Spend and revenue of each local month are converted with the rate of that month.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-05-31", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 40000, clicks: 300}
+    - {spend_date: "2026-06-01", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 40000, clicks: 300}
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-05-20T03:00:00Z", conversion_date: "2026-05-20", revenue: 3000000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-20T02:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-05-31T16:59:59Z", conversion_date: "2026-05-31", revenue: 1000000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-31T02:00:00Z", visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-05-31T17:00:00Z", conversion_date: "2026-06-01", revenue: 2000000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-31T02:00:00Z", visitor_id: 103}
+    - {order_id: WEB-000004, converted_at: "2026-06-02T03:00:00Z", conversion_date: "2026-06-02", revenue: 40.00, currency_code: USD, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-06-02T02:00:00Z", visitor_id: 104}
+  fx_rates:
+    - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+    - {rate_date: "2026-06-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25500}
+expected:
+  - {period_start: "2026-05-01", roas: 1.5748}
+  - {period_start: "2026-06-01", roas: 1.1843}
+tolerance: {abs: 0}

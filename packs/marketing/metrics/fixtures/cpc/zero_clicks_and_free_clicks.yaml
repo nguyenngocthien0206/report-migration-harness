@@ -1,0 +1,15 @@
+# Edge case: zeros in both parts. Rate of 2026-03-01: 25250.
+# 2026-03-05: 5 USD (billed per impression), 0 clicks -> null, no error
+# 2026-03-06: 0 USD (paid with a voucher), 20 clicks -> 0 / 20 = 0
+description: >-
+  Spend without a click gives null; clicks without spend give 0.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-03-05", campaign_code: CP004, spend_amount: 5.00, currency_code: USD, impressions: 1500, clicks: 0}
+    - {spend_date: "2026-03-06", campaign_code: CP001, spend_amount: 0.00, currency_code: USD, impressions: 900, clicks: 20}
+  fx_rates:
+    - {rate_date: "2026-03-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25250}
+expected:
+  - {spend_date: "2026-03-05", cpc: null}
+  - {spend_date: "2026-03-06", cpc: 0}
+tolerance: {abs: 0}

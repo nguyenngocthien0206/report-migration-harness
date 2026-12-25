@@ -1,6 +1,6 @@
 # `marketing-pack`: Marketing migrations start from a blank page
 
-- **Status:** open
+- **Status:** solved
 - **Depends on:** [`industry-packs`](industry-packs.md)
 - **SPEC:** 15.4, 15.5, 11, 25; D-038
 
@@ -32,3 +32,6 @@ Spend is in USD and revenue in VND: a ROAS that mixes them, or takes the rate of
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-25: the owner approved the pack, three late additions included, and signed G1 and G2 and marked the problem solved. MKT-001 and MKT-002 are `implemented`, V1 to V9 and V13 green at the root. Left for later problems: `verified` (V10 to V12, V14), the SPEC wording proposed in Q-121 to Q-126.
+- 2026-12-25: built `marketing` 1.0.0 (14 metrics, 5 reference entities, glossary, checks, parity profiles), currency conversion in metrics for both semantic bindings, `timestamp_add`, `legacy.oracle.deduplicate`, measures that a formula of the workbook adds, V4 for file and API sources, hints for a wrong rate and a changed lookback; MKT-001 and MKT-002 from source to mart with reference solutions, seven wrong transforms (six for the quirks, one for a missing rate), L2 recons and one control figure each. spec-guardian blocked once, then passed with follow-ups; all fixed with tests or recorded. The full suite then found two more gaps, both fixed: a misspelled measure with an expression passed, and a wrong transform could not expect a rule of V8.
+- 2026-12-25: plan approved. Owner decisions: the duplicate orders that the macro of MKT-002 removes are declared in `legacy.oracle`; a period with an amount that has no rate has no converted total; the transform finds the last touch and the metric filters it by a number of days; the goal is `implemented`, with G1 and G2 of both migrations signed in one go at the end. Status in-progress.

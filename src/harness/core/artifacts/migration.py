@@ -142,13 +142,18 @@ class WorkbookSnapshot(Model):
 
 
 class Oracle(Model):
-    """Where the legacy numbers come from (6.6)."""
+    """Where the legacy numbers come from (6.6).
+
+    `deduplicate` lists the result columns by which the report removes repeated rows outside SQL,
+    like "Remove duplicates" in Excel (Q-122).
+    """
 
     mode: Literal["live", "emulated", "snapshot", "workbook_snapshot"]
     snapshot: Text | None = None
     sha256: Sha256 | None = None
     emulation: Text | None = None
     postfilter: Text | None = None
+    deduplicate: Annotated[list[Text], Field(min_length=1)] | None = None
     workbook_snapshot: WorkbookSnapshot | None = None
 
     @model_validator(mode="after")

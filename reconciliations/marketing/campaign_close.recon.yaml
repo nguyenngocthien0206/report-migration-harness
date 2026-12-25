@@ -1,0 +1,13 @@
+# Written by hand: control figures come from the business (SPEC 25.3). No parity case has this month.
+id: rec.l4.marketing.campaign_close
+level: L4
+description: Spend in VND and attributed revenue by campaign equal the campaign close of the month.
+owner: marketing-owner@example.com
+severity: critical
+left: {ref: mart.marketing.campaign_roas_monthly, filter: "report_month = '2026-04'"}
+right: {ref: reconciliations/control_figures/campaign_close/2026-04.yaml}
+grain: [report_month, campaign_code]
+counts: false
+measures:
+  - {name: spend, left_expr: sum(spend), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}
+  - {name: attributed_revenue, left_expr: sum(attributed_revenue), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}

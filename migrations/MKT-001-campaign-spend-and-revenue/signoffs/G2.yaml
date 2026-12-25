@@ -1,0 +1,157 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G2
+migration: MKT-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-25T09:48:15Z'
+review_bundle: build/signoff/MKT-001/G2/
+approvals:
+- role: data_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T09:48:21Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.marketing.ad_spend_daily.odcs.yaml
+    sha256: 676d0f5ac9b7ea9d8dd183329147718aa0baba7bdfc4008d0a8e021e47125ac9
+  - path: catalog/contracts/input/in.marketing.campaign_spend.odcs.yaml
+    sha256: 58db5a4e874d35c335d026280e7a964a375a4085f296d288e996f9b46ec2ed6b
+  - path: catalog/contracts/input/in.marketing.campaigns.odcs.yaml
+    sha256: 36b9e4b2a2e30e4588c1252d66001a617fa96fb0354ede7360eb7ae314bafe7c
+  - path: catalog/contracts/input/in.marketing.conversions_raw.odcs.yaml
+    sha256: bc85d24123d04d3e75906a9a33c4fb85b225ce22a12297747e489f8e2e2ac456
+  - path: catalog/contracts/input/in.marketing.fx_rates.odcs.yaml
+    sha256: a542785114e2ae47efdc72e94e774bd4f6bbf6e2995f1945a85a25e5b919a5f3
+  - path: catalog/contracts/input/in.marketing.order_touches.odcs.yaml
+    sha256: 8f12ae18c283414f311e28781dc48a15bba59d0aba18dfb1bd68d3e8204f7bf9
+  - path: catalog/contracts/input/in.marketing.touchpoints.odcs.yaml
+    sha256: c1d7b4275230f1a0a101b4c484bc711a2d28c5b2eec8fa245afe6434f95cb0e1
+  - path: catalog/contracts/landing/land.marketing.ad_spend.odcs.yaml
+    sha256: 249d00c20bfcad2d0ca312f049fc25bd7a1bdb183d747e61bc863cd6c6412cad
+  - path: catalog/contracts/landing/land.marketing.campaign.odcs.yaml
+    sha256: 1d5ee19b86f19c643e1ceb24f89f24d0dfb13eabe22e4be43357b1c5b7fd39b3
+  - path: catalog/contracts/landing/land.marketing.conversion.odcs.yaml
+    sha256: aaa07ce893599f777dadda046860473eb9161105302cd794f08a41ddfad8bd9b
+  - path: catalog/contracts/landing/land.marketing.touchpoint.odcs.yaml
+    sha256: 5fcd416e7940226935f09d9a13886300797e78f87795816e38700898aa0e2ae2
+  - path: catalog/contracts/system/sys.marketing.ad_spend_file.odcs.yaml
+    sha256: b383fa3a6f7e480d4b60598906c491f09d09340daaf92cb35004d321bdd53a06
+  - path: catalog/contracts/system/sys.marketing.campaign.odcs.yaml
+    sha256: 1d0cb35a65679961868549f5d245d7636eaa8a69fe1c324a98ba54e0d2c53b79
+  - path: catalog/contracts/system/sys.marketing.conversion.odcs.yaml
+    sha256: 2e6a3f78dfd8224cac1d501097de10270c7ef4d5181dde098519a4d01448c0b7
+  - path: catalog/contracts/system/sys.marketing.touchpoint.odcs.yaml
+    sha256: c7f32f019243d9cc75a847c2e8cd967ed0663b044a0d58d1dfc7e0da25d060e5
+  - path: catalog/contracts/target/mart.marketing.campaign_roas_monthly.odcs.yaml
+    sha256: 9f4c30e407710493ec8259d8e4b085039e2e8ae3349826e71565d6c64dd08e33
+  - path: ingestion/adspend_drop/ad_spend.ingest.yaml
+    sha256: 52f8f45f8e7741ff47d4e82401df9fd96edd7115c7d86149e31cd6e05f910958
+  - path: ingestion/mktdb/campaign.ingest.yaml
+    sha256: e9d028f940feb5aa1681610b9581a2cb45629b44c7c96ff3732318c1450a6742
+  - path: ingestion/mktdb/conversion.ingest.yaml
+    sha256: e2dd4569d05eed426c73bd8c4eb7273158502253daa47c467aa8c58026753d54
+  - path: ingestion/web_analytics_api/touchpoint.ingest.yaml
+    sha256: 9a8b25417ed374e49dba2652d9c49262300faf25fbd9dbbdce14994654608a52
+  - path: reconciliations/control_figures/campaign_close/2026-04.yaml
+    sha256: fa889120a3811af1feca68cad45d757c737af3af5490f5b9abb9460287cba0af
+  - path: reconciliations/marketing/campaign_close.recon.yaml
+    sha256: 37a43f3ed511a6ff5132a9fa02f875ba7a5b1e28f42e5f8a66d8bd12515304b3
+  - path: reconciliations/marketing/l2_campaign_revenue.recon.yaml
+    sha256: a6a2e913c1748c4d7251949e682240a782d447f8edba51862fb7790180295ba6
+  - path: reconciliations/marketing/l2_campaign_roas_monthly.recon.yaml
+    sha256: db2a6098ed09685ec6872219e651c02219d554f4ea13e75e5a4c9eb4129f1dd2
+  - path: reconciliations/marketing/l2_campaign_spend_status.recon.yaml
+    sha256: 55d10f9d6c9aae446e834305549b508b91d216fb3671e4babd1a2cfa18730cd7
+  - path: reconciliations/marketing/l2_order_touches.recon.yaml
+    sha256: 6713c4219b6552bdd66d4efc7487496027701f745f71c51742deb219de6bc199
+  - path: transforms/staging/marketing/stg_adspend_drop__ad_spend.sql
+    sha256: 076a002b9e88490d267cda7300c17bf3b93af71ff545b36d104742a903b477c1
+  - path: transforms/staging/marketing/stg_adspend_drop__ad_spend.transform.yaml
+    sha256: 3103ade3f41c41f50d2773204ffdc6b7c1e4a5b406b059fff491bcd1935afccd
+  - path: transforms/staging/marketing/stg_mktdb__campaign.sql
+    sha256: 430dfe65a8dbac18024d96b5914cfe45f78aa54fabfcd57ce6b1f6c33a24f6a9
+  - path: transforms/staging/marketing/stg_mktdb__campaign.transform.yaml
+    sha256: 7c3ef9b2d9fdcc823a05da6056acb4dd2de5e59027ed4feb913241b00cd5a235
+  - path: transforms/staging/marketing/stg_mktdb__conversion.sql
+    sha256: 38f2d6044082854c48708dddd9a113e48e7977ad1f20fd6d66a503abee29d0c6
+  - path: transforms/staging/marketing/stg_mktdb__conversion.transform.yaml
+    sha256: a1eed901e093b780e8dc88ef589829d05d2055fa2decb48338467a5406ad74bc
+  - path: transforms/staging/marketing/stg_web_analytics_api__touchpoint.sql
+    sha256: a43b2a1af96fbc1a0b4582bdb4e46082c042fbd0b065b177667bd9da3ce313b0
+  - path: transforms/staging/marketing/stg_web_analytics_api__touchpoint.transform.yaml
+    sha256: affa890eadb03ca79471fdb3b174de48c9b1fbd4c3e66d1a10c80a0217edd774
+- role: platform_owner
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-25T09:48:26Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: catalog/contracts/input/in.marketing.ad_spend_daily.odcs.yaml
+    sha256: 676d0f5ac9b7ea9d8dd183329147718aa0baba7bdfc4008d0a8e021e47125ac9
+  - path: catalog/contracts/input/in.marketing.campaign_spend.odcs.yaml
+    sha256: 58db5a4e874d35c335d026280e7a964a375a4085f296d288e996f9b46ec2ed6b
+  - path: catalog/contracts/input/in.marketing.campaigns.odcs.yaml
+    sha256: 36b9e4b2a2e30e4588c1252d66001a617fa96fb0354ede7360eb7ae314bafe7c
+  - path: catalog/contracts/input/in.marketing.conversions_raw.odcs.yaml
+    sha256: bc85d24123d04d3e75906a9a33c4fb85b225ce22a12297747e489f8e2e2ac456
+  - path: catalog/contracts/input/in.marketing.fx_rates.odcs.yaml
+    sha256: a542785114e2ae47efdc72e94e774bd4f6bbf6e2995f1945a85a25e5b919a5f3
+  - path: catalog/contracts/input/in.marketing.order_touches.odcs.yaml
+    sha256: 8f12ae18c283414f311e28781dc48a15bba59d0aba18dfb1bd68d3e8204f7bf9
+  - path: catalog/contracts/input/in.marketing.touchpoints.odcs.yaml
+    sha256: c1d7b4275230f1a0a101b4c484bc711a2d28c5b2eec8fa245afe6434f95cb0e1
+  - path: catalog/contracts/landing/land.marketing.ad_spend.odcs.yaml
+    sha256: 249d00c20bfcad2d0ca312f049fc25bd7a1bdb183d747e61bc863cd6c6412cad
+  - path: catalog/contracts/landing/land.marketing.campaign.odcs.yaml
+    sha256: 1d5ee19b86f19c643e1ceb24f89f24d0dfb13eabe22e4be43357b1c5b7fd39b3
+  - path: catalog/contracts/landing/land.marketing.conversion.odcs.yaml
+    sha256: aaa07ce893599f777dadda046860473eb9161105302cd794f08a41ddfad8bd9b
+  - path: catalog/contracts/landing/land.marketing.touchpoint.odcs.yaml
+    sha256: 5fcd416e7940226935f09d9a13886300797e78f87795816e38700898aa0e2ae2
+  - path: catalog/contracts/system/sys.marketing.ad_spend_file.odcs.yaml
+    sha256: b383fa3a6f7e480d4b60598906c491f09d09340daaf92cb35004d321bdd53a06
+  - path: catalog/contracts/system/sys.marketing.campaign.odcs.yaml
+    sha256: 1d0cb35a65679961868549f5d245d7636eaa8a69fe1c324a98ba54e0d2c53b79
+  - path: catalog/contracts/system/sys.marketing.conversion.odcs.yaml
+    sha256: 2e6a3f78dfd8224cac1d501097de10270c7ef4d5181dde098519a4d01448c0b7
+  - path: catalog/contracts/system/sys.marketing.touchpoint.odcs.yaml
+    sha256: c7f32f019243d9cc75a847c2e8cd967ed0663b044a0d58d1dfc7e0da25d060e5
+  - path: catalog/contracts/target/mart.marketing.campaign_roas_monthly.odcs.yaml
+    sha256: 9f4c30e407710493ec8259d8e4b085039e2e8ae3349826e71565d6c64dd08e33
+  - path: ingestion/adspend_drop/ad_spend.ingest.yaml
+    sha256: 52f8f45f8e7741ff47d4e82401df9fd96edd7115c7d86149e31cd6e05f910958
+  - path: ingestion/mktdb/campaign.ingest.yaml
+    sha256: e9d028f940feb5aa1681610b9581a2cb45629b44c7c96ff3732318c1450a6742
+  - path: ingestion/mktdb/conversion.ingest.yaml
+    sha256: e2dd4569d05eed426c73bd8c4eb7273158502253daa47c467aa8c58026753d54
+  - path: ingestion/web_analytics_api/touchpoint.ingest.yaml
+    sha256: 9a8b25417ed374e49dba2652d9c49262300faf25fbd9dbbdce14994654608a52
+  - path: reconciliations/control_figures/campaign_close/2026-04.yaml
+    sha256: fa889120a3811af1feca68cad45d757c737af3af5490f5b9abb9460287cba0af
+  - path: reconciliations/marketing/campaign_close.recon.yaml
+    sha256: 37a43f3ed511a6ff5132a9fa02f875ba7a5b1e28f42e5f8a66d8bd12515304b3
+  - path: reconciliations/marketing/l2_campaign_revenue.recon.yaml
+    sha256: a6a2e913c1748c4d7251949e682240a782d447f8edba51862fb7790180295ba6
+  - path: reconciliations/marketing/l2_campaign_roas_monthly.recon.yaml
+    sha256: db2a6098ed09685ec6872219e651c02219d554f4ea13e75e5a4c9eb4129f1dd2
+  - path: reconciliations/marketing/l2_campaign_spend_status.recon.yaml
+    sha256: 55d10f9d6c9aae446e834305549b508b91d216fb3671e4babd1a2cfa18730cd7
+  - path: reconciliations/marketing/l2_order_touches.recon.yaml
+    sha256: 6713c4219b6552bdd66d4efc7487496027701f745f71c51742deb219de6bc199
+  - path: transforms/staging/marketing/stg_adspend_drop__ad_spend.sql
+    sha256: 076a002b9e88490d267cda7300c17bf3b93af71ff545b36d104742a903b477c1
+  - path: transforms/staging/marketing/stg_adspend_drop__ad_spend.transform.yaml
+    sha256: 3103ade3f41c41f50d2773204ffdc6b7c1e4a5b406b059fff491bcd1935afccd
+  - path: transforms/staging/marketing/stg_mktdb__campaign.sql
+    sha256: 430dfe65a8dbac18024d96b5914cfe45f78aa54fabfcd57ce6b1f6c33a24f6a9
+  - path: transforms/staging/marketing/stg_mktdb__campaign.transform.yaml
+    sha256: 7c3ef9b2d9fdcc823a05da6056acb4dd2de5e59027ed4feb913241b00cd5a235
+  - path: transforms/staging/marketing/stg_mktdb__conversion.sql
+    sha256: 38f2d6044082854c48708dddd9a113e48e7977ad1f20fd6d66a503abee29d0c6
+  - path: transforms/staging/marketing/stg_mktdb__conversion.transform.yaml
+    sha256: a1eed901e093b780e8dc88ef589829d05d2055fa2decb48338467a5406ad74bc
+  - path: transforms/staging/marketing/stg_web_analytics_api__touchpoint.sql
+    sha256: a43b2a1af96fbc1a0b4582bdb4e46082c042fbd0b065b177667bd9da3ce313b0
+  - path: transforms/staging/marketing/stg_web_analytics_api__touchpoint.transform.yaml
+    sha256: affa890eadb03ca79471fdb3b174de48c9b1fbd4c3e66d1a10c80a0217edd774
+status: approved

@@ -1,0 +1,15 @@
+# Staging of the landed dbo.Campaign, for MKT-001 and MKT-002.
+id: tr.staging.marketing.stg_mktdb__campaign
+layer: staging
+pattern: select
+description: Clean dbo.Campaign - rename.
+output:
+  contract: in.marketing.campaigns
+  name: stg_mktdb__campaign
+inputs:
+  campaign: land.marketing.campaign
+sql: stg_mktdb__campaign.sql
+materialization: view
+grain: [campaign_id]
+owner: marketing-owner@example.com
+binding_hints: {}

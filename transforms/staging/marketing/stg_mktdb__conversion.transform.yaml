@@ -1,0 +1,15 @@
+# Staging of the landed dbo.Conversion, for MKT-001 and MKT-002.
+id: tr.staging.marketing.stg_mktdb__conversion
+layer: staging
+pattern: select
+description: Clean dbo.Conversion - rename, cast, and turn the local time into UTC.
+output:
+  contract: in.marketing.conversions_raw
+  name: stg_mktdb__conversion
+inputs:
+  conversion: land.marketing.conversion
+sql: stg_mktdb__conversion.sql
+materialization: view
+grain: [conversion_id]
+owner: marketing-owner@example.com
+binding_hints: {}

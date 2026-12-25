@@ -1,0 +1,20 @@
+# Boundary: the end of the lookback of 7 days, in exact time. Every order is placed at 2026-06-15T09:00:00Z.
+#   1: touch 2026-06-08T09:00:00Z, exactly 7 x 24 hours before -> in
+#   2: touch 2026-06-08T08:59:00Z, one minute more -> out, although the dates are 7 days apart as well
+#   3: touch 2026-06-08T09:01:00Z, one minute less -> in
+#   4: touch 2026-06-15T09:00:00Z, the moment of the order -> in
+#   5: touch 2026-05-26T09:00:00Z, 20 days before -> out, although a lookback of 30 days would take it
+# 2026-06-15: orders 1, 3 and 4 -> 3
+# Not expected: 4 when the lookback counts whole dates; 2 when its end is not included
+description: >-
+  A touch exactly 7 days before the order counts, a touch one minute earlier does not.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-06-15T09:00:00Z", conversion_date: "2026-06-15", revenue: 1000000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-06-08T09:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-06-15T09:00:00Z", conversion_date: "2026-06-15", revenue: 700000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-06-08T08:59:00Z", visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-06-15T09:00:00Z", conversion_date: "2026-06-15", revenue: 50000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-06-08T09:01:00Z", visitor_id: 103}
+    - {order_id: WEB-000004, converted_at: "2026-06-15T09:00:00Z", conversion_date: "2026-06-15", revenue: 200000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-06-15T09:00:00Z", visitor_id: 104}
+    - {order_id: WEB-000005, converted_at: "2026-06-15T09:00:00Z", conversion_date: "2026-06-15", revenue: 900000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-26T09:00:00Z", visitor_id: 105}
+expected:
+  - {conversion_date: "2026-06-15", attributed_conversions: 3}
+tolerance: {abs: 0}

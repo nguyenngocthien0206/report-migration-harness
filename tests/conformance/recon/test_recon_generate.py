@@ -74,6 +74,45 @@ def bad_name(project: Project) -> None:
     project.edit(MART_CONTRACT, lambda data: column(data, "order_count").update(name="Order_Count"))
 
 
+def converted(project: Project) -> None:
+    """Net revenue is in dollars, by a rate table that the pack ships."""
+    pack = "packs/retail-ecommerce"
+    columns = {
+        "rate_date": "date",
+        "from_currency": "string",
+        "to_currency": "string",
+        "rate_type": "string",
+        "rate": "number",
+    }
+    source = f"{pack}/reference-contracts/fx_rates.odcs.yaml"
+    contract = (project.root / f"{pack}/reference-contracts/orders.odcs.yaml").read_text("utf-8")
+    (project.root / source).write_text(contract, "utf-8")
+
+    def rates(data: Any) -> None:
+        data.update(id="ref.retail-ecommerce.fx_rates", name="fx_rates")
+        (table,) = data["schema"]
+        table["name"] = "fx_rates"
+        table["properties"] = [
+            {"name": name, "logicalType": kind, "required": True} for name, kind in columns.items()
+        ]
+
+    project.edit(source, rates)
+    project.edit(
+        f"{pack}/pack.yaml",
+        lambda data: data["provides"]["reference_contracts"].append("fx_rates"),
+    )
+    convert = {
+        "to": "USD",
+        "entity": "fx_rates",
+        "rate_type": "FIRST_DAY",
+        "rate_date": "month_start",
+    }
+    project.edit(
+        f"{pack}/metrics/net_revenue.yaml",
+        lambda data: data["currency"].update(convert=convert),
+    )
+
+
 def own_grain(project: Project) -> None:
     """The mart also splits by a number that nothing maps to the orders. It only counts them."""
 
@@ -104,6 +143,7 @@ MANUAL: dict[str, tuple[Callable[[Project], None], str, tuple[str, ...]]] = {
         L2,
         ("paying_customers", "count_distinct"),
     ),
+    "a conversion": (converted, L2, ("net_revenue", "convert")),
     "two implementers": (
         second_implementer,
         L2,

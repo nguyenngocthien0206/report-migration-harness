@@ -1,0 +1,69 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.marketing.mkt_001_usp_export_campaign_spend_revenue
+name: mkt_001_usp_export_campaign_spend_revenue
+version: 1.0.0
+status: deprecated
+domain: marketing
+description:
+  purpose: Result set of procedure dbo.usp_ExportCampaignSpendRevenue, pasted into the workbook "ROAS.xls".
+  limitations: >-
+    Runs on the OLTP database with NOLOCK. The spend is in USD and the revenue in VND. Two columns of formulas
+    in the workbook convert the spend with a rate that somebody types into the sheet "Ty gia", and divide.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+servers:
+  - server: mktdb-legacy
+    type: sqlserver
+    host: legacy-sql03                   # label only; the real address is the secret MKTDB_URL
+    database: MktDB
+    schema: dbo
+schema:
+  - name: usp_ExportCampaignSpendRevenue
+    physicalName: usp_ExportCampaignSpendRevenue
+    physicalType: query                  # a result set, not a table (Q-003)
+    properties:
+      - name: SpendMonth
+        logicalType: string
+        required: true
+        classification: internal
+        description: "The parameter @Month as 'YYYY-MM' (local dates)."
+      - name: CampaignCode
+        logicalType: string
+        required: true
+        classification: internal
+        description: "Code of the campaign. Drafts are left out, paused and ended campaigns are not."
+      - name: CampaignName
+        logicalType: string
+        required: true
+        classification: internal
+        description: "Name of the campaign."
+      - name: StatusCode
+        logicalType: string
+        required: true
+        classification: internal
+        description: "ACTIVE, PAUSED or ENDED, as it is today."
+      - name: SpendUSD
+        logicalType: number
+        required: true
+        classification: internal
+        description: "Ad spend of the month in USD, 0 without spend."
+      - name: RevenueVND
+        logicalType: number
+        required: true
+        classification: internal
+        description: "Value of the orders of the month whose last campaign touch in the 7 days before was this campaign, 0 without one."
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "MktDB.dbo.usp_ExportCampaignSpendRevenue#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/ROAS.xls"]

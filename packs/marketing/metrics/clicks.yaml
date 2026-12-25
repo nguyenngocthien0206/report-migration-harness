@@ -1,0 +1,34 @@
+# packs/marketing/metrics/clicks.yaml - canonical, tool-neutral definition (D-004).
+id: clicks
+version: 1.0.0
+type: simple
+entity: ad_spend_daily
+name_en: Clicks
+name_vi: Số lượt nhấp
+description_en: >-
+  Number of clicks on ads, as counted by the platforms, by the day of the platform report.
+description_vi: >-
+  Số lượt nhấp vào quảng cáo theo số đếm của các nền tảng, tính theo ngày trên báo cáo của nền tảng.
+measure: {agg: sum, expr: clicks}
+filters: []
+time_dimension: spend_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    It counts clicks, not visits. Some clicks never load the page, and one person can click twice, so web
+    analytics usually shows fewer visits than clicks.
+  - >-
+    Social platforms may count every click on the ad, such as on a like or a photo, beside clicks on the link.
+    The contract of the project says which of the two the column holds.
+  - >-
+    Platforms remove invalid clicks later, so a recent day can still go down.
+  - >-
+    A day with impressions and no click gives 0. A day without rows gives no row.
+fixtures:
+  - fixtures/clicks/basic.yaml
+  - fixtures/clicks/month_boundary.yaml
+  - fixtures/clicks/zero_and_missing_days.yaml
+synonyms_en: [ad clicks, link clicks, number of clicks]
+synonyms_vi: [lượt nhấp quảng cáo, lượt click, số click]
+owner_sme: marketing-sme@example.com

@@ -1,0 +1,80 @@
+# packs/marketing/checks/spend_without_rate.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: spend_without_rate
+title_en: Every month with spend has an exchange rate
+title_vi: Tháng nào có chi phí quảng cáo cũng có tỷ giá
+description_en: >-
+  Returns the months and currencies that have ad spend and no rate to the reporting currency, with the number
+  of rows and the amount waiting for the rate. The rate has to be of the right type and dated the first day of
+  the month. Without it the converted spend of the month is null, and so are cpc, cpm, cpa, roas and cac. The
+  usual cause is that nobody has entered the rate of the new month yet; another is a rate dated the first
+  working day instead of the first day. Spend in the reporting currency needs no rate.
+description_vi: >-
+  Trả về các tháng và loại tiền có chi phí quảng cáo nhưng chưa có tỷ giá sang đồng tiền báo cáo, kèm số dòng và
+  số tiền đang chờ tỷ giá. Tỷ giá phải đúng loại và ghi ngày đầu tiên của tháng. Thiếu tỷ giá thì chi phí quy đổi
+  của tháng là null, kéo theo cpc, cpm, cpa, roas và cac cũng null. Nguyên nhân thường gặp là chưa ai nhập tỷ giá
+  của tháng mới, hoặc tỷ giá được ghi theo ngày làm việc đầu tiên thay vì ngày đầu tháng. Chi phí tính bằng chính
+  đồng tiền báo cáo thì không cần tỷ giá.
+severity: error
+inputs:
+  ad_spend_daily: {spend_date: date, currency_code: string, spend_amount: number}
+  fx_rates: {rate_date: date, from_currency: string, to_currency: string, rate_type: string, rate: number}
+params:
+  reporting_currency: {type: string, default: VND, description: Currency the metrics convert to.}
+  rate_type: {type: string, default: FIRST_DAY, description: Type of the rate the metrics read.}
+sql: |
+  select
+    s.spend_month,
+    s.currency_code,
+    s.row_count,
+    s.spend_amount
+  from (
+    select
+      date_trunc('month', spend_date) as spend_month,
+      currency_code,
+      count(spend_date) as row_count,
+      sum(spend_amount) as spend_amount
+    from ad_spend_daily
+    group by date_trunc('month', spend_date), currency_code
+  ) as s
+  left join fx_rates as r
+    on r.rate_date = s.spend_month
+      and r.from_currency = s.currency_code
+      and r.to_currency = :reporting_currency
+      and r.rate_type = :rate_type
+  where s.currency_code <> :reporting_currency
+    and r.rate is null
+examples:
+  - description: May and June have a rate for USD; spend in VND needs none.
+    inputs:
+      ad_spend_daily:
+        - {spend_date: "2026-05-31", currency_code: USD, spend_amount: 100}
+        - {spend_date: "2026-06-01", currency_code: USD, spend_amount: 80}
+        - {spend_date: "2026-07-01", currency_code: VND, spend_amount: 500000}
+      fx_rates:
+        - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+        - {rate_date: "2026-06-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25500}
+    violations: 0
+  - description: >-
+      May has a rate. June has one of the type DAILY, one dated 06-02 and one to EUR, none that fits: one row
+      for its two days. EUR has no rate in May. 2 rows.
+    inputs:
+      ad_spend_daily:
+        - {spend_date: "2026-05-31", currency_code: USD, spend_amount: 100}
+        - {spend_date: "2026-05-31", currency_code: EUR, spend_amount: 20}
+        - {spend_date: "2026-06-01", currency_code: USD, spend_amount: 80}
+        - {spend_date: "2026-06-02", currency_code: USD, spend_amount: 40}
+      fx_rates:
+        - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+        - {rate_date: "2026-06-01", from_currency: USD, to_currency: VND, rate_type: DAILY, rate: 25510}
+        - {rate_date: "2026-06-02", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25500}
+        - {rate_date: "2026-06-01", from_currency: USD, to_currency: EUR, rate_type: FIRST_DAY, rate: 0.92}
+    violations: 2
+  - description: The reporting currency is a parameter. With USD the row in USD needs no rate and the row in VND does, 1 row.
+    inputs:
+      ad_spend_daily:
+        - {spend_date: "2026-05-31", currency_code: USD, spend_amount: 100}
+        - {spend_date: "2026-05-31", currency_code: VND, spend_amount: 500000}
+      fx_rates:
+        - {rate_date: "2026-05-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25400}
+    params: {reporting_currency: USD}
+    violations: 1

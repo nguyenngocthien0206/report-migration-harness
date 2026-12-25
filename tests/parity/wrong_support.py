@@ -1,5 +1,4 @@
-"""Running wrong transforms: what `test_wrong_transforms.py` and `test_wrong_transforms_telco.py`
-share.
+"""Running wrong transforms: what the modules `test_wrong_transforms*.py` share.
 
 Each golden is one verify of a copied project. They run side by side in fresh processes, once per
 module, on copies of one workspace (`tests/conformance/verify/verify_support.py`). CI gives each
@@ -28,7 +27,9 @@ type Outcomes = Mapping[str, Future[WrongOutcome]]
 
 WRONG = ROOT / "tests" / "golden" / "wrong_transforms"
 FILES = sorted(WRONG.rglob("*.yaml"))
-FIRST = "V8"  # the only step that may fail before the intended one
+# The steps that may fail before parity and then have to be named in `first`: V8 when the metric of
+# the mart is wrong as well, V5b (dbt tests) when a row is there twice and breaks the primary key.
+FIRST = ("V5b", "V8")
 
 
 def files_of(prefix: str) -> dict[str, Path]:
@@ -104,5 +105,7 @@ def assert_as_expected(outcome: WrongOutcome, path: Path) -> None:
         named = {r.removeprefix("V9/") for r in outcome.rules} & set(CATEGORIES)
         earlier = set(CATEGORIES[: CATEGORIES.index(expect["hint"])])
         assert not named & earlier, f"an earlier category was diagnosed: {message}"
-    else:
+    elif expect["step"] == "V7":  # the quality rule is named in the message
         assert any(expect["rule"] in text for text in outcome.messages), message
+    else:  # the step fails for this rule and for nothing else
+        assert set(outcome.rules) == {expect["rule"]}, message

@@ -1,0 +1,39 @@
+# packs/marketing/metrics/cpc.yaml - canonical, tool-neutral definition (D-004).
+id: cpc
+version: 1.0.0
+type: ratio
+name_en: Cost per click
+name_vi: Chi phí mỗi lượt nhấp
+description_en: >-
+  Ad spend in VND divided by the clicks of the same day.
+description_vi: >-
+  Chi phí quảng cáo tính bằng VND chia cho số lượt nhấp trong cùng ngày.
+numerator: ad_spend
+denominator: clicks
+rounding: {decimals: 2, apply: after_aggregation}
+grain: day
+unit: currency
+edge_cases:
+  - >-
+    All spend is in the numerator, also that of campaigns billed per impression or per order. It is the
+    average price paid for a click, not the bid.
+  - >-
+    The cost of several campaigns or days is their total spend over their total clicks, never the average of
+    the costs.
+  - >-
+    The value in VND can change on the first day of a month although the cost in USD did not, because the rate
+    changes there.
+  - >-
+    A day with spend and no click gives null, not 0. Clicks without spend, for example paid with a voucher,
+    give 0.
+  - >-
+    A day with an amount whose rate is missing gives null.
+fixtures:
+  - fixtures/cpc/basic.yaml
+  - fixtures/cpc/month_boundary_and_rate.yaml
+  - fixtures/cpc/campaigns_from_totals.yaml
+  - fixtures/cpc/month_without_rate.yaml
+  - fixtures/cpc/zero_clicks_and_free_clicks.yaml
+synonyms_en: [CPC, average cost per click, average CPC]
+synonyms_vi: [CPC, chi phí trên mỗi click, giá mỗi lượt nhấp, chi phí bình quân một lượt nhấp]
+owner_sme: marketing-sme@example.com

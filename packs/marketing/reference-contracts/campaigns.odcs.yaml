@@ -1,0 +1,23 @@
+# Reference entity `campaigns` of the marketing pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.marketing.campaigns
+name: campaigns
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per advertising campaign, with its channel and its status of today.
+  limitations: >-
+    It is the state of today: no history of the status or the name, so a past month shows today's status.
+    Metrics never filter on the status, because a paused or ended campaign keeps its spend and its orders. A
+    campaign that runs on two platforms needs one code on both, given by the marketing team.
+schema:
+  - name: campaigns
+    physicalType: table
+    properties:
+      - {name: campaign_code, logicalType: string, required: true, primaryKey: true, description: "Campaign code of the marketing team, for example CP001. The same code stands in the ad platforms and in the links of the ads."}
+      - {name: campaign_name, logicalType: string, required: true, description: Name of the campaign. Not unique and can change.}
+      - {name: channel, logicalType: string, required: true, description: "Marketing channel, for example SEARCH, SOCIAL, VIDEO, EMAIL or AFFILIATE."}
+      - {name: status, logicalType: string, required: true, description: "ACTIVE, PAUSED (stopped for now), ENDED (will not run again) or DRAFT (never ran, so it has no spend)."}

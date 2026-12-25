@@ -1,0 +1,4 @@
+SELECT
+  (
+    CAST(NULL AS TIMESTAMP_NTZ) + MAKE_DT_INTERVAL(1, 0, 0, 0)
+  ) AS result

@@ -472,8 +472,24 @@
     },
     "Oracle": {
       "additionalProperties": false,
-      "description": "Where the legacy numbers come from (6.6).",
+      "description": "Where the legacy numbers come from (6.6).\n\n`deduplicate` lists the result columns by which the report removes repeated rows outside SQL,\nlike \"Remove duplicates\" in Excel (Q-122).",
       "properties": {
+        "deduplicate": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Text"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deduplicate"
+        },
         "emulation": {
           "anyOf": [
             {

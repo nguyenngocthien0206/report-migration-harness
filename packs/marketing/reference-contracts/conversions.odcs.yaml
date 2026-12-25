@@ -1,0 +1,31 @@
+# Reference entity `conversions` of the marketing pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.marketing.conversions
+name: conversions
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: >-
+    One row per order of the web shop, with its value and the last campaign touch before it. Attribution
+    metrics compare the time of that touch with the time of the order.
+  limitations: >-
+    The value is the one at the moment of the order; cancellations and returns are not taken off. The last
+    campaign touch is stored however old it is, because the metric applies the lookback. Visits without a
+    campaign are never the last campaign touch. An order that the tracking sends twice has one row, the first
+    one.
+schema:
+  - name: conversions
+    physicalType: table
+    properties:
+      - {name: order_id, logicalType: string, required: true, primaryKey: true, description: Order number of the web shop.}
+      - {name: converted_at, logicalType: timestamp, required: true, description: "Time of the order in UTC."}
+      - {name: conversion_date, logicalType: date, required: true, description: "Business date of converted_at in the business timezone of the report. 2026-05-31T17:00:00Z is on 2026-06-01 in Asia/Ho_Chi_Minh."}
+      - {name: revenue, logicalType: number, required: true, description: "Value of the order, 0 when a voucher paid all of it. In currency_code. The contract of the project says whether VAT and delivery are included."}
+      - {name: currency_code, logicalType: string, required: true, description: "ISO 4217 code of the value, for example VND."}
+      - {name: is_new_customer, logicalType: boolean, required: false, description: "True when this is the first order of the customer in the shop. Null when the shop does not know the customer, for example for a guest order."}
+      - {name: last_campaign_code, logicalType: string, required: false, description: "Campaign of the last touch that has a campaign, at or before converted_at. Null when there is none."}
+      - {name: last_campaign_touch_at, logicalType: timestamp, required: false, description: "Time of that touch in UTC, however old it is. Null when last_campaign_code is null."}
+      - {name: visitor_id, logicalType: integer, required: false, description: "Visitor of touchpoints who placed the order. Null when the order cannot be linked to a visitor, or when the project does not keep it."}

@@ -1,0 +1,16 @@
+# Edge case: zeros in both parts.
+# 2026-03-05: 3 clicks, 0 impressions -> null, no error
+# 2026-03-06: 0 clicks, 800 impressions -> 0 / 800 = 0
+# 2026-03-07: 0 clicks, 0 impressions -> null
+description: >-
+  Without impressions the rate is null; with impressions and no click it is 0.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-03-05", campaign_code: CP006, spend_amount: 1.00, currency_code: USD, impressions: 0, clicks: 3}
+    - {spend_date: "2026-03-06", campaign_code: CP004, spend_amount: 3.00, currency_code: USD, impressions: 800, clicks: 0}
+    - {spend_date: "2026-03-07", campaign_code: CP004, spend_amount: 0.00, currency_code: USD, impressions: 0, clicks: 0}
+expected:
+  - {spend_date: "2026-03-05", ctr: null}
+  - {spend_date: "2026-03-06", ctr: 0}
+  - {spend_date: "2026-03-07", ctr: null}
+tolerance: {abs: 0}

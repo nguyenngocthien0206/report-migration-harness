@@ -1,0 +1,44 @@
+# packs/marketing/metrics/conversions.yaml - canonical, tool-neutral definition (D-004).
+id: conversions
+version: 1.0.0
+type: simple
+entity: conversions
+name_en: Conversions
+name_vi: Số chuyển đổi
+description_en: >-
+  Number of orders placed on the web shop, with or without an ad before them, by the local business date of
+  the order.
+description_vi: >-
+  Số đơn hàng đặt trên cửa hàng trực tuyến, dù trước đó khách có xem quảng cáo hay không, tính theo ngày
+  nghiệp vụ tại địa phương của đơn hàng.
+measure: {agg: count, expr: order_id}
+filters: []
+time_dimension: conversion_date
+grain: day
+unit: count
+edge_cases:
+  - >-
+    A conversion is an order here. Other organizations also count sign-ups, calls or installs; those need rows
+    of their own and must not be added to orders.
+  - >-
+    Every order counts, also without a touch. Orders that a campaign brought are attributed_conversions.
+  - >-
+    It is lower than the sum of what the platforms report, because two platforms can both claim one order.
+  - >-
+    The day is the local business day. An order at 17:00 UTC is on the next day in Asia/Ho_Chi_Minh, and on
+    the last day of a month it is in the next month.
+  - >-
+    An order that the tracking tag sends twice must be one row in the input; see the check
+    order_appears_twice.
+  - >-
+    An order that is cancelled or returned later still counts, because the visitor did convert. Two orders of
+    one visitor are two.
+  - >-
+    A day without an order gives no row, not a zero.
+fixtures:
+  - fixtures/conversions/basic.yaml
+  - fixtures/conversions/local_day_boundary.yaml
+  - fixtures/conversions/orders_without_a_touch.yaml
+synonyms_en: [orders from the web, online orders, number of conversions, tracked orders]
+synonyms_vi: [lượt chuyển đổi, số đơn hàng trực tuyến, số đơn từ website, chuyển đổi]
+owner_sme: marketing-sme@example.com

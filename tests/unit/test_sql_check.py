@@ -40,7 +40,7 @@ def function(name: str, kind: str = "scalar", unsupported_on: tuple[str, ...] = 
 SCALARS = (
     "abs", "coalesce", "concat", "date_add", "date_diff", "date_trunc", "format_year_month",
     "hour_start", "lower", "nullif", "round", "round_half_even", "safe_divide", "substring",
-    "to_local", "to_utc", "trim", "upper",
+    "timestamp_add", "to_local", "to_utc", "trim", "upper",
 )  # fmt: skip
 CATALOG: dict[str, CanonicalFunction] = {
     **{name: function(name) for name in SCALARS},
@@ -538,6 +538,8 @@ def test_explicit_casts_and_number_arithmetic_pass() -> None:
         ("select substring(region, 1, 2, 3) as r from orders", "substring"),
         ("select hour_start() as r from orders", "hour_start"),
         ("select hour_start(ordered_at, 'hour') as r from orders", "hour_start"),
+        ("select timestamp_add('day', ordered_at) as r from orders", "timestamp_add"),
+        ("select timestamp_add('day', 1, ordered_at, 2) as r from orders", "timestamp_add"),
     ],
 )
 def test_catalog_functions_check_their_argument_count(sql: str, text: str) -> None:
@@ -573,6 +575,53 @@ def test_a_substring_that_platforms_cut_differently_fails(call: str) -> None:
     """A start before the text counts from the end on some platforms and is empty on others."""
     found = fails(f"select\n    {call} as value\nfrom orders", "substring", "1 or later", line=2)
     assert len(found) == 1, found
+
+
+TIMESTAMP_UNITS = ("second", "minute", "hour", "day")
+
+
+@pytest.mark.parametrize("unit", TIMESTAMP_UNITS)
+@pytest.mark.parametrize("count", ["1", "-7", "order_id", "-:lookback_days"])
+def test_timestamp_add_takes_a_unit_of_fixed_length(unit: str, count: str) -> None:
+    parameters = frozenset({"lookback_days"})
+    passes(query(f"timestamp_add('{unit}', {count}, ordered_at)"), parameters=parameters)
+    passes(
+        query(f"case when shipped_at >= timestamp_add('{unit}', {count}, ordered_at) then 1 end"),
+        parameters=parameters,
+        columns=DATED | {"shipped_at": "timestamp"},
+    )
+
+
+@pytest.mark.parametrize("unit", ["week", "month", "quarter", "year", "millisecond", "days"])
+def test_timestamp_add_refuses_every_other_unit_and_names_its_own(unit: str) -> None:
+    """A month has no fixed length, so it is no elapsed time; the units of `date_add` differ."""
+    found = fails(query(f"timestamp_add('{unit}', 1, ordered_at)"), f"'{unit}'", *TIMESTAMP_UNITS)
+    assert len(found) == 1, found
+
+
+@pytest.mark.parametrize("unit", ["region", "day", "7", ":unit"])
+def test_the_unit_of_timestamp_add_is_a_quoted_word(unit: str) -> None:
+    fails(
+        query(f"timestamp_add({unit}, 1, ordered_at)"),
+        "unit",
+        "quoted",
+        parameters=frozenset({"unit"}),
+    )
+
+
+def test_a_wrong_unit_of_timestamp_add_is_found_inside_an_expression_at_its_line() -> None:
+    fails(
+        "select\n    order_id\nfrom orders\n"
+        "where shipped_at >= timestamp_add('month', -1, ordered_at)",
+        "'month'",
+        line=4,
+    )
+
+
+@pytest.mark.parametrize("unit", ["second", "minute", "hour"])
+def test_date_add_still_takes_no_unit_below_a_day(unit: str) -> None:
+    """It returns a date, which would lose the time."""
+    fails(query(f"date_add('{unit}', 1, ordered_at)"), f"'{unit}'")
 
 
 def test_unknown_time_zone_fails() -> None:

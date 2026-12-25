@@ -1,0 +1,52 @@
+# packs/marketing/metrics/roas.yaml - canonical, tool-neutral definition (D-004).
+id: roas
+version: 1.0.0
+type: ratio
+name_en: Return on ad spend
+name_vi: Doanh thu trên chi phí quảng cáo
+description_en: >-
+  Attributed revenue of the month divided by the ad spend of the month, both in VND: 3 means 3 VND of revenue
+  for each VND spent.
+description_vi: >-
+  Doanh thu được gán cho chiến dịch trong tháng chia cho chi phí quảng cáo trong tháng, cả hai tính bằng VND:
+  3 nghĩa là mỗi đồng chi quảng cáo mang về 3 đồng doanh thu.
+numerator: attributed_revenue
+denominator: ad_spend
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: period_start
+grain: month
+unit: ratio
+edge_cases:
+  - >-
+    It uses attributed revenue: last touch, 7 days (see attributed_revenue). Revenue of all orders over ad
+    spend is the marketing efficiency ratio (blended ROAS), which is higher.
+  - >-
+    It is revenue, not profit. A value above 1 can still lose money after the cost of the goods; the
+    break-even value is 1 divided by the gross margin rate.
+  - >-
+    Both parts are in VND before the division. Revenue in VND over spend in USD gives a number about 25000
+    times too high.
+  - >-
+    A change of the rate moves the value although neither the spend in USD nor the revenue in VND changed.
+  - >-
+    The value of a quarter or of several campaigns is total revenue over total spend, never the average of the
+    values.
+  - >-
+    A month with spend and no attributed revenue gives null, not 0, because attributed_revenue has no row for
+    it; a missing rate gives null too. A report that shows 0 there writes the 0 itself.
+  - >-
+    A month with revenue and no spend gives null, for example for a campaign by e-mail without media cost.
+  - >-
+    Some reports show a percentage: 3 is 300 percent.
+  - >-
+    Orders come after the spend. A campaign that started at the end of a month looks weak in that month and
+    strong in the next one.
+fixtures:
+  - fixtures/roas/basic.yaml
+  - fixtures/roas/month_boundary_and_rounding.yaml
+  - fixtures/roas/month_from_totals.yaml
+  - fixtures/roas/month_without_rate.yaml
+  - fixtures/roas/spend_without_orders.yaml
+synonyms_en: [ROAS, return on advertising spend, ad return]
+synonyms_vi: [ROAS, lợi tức trên chi tiêu quảng cáo, hiệu quả chi phí quảng cáo, tỷ lệ doanh thu trên chi phí quảng cáo]
+owner_sme: marketing-sme@example.com

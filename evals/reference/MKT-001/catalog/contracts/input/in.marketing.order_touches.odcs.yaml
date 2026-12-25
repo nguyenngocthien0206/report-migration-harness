@@ -1,0 +1,51 @@
+# Input contract: every order once, with its last touches. Implements the pack entity `conversions`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.marketing.order_touches
+name: int_order_touches
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per order of the web shop with the last campaign, channel and direct visit before it.
+  usage: The touches have no limit of days. A report compares their time with converted_at and its own lookback.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: int_order_touches
+    physicalName: int_order_touches
+    physicalType: table
+    quality:
+      - {id: order_touches_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: order_touches_pk, type: library, metric: duplicateValues, arguments: {properties: [order_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: order_id, logicalType: string, required: true, primaryKey: true, unique: true, classification: internal, description: "Order of the web shop."}
+      - {name: converted_at, logicalType: timestamp, required: true, classification: internal, description: "Time of the order in UTC."}
+      - {name: conversion_date, logicalType: date, required: true, classification: internal, description: "Business date of the order in Vietnam (UTC+7)."}
+      - {name: revenue, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Value of the order, currency VND."}
+      - {name: last_campaign_code, logicalType: string, required: false, classification: internal, description: "Campaign of the last touch with a campaign, up to the order. UNKNOWN when the campaign is not in MktDB."}
+      - {name: last_campaign_touch_at, logicalType: timestamp, required: false, classification: internal, description: "Time of that touch in UTC."}
+      - {name: last_channel, logicalType: string, required: false, classification: internal, description: "Channel of the last touch that is no direct visit, up to the order."}
+      - {name: last_channel_touch_at, logicalType: timestamp, required: false, classification: internal, description: "Time of that touch in UTC."}
+      - {name: last_direct_touch_at, logicalType: timestamp, required: false, classification: internal, description: "Time of the last direct visit up to the order, in UTC."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.marketing.int_order_touches
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: marketing/conversions@1
+  - property: harness.columnMap
+    value:
+      order_id: order_id
+      converted_at: converted_at
+      conversion_date: conversion_date
+      revenue: revenue
+      last_campaign_code: last_campaign_code
+      last_campaign_touch_at: last_campaign_touch_at
+      currency_code: {const: VND}

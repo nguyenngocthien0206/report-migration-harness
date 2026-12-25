@@ -1,0 +1,27 @@
+# Edge case: three currencies, and rates that must not be used.
+# 2026-04-05: 10 USD x 25300 = 253000, plus 500000 VND as they are = 753000
+#             Not expected: 10 + 500000 = 500010 (added without converting); 500000 x a rate (converted again);
+#             10 x (25300 + 25420) + 500000 = 1007200 (the AVERAGE rate joined as well)
+# 2026-04-07: 20 EUR x 27500 = 550000
+# 2026-05-04: 300000 VND need no rate, and May has none = 300000
+# The rows USD to EUR (0.92) and VND to USD (0.00004) have the right date and type, but another direction.
+description: >-
+  Amounts in USD, EUR and VND on one platform bill: each foreign amount is converted once, amounts
+  in VND stay as they are.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-04-05", campaign_code: CP001, spend_amount: 10.00, currency_code: USD, impressions: 4000, clicks: 30}
+    - {spend_date: "2026-04-05", campaign_code: CP006, spend_amount: 500000, currency_code: VND, impressions: 6000, clicks: 45}
+    - {spend_date: "2026-04-07", campaign_code: CP004, spend_amount: 20.00, currency_code: EUR, impressions: 9000, clicks: 60}
+    - {spend_date: "2026-05-04", campaign_code: CP006, spend_amount: 300000, currency_code: VND, impressions: 5000, clicks: 40}
+  fx_rates:
+    - {rate_date: "2026-04-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25300}
+    - {rate_date: "2026-04-01", from_currency: USD, to_currency: VND, rate_type: AVERAGE, rate: 25420}
+    - {rate_date: "2026-04-01", from_currency: EUR, to_currency: VND, rate_type: FIRST_DAY, rate: 27500}
+    - {rate_date: "2026-04-01", from_currency: USD, to_currency: EUR, rate_type: FIRST_DAY, rate: 0.92}
+    - {rate_date: "2026-04-01", from_currency: VND, to_currency: USD, rate_type: FIRST_DAY, rate: 4e-05}
+expected:
+  - {spend_date: "2026-04-05", ad_spend: 753000}
+  - {spend_date: "2026-04-07", ad_spend: 550000}
+  - {spend_date: "2026-05-04", ad_spend: 300000}
+tolerance: {abs: 0}

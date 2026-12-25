@@ -1,0 +1,29 @@
+# Boundary: a month edge. 100 USD on each day; the rate is the FIRST_DAY one dated the first of the own month.
+# 2026-01-31: 100 x 25000 (2026-01-01) = 2500000
+# 2026-02-01: 100 x 25100 (2026-02-01) = 2510000
+# 2026-02-28: 100 x 25100 (2026-02-01) = 2510000
+# Not expected on 2026-02-28: 2523000 with the rate of the day (DAILY, 25230), 2500000 with the rate of the
+# month before, 2525000 with the rate of the next first day (2026-03-01), which is nearer.
+# 2026-04-02: April has no rate -> null, not 100 x 25250 = 2525000 with the last known rate (2026-03-01)
+description: >-
+  Every day of a month uses the rate of its first day, also the last day. Daily rates in the table
+  are not used, and a month without a rate gives null.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-01-31", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 30000, clicks: 250}
+    - {spend_date: "2026-02-01", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 30000, clicks: 250}
+    - {spend_date: "2026-02-28", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 30000, clicks: 250}
+    - {spend_date: "2026-04-02", campaign_code: CP001, spend_amount: 100.00, currency_code: USD, impressions: 30000, clicks: 250}
+  fx_rates:
+    - {rate_date: "2026-01-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25000}
+    - {rate_date: "2026-02-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25100}
+    - {rate_date: "2026-03-01", from_currency: USD, to_currency: VND, rate_type: FIRST_DAY, rate: 25250}
+    - {rate_date: "2026-01-31", from_currency: USD, to_currency: VND, rate_type: DAILY, rate: 25080}
+    - {rate_date: "2026-02-01", from_currency: USD, to_currency: VND, rate_type: DAILY, rate: 25095}
+    - {rate_date: "2026-02-28", from_currency: USD, to_currency: VND, rate_type: DAILY, rate: 25230}
+expected:
+  - {spend_date: "2026-01-31", ad_spend: 2500000}
+  - {spend_date: "2026-02-01", ad_spend: 2510000}
+  - {spend_date: "2026-02-28", ad_spend: 2510000}
+  - {spend_date: "2026-04-02", ad_spend: null}
+tolerance: {abs: 0}

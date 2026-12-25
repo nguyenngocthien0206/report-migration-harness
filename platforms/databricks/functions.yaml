@@ -10,3 +10,8 @@ functions:
   round_half_even: "BROUND({0}, {1})"
   # date_trunc returns TIMESTAMP, and the cast back to TIMESTAMP_NTZ goes through the session zone.
   hour_start: "MAKE_TIMESTAMP_NTZ(EXTRACT(YEAR FROM {0}), EXTRACT(MONTH FROM {0}), EXTRACT(DAY FROM {0}), EXTRACT(HOUR FROM {0}), 0, 0)"
+  # TIMESTAMPADD is documented as returning TIMESTAMP; `+` returns the type of the left side. Q-035
+  add_seconds: "{0} + MAKE_DT_INTERVAL(0, 0, 0, {1})"
+  add_minutes: "{0} + MAKE_DT_INTERVAL(0, 0, {1}, 0)"
+  add_hours: "{0} + MAKE_DT_INTERVAL(0, {1}, 0, 0)"
+  add_days: "{0} + MAKE_DT_INTERVAL({1}, 0, 0, 0)"

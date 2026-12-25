@@ -125,6 +125,23 @@ SEMANTICS: list[tuple[str, list[Any], Any]] = [
     ("to_utc", [{"timestamp": "2026-02-01T01:30:00"}, ZONE], T(2026, 1, 31, 18, 30)),
     ("to_utc", [{"timestamp": "2026-07-01T14:00:00"}, "Europe/Berlin"], T(2026, 7, 1, 12)),
     ("to_utc", [None, ZONE], None),
+    # Exact elapsed time: the time of day stays, and a day is 24 hours.
+    (
+        "timestamp_add",
+        ["day", -7, {"timestamp": "2026-03-05T10:20:30"}],
+        T(2026, 2, 26, 10, 20, 30),
+    ),
+    ("timestamp_add", ["day", 1, {"timestamp": "2028-02-28T23:59:59"}], T(2028, 2, 29, 23, 59, 59)),
+    ("timestamp_add", ["hour", 25, {"timestamp": "2025-12-31T00:30:00Z"}], T(2026, 1, 1, 1, 30)),
+    ("timestamp_add", ["minute", -1, {"timestamp": "2026-03-01T00:00:00"}], T(2026, 2, 28, 23, 59)),
+    (
+        "timestamp_add",
+        ["second", 90, {"timestamp": "2026-06-30T23:59:00"}],
+        T(2026, 7, 1, 0, 0, 30),
+    ),
+    ("timestamp_add", ["day", 0, {"timestamp": "2026-03-05T10:20:30"}], T(2026, 3, 5, 10, 20, 30)),
+    ("timestamp_add", ["day", 1, None], None),
+    ("timestamp_add", ["hour", None, {"timestamp": "2026-03-05T10:20:30"}], None),
     ("format_year_month", [{"date": "2026-02-28"}], "2026-02"),
     ("format_year_month", [{"timestamp": "2026-12-31T23:59:59"}], "2026-12"),
     ("format_year_month", [None], None),
@@ -160,3 +177,48 @@ def test_report_month_is_taken_in_the_business_timezone() -> None:
         canonical, dialect(REFERENCE), business_timezone=ZONE, overrides=overrides(REFERENCE)
     )
     assert execute(sql) == ["2026-02"]
+
+
+def on_the_reference_engine(canonical: str, **parameters: tuple[str, Any]) -> list[Any]:
+    """Run one canonical query with parameters."""
+    return execute(
+        render_sql(
+            canonical, dialect(REFERENCE), overrides=overrides(REFERENCE), parameters=parameters
+        )
+    )
+
+
+def test_timestamp_add_takes_the_count_from_a_column_and_from_a_parameter() -> None:
+    rows = (
+        "(select 1 as n, cast('2026-03-01 00:00:00' as timestamp) as at"
+        " union all select -36 as n, cast('2026-03-01 00:00:00' as timestamp) as at"
+        " union all select null as n, cast('2026-03-01 00:00:00' as timestamp) as at) as t"
+    )
+    found = on_the_reference_engine(
+        f"select timestamp_add('hour', n, at) as result from {rows} order by n nulls last"  # noqa: S608
+    )
+    assert found == [T(2026, 2, 27, 12), T(2026, 3, 1, 1), None]
+    found = on_the_reference_engine(
+        f"select timestamp_add('day', -:lookback_days, at) as result from {rows}",  # noqa: S608
+        lookback_days=("integer", 7),
+    )
+    assert found == [T(2026, 2, 22)] * 3
+
+
+@pytest.mark.parametrize(
+    ("touched", "inside"),
+    [
+        ("2026-06-08 09:00:00", True),  # exactly 7 days
+        ("2026-06-08 08:59:59", False),  # a second more
+        ("2026-06-08 23:59:59", True),
+        ("2026-06-15 09:00:00", True),
+    ],
+)
+def test_a_lookback_counts_elapsed_time_and_not_dates(touched: str, inside: bool) -> None:
+    """`date_add` would compare dates, and let a touch of 7 days and 9 hours in."""
+    found = on_the_reference_engine(
+        f"select cast('{touched}' as timestamp) >= timestamp_add('day', -:lookback_days,"
+        " cast('2026-06-15 09:00:00' as timestamp)) as result",
+        lookback_days=("integer", 7),
+    )
+    assert found == [inside]

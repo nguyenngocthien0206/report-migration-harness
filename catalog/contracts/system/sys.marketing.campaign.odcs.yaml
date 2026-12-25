@@ -1,0 +1,65 @@
+# System contract: operational table as-is. Structure from `harness discover mktdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.marketing.campaign
+name: Campaign
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: Campaigns as kept in MktDB (SQL Server). One row per campaign.
+  limitations: StatusCode is the status of today; the table keeps no history of it.
+team:
+  name: marketing-app
+  members:
+    - username: marketing-app-owner@example.com
+      role: owner
+servers:
+  - server: mktdb-legacy
+    type: sqlserver
+    host: legacy-sql03                   # label only; the real address is the secret MKTDB_URL
+    database: MktDB
+    schema: dbo
+schema:
+  - name: Campaign
+    physicalName: dbo.Campaign
+    physicalType: table
+    properties:
+      - name: CampaignID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: "Campaign key."
+      - name: CampaignCode
+        logicalType: string
+        physicalType: varchar(20)
+        required: true
+        classification: internal
+        description: "Code of the campaign, the same as in the ad spend files."
+      - name: CampaignName
+        logicalType: string
+        physicalType: nvarchar(100)
+        required: true
+        classification: internal
+        description: "Name of the campaign."
+      - name: ChannelCode
+        logicalType: string
+        physicalType: varchar(20)
+        required: true
+        classification: internal
+        description: "Channel of the campaign, such as SEARCH or EMAIL."
+      - name: StatusCode
+        logicalType: string
+        physicalType: varchar(10)
+        required: true
+        classification: internal
+        description: "ACTIVE, PAUSED, ENDED or DRAFT."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

@@ -1,0 +1,13 @@
+# Normal case, lookback 7 days.
+#   1: last campaign touch 2 days before -> in; 2: 1 hour before -> in; 3: no campaign touch -> out
+# 2026-02-10: 2 (all orders: 3)
+description: >-
+  Two of three orders came after a campaign touch of the last 7 days.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-02-10T02:15:00Z", conversion_date: "2026-02-10", revenue: 500000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-02-08T02:15:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-02-10T08:40:00Z", conversion_date: "2026-02-10", revenue: 300000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-02-10T07:40:00Z", visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-02-10T13:05:00Z", conversion_date: "2026-02-10", revenue: 200000, currency_code: VND, is_new_customer: false, last_campaign_code: null, last_campaign_touch_at: null, visitor_id: 103}
+expected:
+  - {conversion_date: "2026-02-10", attributed_conversions: 2}
+tolerance: {abs: 0}

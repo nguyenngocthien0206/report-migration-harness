@@ -1,0 +1,18 @@
+# Edge case: 0 and no row are different.
+# 2026-03-05: 0 + 7000 = 7000; CP006 is billed per click and its partner reports no impressions
+# 2026-03-06: only CP006 -> 0
+# 2026-03-07: no row in the source -> no row
+# 2026-03-08: 5000
+description: >-
+  A day with rows but no impressions gives 0; a day without rows gives no row.
+inputs:
+  ad_spend_daily:
+    - {spend_date: "2026-03-05", campaign_code: CP006, spend_amount: 15.00, currency_code: USD, impressions: 0, clicks: 40}
+    - {spend_date: "2026-03-05", campaign_code: CP001, spend_amount: 25.00, currency_code: USD, impressions: 7000, clicks: 60}
+    - {spend_date: "2026-03-06", campaign_code: CP006, spend_amount: 12.00, currency_code: USD, impressions: 0, clicks: 35}
+    - {spend_date: "2026-03-08", campaign_code: CP001, spend_amount: 20.00, currency_code: USD, impressions: 5000, clicks: 45}
+expected:
+  - {spend_date: "2026-03-05", impressions: 7000}
+  - {spend_date: "2026-03-06", impressions: 0}
+  - {spend_date: "2026-03-08", impressions: 5000}
+tolerance: {abs: 0}

@@ -16,9 +16,11 @@ type Builder = Callable[[Sequence[exp.Expr]], exp.Expr]
 
 UTC = "UTC"
 UNITS = ("day", "week", "month", "quarter", "year")  # calendar units of the date functions
+ELAPSED_UNITS = ("second", "minute", "hour", "day")  # units of a fixed length
 # Inner steps that platforms may override; canonical SQL cannot call them.
 SHA256_HEX = "sha256_hex"  # of `surrogate_key`
 MONDAY_OF = "monday_of"  # of `date_trunc('week', x)` and `date_trunc_week`
+ADD_ELAPSED = {unit: f"add_{unit}s" for unit in ELAPSED_UNITS}  # of `timestamp_add`
 
 
 def name_of(node: exp.Func) -> str:
@@ -34,10 +36,10 @@ def _text(node: exp.Expr, what: str) -> str:
     raise CheckFailedError(f"The {what} must be a quoted word, such as 'month'.")
 
 
-def _unit(node: exp.Expr) -> exp.Var:
+def _unit(node: exp.Expr, units: Sequence[str] = UNITS) -> exp.Var:
     unit = _text(node, "unit")
-    if unit not in UNITS:
-        raise CheckFailedError(f"Unit '{unit}' is not one of {', '.join(UNITS)}.")
+    if unit not in units:
+        raise CheckFailedError(f"Unit '{unit}' is not one of {', '.join(units)}.")
     return exp.var(unit.upper())
 
 
@@ -88,6 +90,23 @@ def _week_of_year(args: Sequence[exp.Expr]) -> exp.Expr:
 def _date_add(args: Sequence[exp.Expr]) -> exp.Expr:
     _arity("date_add", args, 3)
     return _date(exp.DateAdd(this=_date(args[2]), expression=args[1], unit=_unit(args[0])))
+
+
+def _timestamp_add(args: Sequence[exp.Expr]) -> exp.Expr:
+    """Add exact elapsed time. Each unit is a step of its own, which platforms spell differently."""
+    _arity("timestamp_add", args, 3)
+    unit = _unit(args[0], ELAPSED_UNITS).name.lower()
+    # The cast gives a bare null its type.
+    value = exp.cast(args[2], exp.DataType.build("timestamp"))
+    return exp.Anonymous(this=ADD_ELAPSED[unit], expressions=[value, args[1]])
+
+
+def _add_elapsed(unit: str) -> Builder:
+    def build(args: Sequence[exp.Expr]) -> exp.Expr:
+        _arity(ADD_ELAPSED[unit], args, 2)
+        return exp.TimestampAdd(this=args[0], expression=args[1], unit=exp.var(unit.upper()))
+
+    return build
 
 
 def _part(name: str, date: exp.Expr) -> exp.Expr:
@@ -188,7 +207,9 @@ BUILDERS: dict[str, Builder] = {
     SHA256_HEX: _sha256_hex,
     MONDAY_OF: _monday_of,
     "surrogate_key": _surrogate_key,
+    "timestamp_add": _timestamp_add,
     "to_local": _to_local,
     "to_utc": _to_utc,
     "week_of_year": _week_of_year,
+    **{step: _add_elapsed(unit) for unit, step in ADD_ELAPSED.items()},
 }

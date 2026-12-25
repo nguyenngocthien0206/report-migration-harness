@@ -1,0 +1,17 @@
+# Boundary: month edge and timezone edge. Asia/Ho_Chi_Minh (UTC+7).
+#   1: 2026-05-31T16:59:59Z = 23:59:59 local on 05-31 -> May
+#   2: 2026-05-31T17:00:00Z = 00:00:00 local on 06-01 -> June
+#   3: 2026-06-02T03:00:00Z, touch on 05-28 in May -> June, the month of the order and not of the touch
+# 2026-05-31: 1; 2026-06-01: 1; 2026-06-02: 1
+description: >-
+  An order counts on its own local day, whenever the touch was.
+inputs:
+  conversions:
+    - {order_id: WEB-000001, converted_at: "2026-05-31T16:59:59Z", conversion_date: "2026-05-31", revenue: 450000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-30T03:00:00Z", visitor_id: 101}
+    - {order_id: WEB-000002, converted_at: "2026-05-31T17:00:00Z", conversion_date: "2026-06-01", revenue: 900000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-31T10:00:00Z", visitor_id: 102}
+    - {order_id: WEB-000003, converted_at: "2026-06-02T03:00:00Z", conversion_date: "2026-06-02", revenue: 300000, currency_code: VND, is_new_customer: false, last_campaign_code: CP001, last_campaign_touch_at: "2026-05-28T03:00:00Z", visitor_id: 103}
+expected:
+  - {conversion_date: "2026-05-31", attributed_conversions: 1}
+  - {conversion_date: "2026-06-01", attributed_conversions: 1}
+  - {conversion_date: "2026-06-02", attributed_conversions: 1}
+tolerance: {abs: 0}
