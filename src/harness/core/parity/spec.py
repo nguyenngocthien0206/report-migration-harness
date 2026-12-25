@@ -92,16 +92,19 @@ def check_columns(
     """Every key, measure and attribute must be an oracle column and a target column.
 
     A side given as None is not known yet (no bundle, no target contract) and is not checked.
+    A measure with a `legacy_expr` may be computed by the workbook, so it needs no oracle column.
     """
-    pairs = list(parity.keys.items()) + list(parity.attributes.items())
-    pairs += [(name, rule.column) for name, rule in parity.measures.items()]
+    computed = {name.lower() for name, rule in parity.measures.items() if rule.legacy_expr}
+    pairs = [(pair, False) for pair in (*parity.keys.items(), *parity.attributes.items())]
+    pairs += [((name, rule.column), True) for name, rule in parity.measures.items()]
     for side, columns, at in (("oracle result set", oracle, 0), ("target contract", target, 1)):
         if columns is None:
             continue
         names = sorted(columns)
         have = {column.lower() for column in names}
-        for pair in pairs:
-            if pair[at].lower() not in have:
+        for pair, is_measure in pairs:
+            allowed = have | computed if is_measure and at == 0 else have
+            if pair[at].lower() not in allowed:
                 raise ConfigError(
                     f"{label}: `{pair[at]}` of `parity` is not a column of the {side}. "
                     f"Columns: {', '.join(names)}."

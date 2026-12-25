@@ -3,7 +3,8 @@
 1. Bind the case parameters by the types of the bundle.
 2. Get the legacy answer in the mode: live, emulated, snapshot or workbook snapshot.
 3. Type every value by the bundle's result set, so all modes compare value by value.
-4. Apply `legacy_filter`, `postfilter` and `legacy_expr` on the reference engine.
+4. Apply `legacy_filter` and `postfilter` on the reference engine, remove the repeated rows that
+   `deduplicate` declares, then apply `legacy_expr`.
 """
 
 from __future__ import annotations
@@ -21,7 +22,13 @@ from harness.core.connect import open_database
 from harness.core.legacy_oracle import modes
 from harness.core.legacy_oracle.context import MODES, Context, load_context
 from harness.core.legacy_oracle.dialects import DIALECTS, LegacyDialect
-from harness.core.legacy_oracle.filters import TABLE, Shaping, shaping_sql, stand_in
+from harness.core.legacy_oracle.filters import (
+    TABLE,
+    Shaping,
+    shaping_sql,
+    stand_in,
+    unique_rows,
+)
 from harness.core.legacy_oracle.sources import RangeReader
 from harness.core.project import Project
 from harness.errors import CheckFailedError, ConfigError
@@ -82,8 +89,16 @@ def run_oracle(
         )
     columns, rows = _typed(context, answer)
     shaping = _shaping(context, selected, chosen, typed)
+    keys = context.oracle.deduplicate if context.oracle else None
+    if keys:
+        # The rows are compared as the legacy returned them, before an expression changes them.
+        if shaping.predicates:
+            rows = _shaped(context, columns, rows, shaping.only_predicates())
+        rows = unique_rows(columns, rows, keys, context.label)
+        shaping = shaping.only_expressions()
     if not shaping.is_empty:
         rows = _shaped(context, columns, rows, shaping)
+    columns += shaping.computed(columns)
     block = context.oracle.workbook_snapshot if context.oracle else None
     in_workbook = chosen == "workbook_snapshot" and block is not None
     return OracleResult(
@@ -196,10 +211,10 @@ def _shaped(
     result = []
     for row in found.rows:
         values = []
-        for value, name, kind in zip(row, columns, kinds, strict=True):
+        for value, name, kind in zip(row, columns, kinds, strict=False):
             keep = name.lower() in computed or dialect is None
             values.append(value if keep else dialect.python_value(value, kind))  # type: ignore[union-attr]
-        result.append(tuple(values))
+        result.append((*values, *row[len(columns) :]))  # the computed columns come last
     return result
 
 

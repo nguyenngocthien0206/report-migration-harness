@@ -214,6 +214,58 @@ def test_a_column_that_does_not_exist_is_a_config_error_that_names_it(
     assert name in str(caught.value)
 
 
+# --- a measure that the workbook computes -------------------------------------------------------
+
+
+def computed(**fields: Any) -> Change:
+    """Add the measure `AverageOrder`, which is no column of the view."""
+
+    def change(block: dict[str, Any]) -> None:
+        rule = {"column": "net_revenue", "legacy_expr": "NetRevenueRaw / OrderCount"} | fields
+        block["measures"]["AverageOrder"] = {k: v for k, v in rule.items() if v is not None}
+
+    return change
+
+
+def test_a_measure_with_an_expression_needs_no_oracle_column(
+    pristine: Path, tmp_path: Path
+) -> None:
+    parity = resolved(pristine, tmp_path, computed())
+    assert set(parity.measures) == {"NetRevenueRaw", "OrderCount", "AverageOrder"}
+    assert parity.measures["AverageOrder"].legacy_expr == "NetRevenueRaw / OrderCount"
+
+
+@pytest.mark.parametrize(
+    ("change", "name"),
+    [
+        (computed(legacy_expr=None), "AverageOrder"),
+        (computed(column="average_order"), "average_order"),
+    ],
+    ids=["no expression", "no target column"],
+)
+def test_a_computed_measure_needs_an_expression_and_a_target_column(
+    pristine: Path, tmp_path: Path, change: Change, name: str
+) -> None:
+    with pytest.raises(ConfigError) as caught:
+        resolved(pristine, tmp_path, change)
+    assert name in str(caught.value)
+
+
+@pytest.mark.parametrize("block_name", ["keys", "attributes"])
+def test_a_computed_measure_is_no_key_and_no_attribute(
+    pristine: Path, tmp_path: Path, block_name: str
+) -> None:
+    """Keys and attributes are what the legacy object returned."""
+
+    def change(block: dict[str, Any]) -> None:
+        computed()(block)
+        block.setdefault(block_name, {})["AverageOrder"] = "region"
+
+    with pytest.raises(ConfigError) as caught:
+        resolved(pristine, tmp_path, change)
+    assert "AverageOrder" in str(caught.value)
+
+
 # --- the root manifest --------------------------------------------------------------------------
 
 

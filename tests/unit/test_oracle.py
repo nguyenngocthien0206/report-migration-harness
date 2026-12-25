@@ -97,6 +97,9 @@ LEGACY_SIDE: dict[str, Change] = {
     "deleted legacy file": deleted(WORKBOOK),
     "legacy contract": line_added(LEGACY),
     "postfilter": in_manifest("postfilter: null", "postfilter: \"Region <> 'HN'\""),
+    "removed duplicates": in_manifest(
+        "postfilter: null", "postfilter: null\n    deduplicate: [ReportMonth, Region]"
+    ),
     "emulation": in_manifest("emulation: null", "emulation: legacy/emulation.sql"),
     "oracle mode": in_manifest("mode: emulated", "mode: live"),
     "other legacy contract": in_manifest(
