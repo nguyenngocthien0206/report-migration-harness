@@ -39,8 +39,8 @@ def function(name: str, kind: str = "scalar", unsupported_on: tuple[str, ...] = 
 # A small synthetic catalog, so these tests do not depend on what the real one holds.
 SCALARS = (
     "abs", "coalesce", "concat", "date_add", "date_diff", "date_trunc", "format_year_month",
-    "lower", "nullif", "round", "round_half_even", "safe_divide", "to_local", "to_utc", "trim",
-    "upper",
+    "hour_start", "lower", "nullif", "round", "round_half_even", "safe_divide", "substring",
+    "to_local", "to_utc", "trim", "upper",
 )  # fmt: skip
 CATALOG: dict[str, CanonicalFunction] = {
     **{name: function(name) for name in SCALARS},
@@ -533,10 +533,46 @@ def test_explicit_casts_and_number_arithmetic_pass() -> None:
         ("select round_half_even(amount, 0, 1) as r from orders", "not 3"),
         # sqlglot refuses it already while parsing.
         ("select nullif(region) as r from orders", "nullif"),
+        ("select substring(region) as r from orders", "substring"),
+        ("select substring(region, 1) as r from orders", "substring"),
+        ("select substring(region, 1, 2, 3) as r from orders", "substring"),
+        ("select hour_start() as r from orders", "hour_start"),
+        ("select hour_start(ordered_at, 'hour') as r from orders", "hour_start"),
     ],
 )
 def test_catalog_functions_check_their_argument_count(sql: str, text: str) -> None:
     fails(sql, text)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "substring(region, 1, 6)",
+        "substring(region, 2, 0)",  # the lowest start is 1, the lowest length 0
+        "substring(trim(region), order_id, order_id + 1)",  # not known before it runs
+        "hour_start(ordered_at)",
+        "hour_start(to_local(ordered_at, :business_timezone))",
+    ],
+)
+def test_substring_and_hour_start_pass(call: str) -> None:
+    passes(query(call))
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "substring(region, 0, 2)",
+        "substring(region, -1, 2)",
+        "substring(region, 1, -1)",
+        "substring(region, (0), 2)",
+        "substring(region, (-1), 2)",
+        "upper(substring(region, 0, 2))",
+    ],
+)
+def test_a_substring_that_platforms_cut_differently_fails(call: str) -> None:
+    """A start before the text counts from the end on some platforms and is empty on others."""
+    found = fails(f"select\n    {call} as value\nfrom orders", "substring", "1 or later", line=2)
+    assert len(found) == 1, found
 
 
 def test_unknown_time_zone_fails() -> None:

@@ -261,6 +261,8 @@ def _arguments(query: exp.Query, context: SqlContext) -> Iterator[Finding]:
 def _positions(call: exp.Substring) -> bool:
     """Platforms disagree about a start before the text and a negative length (Q-035)."""
     for argument, lowest in ((call.args.get("start"), 1), (call.args.get("length"), 0)):
+        if isinstance(argument, exp.Paren):
+            argument = argument.unnest()
         if isinstance(argument, exp.Neg):
             return False
         if isinstance(argument, exp.Literal) and argument.is_int and int(argument.name) < lowest:
