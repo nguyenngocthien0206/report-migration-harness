@@ -1,0 +1,15 @@
+# TEL-002: the base and the losses of every complete month.
+id: tr.mart.telco.churn_monthly
+layer: mart
+pattern: select
+description: Churn by month and subscription type.
+output:
+  contract: mart.telco.churn_monthly
+  name: mart_churn_monthly
+inputs:
+  subscriber_months: in.telco.subscriber_months
+sql: mart_churn_monthly.sql
+materialization: table
+grain: [month_end_date, subscription_type]
+owner: telco-owner@example.com
+binding_hints: {}

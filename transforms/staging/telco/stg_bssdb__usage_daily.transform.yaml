@@ -1,0 +1,15 @@
+# Staging of the landed dbo.UsageDaily, for TEL-001.
+id: tr.staging.telco.stg_bssdb__usage_daily
+layer: staging
+pattern: select
+description: Clean dbo.UsageDaily - rename and cast.
+output:
+  contract: in.telco.usage
+  name: stg_bssdb__usage_daily
+inputs:
+  usage_daily: land.telco.usage_daily
+sql: stg_bssdb__usage_daily.sql
+materialization: view
+grain: [usage_date, subscriber_id]
+owner: telco-owner@example.com
+binding_hints: {}
