@@ -177,6 +177,44 @@ def test_a_ratio_that_varies_is_not_units_currency() -> None:
     assert_category(run(spec(), legacy(*FEB), target(*right)), "filters")
 
 
+# Rates of USD in VND, as MKT-001 `previous_month_rate` takes them: that of May for June.
+SPEND = (("DN", "1109.80"), ("HCM", "1420.75"), ("HN", "96.10"))
+
+
+def converted(rate: str, revenue: str = "9000000") -> list[Row]:
+    """Spend in dollars at a rate, and the return on it, which moves the other way."""
+    rows = []
+    for region, dollars in SPEND:
+        spend = (Decimal(dollars) * Decimal(rate)).quantize(Decimal("0.01"))
+        rows.append(("2026-06", region, spend, (Decimal(revenue) / spend).quantize(SIX)))
+    return rows
+
+
+def test_units_currency_the_rate_of_another_month() -> None:
+    """One factor on every value of a column, but none of the known ones (Q-126)."""
+    result = run(spec(), legacy(*converted("25745")), target(*converted("25582")))
+    assert_category(result, "units_currency")
+    assert any("0.993669" in f.hint for f in errors(result)), show(result)
+
+
+def test_two_values_with_one_factor_may_be_an_accident() -> None:
+    left, right = converted("25745")[:2], converted("25582")[:2]
+    assert_category(run(spec(), legacy(*left), target(*right)), "filters")
+
+
+def test_one_value_with_another_factor_is_not_units_currency() -> None:
+    left, right = converted("25745"), converted("25582")
+    right[1] = (*right[1][:2], right[1][2] - 100000, right[1][3])
+    assert_category(run(spec(), legacy(*left), target(*right)), "filters")
+
+
+@pytest.mark.parametrize("factor", ["2", "3", "0.5"])
+def test_a_whole_number_of_times_is_not_units_currency(factor: str) -> None:
+    """Rows that a join doubles look like this, and no rate does."""
+    right = scaled(list(FEB), factor)
+    assert_category(run(spec(), legacy(*FEB), target(*right)), "filters")
+
+
 # --- 5. rounding --------------------------------------------------------------------------------
 
 
@@ -255,6 +293,23 @@ def test_reference_data_extra_bucket_key(bucket: str) -> None:
 def test_reference_data_bucket_missing_in_the_target() -> None:
     left = [*FEB, ("2026-02", "UNKNOWN", Decimal("1234"), 3)]
     assert_category(run(spec(), legacy(*left), target(*FEB)), "reference_data")
+
+
+def orders(*channels: str) -> list[Row]:
+    """One order per channel; the order is the region of the usual columns."""
+    return [(channel, f"WEB-{n}", Decimal("500"), 1) for n, channel in enumerate(channels)]
+
+
+def test_reference_data_rows_that_leave_the_bucket() -> None:
+    """The shape of TEL-003 `raw_channel`: every row that moves was in the bucket (Q-126)."""
+    left, right = orders("OTHER", "OTHER", "SEARCH"), orders("KIOSK9", "SEARCH", "SEARCH")
+    assert_category(run(spec(), legacy(*left), target(*right)), "reference_data")
+
+
+def test_rows_that_move_between_real_values_too_are_filters() -> None:
+    """The shape of MKT-002 `any_age`: another lookback changes known channels as well."""
+    left, right = orders("UNKNOWN", "DIRECT", "SEARCH"), orders("SEARCH", "VIDEO", "SEARCH")
+    assert_category(run(spec(), legacy(*left), target(*right)), "filters")
 
 
 # --- 8. filters ---------------------------------------------------------------------------------

@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
+from harness.core.parity.factors import one_factor
+
 MASK = "***"
 # Detection order, most specific pattern first (Q-083). Appendix D orders the checks a person
 # makes; a catch-all such as `filters` would hide every narrower pattern if it were tested second.
@@ -291,7 +293,22 @@ def _units(pairs: Sequence[Difference], masked: Collection[str]) -> str:
     for factor in FACTORS:
         if all(abs(r - factor) <= FACTOR_SLACK * factor for r in ratios):
             return f"target / legacy is about {factor.normalize():f} on {len(ratios)} values"
-    return ""
+    return _one_factor(pairs)
+
+
+def _one_factor(pairs: Sequence[Difference]) -> str:
+    """The evidence of a factor that nobody listed, such as a wrong exchange rate (Q-126)."""
+    columns: dict[str, list[tuple[Decimal, Decimal]]] = {}
+    for pair in pairs:
+        a, b = _number(pair.legacy), _number(pair.target)
+        if a is None or b is None or isinstance(pair.legacy, int):
+            return ""  # a count that changes has other rows, never another rate
+        columns.setdefault(pair.column, []).append((a, b))
+    if (found := one_factor(columns)) is None:
+        return ""
+    column, factor = found
+    count = len(columns[column])
+    return f"target / legacy of `{column}` is about {factor:.6f} on each of {count} values"
 
 
 def _rounding(pairs: Sequence[Difference], masked: Collection[str]) -> str:
@@ -335,12 +352,33 @@ def _buckets(
     extra: Mapping[tuple[Any, ...], Mapping[str, Any]],
     masked: Collection[str],
 ) -> str:
+    """A key such as OTHER is on one side only. A missing mapping moves rows into such a bucket or
+    out of it; when rows move between two other values too, the rule differs (Q-126)."""
     for key in [*missing, *extra]:
-        for name, value in zip(keys, key, strict=True):
-            if isinstance(value, str) and value.strip().lower() in BUCKETS:
+        for position, (name, value) in enumerate(zip(keys, key, strict=True)):
+            if _is_bucket(value) and not _other_moves(position, missing, extra):
                 side = "legacy" if key in missing else "target"
                 return f"`{name}` = {shown(name, value, masked)} exists only in the {side}"
     return ""
+
+
+def _is_bucket(value: Any) -> bool:
+    return isinstance(value, str) and value.strip().lower() in BUCKETS
+
+
+def _other_moves(
+    position: int, missing: Collection[tuple[Any, ...]], extra: Collection[tuple[Any, ...]]
+) -> bool:
+    """True when a row changed the key at a position from one real value to another."""
+    gone, added = (
+        {
+            (*key[:position], *key[position + 1 :])
+            for key in side
+            if key[position] is not None and not _is_bucket(key[position])
+        }
+        for side in (missing, extra)
+    )
+    return bool(gone & added)
 
 
 def _direction(
