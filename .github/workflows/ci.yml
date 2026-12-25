@@ -67,14 +67,17 @@ jobs:
           - "tests/semantic --ignore-glob=*/test_[a-c]* --ignore-glob=*/test_[n-z]*"
           - "tests/semantic --ignore-glob=*/test_[a-m]* --ignore-glob=*/test_[p-z]*"
           - "tests/semantic --ignore-glob=*/test_[a-o]*"
+          - >-
+            tests/estate tests/oracle --ignore=tests/oracle/test_live.py
+            --ignore=tests/estate/test_sqlserver.py
           # Everything else, so that a new folder runs without a change here.
           - >-
             --ignore=tests/conformance/ingestion --ignore=tests/conformance/transform
             --ignore=tests/conformance/verify --ignore=tests/conformance/recon
             --ignore=tests/conformance/sql --ignore=tests/semantic --ignore=tests/unit
             --ignore=tests/parity --ignore=tests/integration
-            --ignore=tests/workbooks --ignore=tests/acceptance --ignore=tests/oracle/test_live.py
-            --ignore=tests/estate/test_sqlserver.py --ignore=tests/extraction/test_live_scan.py
+            --ignore=tests/workbooks --ignore=tests/acceptance --ignore=tests/oracle
+            --ignore=tests/estate --ignore=tests/extraction/test_live_scan.py
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
