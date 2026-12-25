@@ -60,7 +60,7 @@ Những ý nghĩa khác với một số nền tảng:
 - `date_diff(unit, start, end)` đếm số mốc đã vượt qua, nên `date_diff('month', '2026-01-31', '2026-02-01')` ra 1. Hàm không nhận `week`.
 - `to_local` đọc timestamp theo UTC và trả về giờ địa phương của một múi giờ; `to_utc` làm ngược lại. Lúc đổi giờ, giờ bị bỏ qua được đọc theo độ lệch trước khi đổi, còn giờ lặp lại được đọc là lần thứ hai. Tài liệu của BigQuery và Fabric chọn cách khác, nên những thời điểm này có thể cho kết quả khác trên hai nền tảng đó cho tới khi Q-035 được giải quyết trong `platform-rendering`.
 - `hour_start` trả về đầu giờ dưới dạng timestamp; `date_trunc` luôn trả về ngày nên không có đơn vị `hour`. Hàm không đổi múi giờ.
-- `substring(text, start, length)` đếm theo ký tự, bắt đầu từ 1. Vị trí bắt đầu nhỏ hơn 1 hoặc độ dài âm sẽ không qua được bước kiểm tra, vì mỗi nền tảng xử lý một kiểu.
+- `substring(text, start, length)` đếm theo ký tự, bắt đầu từ 1. Vị trí bắt đầu nhỏ hơn 1 hoặc độ dài âm, khi viết thẳng bằng số, sẽ không qua được bước kiểm tra, vì mỗi nền tảng xử lý một kiểu.
 - `surrogate_key` băm các đối số bằng SHA-256 thành chuỗi hex chữ thường. Đối số null được viết là `\N`, các đối số nối với nhau bằng `|`.
 
 ## Múi giờ nghiệp vụ

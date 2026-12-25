@@ -68,7 +68,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-25 (`telco-pack`): two canonical functions, `hour_start` (TEL-003 has hours, and `date_trunc` gives a date) and `substring` (the number prefix). A literal start below 1 or a negative length fails the check, because platforms disagree about them. Their golden files for five platforms were reviewed against the docs in `docs/REFERENCES.md`; what only a live engine settles is in Q-035.
 - 2026-12-25 (`telco-pack`): V4 accepts a table without an ingestion spec when `legacy.upstream` names what replaces it: the transform for an ETL procedure, whose sources are then checked in turn, or reference data for a lookup table (Q-120).
 - 2026-12-25 (`telco-pack`): `in.telco.subscriber_daily` starts on 2025-12-31, one day before the legacy table, so that January has a previous month end; it ends on the last day with a recharge. A month without one of its three days gives no row.
-- 2026-12-25 (`telco-pack`): both parity cases of TEL-003 filter the legacy rows by UTC hour and the mart by local date, so a wrong business date shows as missing and extra hours. The harness cannot generate the L2 of the three marts (ratios, derived metrics, a UTC hour), so all seven L2 recons are written by hand.
+- 2026-12-25 (`telco-pack`): both parity cases of TEL-003 filter the legacy rows by UTC hour and the mart by local date, so a wrong business date shows as missing and extra hours. The harness cannot generate the L2 of the three marts (ratios, derived metrics, a UTC hour), so all eight L2 recons are written by hand.
 - 2026-12-25 (owner, `telco-pack`): the shared transform that replaces `usp_LoadSubscriberDaily` holds one row per subscriber and day, built from the dates of the sources, because a `dimension_scd2` knows no day before its first run (Q-119). The three telco migrations stop at `implemented` and are signed in one go at the end.
 - 2026-12-24 (owner, `industry-packs`): the problem is split into retail (here), `telco-pack` and `marketing-pack`; the goal is the state `implemented`, because `verified` waits for V10 to V12 and V14; the owner signs G1 and G2 of the three retail migrations at the end; `evals/reference/RET-001` may get declarations only.
 - 2026-12-24 (owner, `industry-packs`): all 18 retail metric definitions are approved, and so are the glossary, checks, parity profiles, source-system notes and READMEs of the retail pack. `return_rate` and `inventory_turnover` give 0, not null, when only the numerator has no row. RET-003 stays in mode `snapshot` with one case, with a PAR-003 waiver.
@@ -229,8 +229,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
-From `industry-packs`:
+From `telco-pack`:
 - The type `TIMESTAMP_NTZ`, which every canonical `timestamp` becomes on Databricks, is Public Preview in its docs (2026-12-25, Q-035); `platform-rendering` should say so in the platform profile.
+- The telco source has only the subscription type of today, so a change of type moves a subscriber in past months of churn too, which the legacy report does not do (Q-119, risk in the analysis of TEL-002).
+- The newest day of the daily status, and so the newest month of churn, is provisional until the next load. `orchestration` should run the load after the day is complete.
+- `rec.l2.telco.subscriber_daily` does not see the last day missing for a whole subscription type, and no reconciliation compares the last recharge date per day. Parity covers February and June, the control figures April, and a test compares the whole table with the legacy one on the demo data.
+From `industry-packs`:
 - SPEC 24 criterion 12 for all demo migrations is complete only when TEL and MKT have their recons and signed control figures (`telco-pack`, `marketing-pack`); the three retail migrations have L0 to L2 and one L4 each.
 - The control figures of RET-002 and RET-003 cover 2026Q1, which no parity case compares. They are synthetic, from the demo estate in Python.
 - `stock` metrics such as `closing_inventory_units` must not be added up over time, and nothing in a metric says so (Q-111). No metric of the packs does it.
