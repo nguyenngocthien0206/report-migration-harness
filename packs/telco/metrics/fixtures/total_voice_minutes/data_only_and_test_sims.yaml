@@ -1,0 +1,17 @@
+# Edge case: subscribers without a call, and test SIMs.
+# 2026-05-10: 101 used data only (0), 102 has 14 minutes, test SIM 901 with 500 left out -> 14
+# 2026-05-11: 101 used data only -> the row is there with 0
+# 2026-05-12: only a test SIM -> no row
+description: >-
+  A day with data usage only gives 0 minutes; a day with test SIMs only gives no row.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-05-10", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 900, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-05-10", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 14, data_mb: 0, charge_amount: 4200, currency_code: VND}
+    - {usage_date: "2026-05-10", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 500, data_mb: 0, charge_amount: 50000, currency_code: VND}
+    - {usage_date: "2026-05-11", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 700, charge_amount: 1500, currency_code: VND}
+    - {usage_date: "2026-05-12", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 400, data_mb: 0, charge_amount: 40000, currency_code: VND}
+expected:
+  - {usage_date: "2026-05-10", total_voice_minutes: 14}
+  - {usage_date: "2026-05-11", total_voice_minutes: 0}
+tolerance: {abs: 0}

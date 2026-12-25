@@ -1,0 +1,30 @@
+# Reference entity `subscriber_status_history` of the telco pack: the columns metrics and fixtures are written against.
+# Project contracts implement it with harness.implementsReference and map their columns with harness.columnMap.
+apiVersion: v3.2.0
+kind: DataContract
+id: ref.telco.subscriber_status_history
+name: subscriber_status_history
+version: 1.0.0
+status: active
+domain: customer
+description:
+  purpose: >-
+    One row per subscriber and calendar month, with whether the subscriber was active at three moments:
+    the last day of the month before, the first day of the month and the last day of the month.
+  limitations: >-
+    Active is decided before this table, one way for the whole report: the number is not ported out and
+    the last recharge is less than 90 days old, for prepaid and postpaid alike. Operators that count
+    postpaid by contract or prepaid by any usage set the flags in their own input. A subscriber who was
+    not activated yet has false, never null, and so does one without any recharge. Status changes
+    between the three moments are not here.
+schema:
+  - name: subscriber_status_history
+    physicalType: table
+    properties:
+      - {name: month_start, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, description: "First day of the calendar month, for example 2026-06-01."}
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, description: Subscriber identifier.}
+      - {name: subscription_type, logicalType: string, required: true, description: "PREPAID or POSTPAID, one value for the whole month."}
+      - {name: is_active_at_previous_end, logicalType: boolean, required: true, description: "Active at the end of the last day of the month before (2026-05-31 for June). Equals is_active_at_end of that month."}
+      - {name: is_active_at_start, logicalType: boolean, required: true, description: "Active at the end of the first day of the month (2026-06-01). A number that is ported out on that day is false."}
+      - {name: is_active_at_end, logicalType: boolean, required: true, description: "Active at the end of the last day of the month (2026-06-30)."}
+      - {name: churn_reason, logicalType: string, required: false, description: "Reason the source gives for a lost subscriber, for example PORT_OUT. Null for an active one and for one who only stopped recharging."}

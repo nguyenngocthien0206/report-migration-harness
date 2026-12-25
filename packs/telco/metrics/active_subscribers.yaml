@@ -1,0 +1,41 @@
+# packs/telco/metrics/active_subscribers.yaml - canonical, tool-neutral definition (D-004).
+id: active_subscribers
+version: 1.0.0
+type: simple
+entity: subscriber_status_history
+name_en: Active subscribers
+name_vi: Số thuê bao hoạt động
+description_en: >-
+  Number of subscribers who are active at the end of the last day of the month: the number is not ported
+  out and the last recharge is less than 90 days old.
+description_vi: >-
+  Số thuê bao đang hoạt động vào cuối ngày cuối cùng của tháng: số chưa chuyển sang mạng khác và lần nạp tiền
+  gần nhất cách đó chưa đến 90 ngày.
+measure: {agg: sum, expr: "case when is_active_at_end then 1 else 0 end"}
+filters: []
+time_dimension: month_start
+grain: month
+unit: count
+edge_cases:
+  - >-
+    Active is decided before the entity, by one rule for all: not ported out, and a recharge in the last 90
+    days, the day itself included. Other operators use 30 or 60 days, count any usage as activity, or count
+    until the main account or the receiving period expires; the number then differs a lot.
+  - >-
+    Prepaid and postpaid follow the same rule. A postpaid subscriber who pays bills and never recharges is
+    not active here; operators that count postpaid by contract set the flag in their input.
+  - >-
+    It is a level at one moment, not a flow: the values of two months cannot be added. A quarter has the
+    value of its last month.
+  - >-
+    It is not the number of subscribers with usage. average_daily_active_subscribers counts those, by
+    another rule, and the two do not match.
+  - A subscriber who was active during the month and not on its last day does not count.
+  - A month with rows and no active subscriber gives 0. A month without any row gives no row.
+fixtures:
+  - fixtures/active_subscribers/basic.yaml
+  - fixtures/active_subscribers/month_boundary.yaml
+  - fixtures/active_subscribers/nobody_active.yaml
+synonyms_en: [closing subscribers, active subscriber base, active base, subscribers at month end]
+synonyms_vi: [thuê bao hoạt động, thuê bao active, số thuê bao hoạt động cuối tháng, thuê bao hoạt động cuối kỳ]
+owner_sme: telco-sme@example.com

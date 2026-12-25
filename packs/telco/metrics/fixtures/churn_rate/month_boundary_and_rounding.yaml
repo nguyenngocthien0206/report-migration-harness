@@ -1,0 +1,25 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Boundary: losses on the last and the first day, and rounding to 4 decimals.
+#   February: 101 T/T/F ported out on 02-28 -> churn; 102 T/T/T; 103 T/T/T -> 1 of 3
+#   March: 102 T/F/F ported out on 03-01 -> in neither part; 103 T/T/F -> churn;
+#          104 to 108 F/T/T activated and recharged on 03-01 -> base 103 to 108 = 6 -> 1 of 6
+# 2026-02-01: 1 / 3 = 0.33333... -> 0.3333
+# 2026-03-01: 1 / 6 = 0.16666... -> 0.1667
+description: >-
+  A port-out on 1 March is in neither the base nor the churn of March.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-02-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-02-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: false, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-03-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 104, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 105, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 106, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 107, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 108, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-02-01", churn_rate: 0.3333}
+  - {month_start: "2026-03-01", churn_rate: 0.1667}
+tolerance: {abs: 0}

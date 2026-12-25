@@ -1,0 +1,67 @@
+# packs/telco/checks/unmapped_channel_share.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: unmapped_channel_share
+title_en: Few recharges are in the channel OTHER
+title_vi: Tỷ lệ lượt nạp tiền thuộc kênh OTHER ở mức thấp
+description_en: >-
+  Returns the days on which the share of recharges in the channel OTHER is above the parameter max_share.
+  OTHER holds the source codes that nobody has mapped yet, so a sudden rise means that a partner or a
+  terminal has a new code. The total stays right, but the channels are too low. Severity is warning: a
+  steward adds the code to the channel mapping. Days with few recharges can go over the limit by chance;
+  min_recharges leaves them out.
+description_vi: >-
+  Trả về các ngày có tỷ lệ lượt nạp tiền thuộc kênh OTHER vượt tham số max_share. OTHER gồm các mã nguồn chưa
+  được ánh xạ, nên tỷ lệ này tăng đột ngột nghĩa là có đối tác hoặc điểm nạp dùng mã mới. Số tổng vẫn đúng
+  nhưng số liệu của từng kênh bị thấp. Mức độ là cảnh báo: người phụ trách dữ liệu cần bổ sung mã vào bảng ánh
+  xạ kênh. Ngày có ít lượt nạp có thể vượt ngưỡng do ngẫu nhiên; tham số min_recharges bỏ qua các ngày này.
+severity: warning
+inputs:
+  recharges: {recharge_id: integer, recharge_date: date, channel: string}
+params:
+  max_share: {type: number, default: 0.2, description: "Largest accepted share of OTHER in the recharges of a day, as a fraction."}
+  min_recharges: {type: integer, default: 20, description: Days with fewer recharges are not checked.}
+sql: |
+  select d.recharge_date, d.recharge_count, d.other_count
+  from (
+    select
+      recharge_date,
+      count(recharge_id) as recharge_count,
+      sum(case when channel = 'OTHER' then 1 else 0 end) as other_count
+    from recharges
+    group by recharge_date
+  ) as d
+  where d.recharge_count >= :min_recharges
+    and d.other_count > d.recharge_count * :max_share
+examples:
+  - description: >-
+      One of 4 recharges is OTHER, a share of 0.25, exactly the limit of this example.
+    inputs:
+      recharges:
+        - {recharge_id: 1, recharge_date: "2026-06-01", channel: USSD}
+        - {recharge_id: 2, recharge_date: "2026-06-01", channel: BANKING}
+        - {recharge_id: 3, recharge_date: "2026-06-01", channel: MOBILE_APP}
+        - {recharge_id: 4, recharge_date: "2026-06-01", channel: OTHER}
+    params: {max_share: 0.25, min_recharges: 4}
+    violations: 0
+  - description: >-
+      2026-06-01 has 2 of 4 in OTHER (0.5), 2026-06-02 has 1 of 4 (0.25), and 2026-06-03 has only 1
+      recharge and is not checked. 1 row.
+    inputs:
+      recharges:
+        - {recharge_id: 1, recharge_date: "2026-06-01", channel: USSD}
+        - {recharge_id: 2, recharge_date: "2026-06-01", channel: OTHER}
+        - {recharge_id: 3, recharge_date: "2026-06-01", channel: OTHER}
+        - {recharge_id: 4, recharge_date: "2026-06-01", channel: BANKING}
+        - {recharge_id: 5, recharge_date: "2026-06-02", channel: OTHER}
+        - {recharge_id: 6, recharge_date: "2026-06-02", channel: USSD}
+        - {recharge_id: 7, recharge_date: "2026-06-02", channel: USSD}
+        - {recharge_id: 8, recharge_date: "2026-06-02", channel: USSD}
+        - {recharge_id: 9, recharge_date: "2026-06-03", channel: OTHER}
+    params: {max_share: 0.25, min_recharges: 4}
+    violations: 1
+  - description: With the defaults a day with 3 recharges is not checked, although all are OTHER.
+    inputs:
+      recharges:
+        - {recharge_id: 1, recharge_date: "2026-06-01", channel: OTHER}
+        - {recharge_id: 2, recharge_date: "2026-06-01", channel: OTHER}
+        - {recharge_id: 3, recharge_date: "2026-06-01", channel: OTHER}
+    violations: 0

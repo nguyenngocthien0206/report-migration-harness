@@ -1,0 +1,42 @@
+# packs/telco/metrics/churn_rate.yaml - canonical, tool-neutral definition (D-004).
+id: churn_rate
+version: 1.0.0
+type: ratio
+name_en: Churn rate
+name_vi: Tỷ lệ rời mạng
+description_en: >-
+  Subscribers lost in the month divided by the subscribers active at the end of its first day, as a
+  fraction: 0.02 is 2 percent for the month.
+description_vi: >-
+  Số thuê bao rời mạng trong tháng chia cho số thuê bao hoạt động vào cuối ngày đầu tháng, tính dưới dạng phân
+  số: 0,02 là 2 phần trăm mỗi tháng.
+numerator: churned_subscribers
+denominator: opening_active_subscribers
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: month_start
+grain: month
+unit: ratio
+edge_cases:
+  - >-
+    The denominator is the opening base. Many operators divide by the average of the opening and closing
+    base; the rate is then lower when the base grows and higher when it shrinks.
+  - >-
+    Lost means ported out or 90 days without a recharge. With 30 or 60 days, or with deactivated numbers
+    only, the rate is another one, so compare rates only when the rule is the same.
+  - >-
+    Subscribers who come back in a later month are not deducted. Some operators deduct reconnections and
+    call the result net churn.
+  - >-
+    The rate of all subscribers is the total lost divided by the total base, never the average of the
+    rates of prepaid and postpaid.
+  - The rate is for one month. A yearly rate is not the sum of 12 monthly rates.
+  - >-
+    A month with an empty opening base gives null, not 0. A month with a base and no loss gives 0.
+fixtures:
+  - fixtures/churn_rate/basic.yaml
+  - fixtures/churn_rate/month_boundary_and_rounding.yaml
+  - fixtures/churn_rate/no_opening_base.yaml
+  - fixtures/churn_rate/types_from_totals.yaml
+synonyms_en: [churn, monthly churn, subscriber churn rate, attrition rate, disconnection rate]
+synonyms_vi: [churn rate, tỷ lệ thuê bao rời mạng, tỷ lệ churn, tỷ lệ mất thuê bao]
+owner_sme: telco-sme@example.com

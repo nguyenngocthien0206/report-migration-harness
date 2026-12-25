@@ -1,0 +1,17 @@
+# Edge case: rounding to 2 decimals once, after the sum. Such amounts come from a source that spreads a
+# payment over several numbers.
+# 2026-04-10: 10000.004 + 10000.004 + 10000.004 = 30000.012 -> 30000.01 (rounded per row: 30000.00)
+# 2026-04-11: 5000.006 + 5000.006 = 10000.012 -> 10000.01 (rounded per row: 10000.02)
+description: >-
+  The totals are right only when rounding happens after the sum.
+inputs:
+  recharges:
+    - {recharge_id: 1, subscriber_id: 101, recharged_at: "2026-04-10T02:00:00Z", recharge_date: "2026-04-10", channel: BANKING, amount: 10000.004, currency_code: VND}
+    - {recharge_id: 2, subscriber_id: 102, recharged_at: "2026-04-10T02:00:00Z", recharge_date: "2026-04-10", channel: BANKING, amount: 10000.004, currency_code: VND}
+    - {recharge_id: 3, subscriber_id: 103, recharged_at: "2026-04-10T02:00:00Z", recharge_date: "2026-04-10", channel: BANKING, amount: 10000.004, currency_code: VND}
+    - {recharge_id: 4, subscriber_id: 101, recharged_at: "2026-04-11T02:00:00Z", recharge_date: "2026-04-11", channel: BANKING, amount: 5000.006, currency_code: VND}
+    - {recharge_id: 5, subscriber_id: 102, recharged_at: "2026-04-11T02:00:00Z", recharge_date: "2026-04-11", channel: BANKING, amount: 5000.006, currency_code: VND}
+expected:
+  - {recharge_date: "2026-04-10", recharge_amount: 30000.01}
+  - {recharge_date: "2026-04-11", recharge_amount: 10000.01}
+tolerance: {abs: 0}

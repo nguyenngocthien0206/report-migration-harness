@@ -1,0 +1,44 @@
+# packs/telco/metrics/net_adds.yaml - canonical, tool-neutral definition (D-004).
+id: net_adds
+version: 1.0.0
+type: simple
+entity: subscriber_status_history
+name_en: Net additions
+name_vi: Số thuê bao tăng thuần
+description_en: >-
+  Active subscribers at the end of the month minus active subscribers at the end of the month before.
+  Negative when more were lost than won.
+description_vi: >-
+  Số thuê bao hoạt động cuối tháng trừ số thuê bao hoạt động cuối tháng trước. Giá trị âm khi số thuê bao mất
+  đi nhiều hơn số thuê bao có thêm.
+measure:
+  agg: sum
+  expr: "(case when is_active_at_end then 1 else 0 end) - (case when is_active_at_previous_end then 1 else 0 end)"
+filters: []
+time_dimension: month_start
+grain: month
+unit: count
+edge_cases:
+  - >-
+    It is the change of the active base. Many operators report activations minus deactivations instead;
+    that number leaves out subscribers who fall silent or come back without a new activation.
+  - >-
+    It starts from the last day of the month before, while churn starts from the first day of the month. A
+    subscriber who is lost on the first day lowers net additions and is in no churn count, so net
+    additions cannot be rebuilt from churned_subscribers.
+  - A subscriber who recharges again after 90 silent days adds one, although the number is not new.
+  - A subscriber who joins and leaves within the month changes nothing.
+  - >-
+    A change from prepaid to postpaid is no net addition of the operator. By subscription type the entity
+    has one type for the month, so the moved subscriber stays in the previous base of the new type.
+  - Months can be added; the net additions of a year are the sum of its months.
+  - >-
+    The first month of a new history has no previous end. The flag would be false for everybody and the
+    whole base would look new, so leave that month out of the report.
+fixtures:
+  - fixtures/net_adds/basic.yaml
+  - fixtures/net_adds/month_boundary.yaml
+  - fixtures/net_adds/negative_and_zero.yaml
+synonyms_en: [net adds, net subscriber additions, net growth in subscribers]
+synonyms_vi: [thuê bao thực tăng, thuê bao phát triển thuần, thuê bao tăng ròng, net adds]
+owner_sme: telco-sme@example.com

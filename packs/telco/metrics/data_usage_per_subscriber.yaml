@@ -1,0 +1,39 @@
+# packs/telco/metrics/data_usage_per_subscriber.yaml - canonical, tool-neutral definition (D-004).
+id: data_usage_per_subscriber
+version: 1.0.0
+type: derived
+name_en: Data usage per subscriber
+name_vi: Dung lượng data bình quân trên mỗi thuê bao
+description_en: >-
+  Mobile data of the month in megabytes divided by the average daily active subscribers of the month. It is
+  computed from the totals, like arpu.
+description_vi: >-
+  Tổng dung lượng dữ liệu di động trong tháng (MB) chia cho số thuê bao hoạt động bình quân ngày của tháng.
+  Chỉ số được tính từ các số tổng, giống như arpu.
+expression: "safe_divide(total_data_mb * calendar_days_in_month, active_subscriber_days)"
+rounding: {decimals: 2, apply: after_aggregation}
+time_dimension: usage_date
+grain: month
+unit: megabytes
+edge_cases:
+  - >-
+    The denominator has everyone with usage on a day, also those who only made calls. Many operators divide
+    by the subscribers who used data; that value is higher.
+  - >-
+    Some operators divide by the average of the opening and closing subscriber base; that value is lower.
+  - >-
+    The unit is megabytes. Divide by 1000 or 1024 for gigabytes, the same as the source (see total_data_mb).
+  - >-
+    A few heavy users lift the average far above what a typical subscriber uses; a report on typical usage
+    needs a median, which this metric is not.
+  - >-
+    The value of several prefixes or months is computed again from the totals, never as an average.
+  - A month with calls only gives 0. A month without usage, or with test SIMs only, gives no row.
+fixtures:
+  - fixtures/data_usage_per_subscriber/basic.yaml
+  - fixtures/data_usage_per_subscriber/february_and_31_days.yaml
+  - fixtures/data_usage_per_subscriber/month_boundary_and_rounding.yaml
+  - fixtures/data_usage_per_subscriber/voice_only_and_test_sims.yaml
+synonyms_en: [DOU, data per user, average data usage, megabytes per subscriber]
+synonyms_vi: [DOU, dung lượng data trung bình mỗi thuê bao, lưu lượng data bình quân thuê bao]
+owner_sme: telco-sme@example.com

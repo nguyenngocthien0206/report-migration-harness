@@ -1,0 +1,20 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Boundary: a change of type on 2026-03-01, and rounding to 4 decimals.
+#   February: 101, 102 PREPAID and 103 POSTPAID, all active -> 2 of 3
+#   March: 101 is now POSTPAID, 102 PREPAID, 103 POSTPAID -> 1 of 3
+# 2026-02-01: 2 / 3 = 0.66666... -> 0.6667
+# 2026-03-01: 1 / 3 = 0.33333... -> 0.3333
+description: >-
+  The share moves when a subscriber changes from prepaid to postpaid.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-02-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 101, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-02-01", prepaid_postpaid_mix: 0.6667}
+  - {month_start: "2026-03-01", prepaid_postpaid_mix: 0.3333}
+tolerance: {abs: 0}

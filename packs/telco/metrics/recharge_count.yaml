@@ -1,0 +1,31 @@
+# packs/telco/metrics/recharge_count.yaml - canonical, tool-neutral definition (D-004).
+id: recharge_count
+version: 1.0.0
+type: simple
+entity: recharges
+name_en: Recharge count
+name_vi: Số lượt nạp tiền
+description_en: Number of successful recharges, by the local business date of the recharge.
+description_vi: Số lượt nạp tiền thành công, tính theo ngày nghiệp vụ tại địa phương của lần nạp.
+measure: {agg: count, expr: recharge_id}
+filters: []
+time_dimension: recharge_date
+grain: day
+unit: count
+edge_cases:
+  - It counts recharges, not subscribers. One who recharges twice on a day counts twice.
+  - >-
+    The day is the local business day. A recharge at 17:00 UTC is on the next day in Asia/Ho_Chi_Minh.
+  - >-
+    A message the gateway sends twice has one recharge_id and must be one row in the input. Two recharges
+    of the same amount in the same minute with different ids are two.
+  - Failed and reversed recharges are left out in the input. Check recharge_not_positive finds reversals that are not.
+  - Recharges in the channel OTHER count.
+  - A day without a recharge gives no row, not a zero.
+fixtures:
+  - fixtures/recharge_count/basic.yaml
+  - fixtures/recharge_count/local_day_boundary.yaml
+  - fixtures/recharge_count/repeated_and_other_channel.yaml
+synonyms_en: [number of recharges, top-up count, number of top-ups, recharge transactions]
+synonyms_vi: [số lần nạp tiền, số giao dịch nạp tiền, số lượt nạp thẻ]
+owner_sme: telco-sme@example.com

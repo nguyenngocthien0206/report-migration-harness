@@ -1,0 +1,21 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Edge case: denominator 0, and nobody or everybody lost.
+#   April: 101 F/F/T, 102 F/F/T -> base 0, churned 0 -> 0 / 0 -> null
+#   May: 101 T/T/T, 102 T/T/T -> 0 of 2 = 0
+#   June: 101 T/T/F, 102 T/T/F, both ported out -> 2 of 2 = 1
+# 2026-04-01: null; 2026-05-01: 0; 2026-06-01: 1
+description: >-
+  Without an opening base the rate is null, not 0 and not an error.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-04-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-04-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-06-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: PORT_OUT}
+expected:
+  - {month_start: "2026-04-01", churn_rate: null}
+  - {month_start: "2026-05-01", churn_rate: 0}
+  - {month_start: "2026-06-01", churn_rate: 1}
+tolerance: {abs: 0}

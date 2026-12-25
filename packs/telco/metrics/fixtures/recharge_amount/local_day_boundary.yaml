@@ -1,0 +1,16 @@
+# Boundary: month edge and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   1: 2026-05-31T16:59:59Z = 23:59:59 local on 05-31 -> May, 20000
+#   2: 2026-05-31T17:00:00Z = 00:00:00 local on 06-01 -> June, 50000, although it is still May in UTC
+#   3: 2026-06-01T03:00:00Z = 10:00 local on 06-01 -> 10000
+# 2026-05-31: 20000; 2026-06-01: 50000 + 10000 = 60000
+description: >-
+  A recharge at 17:00 UTC on the last day of May belongs to 1 June in local time.
+inputs:
+  recharges:
+    - {recharge_id: 1, subscriber_id: 101, recharged_at: "2026-05-31T16:59:59Z", recharge_date: "2026-05-31", channel: MOBILE_APP, amount: 20000, currency_code: VND}
+    - {recharge_id: 2, subscriber_id: 102, recharged_at: "2026-05-31T17:00:00Z", recharge_date: "2026-06-01", channel: USSD, amount: 50000, currency_code: VND}
+    - {recharge_id: 3, subscriber_id: 101, recharged_at: "2026-06-01T03:00:00Z", recharge_date: "2026-06-01", channel: USSD, amount: 10000, currency_code: VND}
+expected:
+  - {recharge_date: "2026-05-31", recharge_amount: 20000}
+  - {recharge_date: "2026-06-01", recharge_amount: 60000}
+tolerance: {abs: 0}

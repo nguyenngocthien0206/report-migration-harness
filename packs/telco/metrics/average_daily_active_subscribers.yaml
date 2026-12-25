@@ -1,0 +1,40 @@
+# packs/telco/metrics/average_daily_active_subscribers.yaml - canonical, tool-neutral definition (D-004).
+id: average_daily_active_subscribers
+version: 1.0.0
+type: derived
+name_en: Average daily active subscribers
+name_vi: Số thuê bao hoạt động bình quân ngày
+description_en: >-
+  Active subscriber days of the month divided by all calendar days of the month: how many subscribers use
+  the service on an average day. Test SIMs are left out.
+description_vi: >-
+  Tổng số ngày thuê bao hoạt động trong tháng chia cho số ngày dương lịch của tháng, cho biết bình quân mỗi ngày
+  có bao nhiêu thuê bao sử dụng dịch vụ. Không tính SIM test.
+expression: "safe_divide(active_subscriber_days, calendar_days_in_month)"
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: usage_date
+grain: month
+unit: count
+edge_cases:
+  - >-
+    It divides by every calendar day, 28 in February 2026, not by the days that have usage. A prefix with
+    usage on one day only has a low average, not the count of that day.
+  - >-
+    It is not the number of subscribers with usage in the month, which is higher because most people do not
+    use the service every day.
+  - >-
+    A month that is still running is divided by all its days, so the value is too low until the month
+    ends. The same holds for a month in which the source has a missing day.
+  - >-
+    The averages of prefixes or subscription types can be added within one month, apart from rounding.
+    Averages of months cannot.
+  - Active means usage on the day, not a recharge in the last 90 days as in active_subscribers.
+  - A month without usage, or with test SIMs only, gives no row.
+fixtures:
+  - fixtures/average_daily_active_subscribers/basic.yaml
+  - fixtures/average_daily_active_subscribers/february_and_31_days.yaml
+  - fixtures/average_daily_active_subscribers/month_boundary_and_rounding.yaml
+  - fixtures/average_daily_active_subscribers/test_sims_and_quiet_days.yaml
+synonyms_en: [average daily actives, average DAU, ADAU, mean daily active users]
+synonyms_vi: [thuê bao hoạt động bình quân ngày, thuê bao active trung bình ngày, DAU bình quân]
+owner_sme: telco-sme@example.com

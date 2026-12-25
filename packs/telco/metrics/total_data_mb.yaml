@@ -1,0 +1,36 @@
+# packs/telco/metrics/total_data_mb.yaml - canonical, tool-neutral definition (D-004).
+id: total_data_mb
+version: 1.0.0
+type: simple
+entity: usage_daily
+name_en: Data usage
+name_vi: Tổng dung lượng data
+description_en: >-
+  Sum of the mobile data of all subscribers in megabytes, test SIMs left out, by the business date of the
+  usage.
+description_vi: >-
+  Tổng dung lượng dữ liệu di động của tất cả thuê bao tính bằng MB, không tính SIM test, theo ngày nghiệp vụ của
+  lần sử dụng.
+measure: {agg: sum, expr: data_mb}
+filters:
+  - "not is_test_sim"
+time_dimension: usage_date
+grain: day
+unit: megabytes
+edge_cases:
+  - >-
+    A megabyte is 1000 or 1024 kilobytes, as the source has it; the contract of the project says which. For
+    gigabytes the difference between the two is about 7 percent.
+  - Upload and download count together, whether they were charged, in a bundle or free.
+  - >-
+    A data session can last for days. It counts on the day the usage started, or on the day of each partial
+    record, as the source splits it.
+  - Data over WiFi is not mobile data and is not in the source.
+  - A day with calls but no data gives 0. A day without usage, or with test SIMs only, gives no row.
+fixtures:
+  - fixtures/total_data_mb/basic.yaml
+  - fixtures/total_data_mb/month_boundary.yaml
+  - fixtures/total_data_mb/voice_only_and_test_sims.yaml
+synonyms_en: [data traffic, mobile data volume, total megabytes]
+synonyms_vi: [lưu lượng data, dung lượng dữ liệu di động, tổng lưu lượng dữ liệu]
+owner_sme: telco-sme@example.com

@@ -1,0 +1,14 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Edge case: rows of one month and one type.
+#   101 T/T/T, 102 T/T/T, 103 T/T/F lost, all PREPAID -> 2 of 2
+# 2026-07-01: 2 / 2 = 1
+description: >-
+  With prepaid subscribers only the share is 1.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-07-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-07-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-07-01", subscriber_id: 103, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+expected:
+  - {month_start: "2026-07-01", prepaid_postpaid_mix: 1}
+tolerance: {abs: 0}

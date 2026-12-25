@@ -1,0 +1,58 @@
+# packs/telco/checks/previous_end_equals_closing.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: previous_end_equals_closing
+title_en: The previous end of a month equals the end of the month before
+title_vi: Trạng thái cuối tháng trước khớp giữa hai tháng liền nhau
+description_en: >-
+  Returns the subscribers whose is_active_at_previous_end differs from is_active_at_end of the month before.
+  Both are the status of the same day, so a difference means that one month was loaded again after late
+  recharges or port-outs and the next one was not. Net additions then no longer explain the change of the
+  active base. A subscriber without a row for the month before is not checked. A difference between the last
+  day and the first day of the next month is normal and is not returned.
+description_vi: >-
+  Trả về các thuê bao có is_active_at_previous_end khác với is_active_at_end của tháng liền trước. Hai cờ này là
+  trạng thái của cùng một ngày, nên nếu khác nhau thì một tháng đã được nạp lại do dữ liệu nạp tiền hoặc chuyển
+  mạng đến muộn, còn tháng sau thì chưa. Khi đó số thuê bao tăng thuần không còn giải thích đúng mức tăng giảm
+  của số thuê bao hoạt động. Thuê bao không có dòng của tháng liền trước thì không kiểm tra. Khác biệt giữa ngày
+  cuối tháng và ngày đầu tháng sau là bình thường, không bị trả về.
+severity: error
+inputs:
+  subscriber_status_history:
+    month_start: date
+    subscriber_id: integer
+    is_active_at_previous_end: boolean
+    is_active_at_end: boolean
+params: {}
+sql: |
+  select
+    c.month_start,
+    c.subscriber_id,
+    p.is_active_at_end as is_active_at_end_of_month_before,
+    c.is_active_at_previous_end
+  from subscriber_status_history as c
+  inner join subscriber_status_history as p
+    on p.subscriber_id = c.subscriber_id
+      and p.month_start = date_add('month', -1, c.month_start)
+  where p.is_active_at_end <> c.is_active_at_previous_end
+examples:
+  - description: >-
+      101 fits over three months, across the year edge too. 102 starts in February and has nothing to
+      compare with.
+    inputs:
+      subscriber_status_history:
+        - {month_start: "2025-12-01", subscriber_id: 101, is_active_at_previous_end: false, is_active_at_end: true}
+        - {month_start: "2026-01-01", subscriber_id: 101, is_active_at_previous_end: true, is_active_at_end: false}
+        - {month_start: "2026-02-01", subscriber_id: 101, is_active_at_previous_end: false, is_active_at_end: false}
+        - {month_start: "2026-02-01", subscriber_id: 102, is_active_at_previous_end: true, is_active_at_end: true}
+    violations: 0
+  - description: >-
+      101 ends January active and starts February as not active, 102 the other way round. 103 has no
+      February, so January and March are not compared. 2 rows.
+    inputs:
+      subscriber_status_history:
+        - {month_start: "2026-01-01", subscriber_id: 101, is_active_at_previous_end: true, is_active_at_end: true}
+        - {month_start: "2026-02-01", subscriber_id: 101, is_active_at_previous_end: false, is_active_at_end: true}
+        - {month_start: "2026-01-01", subscriber_id: 102, is_active_at_previous_end: true, is_active_at_end: false}
+        - {month_start: "2026-02-01", subscriber_id: 102, is_active_at_previous_end: true, is_active_at_end: true}
+        - {month_start: "2026-01-01", subscriber_id: 103, is_active_at_previous_end: true, is_active_at_end: true}
+        - {month_start: "2026-03-01", subscriber_id: 103, is_active_at_previous_end: false, is_active_at_end: false}
+    violations: 2

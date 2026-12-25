@@ -1,0 +1,40 @@
+# packs/telco/metrics/churned_subscribers.yaml - canonical, tool-neutral definition (D-004).
+id: churned_subscribers
+version: 1.0.0
+type: simple
+entity: subscriber_status_history
+name_en: Churned subscribers
+name_vi: Số thuê bao rời mạng
+description_en: >-
+  Number of subscribers who were active at the end of the first day of the month and are not active at the
+  end of its last day, because the number was ported out or had no recharge for 90 days.
+description_vi: >-
+  Số thuê bao đang hoạt động vào cuối ngày đầu tháng nhưng không còn hoạt động vào cuối ngày cuối tháng, do đã
+  chuyển sang mạng khác hoặc 90 ngày không nạp tiền.
+measure: {agg: sum, expr: "case when is_active_at_start and not is_active_at_end then 1 else 0 end"}
+filters: []
+time_dimension: month_start
+grain: month
+unit: count
+edge_cases:
+  - >-
+    Silent loss counts: 90 days without a recharge is churn even when the SIM still works. Operators that
+    count deactivated numbers only report fewer and later.
+  - A port-out is churn on the day of the port-out, whatever the last recharge was.
+  - >-
+    Only the opening base can churn. One who joins after the first day and leaves in the same month is no
+    churn of any month.
+  - >-
+    One who is lost on the first day is not in the base of that month and was still active at the end of
+    the month before, so no month counts the loss. Net additions do count it.
+  - >-
+    One who falls silent during the month and recharges before its end is active at the end: no churn.
+    One who comes back in a later month is not taken off the earlier churn.
+  - A month with rows and no loss gives 0. A month without any row gives no row.
+fixtures:
+  - fixtures/churned_subscribers/basic.yaml
+  - fixtures/churned_subscribers/month_boundary.yaml
+  - fixtures/churned_subscribers/joined_and_left_same_month.yaml
+synonyms_en: [lost subscribers, churn count, disconnections, subscriber losses]
+synonyms_vi: [thuê bao rời mạng, thuê bao mất đi, số thuê bao churn, thuê bao ngừng hoạt động trong tháng]
+owner_sme: telco-sme@example.com

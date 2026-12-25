@@ -1,0 +1,15 @@
+# The same usage in February (28 days) and March (31 days): two active days of 15000 each.
+# 2026-02-01: 30000 x 28 / 2 = 420000
+# 2026-03-01: 30000 x 31 / 2 = 465000
+description: >-
+  Equal usage per active day gives a lower ARPU in February, because the month is shorter.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 500, charge_amount: 15000, currency_code: VND}
+    - {usage_date: "2026-02-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 500, charge_amount: 15000, currency_code: VND}
+    - {usage_date: "2026-03-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 500, charge_amount: 15000, currency_code: VND}
+    - {usage_date: "2026-03-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 500, charge_amount: 15000, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-01", arpu: 420000}
+  - {usage_date: "2026-03-01", arpu: 465000}
+tolerance: {abs: 0}

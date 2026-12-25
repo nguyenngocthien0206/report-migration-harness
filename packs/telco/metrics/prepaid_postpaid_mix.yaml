@@ -1,0 +1,39 @@
+# packs/telco/metrics/prepaid_postpaid_mix.yaml - canonical, tool-neutral definition (D-004).
+id: prepaid_postpaid_mix
+version: 1.0.0
+type: ratio
+name_en: Prepaid share of active subscribers
+name_vi: Tỷ trọng thuê bao trả trước
+description_en: >-
+  Active prepaid subscribers divided by all active subscribers at the end of the month, as a fraction:
+  0.75 is 75 percent prepaid and 25 percent postpaid.
+description_vi: >-
+  Số thuê bao trả trước hoạt động chia cho tổng số thuê bao hoạt động vào cuối tháng, tính dưới dạng phân số:
+  0,75 là 75 phần trăm trả trước và 25 phần trăm trả sau.
+numerator: prepaid_active_subscribers
+denominator: active_subscribers
+rounding: {decimals: 4, apply: after_aggregation}
+time_dimension: month_start
+grain: month
+unit: ratio
+edge_cases:
+  - >-
+    It is the share of prepaid; the share of postpaid is 1 minus the value. Some reports show prepaid
+    divided by postpaid, or the postpaid share, under the same name.
+  - >-
+    It is a share of subscribers, not of revenue. Postpaid subscribers usually spend more, so the share of
+    revenue is another number.
+  - >-
+    Only active subscribers count, by the 90-day recharge rule for both types. When postpaid subscribers
+    who never recharge are not active, the share of prepaid is too high.
+  - By subscription type the value is always 1 or 0, so show it for all types together.
+  - >-
+    A month without any active subscriber gives null. A month with active postpaid subscribers only gives 0.
+fixtures:
+  - fixtures/prepaid_postpaid_mix/basic.yaml
+  - fixtures/prepaid_postpaid_mix/month_boundary_and_rounding.yaml
+  - fixtures/prepaid_postpaid_mix/no_active_subscriber.yaml
+  - fixtures/prepaid_postpaid_mix/prepaid_only.yaml
+synonyms_en: [prepaid share, prepaid ratio, subscriber mix, prepaid and postpaid split]
+synonyms_vi: [cơ cấu thuê bao trả trước và trả sau, tỷ lệ thuê bao trả trước, tỷ trọng trả trước trên tổng thuê bao]
+owner_sme: telco-sme@example.com

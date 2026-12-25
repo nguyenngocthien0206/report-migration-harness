@@ -1,0 +1,38 @@
+# packs/telco/metrics/calendar_days_in_month.yaml - canonical, tool-neutral definition (D-004).
+id: calendar_days_in_month
+version: 1.0.0
+type: simple
+entity: usage_daily
+name_en: Calendar days in the month
+name_vi: Số ngày dương lịch trong tháng
+description_en: >-
+  Number of calendar days of the month of the usage, 28 to 31. It turns a sum over days into a daily
+  average, and a value per day into a value per month.
+description_vi: >-
+  Số ngày dương lịch của tháng có phát sinh sử dụng, từ 28 đến 31. Dùng để đổi tổng theo ngày thành bình quân
+  ngày, và đổi giá trị theo ngày thành giá trị theo tháng.
+measure:
+  agg: max
+  expr: "date_diff('day', date_trunc('month', usage_date), date_add('month', 1, date_trunc('month', usage_date)))"
+filters:
+  - "not is_test_sim"
+time_dimension: usage_date
+grain: month
+unit: days
+edge_cases:
+  - It counts all days of the month, not the days with usage. One row on one day in April gives 30.
+  - The month that is still running has its full number of days too.
+  - >-
+    Every row of a month has the same value and the metric takes the largest, so the number of rows does
+    not matter. Never add it up.
+  - February has 28 days, and 29 in a leap year such as 2028.
+  - Some reports use a fixed 30 days for every month; their February values then differ by about 7 percent.
+  - A month without usage, or with test SIMs only, gives no row.
+fixtures:
+  - fixtures/calendar_days_in_month/basic.yaml
+  - fixtures/calendar_days_in_month/month_lengths.yaml
+  - fixtures/calendar_days_in_month/leap_year_and_month_edge.yaml
+  - fixtures/calendar_days_in_month/test_sims_only_month.yaml
+synonyms_en: [days in month, length of the month]
+synonyms_vi: [số ngày trong tháng, số ngày của tháng]
+owner_sme: telco-sme@example.com

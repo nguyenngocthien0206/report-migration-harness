@@ -1,0 +1,12 @@
+# Normal case.
+# 2026-02-10: recharges 1, 2 and 3 -> 3
+description: >-
+  Three recharges of three subscribers on one day.
+inputs:
+  recharges:
+    - {recharge_id: 1, subscriber_id: 101, recharged_at: "2026-02-10T02:15:00Z", recharge_date: "2026-02-10", channel: USSD, amount: 50000, currency_code: VND}
+    - {recharge_id: 2, subscriber_id: 102, recharged_at: "2026-02-10T08:40:00Z", recharge_date: "2026-02-10", channel: MOBILE_APP, amount: 20000, currency_code: VND}
+    - {recharge_id: 3, subscriber_id: 103, recharged_at: "2026-02-10T09:05:00Z", recharge_date: "2026-02-10", channel: SCRATCH_CARD, amount: 10000, currency_code: VND}
+expected:
+  - {recharge_date: "2026-02-10", recharge_count: 3}
+tolerance: {abs: 0}

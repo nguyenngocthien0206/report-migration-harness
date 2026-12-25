@@ -1,0 +1,17 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Edge case: a month with rows and nobody active at its end.
+#   April: 101 T/T/F no recharge for 90 days; 102 F/F/F activated and never recharged
+#   May: 101 F/F/F still silent; 102 F/F/T first recharge
+# 2026-04-01: 0, the row is there; 2026-05-01: 102 -> 1
+description: >-
+  Nobody active gives 0, not a missing row.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-04-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-04-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-05-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-04-01", active_subscribers: 0}
+  - {month_start: "2026-05-01", active_subscribers: 1}
+tolerance: {abs: 0}

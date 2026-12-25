@@ -1,0 +1,25 @@
+# packs/telco/parity-profiles/subscriber_ratios.yaml - defaults for parity specs of subscriber reports with ratios.
+# A manifest names it in `parity.profile`; values set in the manifest win.
+name: subscriber_ratios
+description_en: >-
+  Subscriber reports keyed by month, number prefix or subscription type, with counts, amounts and a ratio
+  or average rounded to 4 decimals, such as the churn rate or the average daily active subscribers. A ratio
+  may differ by one unit in its last decimal; counts and amounts with 2 decimals then still have to be
+  equal. The total of a ratio has no business meaning, so totals do not fail parity here; add control
+  figures for the counts and the amounts.
+description_vi: >-
+  Báo cáo thuê bao theo tháng, đầu số hoặc loại thuê bao, có số đếm, số tiền và một tỷ số hoặc số bình quân
+  làm tròn 4 chữ số thập phân, như tỷ lệ rời mạng hay số thuê bao hoạt động bình quân ngày. Tỷ số được phép
+  lệch một đơn vị ở chữ số cuối; số đếm và số tiền có 2 chữ số thập phân vẫn phải bằng nhau. Tổng của một tỷ
+  số không có ý nghĩa nghiệp vụ, nên ở đây chênh lệch số tổng không bị tính là lỗi; hãy dùng số liệu kiểm soát
+  cho các số đếm và số tiền.
+normalize: {trim_strings: true, case_insensitive_keys: false, null_equals_empty: false}
+measures:
+  abs_tolerance: 0.0001
+  rel_tolerance: 0
+  reason: >-
+    A ratio is a division: one engine divides decimals and cuts the digits, another divides doubles, so a
+    value close to the middle can round to the next unit of the fourth decimal (Q-035). One such unit,
+    0.0001, covers that and is below the smallest step of an amount (0.01) and of a count (1).
+max_key_mismatch: 0
+fail_on_total: false

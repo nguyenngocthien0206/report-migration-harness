@@ -1,0 +1,18 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Normal case, June 2026, prepaid only.
+#   101, 102, 103 T/T/T; 104 T/T/F ported out; 105 F/F/T and 106 F/F/T joined
+#   opening base: 101 to 104 = 4; churned: 104 = 1
+# 2026-06-01: 1 / 4 = 0.25 (over the closing base of 5 it would be 0.2)
+description: >-
+  One of four opening subscribers leaves; new subscribers are not in the denominator.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-06-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 103, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 104, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-06-01", subscriber_id: 105, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-06-01", subscriber_id: 106, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-06-01", churn_rate: 0.25}
+tolerance: {abs: 0}

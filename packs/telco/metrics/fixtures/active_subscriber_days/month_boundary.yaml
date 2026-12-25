@@ -1,0 +1,17 @@
+# Boundary: end of February and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   101: 2026-02-28T16:30:00Z = 23:30 local on 02-28 and 2026-02-28T17:30:00Z = 00:30 local on 03-01
+#        -> a row on each day
+#   102 and 103: usage on 02-28 only
+# 2026-02-28: 101, 102, 103 -> 3; 2026-03-01: 101 -> 1
+description: >-
+  Usage before and after local midnight is one active day on each side of the month edge.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-28", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-02-28", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 2, data_mb: 60, charge_amount: 1000, currency_code: VND}
+    - {usage_date: "2026-02-28", subscriber_id: 103, msisdn_prefix: "840011", subscription_type: POSTPAID, is_test_sim: false, voice_minutes: 1, data_mb: 40, charge_amount: 800, currency_code: VND}
+    - {usage_date: "2026-03-01", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 3, data_mb: 90, charge_amount: 1500, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-28", active_subscriber_days: 3}
+  - {usage_date: "2026-03-01", active_subscriber_days: 1}
+tolerance: {abs: 0}

@@ -1,0 +1,15 @@
+# The same usage in February (28 days) and March (31 days): 500 + 900 = 1400 MB on 2 active days.
+# 2026-02-01: 1400 x 28 / 2 = 19600
+# 2026-03-01: 1400 x 31 / 2 = 21700
+description: >-
+  Equal usage per active day gives less data per subscriber in February.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 500, charge_amount: 1500, currency_code: VND}
+    - {usage_date: "2026-02-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 900, charge_amount: 2700, currency_code: VND}
+    - {usage_date: "2026-03-05", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 500, charge_amount: 1500, currency_code: VND}
+    - {usage_date: "2026-03-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 0, data_mb: 900, charge_amount: 2700, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-01", data_usage_per_subscriber: 19600}
+  - {usage_date: "2026-03-01", data_usage_per_subscriber: 21700}
+tolerance: {abs: 0}

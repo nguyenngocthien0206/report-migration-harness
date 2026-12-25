@@ -1,0 +1,33 @@
+# packs/telco/metrics/opening_active_subscribers.yaml - canonical, tool-neutral definition (D-004).
+id: opening_active_subscribers
+version: 1.0.0
+type: simple
+entity: subscriber_status_history
+name_en: Opening active subscribers
+name_vi: Số thuê bao hoạt động đầu tháng
+description_en: >-
+  Number of subscribers who are active at the end of the first day of the month. It is the base of the
+  churn rate.
+description_vi: >-
+  Số thuê bao đang hoạt động vào cuối ngày đầu tiên của tháng. Đây là mẫu số khi tính tỷ lệ rời mạng.
+measure: {agg: sum, expr: "case when is_active_at_start then 1 else 0 end"}
+filters: []
+time_dimension: month_start
+grain: month
+unit: count
+edge_cases:
+  - >-
+    The moment is the end of the first day, not the end of the month before. Many operators open with the
+    closing base of the month before; the two differ by who joined or was lost on the first day.
+  - A number that is ported out on the first day is not in the base. A number activated and recharged on that day is.
+  - >-
+    A subscriber whose last recharge reaches 90 days on the first day is not in the base.
+  - It is a level, not a flow. A quarter opens with the value of its first month, not with the sum.
+  - A month with rows and an empty base gives 0. A month without any row gives no row.
+fixtures:
+  - fixtures/opening_active_subscribers/basic.yaml
+  - fixtures/opening_active_subscribers/month_boundary.yaml
+  - fixtures/opening_active_subscribers/no_opening_base.yaml
+synonyms_en: [opening base, opening subscribers, active at month start, churn base]
+synonyms_vi: [thuê bao đầu kỳ, thuê bao hoạt động đầu kỳ, số thuê bao đầu tháng]
+owner_sme: telco-sme@example.com

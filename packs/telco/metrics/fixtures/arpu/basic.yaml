@@ -1,0 +1,16 @@
+# Normal case, February 2026 (28 days), one prefix. Charges in VND.
+#   revenue: 10000 + 12000 + 8000 + 10000 = 40000
+#   active days: 101 on 3 days, 102 on 1 day = 4, so 4 / 28 = 0.142857... actives on an average day
+# 2026-02-01: 40000 x 28 / 4 = 280000
+# Per subscriber with usage it would be 40000 / 2 = 20000, which is another definition.
+description: >-
+  Revenue of the month over the average daily actives, computed from the totals.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-02-09", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 300, charge_amount: 10000, currency_code: VND}
+    - {usage_date: "2026-02-10", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 12, data_mb: 350, charge_amount: 12000, currency_code: VND}
+    - {usage_date: "2026-02-11", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 8, data_mb: 200, charge_amount: 8000, currency_code: VND}
+    - {usage_date: "2026-02-10", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 9, data_mb: 400, charge_amount: 10000, currency_code: VND}
+expected:
+  - {usage_date: "2026-02-01", arpu: 280000}
+tolerance: {abs: 0}

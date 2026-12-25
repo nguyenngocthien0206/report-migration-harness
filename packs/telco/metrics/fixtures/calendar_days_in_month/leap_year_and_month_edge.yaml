@@ -1,0 +1,14 @@
+# Boundary: the leap day and the day after it. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   101: 2028-02-29T16:59:00Z = 23:59 local on 2028-02-29 -> February
+#   102: 2028-02-29T17:00:00Z = 00:00 local on 2028-03-01 -> March
+# 2028-02-01: 2028 is a leap year -> 29; 2028-03-01: 31
+description: >-
+  February 2028 has 29 days, and the next local day belongs to March.
+inputs:
+  usage_daily:
+    - {usage_date: "2028-02-29", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 300, charge_amount: 4000, currency_code: VND}
+    - {usage_date: "2028-03-01", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 100, charge_amount: 2000, currency_code: VND}
+expected:
+  - {usage_date: "2028-02-01", calendar_days_in_month: 29}
+  - {usage_date: "2028-03-01", calendar_days_in_month: 31}
+tolerance: {abs: 0}

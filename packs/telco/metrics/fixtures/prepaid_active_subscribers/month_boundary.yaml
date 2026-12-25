@@ -1,0 +1,19 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Boundary: a change from prepaid to postpaid on 2026-03-01.
+#   101: PREPAID in February, POSTPAID in March, active all the time
+#   102: PREPAID, active; 103: POSTPAID, active
+# 2026-02-01: 101, 102 -> 2; 2026-03-01: 102 -> 1
+description: >-
+  A subscriber counts as prepaid only in the months in which the type is prepaid.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-02-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 101, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 102, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 103, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-02-01", prepaid_active_subscribers: 2}
+  - {month_start: "2026-03-01", prepaid_active_subscribers: 1}
+tolerance: {abs: 0}

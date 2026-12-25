@@ -1,0 +1,15 @@
+# Boundary: end of February and timezone edge. Business timezone Asia/Ho_Chi_Minh (UTC+7).
+#   1 and 2: 2026-02-28T10:00:00Z and 2026-02-28T16:59:59Z = 17:00 and 23:59:59 local on 02-28
+#   3: 2026-02-28T17:00:00Z = 00:00:00 local on 03-01 -> March
+# 2026-02-28: 2; 2026-03-01: 1
+description: >-
+  The first recharge after local midnight counts in the next month.
+inputs:
+  recharges:
+    - {recharge_id: 1, subscriber_id: 101, recharged_at: "2026-02-28T10:00:00Z", recharge_date: "2026-02-28", channel: USSD, amount: 20000, currency_code: VND}
+    - {recharge_id: 2, subscriber_id: 102, recharged_at: "2026-02-28T16:59:59Z", recharge_date: "2026-02-28", channel: BANKING, amount: 50000, currency_code: VND}
+    - {recharge_id: 3, subscriber_id: 103, recharged_at: "2026-02-28T17:00:00Z", recharge_date: "2026-03-01", channel: USSD, amount: 10000, currency_code: VND}
+expected:
+  - {recharge_date: "2026-02-28", recharge_count: 2}
+  - {recharge_date: "2026-03-01", recharge_count: 1}
+tolerance: {abs: 0}

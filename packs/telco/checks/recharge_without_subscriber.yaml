@@ -1,0 +1,44 @@
+# packs/telco/checks/recharge_without_subscriber.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: recharge_without_subscriber
+title_en: Every recharge has a known subscriber
+title_vi: Mọi lượt nạp tiền đều có thuê bao tương ứng
+description_en: >-
+  Returns the recharges whose subscriber is missing or is not in subscribers. An inner join drops such
+  recharges, so a report by subscription type or prefix is lower than one by channel, without any error.
+  Common causes are a subscriber list loaded before the recharges of the day, a number that was given to a
+  new customer, and test top-ups of the gateway.
+description_vi: >-
+  Trả về các lượt nạp tiền không có mã thuê bao hoặc có mã không nằm trong danh sách thuê bao. Phép inner
+  join sẽ làm mất các lượt nạp này, nên báo cáo theo loại thuê bao hay đầu số thấp hơn báo cáo theo kênh mà
+  không báo lỗi gì. Nguyên nhân thường gặp là danh sách thuê bao được nạp trước dữ liệu nạp tiền trong ngày,
+  số đã được cấp lại cho khách hàng khác, hoặc lượt nạp thử của cổng nạp tiền.
+severity: error
+inputs:
+  recharges: {recharge_id: integer, subscriber_id: integer}
+  subscribers: {subscriber_id: integer}
+params: {}
+sql: |
+  select r.recharge_id, r.subscriber_id
+  from recharges as r
+  left join subscribers as s on s.subscriber_id = r.subscriber_id
+  where s.subscriber_id is null
+examples:
+  - description: Both recharges have a known subscriber; a subscriber without a recharge is fine.
+    inputs:
+      subscribers:
+        - {subscriber_id: 101}
+        - {subscriber_id: 102}
+        - {subscriber_id: 103}
+      recharges:
+        - {recharge_id: 1, subscriber_id: 101}
+        - {recharge_id: 2, subscriber_id: 102}
+    violations: 0
+  - description: Subscriber 999 is not in the list and one recharge has no subscriber. 2 rows.
+    inputs:
+      subscribers:
+        - {subscriber_id: 101}
+      recharges:
+        - {recharge_id: 1, subscriber_id: 101}
+        - {recharge_id: 2, subscriber_id: 999}
+        - {recharge_id: 3, subscriber_id: null}
+    violations: 2

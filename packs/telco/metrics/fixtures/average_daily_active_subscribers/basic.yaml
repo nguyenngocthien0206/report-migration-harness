@@ -1,0 +1,16 @@
+# Normal case, April 2026 (30 days), one prefix.
+#   active days: 101 on 3 days, 102 on 2 days, 103 on 1 day = 6
+# 2026-04-01: 6 / 30 = 0.2 (3 different subscribers; divided by the 3 days with usage it would be 2)
+description: >-
+  Six active days in a month of 30 days.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-04-06", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 10, data_mb: 300, charge_amount: 4000, currency_code: VND}
+    - {usage_date: "2026-04-07", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 8, data_mb: 200, charge_amount: 3000, currency_code: VND}
+    - {usage_date: "2026-04-08", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 6, data_mb: 100, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-04-06", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 150, charge_amount: 2500, currency_code: VND}
+    - {usage_date: "2026-04-07", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 4, data_mb: 120, charge_amount: 2000, currency_code: VND}
+    - {usage_date: "2026-04-06", subscriber_id: 103, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 3, data_mb: 80, charge_amount: 1000, currency_code: VND}
+expected:
+  - {usage_date: "2026-04-01", average_daily_active_subscribers: 0.2}
+tolerance: {abs: 0}

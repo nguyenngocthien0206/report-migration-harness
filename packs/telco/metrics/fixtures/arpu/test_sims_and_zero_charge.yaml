@@ -1,0 +1,18 @@
+# Edge case: test SIMs, and active subscribers without a charge.
+# 2026-04-01: 101 charge 0 stays in the denominator, 102 charge 9000, test SIM 901 left out
+#             9000 x 30 / 2 = 135000 (with the test SIM: 99000 x 30 / 3 = 990000)
+# 2026-05-01: only a test SIM -> no row
+# 2026-06-01: 101 charge 0 -> 0 x 30 / 1 = 0
+description: >-
+  Test SIMs are out of both parts; usage without a charge gives 0, not null.
+inputs:
+  usage_daily:
+    - {usage_date: "2026-04-15", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 20, data_mb: 800, charge_amount: 0, currency_code: VND}
+    - {usage_date: "2026-04-15", subscriber_id: 102, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 9, data_mb: 300, charge_amount: 9000, currency_code: VND}
+    - {usage_date: "2026-04-15", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 60, data_mb: 3000, charge_amount: 90000, currency_code: VND}
+    - {usage_date: "2026-05-15", subscriber_id: 901, msisdn_prefix: "840098", subscription_type: PREPAID, is_test_sim: true, voice_minutes: 60, data_mb: 3000, charge_amount: 90000, currency_code: VND}
+    - {usage_date: "2026-06-15", subscriber_id: 101, msisdn_prefix: "840010", subscription_type: PREPAID, is_test_sim: false, voice_minutes: 5, data_mb: 200, charge_amount: 0, currency_code: VND}
+expected:
+  - {usage_date: "2026-04-01", arpu: 135000}
+  - {usage_date: "2026-06-01", arpu: 0}
+tolerance: {abs: 0}

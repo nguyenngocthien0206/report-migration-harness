@@ -1,0 +1,38 @@
+# packs/telco/checks/recharge_not_positive.yaml - pack check: canonical SQL that returns the rows breaking the rule.
+id: recharge_not_positive
+title_en: Every recharge has an amount above 0
+title_vi: Mọi lượt nạp tiền đều có số tiền lớn hơn 0
+description_en: >-
+  Returns the recharges with an amount of 0, below 0 or missing. A negative amount is usually a reversal
+  that was written as a recharge: it lowers the amount and still adds one to the count, and it makes the
+  subscriber look active for 90 more days. An amount of 0 is usually a failed attempt or a bonus. Such
+  rows belong upstream, not in recharges.
+description_vi: >-
+  Trả về các lượt nạp tiền có số tiền bằng 0, nhỏ hơn 0 hoặc để trống. Số tiền âm thường là giao dịch hoàn
+  hoặc hủy nạp bị ghi thành một lượt nạp: tổng tiền giảm nhưng số lượt vẫn tăng, và thuê bao được coi là hoạt
+  động thêm 90 ngày. Số tiền bằng 0 thường là lượt nạp thất bại hoặc tiền khuyến mại. Các dòng này cần được
+  loại ra ở bước trước, không đưa vào bảng recharges.
+severity: error
+inputs:
+  recharges: {recharge_id: integer, amount: number}
+params: {}
+sql: |
+  select recharge_id, amount
+  from recharges
+  where amount is null
+    or amount <= 0
+examples:
+  - description: Amounts above 0 are fine, however small.
+    inputs:
+      recharges:
+        - {recharge_id: 1, amount: 10000}
+        - {recharge_id: 2, amount: 0.01}
+    violations: 0
+  - description: One reversal, one amount of 0 and one missing amount. 3 rows.
+    inputs:
+      recharges:
+        - {recharge_id: 1, amount: 50000}
+        - {recharge_id: 2, amount: -50000}
+        - {recharge_id: 3, amount: 0}
+        - {recharge_id: 4, amount: null}
+    violations: 3

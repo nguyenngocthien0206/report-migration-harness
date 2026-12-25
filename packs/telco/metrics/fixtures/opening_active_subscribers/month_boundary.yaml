@@ -1,0 +1,22 @@
+# Flags are written as previous end / first day / last day, T active, F not active.
+# Boundary: the end of the first day decides, not the end of the month before.
+#   February: 101 T/T/T, 102 T/T/T, 103 T/T/F
+#   March: 101 T/F/F ported out on 03-01 -> not in the base
+#          102 T/F/F last recharge 2025-12-01, 90 days before 03-01 -> not in the base
+#          103 F/F/F; 104 F/T/T activated and recharged on 03-01 -> in the base
+# 2026-02-01: 101, 102, 103 -> 3; 2026-03-01: 104 -> 1 (at the end of February it was 2)
+description: >-
+  Losses and gains on the first day are already in the opening base.
+inputs:
+  subscriber_status_history:
+    - {month_start: "2026-02-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 102, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+    - {month_start: "2026-02-01", subscriber_id: 103, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: true, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 101, subscription_type: PREPAID, is_active_at_previous_end: true, is_active_at_start: false, is_active_at_end: false, churn_reason: PORT_OUT}
+    - {month_start: "2026-03-01", subscriber_id: 102, subscription_type: POSTPAID, is_active_at_previous_end: true, is_active_at_start: false, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 103, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: false, is_active_at_end: false, churn_reason: null}
+    - {month_start: "2026-03-01", subscriber_id: 104, subscription_type: PREPAID, is_active_at_previous_end: false, is_active_at_start: true, is_active_at_end: true, churn_reason: null}
+expected:
+  - {month_start: "2026-02-01", opening_active_subscribers: 3}
+  - {month_start: "2026-03-01", opening_active_subscribers: 1}
+tolerance: {abs: 0}

@@ -1,0 +1,32 @@
+# packs/telco/metrics/total_voice_minutes.yaml - canonical, tool-neutral definition (D-004).
+id: total_voice_minutes
+version: 1.0.0
+type: simple
+entity: usage_daily
+name_en: Voice minutes
+name_vi: Tổng số phút gọi
+description_en: Sum of the voice minutes of all subscribers, test SIMs left out, by the business date of the usage.
+description_vi: Tổng số phút gọi của tất cả thuê bao, không tính SIM test, theo ngày nghiệp vụ của lần sử dụng.
+measure: {agg: sum, expr: voice_minutes}
+filters:
+  - "not is_test_sim"
+time_dimension: usage_date
+grain: day
+unit: minutes
+edge_cases:
+  - >-
+    Which calls are in depends on the source: outgoing only, or outgoing and incoming. The contract of the
+    project says so. With both, a call between two subscribers of the operator counts twice.
+  - >-
+    Minutes are whole numbers per subscriber and day. Billing often rounds each call up, by 6 seconds or a
+    full minute, so billed minutes are more than the minutes spoken.
+  - A call across midnight counts on the day it started, when the source writes one record for it.
+  - Calls over the internet are data usage, not voice minutes.
+  - A day with usage but no call gives 0. A day without usage, or with test SIMs only, gives no row.
+fixtures:
+  - fixtures/total_voice_minutes/basic.yaml
+  - fixtures/total_voice_minutes/month_boundary.yaml
+  - fixtures/total_voice_minutes/data_only_and_test_sims.yaml
+synonyms_en: [total minutes, call minutes, voice traffic, total minutes of use]
+synonyms_vi: [tổng phút thoại, lưu lượng thoại, số phút thoại, phút gọi]
+owner_sme: telco-sme@example.com
