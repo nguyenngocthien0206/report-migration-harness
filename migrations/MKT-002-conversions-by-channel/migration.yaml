@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: analyzed
+status: implemented
 history:
 - from: null
   to: inventoried
@@ -16,6 +16,9 @@ history:
   note: inventory plan --create
 - {from: inventoried, to: extracted, at: "2026-12-25T06:06:03Z", by: "agent:claude", note: "legacy SQL, workbook and analysis are in the folder"}
 - {from: extracted, to: analyzed, at: "2026-12-25T09:48:09Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:0746bd6405e59815fafb45f82d23dbab9fe38f0c67fd6d4152757b09531eb05b", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-25T09:52:04Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-25T09:52:15Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:3f62ddcaff2a7ad3c529783bc6d582ca622b7b14663bc08681ac5066353a4fe4", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-25T09:52:27Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: mktdb
   tool: sqlserver_object

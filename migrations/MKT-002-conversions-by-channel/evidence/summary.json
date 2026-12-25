@@ -1,0 +1,353 @@
+{
+  "harness_version": "0.1.0",
+  "run_id": "071dd3f06b8e4ec2a835e5b34605442e",
+  "git_sha": "c04932b25e4d2e3822309960c24540f4f31a7340",
+  "started_at": "2026-12-25T09:50:32Z",
+  "finished_at": "2026-12-25T09:51:54Z",
+  "migration": "MKT-002",
+  "platform": "duckdb",
+  "reference_engine": "duckdb",
+  "status": "pass",
+  "versions": {
+    "standards": "1.0.0",
+    "packs": {
+      "core": {
+        "version": "1.3.0",
+        "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
+      },
+      "marketing": {
+        "version": "1.0.0",
+        "sha256": "c065ca88dc5a50454649591b160251014342edba19afc3e52c6871741dcf9db7"
+      },
+      "retail-ecommerce": {
+        "version": "1.0.0",
+        "sha256": "226124cc1703105f193bf1b8ac57ea004e6d8800662336fed95b7572242a9846"
+      },
+      "telco": {
+        "version": "1.0.0",
+        "sha256": "ffd59416fdde29950b143679417382691294dacba14c9f6e92174f70795c385f"
+      }
+    },
+    "contracts": {
+      "in.marketing.campaigns": "1.0.0",
+      "in.marketing.conversions_raw": "1.0.0",
+      "in.marketing.order_channels": "1.0.0",
+      "in.marketing.order_touches": "1.0.0",
+      "in.marketing.touchpoints": "1.0.0",
+      "land.marketing.campaign": "1.0.0",
+      "land.marketing.conversion": "1.0.0",
+      "land.marketing.touchpoint": "1.0.0",
+      "legacy.marketing.mkt_002_vw_export_touchpoint_conversions": "1.0.0",
+      "mart.marketing.channel_conversions_daily": "1.0.0",
+      "mart.marketing.order_channels": "1.0.0",
+      "sys.marketing.campaign": "1.0.0",
+      "sys.marketing.conversion": "1.0.0",
+      "sys.marketing.touchpoint": "1.0.0"
+    },
+    "platform_profiles": {
+      "duckdb": "0.1.0"
+    },
+    "bindings": [
+      {
+        "layer": "ingestion",
+        "name": "http_copy",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "ingestion",
+        "name": "dlt",
+        "version": "0.1.0",
+        "tools": {
+          "dlt": "1.33.0"
+        }
+      },
+      {
+        "layer": "ingestion",
+        "name": "sql_copy",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "plain_sql",
+        "version": "0.1.0",
+        "tools": {
+          "duckdb": "1.5.6"
+        }
+      },
+      {
+        "layer": "transform",
+        "name": "dbt",
+        "version": "0.1.0",
+        "tools": {
+          "dbt-adapters": "1.25.0",
+          "dbt-core": "1.12.8",
+          "dbt-duckdb": "1.12.0"
+        }
+      }
+    ]
+  },
+  "hashes": {
+    "oracle": "sha256:0746bd6405e59815fafb45f82d23dbab9fe38f0c67fd6d4152757b09531eb05b",
+    "inputs": "sha256:38a7acdd7e68fefafdf2f2822162e9ce15e060dc916a12b1ad48af20ae9c0b7c",
+    "rendered": "sha256:79eedb162e212da3240c16328069741de627b03faad427c50d6a6da4cd7cfba9"
+  },
+  "steps": [
+    {
+      "id": "V1",
+      "name": "standards",
+      "status": "pass",
+      "duration_ms": 6441,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V2",
+      "name": "integrity",
+      "status": "pass",
+      "duration_ms": 393,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V3",
+      "name": "canonical SQL",
+      "status": "pass",
+      "duration_ms": 26,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V4",
+      "name": "ingestion coverage",
+      "status": "pass",
+      "duration_ms": 12604,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V5",
+      "name": "render + build",
+      "status": "pass",
+      "duration_ms": 1764,
+      "findings": [],
+      "artifacts": [],
+      "note": "Rendered with `plain_sql` in build/verify/MKT-002/plain_sql."
+    },
+    {
+      "id": "V5b",
+      "name": "binding equivalence",
+      "status": "pass",
+      "duration_ms": 33717,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V6",
+      "name": "schema conformance",
+      "status": "pass",
+      "duration_ms": 1191,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V7",
+      "name": "quality",
+      "status": "pass",
+      "duration_ms": 499,
+      "findings": [],
+      "artifacts": []
+    },
+    {
+      "id": "V8",
+      "name": "metric conformance",
+      "status": "pass",
+      "duration_ms": 16295,
+      "findings": [],
+      "artifacts": [],
+      "note": "marketing/conversion_revenue@1 local_month_and_rate: local_month_and_rate: `currency_code` is USD in a fixture row, but the input has the const VND; the case is skipped (D-054). marketing/conversion_revenue@1 month_without_rate: month_without_rate: `currency_code` is USD in a fixture row, but the input has the const VND; the case is skipped (D-054). Metrics run through sql_views, metricflow."
+    },
+    {
+      "id": "V9",
+      "name": "parity",
+      "status": "pass",
+      "duration_ms": 465,
+      "findings": [],
+      "artifacts": [
+        "evidence/parity.md",
+        "evidence/diffs/h1_2026.csv",
+        "evidence/diffs/feb_boundary.csv"
+      ]
+    },
+    {
+      "id": "V10",
+      "name": "security",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V11",
+      "name": "performance",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V12",
+      "name": "docs",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `agent-runtime`."
+    },
+    {
+      "id": "V13",
+      "name": "reconciliation",
+      "status": "pass",
+      "duration_ms": 3534,
+      "findings": [],
+      "artifacts": [
+        "evidence/recon.md"
+      ]
+    },
+    {
+      "id": "V14",
+      "name": "report parity",
+      "status": "skipped",
+      "duration_ms": 0,
+      "findings": [],
+      "artifacts": [],
+      "note": "Comes with the problem `report-layer`."
+    }
+  ],
+  "parity": {
+    "cases": [
+      {
+        "name": "h1_2026",
+        "oracle_mode": "emulated",
+        "legacy_rows": 420,
+        "target_rows": 420,
+        "matched": 420,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "RevenueVND": {
+            "legacy": 947116000,
+            "target": 947116000
+          }
+        }
+      },
+      {
+        "name": "feb_boundary",
+        "oracle_mode": "emulated",
+        "legacy_rows": 71,
+        "target_rows": 71,
+        "matched": 71,
+        "missing_in_target": 0,
+        "missing_in_legacy": 0,
+        "measure_failures": 0,
+        "accepted_applied": 0,
+        "totals": {
+          "RevenueVND": {
+            "legacy": 146106000,
+            "target": 146106000
+          }
+        }
+      }
+    ]
+  },
+  "reconciliation": {
+    "recons": [
+      {
+        "id": "rec.l0.mktdb.campaign",
+        "level": "L0",
+        "passed": true,
+        "compared": 6,
+        "failed": 0
+      },
+      {
+        "id": "rec.l0.mktdb.conversion",
+        "level": "L0",
+        "passed": true,
+        "compared": 7,
+        "failed": 0
+      },
+      {
+        "id": "rec.l0.web_analytics_api.touchpoint",
+        "level": "L0",
+        "passed": true,
+        "compared": 1081,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.marketing.stg_mktdb__campaign",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.marketing.stg_mktdb__conversion",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l1.marketing.stg_web_analytics_api__touchpoint",
+        "level": "L1",
+        "passed": true,
+        "compared": 1,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.marketing.channel_conversions_daily",
+        "level": "L2",
+        "passed": true,
+        "compared": 690,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.marketing.order_channels",
+        "level": "L2",
+        "passed": true,
+        "compared": 166,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.marketing.order_channels_report",
+        "level": "L2",
+        "passed": true,
+        "compared": 346,
+        "failed": 0
+      },
+      {
+        "id": "rec.l2.marketing.order_touches",
+        "level": "L2",
+        "passed": true,
+        "compared": 1260,
+        "failed": 0
+      },
+      {
+        "id": "rec.l4.marketing.web_sales_close",
+        "level": "L4",
+        "passed": true,
+        "compared": 14,
+        "failed": 0
+      }
+    ]
+  }
+}
