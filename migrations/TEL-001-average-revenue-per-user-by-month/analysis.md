@@ -12,7 +12,7 @@ Average revenue per user by month. An analyst pastes the result of `dbo.vw_Expor
 | 1 | A row of usage is one active subscriber on one day | `legacy/vw_ExportArpu.sql` line 10 | `active_subscriber_days` counts rows |
 | 2 | The average divides by the calendar days of the month, also days without any usage | lines 10 and 14 | 28 days for February 2026 (wrong transform `monthly_users`) |
 | 3 | The report splits by the first 6 digits of the phone number of today | lines 15 and 18 | `msisdn_prefix` of `in.telco.subscribers` |
-| 4 | Usage without a subscriber is lost in the inner join | line 18 | The staging has none; `in.telco.usage_days` requires a prefix, so such a row stops the build |
+| 4 | Usage without a subscriber is lost in the inner join | line 18 | The staging has none; `in.telco.usage_days` requires a prefix, so such a row fails V5b and V6 instead of leaving without a trace |
 | 5 | The average is rounded to 4 decimals, the revenue is not rounded | lines 8 and 10 | Same in the mart |
 
 ## Workbook logic

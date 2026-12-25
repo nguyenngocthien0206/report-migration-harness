@@ -8,7 +8,7 @@ status: active
 domain: telco
 description:
   purpose: One row per subscriber and day from its activation on, with the last recharge and the reason it left.
-  usage: is_active only says that the number is still with the operator. The rule of 90 days without a recharge is applied where active subscribers are counted. The table ends on the last day with a recharge.
+  usage: is_active only says that the number is still with the operator. The rule of 90 days without a recharge is applied where active subscribers are counted. The table ends on the last day with a recharge. The newest day is provisional until the next load, because one recharge is enough to open it.
 team:
   name: telco-data
   members:

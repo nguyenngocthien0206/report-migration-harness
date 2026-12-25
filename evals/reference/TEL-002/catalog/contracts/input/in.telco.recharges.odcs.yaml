@@ -21,6 +21,16 @@ schema:
     quality:
       - {id: recharges_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
       - {id: recharges_pk, type: library, metric: duplicateValues, arguments: {properties: [recharge_id]}, mustBe: 0, severity: error}
+      # The daily status of subscribers ends on the last day with a recharge. One wrong date far ahead
+      # would add months in which everybody is silent.
+      - id: recharges_days_in_a_row
+        type: sql
+        query: >
+          select count(*) from (select recharge_date,
+          lag(recharge_date) over (order by recharge_date) as previous_date from ${table}) as days
+          where date_diff('day', previous_date, recharge_date) > 3
+        mustBe: 0
+        severity: error
     properties:
       - {name: recharge_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Recharge key."}
       - {name: subscriber_id, logicalType: integer, required: true, classification: internal, description: "Subscriber that was recharged."}

@@ -30,7 +30,7 @@ Which share of the subscribers left in a month, for prepaid and postpaid. An ana
 | Legacy | Target | Note |
 | --- | --- | --- |
 | @MonthEnd, MonthEnd | month_end_date | The mart has every complete month |
-| SubscriptionType | subscription_type | as it is today |
+| SubscriptionType | subscription_type | the type of today, also for past months; see the risks |
 | ActiveAtStart | opening_active_subscribers | rule 1 |
 | ChurnedCount | churned_subscribers | rules 2 to 4 |
 | ChurnRate | churn_rate | rule 8 |
@@ -52,7 +52,11 @@ The mart holds counts only. The daily status has the key of the subscriber, its 
 - Postpaid customers who only pay bills look lost after 90 days (rule 5). This is how the operator reports today. Changing it is a decision about the metric, not about the migration.
 - The report counts test SIMs, TEL-001 does not. The mart does as the legacy report does.
 - A number that moves on the first day of a month is not in the base of that month, and it was still active at the end of the month before. No month counts it as churn, but the net additions of the pack do.
+- The source has only the subscription type of today. The nightly load of the legacy table stored the type of each night, so its past months keep the old type. In the new mart a subscriber who changes from prepaid to postpaid moves to postpaid in every past month. A corrected activation or port-out date changes past months in the same way. The demo data has no such change, so the comparison with the legacy table cannot show it. The owner accepts this with G1, or asks for a source with the history of the type.
 - The daily status ends on the last day with a recharge. A later day would make everybody look silent. A month without its last day gives no row.
+- One recharge is enough to open a day. A load that runs shortly after midnight can publish the last day of a month, or a whole month, before its port-outs and recharges are complete. The newest month is provisional until the next load.
+- One recharge with a wrong date far ahead would open months in which everybody is silent, so 100 percent churn. The quality rule `recharges_days_in_a_row` fails when more than 3 days pass without any recharge. A wrong date within 3 days passes it.
+- A subscription type whose subscribers all joined after the first day has a row with an empty base and no rate. The legacy result has no row for it.
 - The daily status starts on 2025-12-31, one day before the legacy table, so that January has a previous month end. Churn does not read that day.
 - The oracle is `legacy/emulation.sql`, because the procedure uses a temporary table. The owner reviewed it with the problem `legacy-oracle`.
 

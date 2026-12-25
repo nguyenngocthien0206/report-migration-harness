@@ -1,5 +1,5 @@
--- A left join on purpose: usage of an unknown subscriber stops the build instead of leaving the
--- revenue.
+-- A left join on purpose: usage of an unknown subscriber keeps its revenue and has no prefix, which
+-- the contract refuses, instead of leaving without a trace.
 select
     u.usage_date,
     u.subscriber_id,

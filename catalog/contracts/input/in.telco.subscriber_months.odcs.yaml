@@ -8,7 +8,7 @@ status: active
 domain: telco
 description:
   purpose: One row per subscriber and month with whether it was active at the end of the month before, on the first day and on the last day.
-  usage: Active means that the number is with the operator and had a recharge in the last 90 days, for prepaid and postpaid alike, as in the legacy report. Only complete months are here.
+  usage: Active means that the number is with the operator and had a recharge in the last 90 days, for prepaid and postpaid alike, as in the legacy report. A month is here once its last day has a recharge; the newest month is provisional until the load after that day. subscription_type is the one of today, also in past months.
 team:
   name: telco-data
   members:

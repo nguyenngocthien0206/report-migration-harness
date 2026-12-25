@@ -8,7 +8,7 @@ status: draft
 domain: telco
 description:
   purpose: Active base, lost subscribers and churn rate by month and subscription type. Replaces TEL-002.
-  usage: Never add or average the rate; divide the totals. Only complete months are here. Test SIMs are counted, as in the legacy report.
+  usage: Never add or average the rate; divide the totals. A month is here once its last day has a recharge; the newest month is provisional until the load after that day. subscription_type is the one of today, also in past months. Test SIMs are counted, as in the legacy report.
 team:
   name: telco-data
   members:
