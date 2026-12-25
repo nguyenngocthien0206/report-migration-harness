@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: analyzed
+status: implemented
 history:
 - from: null
   to: inventoried
@@ -16,6 +16,9 @@ history:
   note: inventory plan --create
 - {from: inventoried, to: extracted, at: "2026-12-25T01:48:35Z", by: "agent:claude", note: "bundle, analysis and legacy contract ready"}
 - {from: extracted, to: analyzed, at: "2026-12-25T03:58:24Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:70866ae07dce266fb95f2cf6da8b97be7d40c8def08a1605a305feffb9056c7a", signoff: "signoffs/G1.yaml"}
+- {from: analyzed, to: ingestion_ready, at: "2026-12-25T04:03:21Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: ingestion_ready, to: specified, at: "2026-12-25T04:03:35Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:ee1dda47d01cddb6401cad0962666e91d96be899e53ba00044eafbe86d327278", signoff: "signoffs/G2.yaml"}
+- {from: specified, to: implemented, at: "2026-12-25T04:03:48Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 legacy:
   system: bssdb
   tool: sqlserver_object
