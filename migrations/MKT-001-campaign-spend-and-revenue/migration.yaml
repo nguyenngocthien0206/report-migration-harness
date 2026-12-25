@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: extracted
+status: analyzed
 history:
 - from: null
   to: inventoried
@@ -15,6 +15,7 @@ history:
   by: harness
   note: inventory plan --create
 - {from: inventoried, to: extracted, at: "2026-12-25T06:05:54Z", by: "agent:claude", note: "legacy SQL, workbook and analysis are in the folder"}
+- {from: extracted, to: analyzed, at: "2026-12-25T09:48:03Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:54ba47264f214d085efeccff5655d466467a5e8ddac1a8359e1f6c8e5a422e46", signoff: "signoffs/G1.yaml"}
 legacy:
   system: mktdb
   tool: sqlserver_object
