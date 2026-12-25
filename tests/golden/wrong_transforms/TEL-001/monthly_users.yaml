@@ -1,0 +1,43 @@
+# A plausible wrong transform of TEL-001 (SPEC 15.5, quirk "average daily actives, not monthly users").
+migration: TEL-001
+description: >-
+  Counts every subscriber of the month once. The legacy view counts one per day of use and divides by the
+  calendar days, so everybody who used the network on a few days only weighs too much.
+covers: []
+replaces:
+  transforms/mart/telco/mart_arpu_monthly.sql: |
+    -- Wrong on purpose (golden): everybody seen in the month counts as one daily active subscriber.
+    with usage_of_month as (
+        select
+            date_trunc('month', usage_date) as month_start_date,
+            msisdn_prefix,
+            sum(charge_amount) as revenue,
+            count(*) as active_subscriber_days,
+            count(distinct subscriber_id) as monthly_users
+        from usage_days
+        where not is_test_sim
+        group by date_trunc('month', usage_date), msisdn_prefix
+    ),
+
+    months as (
+        select
+            month_start_date,
+            msisdn_prefix,
+            revenue,
+            active_subscriber_days,
+            monthly_users,
+            date_diff('day', month_start_date, date_add('month', 1, month_start_date)) as days_in_month
+        from usage_of_month
+    )
+
+    select
+        format_year_month(month_start_date) as report_month,
+        msisdn_prefix,
+        revenue,
+        -- the unit of the workbook
+        revenue * 0.001 as revenue_thousand_vnd,
+        active_subscriber_days,
+        round(monthly_users, 4) as average_daily_active_subscribers,
+        round(safe_divide(revenue, monthly_users), 2) as arpu
+    from months
+expect: {step: V9, hint: filters, first: V8}

@@ -1,0 +1,37 @@
+# Input contract: the status of each subscriber per day. Shared by every report that read dbo.SubscriberDaily.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.subscriber_daily
+name: int_subscriber_daily
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per subscriber and day from its activation on, with the last recharge and the reason it left.
+  usage: is_active only says that the number is still with the operator. The rule of 90 days without a recharge is applied where active subscribers are counted. The table ends on the last day with a recharge.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: int_subscriber_daily
+    physicalName: int_subscriber_daily
+    physicalType: table
+    quality:
+      - {id: subscriber_daily_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: subscriber_daily_pk, type: library, metric: duplicateValues, arguments: {properties: [snapshot_date, subscriber_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: snapshot_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "Day whose end the row describes (local)."}
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "Subscriber key."}
+      - {name: subscription_type, logicalType: string, required: true, classification: internal, description: "PREPAID or POSTPAID, as it is today."}
+      - {name: is_active, logicalType: boolean, required: true, classification: internal, description: "False from the day the number moved to another operator."}
+      - {name: last_recharge_date, logicalType: date, required: false, classification: internal, description: "Business date of the last recharge up to that day. Empty when there was none."}
+      - {name: churn_reason, logicalType: string, required: false, classification: internal, description: "PORT_OUT from the day the number moved, else empty."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.telco.int_subscriber_daily
+  - property: harness.retentionClass
+    value: standard_3y

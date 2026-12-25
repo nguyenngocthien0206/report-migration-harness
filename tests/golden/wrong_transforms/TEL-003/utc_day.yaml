@@ -1,0 +1,20 @@
+# A plausible wrong transform of TEL-003 (SPEC 15.5, quirk "local day of a UTC hour").
+migration: TEL-003
+description: >-
+  Takes the date of the UTC time. The workbook adds 7 hours first, so every recharge between midnight and
+  7 in the morning in Vietnam lands on the day before.
+covers:
+  - "workbook:nap_tien_theo_kenh/power_query/NapTien/steps[3]"
+  - "workbook:nap_tien_theo_kenh/power_query/NapTien/steps[4]"
+replaces:
+  transforms/staging/telco/stg_bssdb__recharge.sql: |
+    -- Wrong on purpose (golden): the business date is the UTC date.
+    select
+        recharge_id,
+        subscriber_id,
+        recharged_at_utc as recharged_at,
+        cast(recharged_at_utc as date) as recharge_date,
+        source_code,
+        cast(amount_vnd as number(18, 2)) as amount
+    from recharge
+expect: {step: V9, hint: time}

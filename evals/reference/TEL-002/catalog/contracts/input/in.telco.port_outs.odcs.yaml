@@ -1,0 +1,34 @@
+# Input contract: the numbers that moved to another operator.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.port_outs
+name: stg_bssdb__port_out
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per move to another operator.
+  usage: A subscriber with two rows left on the first date.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: stg_bssdb__port_out
+    physicalName: stg_bssdb__port_out
+    physicalType: view
+    quality:
+      - {id: port_outs_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: port_outs_pk, type: library, metric: duplicateValues, arguments: {properties: [port_out_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: port_out_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Key of the move."}
+      - {name: subscriber_id, logicalType: integer, required: true, classification: internal, description: "Subscriber that left."}
+      - {name: port_out_date, logicalType: date, required: true, classification: internal, description: "First day with the other operator (local)."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.telco.stg_bssdb__port_out
+  - property: harness.retentionClass
+    value: standard_3y

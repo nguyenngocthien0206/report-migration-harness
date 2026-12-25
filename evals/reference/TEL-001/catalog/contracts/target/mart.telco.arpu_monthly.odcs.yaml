@@ -1,0 +1,128 @@
+# Target contract: the output port that replaces TEL-001.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.telco.arpu_monthly
+name: mart_arpu_monthly
+version: 1.0.0
+status: draft
+domain: telco
+description:
+  purpose: Usage revenue, average daily active subscribers and ARPU by month and number prefix, without test SIMs. Replaces TEL-001.
+  usage: Never add or average ARPU. For several prefixes divide the total revenue by the total of the average daily actives of the month.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_arpu_monthly
+    physicalName: mart_arpu_monthly
+    physicalType: table
+    quality:
+      - {id: arpu_monthly_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: arpu_monthly_pk, type: library, metric: duplicateValues, arguments: {properties: [report_month, msisdn_prefix]}, mustBe: 0, severity: error}
+    properties:
+      - name: report_month
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: Month as YYYY-MM in local business time.
+      - name: msisdn_prefix
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        semanticType: dimension
+        classification: internal
+        description: First 6 digits of the phone number (country code and operator prefix).
+      - name: revenue
+        logicalType: number
+        physicalType: "decimal(38,2)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: usage revenue, locale: en}
+          - {synonym: revenue, locale: en}
+          - {synonym: doanh thu cước, locale: vi}
+          - {synonym: doanh thu sử dụng dịch vụ, locale: vi}
+        classification: internal
+        description: "Amounts charged for usage in the month, in VND."
+        customProperties:
+          - {property: harness.metricRef, value: telco/usage_revenue@1}
+          - {property: harness.controlTotal, value: true}
+      - name: revenue_thousand_vnd
+        logicalType: number
+        physicalType: "decimal(38,5)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: revenue in thousand VND, locale: en}
+          - {synonym: doanh thu nghìn đồng, locale: vi}
+        classification: internal
+        description: "The same revenue in thousand VND, the unit of the legacy workbook."
+      - name: active_subscriber_days
+        logicalType: integer
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: subscriber days, locale: en}
+          - {synonym: active days, locale: en}
+          - {synonym: số ngày thuê bao hoạt động, locale: vi}
+        classification: internal
+        description: "Days with usage, added over the subscribers of the month."
+        customProperties:
+          - {property: harness.metricRef, value: telco/active_subscriber_days@1}
+          - {property: harness.controlTotal, value: true}
+      - name: average_daily_active_subscribers
+        logicalType: number
+        physicalType: "decimal(18,4)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: average daily actives, locale: en}
+          - {synonym: DAU, locale: en}
+          - {synonym: thuê bao hoạt động bình quân ngày, locale: vi}
+        classification: internal
+        description: "Active subscriber days divided by the calendar days of the month, 4 decimals. A subscriber is active on a day with usage."
+        customProperties:
+          - {property: harness.metricRef, value: telco/average_daily_active_subscribers@1}
+      - name: arpu
+        logicalType: number
+        physicalType: "decimal(18,2)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: ARPU, locale: en}
+          - {synonym: average revenue per user, locale: en}
+          - {synonym: doanh thu bình quân mỗi thuê bao, locale: vi}
+        classification: internal
+        description: "Average revenue per user of the month in VND: revenue divided by the average daily active subscribers, 2 decimals."
+        customProperties:
+          - {property: harness.metricRef, value: telco/arpu@1}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.telco.tel_001_vw_export_arpu@1.0.0
+  - property: harness.transform
+    value: tr.mart.telco.arpu_monthly
+  - property: harness.retentionClass
+    value: standard_7y

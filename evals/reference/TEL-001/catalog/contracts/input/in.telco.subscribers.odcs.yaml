@@ -1,0 +1,35 @@
+# Input contract: the subscriber base without personal data.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.telco.subscribers
+name: stg_bssdb__subscriber
+version: 1.0.0
+status: active
+domain: telco
+description:
+  purpose: One row per subscriber with its type and activation date.
+  usage: Join on subscriber_id. The type is the one of today; the source keeps no history of it.
+team:
+  name: telco-data
+  members:
+    - username: telco-owner@example.com
+      role: owner
+schema:
+  - name: stg_bssdb__subscriber
+    physicalName: stg_bssdb__subscriber
+    physicalType: view
+    quality:
+      - {id: subscribers_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: subscribers_pk, type: library, metric: duplicateValues, arguments: {properties: [subscriber_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: subscriber_id, logicalType: integer, required: true, primaryKey: true, unique: true, classification: internal, description: "Subscriber key."}
+      - {name: msisdn_prefix, logicalType: string, required: true, classification: internal, description: "First 6 digits of the phone number: country code and operator prefix. The full number stays in landing."}
+      - {name: subscription_type, logicalType: string, required: true, classification: internal, description: "PREPAID or POSTPAID, as it is today."}
+      - {name: activation_date, logicalType: date, required: true, classification: internal, description: "First day of the subscriber (local)."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.staging.telco.stg_bssdb__subscriber
+  - property: harness.retentionClass
+    value: standard_3y
