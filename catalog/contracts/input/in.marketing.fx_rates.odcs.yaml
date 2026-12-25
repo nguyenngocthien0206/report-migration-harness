@@ -1,0 +1,45 @@
+# Input contract: the exchange rates that marts read. Implements the pack entity `fx_rates`.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.marketing.fx_rates
+name: int_fx_rates
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per month, currency and rule that picked the rate.
+  usage: Join on the first day of the month of the amount. A month without a row has no rate. Show null then, never another rate.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: int_fx_rates
+    physicalName: int_fx_rates
+    physicalType: table
+    quality:
+      - {id: fx_rates_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: fx_rates_pk, type: library, metric: duplicateValues, arguments: {properties: [rate_date, from_currency, to_currency, rate_type]}, mustBe: 0, severity: error}
+    properties:
+      - {name: rate_date, logicalType: date, required: true, primaryKey: true, primaryKeyPosition: 1, classification: internal, description: "First day of the month that the rate is used for."}
+      - {name: from_currency, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 2, classification: internal, description: "ISO 4217 code of the currency to convert from."}
+      - {name: to_currency, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 3, classification: internal, description: "ISO 4217 code of the currency to convert to."}
+      - {name: rate_type, logicalType: string, required: true, primaryKey: true, primaryKeyPosition: 4, classification: internal, description: "Rule that picked the rate, FIRST_DAY for the rate of the first day of the month."}
+      - {name: rate, logicalType: number, physicalType: "decimal(18,4)", required: true, classification: internal, description: "Units of to_currency for one unit of from_currency."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.marketing.int_fx_rates
+  - property: harness.retentionClass
+    value: standard_3y
+  - property: harness.implementsReference
+    value: marketing/fx_rates@1
+  - property: harness.columnMap
+    value:
+      rate_date: rate_date
+      from_currency: from_currency
+      to_currency: to_currency
+      rate_type: rate_type
+      rate: rate

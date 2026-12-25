@@ -1,0 +1,15 @@
+# MKT-001: the signed monthly rates in the shape of the pack.
+id: tr.intermediate.marketing.int_fx_rates
+layer: intermediate
+pattern: select
+description: Exchange rates to VND, one per month and currency.
+output:
+  contract: in.marketing.fx_rates
+  name: int_fx_rates
+inputs:
+  rates: ref.marketing.fx_rate_monthly
+sql: int_fx_rates.sql
+materialization: view
+grain: [rate_date, from_currency, to_currency, rate_type]
+owner: marketing-owner@example.com
+binding_hints: {}

@@ -1,0 +1,21 @@
+# ingestion/mktdb/conversion.ingest.yaml
+# Platform-neutral intent. Ingestion bindings render it for one platform.
+id: ing.mktdb.conversion
+system: mktdb
+description: Nightly full copy of dbo.Conversion to landing. No column says when an order was corrected, so a load of new rows only would miss corrections.
+source:
+  connection: mktdb
+  contract: sys.marketing.conversion
+  object: {schema: dbo, table: Conversion}
+landing:
+  contract: land.marketing.conversion
+  naming: {schema: landing_mktdb, table: conversion, column_case: snake}
+load:
+  mode: full
+  strategy: replace
+  primary_key: [ConversionID]
+schedule: {cron: "30 1 * * *", timezone: "Asia/Ho_Chi_Minh"}
+schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
+quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
+sla: {latency: {value: 1, unit: d}}
+owner: platform-owner@example.com

@@ -1,0 +1,52 @@
+# Target product on the modern platform. One product replaces the legacy exports of MktDB, with one output
+# port per mart.
+apiVersion: v1.1.0
+kind: DataProduct
+id: target.marketing.campaign-reporting
+name: Campaign and channel reporting
+version: 1.0.0
+status: draft
+domain: marketing
+description:
+  purpose: Governed marts of ad spend, attributed revenue, ROAS and orders by channel that replace the legacy MktDB reports.
+  usage: Read through output ports or the semantic layer; never read landing tables directly.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+inputPorts:
+  - name: campaign_spend
+    version: 1.0.0
+    contractId: in.marketing.campaign_spend
+  - name: order_touches
+    version: 1.0.0
+    contractId: in.marketing.order_touches
+  - name: campaigns
+    version: 1.0.0
+    contractId: in.marketing.campaigns
+  - name: fx_rates
+    version: 1.0.0
+    contractId: in.marketing.fx_rates
+  - name: order_channels
+    version: 1.0.0
+    contractId: in.marketing.order_channels
+outputPorts:
+  - name: campaign_roas_monthly
+    description: Spend, attributed revenue and ROAS by month and campaign (replaces MKT-001)
+    type: tables
+    version: 1.0.0
+    contractId: mart.marketing.campaign_roas_monthly
+  - name: order_channels
+    description: Orders with the channel that is credited with them (replaces MKT-002)
+    type: tables
+    version: 1.0.0
+    contractId: mart.marketing.order_channels
+  - name: channel_conversions_daily
+    description: Orders and their value by day and channel (replaces the pivot of MKT-002)
+    type: tables
+    version: 1.0.0
+    contractId: mart.marketing.channel_conversions_daily
+customProperties:
+  - property: harness.replaces
+    value: legacy.marketing.mktdb-exports

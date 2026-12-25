@@ -1,0 +1,21 @@
+# ingestion/mktdb/campaign.ingest.yaml
+# Platform-neutral intent. Ingestion bindings render it for one platform.
+id: ing.mktdb.campaign
+system: mktdb
+description: Nightly full copy of dbo.Campaign to landing. No column says when a campaign changed, so a load of new rows only would miss a new name or status.
+source:
+  connection: mktdb
+  contract: sys.marketing.campaign
+  object: {schema: dbo, table: Campaign}
+landing:
+  contract: land.marketing.campaign
+  naming: {schema: landing_mktdb, table: campaign, column_case: snake}
+load:
+  mode: full
+  strategy: replace
+  primary_key: [CampaignID]
+schedule: {cron: "30 1 * * *", timezone: "Asia/Ho_Chi_Minh"}
+schema_evolution: {add_columns: allow, type_change: fail, drop_columns: fail}
+quality_on_land: [row_count_vs_source, pk_unique, not_null_pk]
+sla: {latency: {value: 1, unit: d}}
+owner: platform-owner@example.com

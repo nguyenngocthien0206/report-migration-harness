@@ -1,0 +1,65 @@
+# System contract: operational table as-is. Structure from `harness discover mktdb`; descriptions, types
+# and classification added from the DDL; approved by the owner before state `ingestion_ready`.
+apiVersion: v3.2.0
+kind: DataContract
+id: sys.marketing.conversion
+name: Conversion
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: Orders that the web shop writes into MktDB (SQL Server). One row per message of the shop.
+  limitations: The shop can send an order twice, so OrderID is not unique. ConvertedAt is server local time (UTC+7).
+team:
+  name: marketing-app
+  members:
+    - username: marketing-app-owner@example.com
+      role: owner
+servers:
+  - server: mktdb-legacy
+    type: sqlserver
+    host: legacy-sql03                   # label only; the real address is the secret MKTDB_URL
+    database: MktDB
+    schema: dbo
+schema:
+  - name: Conversion
+    physicalName: dbo.Conversion
+    physicalType: table
+    properties:
+      - name: ConversionID
+        logicalType: integer
+        physicalType: int
+        required: true
+        primaryKey: true
+        unique: true
+        classification: internal
+        description: "Key of the message."
+      - name: OrderID
+        logicalType: string
+        physicalType: varchar(20)
+        required: true
+        classification: internal
+        description: "Order of the web shop; the same order can come twice."
+      - name: VisitorID
+        logicalType: integer
+        physicalType: int
+        required: true
+        classification: confidential
+        description: "Visitor in the analytics tool who placed the order."
+      - name: ConvertedAt
+        logicalType: timestamp
+        physicalType: datetime2(0)
+        required: true
+        classification: internal
+        description: "Time of the order, server local time (UTC+7)."
+      - name: RevenueVND
+        logicalType: number
+        physicalType: decimal(18,2)
+        required: true
+        classification: internal
+        description: "Value of the order in VND."
+customProperties:
+  - property: harness.kind
+    value: sys
+  - property: harness.retentionClass
+    value: source_system

@@ -1,0 +1,80 @@
+# Target contract: the output port that replaces MKT-002.
+apiVersion: v3.2.0
+kind: DataContract
+id: mart.marketing.order_channels
+name: mart_order_channels
+version: 1.0.0
+status: draft
+domain: marketing
+description:
+  purpose: Orders of the web shop with the channel that is credited with each, every order once. Replaces MKT-002.
+  usage: For totals by day and channel read mart.marketing.channel_conversions_daily.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+servers:
+  - {server: duckdb-local, type: duckdb, database: .local/target.duckdb, schema: marts}
+  - {server: databricks-dev, type: databricks, catalog: dev, schema: marts}
+  - server: fabric-dev
+    type: custom                         # ODCS has no Fabric server type (D-045)
+    database: wh_marts
+    schema: marts
+    customProperties:
+      - {property: harness.platform, value: fabric}
+schema:
+  - name: mart_order_channels
+    physicalName: mart_order_channels
+    physicalType: table
+    quality:
+      - {id: order_channels_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: order_channels_pk, type: library, metric: duplicateValues, arguments: {properties: [order_id]}, mustBe: 0, severity: error}
+    properties:
+      - name: order_id
+        logicalType: string
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        semanticType: dimension
+        classification: internal
+        description: Order of the web shop.
+      - name: conversion_date
+        logicalType: date
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: Business date of the order in Vietnam (UTC+7).
+      - name: channel
+        logicalType: string
+        required: true
+        semanticType: dimension
+        classification: internal
+        description: "Channel of the last touch in the 30 days before the order. DIRECT when there were only direct visits, UNKNOWN when there was none."
+      - name: revenue
+        logicalType: number
+        physicalType: "decimal(18,2)"
+        required: true
+        semanticType: measure
+        synonyms:
+          - {synonym: order value, locale: en}
+          - {synonym: giá trị đơn hàng, locale: vi}
+        classification: internal
+        description: "Value of the order, currency VND."
+        customProperties:
+          - {property: harness.controlTotal, value: true}
+slaProperties:
+  - {property: latency, value: 1, unit: d}
+customProperties:
+  - property: harness.kind
+    value: mart
+  - property: harness.businessTimezone
+    value: Asia/Ho_Chi_Minh                  # periods in local time (D-047)
+  - property: harness.regulatory
+    value: false
+  - property: harness.migratedFrom
+    value: legacy.marketing.mkt_002_vw_export_touchpoint_conversions@1.0.0
+  - property: harness.transform
+    value: tr.mart.marketing.order_channels
+  - property: harness.retentionClass
+    value: standard_7y

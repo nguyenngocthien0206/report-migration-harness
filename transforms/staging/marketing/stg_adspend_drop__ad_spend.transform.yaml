@@ -1,0 +1,15 @@
+# Staging of the landed ad spend files, for MKT-001.
+id: tr.staging.marketing.stg_adspend_drop__ad_spend
+layer: staging
+pattern: select
+description: Clean the rows of the ad spend files - cast.
+output:
+  contract: in.marketing.ad_spend_daily
+  name: stg_adspend_drop__ad_spend
+inputs:
+  ad_spend: land.marketing.ad_spend
+sql: stg_adspend_drop__ad_spend.sql
+materialization: view
+grain: [spend_date, campaign_code]
+owner: marketing-owner@example.com
+binding_hints: {}

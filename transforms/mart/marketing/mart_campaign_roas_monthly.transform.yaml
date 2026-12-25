@@ -1,0 +1,18 @@
+# MKT-001: every campaign in every month, also with nothing spent, as the legacy report lists them.
+id: tr.mart.marketing.campaign_roas_monthly
+layer: mart
+pattern: select
+description: Spend, attributed revenue and ROAS by month and campaign.
+output:
+  contract: mart.marketing.campaign_roas_monthly
+  name: mart_campaign_roas_monthly
+inputs:
+  ad_spend: in.marketing.campaign_spend
+  orders: in.marketing.order_touches
+  campaigns: in.marketing.campaigns
+  rates: in.marketing.fx_rates
+sql: mart_campaign_roas_monthly.sql
+materialization: table
+grain: [report_month, campaign_code]
+owner: marketing-owner@example.com
+binding_hints: {}

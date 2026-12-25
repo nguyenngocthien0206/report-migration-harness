@@ -1,0 +1,59 @@
+# Legacy contract (ORACLE): what the legacy export object returns today, including hidden rules found during
+# analysis. Agent drafts; owner approves; protected from state `analyzed`.
+apiVersion: v3.2.0
+kind: DataContract
+id: legacy.marketing.mkt_002_vw_export_touchpoint_conversions
+name: mkt_002_vw_export_touchpoint_conversions
+version: 1.0.0
+status: deprecated
+domain: marketing
+description:
+  purpose: Result set of view dbo.vw_ExportTouchpointConversions, pasted into the workbook "Chuyen doi theo kenh.xlsm".
+  limitations: >-
+    Runs on the OLTP database with NOLOCK. An order that the web shop sent twice has two rows; a macro of the
+    workbook removes the second one before the pivot counts the orders.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+servers:
+  - server: mktdb-legacy
+    type: sqlserver
+    host: legacy-sql03                   # label only; the real address is the secret MKTDB_URL
+    database: MktDB
+    schema: dbo
+schema:
+  - name: vw_ExportTouchpointConversions
+    physicalName: vw_ExportTouchpointConversions
+    physicalType: view
+    properties:
+      - name: OrderID
+        logicalType: string
+        required: true
+        classification: internal
+        description: "Order of the web shop. Not unique in this view."
+      - name: ConversionDate
+        logicalType: date
+        required: true
+        classification: internal
+        description: "Date of the order, local time (UTC+7)."
+      - name: Channel
+        logicalType: string
+        required: true
+        classification: internal
+        description: "Channel of the last touch in the 30 days before the order. DIRECT only without another channel, UNKNOWN without any touch."
+      - name: RevenueVND
+        logicalType: number
+        required: true
+        classification: internal
+        description: "Value of the order in VND."
+customProperties:
+  - property: harness.kind
+    value: legacy
+  - property: harness.retentionClass
+    value: legacy_archive
+  - property: harness.legacyObject
+    value: "MktDB.dbo.vw_ExportTouchpointConversions#0"
+  - property: harness.legacyWorkbooks
+    value: ["inventory/sources/workbooks/Chuyen doi theo kenh.xlsm"]

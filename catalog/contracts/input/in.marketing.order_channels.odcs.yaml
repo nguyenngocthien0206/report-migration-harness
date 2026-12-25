@@ -1,0 +1,35 @@
+# Input contract: the orders with their channel, as the channel report counts them.
+apiVersion: v3.2.0
+kind: DataContract
+id: in.marketing.order_channels
+name: int_order_channels
+version: 1.0.0
+status: active
+domain: marketing
+description:
+  purpose: One row per order of the web shop with the channel that is credited with it.
+  usage: The lookback is 30 days, counted to the second. Campaign reports use in.marketing.order_touches and 7 days.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+schema:
+  - name: int_order_channels
+    physicalName: int_order_channels
+    physicalType: table
+    quality:
+      - {id: order_channels_rows, type: library, metric: rowCount, mustBeGreaterThan: 0, severity: error}
+      - {id: order_channels_pk, type: library, metric: duplicateValues, arguments: {properties: [order_id]}, mustBe: 0, severity: error}
+    properties:
+      - {name: order_id, logicalType: string, required: true, primaryKey: true, unique: true, classification: internal, description: "Order of the web shop."}
+      - {name: conversion_date, logicalType: date, required: true, classification: internal, description: "Business date of the order in Vietnam (UTC+7)."}
+      - {name: channel, logicalType: string, required: true, classification: internal, description: "Channel of the last touch in the 30 days before the order. DIRECT when there were only direct visits, UNKNOWN when there was none."}
+      - {name: revenue, logicalType: number, physicalType: "decimal(18,2)", required: true, classification: internal, description: "Value of the order, currency VND."}
+customProperties:
+  - property: harness.kind
+    value: in
+  - property: harness.transform
+    value: tr.intermediate.marketing.int_order_channels
+  - property: harness.retentionClass
+    value: standard_3y

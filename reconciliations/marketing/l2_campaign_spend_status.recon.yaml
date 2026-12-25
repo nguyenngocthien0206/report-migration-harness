@@ -1,0 +1,14 @@
+# Written by hand: no metric covers the step that adds the status of the campaign.
+id: rec.l2.marketing.campaign_spend_status
+level: L2
+description: The join of spend and campaigns keeps every row of spend once.
+owner: marketing-owner@example.com
+severity: high
+left: {ref: in.marketing.ad_spend_daily}
+right: {ref: in.marketing.campaign_spend}
+grain: [spend_date]
+counts: true
+measures:
+  - {name: spend_usd, left_expr: "sum(spend_usd)", right_expr: "sum(spend_usd)"}
+  - {name: clicks, left_expr: "sum(clicks)", right_expr: "sum(clicks)"}
+  - {name: impressions, left_expr: "sum(impressions)", right_expr: "sum(impressions)"}

@@ -1,0 +1,31 @@
+# Legacy product: SQL Server export views and procedures on MktDB (and the Excel workbooks built on them) being migrated.
+apiVersion: v1.1.0
+kind: DataProduct
+id: legacy.marketing.mktdb-exports
+name: Legacy MktDB Excel exports
+version: 1.0.0
+status: deprecated
+domain: marketing
+description:
+  purpose: Views and stored procedures on the MktDB marketing database that users ran to export data to Excel.
+  limitations: Business logic is spread across view and procedure SQL and Excel workbooks (formulas, a hand-kept rate table, a macro, a pivot).
+  usage: Parity oracle only. Do not build new consumers on this product.
+team:
+  name: marketing-data
+  members:
+    - username: marketing-owner@example.com
+      role: owner
+outputPorts:
+  - name: mkt_001_usp_export_campaign_spend_revenue
+    description: MKT-001 Campaign spend and revenue, procedure dbo.usp_ExportCampaignSpendRevenue
+    type: tables
+    version: 1.0.0
+    contractId: legacy.marketing.mkt_001_usp_export_campaign_spend_revenue
+  - name: mkt_002_vw_export_touchpoint_conversions
+    description: MKT-002 Conversions by channel, view dbo.vw_ExportTouchpointConversions
+    type: tables
+    version: 1.0.0
+    contractId: legacy.marketing.mkt_002_vw_export_touchpoint_conversions
+customProperties:
+  - property: harness.replacedBy
+    value: target.marketing.campaign-reporting

@@ -1,0 +1,12 @@
+# Written by hand: the mart has a row per order, and no column of it names a metric.
+id: rec.l2.marketing.order_channels_report
+level: L2
+description: The report has every order with its value and channel.
+owner: marketing-owner@example.com
+severity: high
+left: {ref: in.marketing.order_channels}
+right: {ref: mart.marketing.order_channels}
+grain: [conversion_date, channel]
+counts: true
+measures:
+  - {name: revenue, left_expr: "sum(revenue)", right_expr: "sum(revenue)"}

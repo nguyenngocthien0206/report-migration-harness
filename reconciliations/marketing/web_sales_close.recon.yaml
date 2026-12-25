@@ -1,0 +1,15 @@
+# Written by hand: control figures come from the business (SPEC 25.3). Parity compares orders, not
+# the daily mart.
+id: rec.l4.marketing.web_sales_close
+level: L4
+description: Orders and their value by channel equal the web sales close of the month.
+owner: marketing-owner@example.com
+severity: critical
+left: {ref: mart.marketing.channel_conversions_daily, filter: "date_trunc('month', conversion_date) = date '2026-04-01'"}
+right: {ref: reconciliations/control_figures/web_sales_close/2026-04.yaml}
+grain: [report_month, channel]
+left_grain_expr: {report_month: "format_year_month(conversion_date)"}
+counts: false
+measures:
+  - {name: order_count, left_expr: sum(order_count), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}
+  - {name: revenue, left_expr: sum(revenue), right_expr: sum(value), abs_tolerance: 0, rel_tolerance: 0}

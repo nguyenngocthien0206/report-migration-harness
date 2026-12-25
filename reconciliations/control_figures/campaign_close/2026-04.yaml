@@ -1,0 +1,26 @@
+# reconciliations/control_figures/campaign_close/2026-04.yaml (ORACLE, signed by the data owner)
+# Synthetic: computed in Python from the demo estate (`demo/estate/expected_marketing.py`), never from a mart.
+source: campaign_close
+period: "2026-04"
+provided_by: marketing-controller@example.com
+provided_at: "2026-05-05T10:00:00+07:00"
+figures:
+  - {grain: {report_month: "2026-04", campaign_code: CP001}, measure: spend, value: 0, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP001}, measure: attributed_revenue, value: 3354000, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP002}, measure: spend, value: 0, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP002}, measure: attributed_revenue, value: 12261000, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP003}, measure: spend, value: 31939510.92, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP003}, measure: attributed_revenue, value: 2206000, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP004}, measure: spend, value: 25191534.66, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP004}, measure: attributed_revenue, value: 2017000, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP005}, measure: spend, value: 0, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP005}, measure: attributed_revenue, value: 3214000, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP006}, measure: spend, value: 30157088.63, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP006}, measure: attributed_revenue, value: 2961000, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP007}, measure: spend, value: 26241371.53, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP007}, measure: attributed_revenue, value: 3510000, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP008}, measure: spend, value: 28459603.78, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP008}, measure: attributed_revenue, value: 0, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP009}, measure: spend, value: 29123683.11, unit: VND}
+  - {grain: {report_month: "2026-04", campaign_code: CP009}, measure: attributed_revenue, value: 5451000, unit: VND}
+sign_off: migrations/MKT-001-campaign-spend-and-revenue/signoffs/G2.yaml

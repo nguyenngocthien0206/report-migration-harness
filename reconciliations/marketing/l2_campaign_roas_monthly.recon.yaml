@@ -1,0 +1,19 @@
+# Written by hand: one side of a recon reads one input, so the spend is compared in dollars, before the
+# conversion. L4 covers the amount in VND.
+id: rec.l2.marketing.campaign_roas_monthly
+level: L2
+description: Ad spend in USD by month and campaign ties out to the campaign mart.
+owner: marketing-owner@example.com
+severity: high
+left: {ref: in.marketing.campaign_spend}
+right: {ref: mart.marketing.campaign_roas_monthly}
+grain: [report_month]
+left_grain_expr: {report_month: "format_year_month(spend_date)"}
+counts: false
+measures:
+  - {name: spend_usd, left_expr: sum(spend_usd), right_expr: sum(spend_usd)}
+bridge:
+  - name: draft_campaigns
+    description: The report leaves out campaigns in the status DRAFT, also when money was spent on them.
+    predicate: "coalesce(campaign_status, '') = 'DRAFT'"
+    expected: reduces
