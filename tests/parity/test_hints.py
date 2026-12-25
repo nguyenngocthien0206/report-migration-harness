@@ -36,6 +36,7 @@ from parity_support import (
 )
 
 from harness.core.parity.compare import CaseResult
+from harness.core.parity.hints import Difference, classify
 
 SIX = Decimal("0.000001")
 
@@ -393,3 +394,54 @@ def test_no_vat_shape_is_units_currency() -> None:
     ]
     left = golden_rows("feb_boundary")
     assert_category(run(spec(), legacy(*left), target(*right)), "units_currency")
+
+
+# --- time, seen at the edges of a period of hours (TEL-003) ---------------------------------------
+
+SHARED = tuple((f"2026-06-01T{hour:02d}:00:00", "USSD") for hour in range(17))
+HOURS = ("recharge_hour_at", "channel")
+
+
+def edge(missing: list[tuple[str, str]], extra: list[tuple[str, str]], **options: Any) -> str:
+    """The category for hours that only one side has. Keys hold ISO text, as `canonical` gives."""
+    amounts = [{key: {"amount": Decimal(5)} for key in side} for side in (missing, extra)]
+    options = {"shared": SHARED} | options
+    return classify(HOURS, ("amount",), options.pop("pairs", ()), *amounts, **options)[0]
+
+
+BEFORE = [("2026-05-31T17:00:00", "USSD"), ("2026-05-31T21:00:00", "OTHER")]
+AFTER = [("2026-06-01T18:00:00", "USSD"), ("2026-06-01T23:00:00", "BANKING")]
+
+
+def test_hours_moved_over_both_edges_of_the_period_are_time() -> None:
+    assert edge(BEFORE, AFTER) == "time"
+    assert edge(AFTER, BEFORE) == "time"
+
+
+def test_hours_missing_at_one_edge_are_time_even_in_the_bucket_other() -> None:
+    """No data follows the last hour, so only one edge shows."""
+    assert edge(BEFORE, []) == "time"
+
+
+def test_an_hour_inside_the_period_is_no_moved_edge() -> None:
+    inside = [("2026-06-01T03:00:00", "OTHER")]
+    assert edge([*BEFORE, *inside], []) == "reference_data"
+    assert edge([*AFTER, ("2026-06-01T03:00:00", "BANKING")], []) == "filters"
+
+
+def test_one_hour_alone_proves_no_moved_edge() -> None:
+    assert edge(AFTER[:1], []) == "filters"
+
+
+def test_hours_further_than_a_day_away_are_another_filter() -> None:
+    assert edge([*AFTER, ("2026-06-03T00:00:00", "USSD")], []) == "filters"
+
+
+def test_both_kinds_at_the_same_edge_are_no_moved_edge() -> None:
+    assert edge(AFTER[:1], AFTER[1:]) == "filters"
+
+
+def test_different_values_or_nothing_in_common_say_nothing_about_edges() -> None:
+    pair = Difference(SHARED[0], "amount", Decimal(5), Decimal(7))
+    assert edge(AFTER, [], pairs=(pair,)) == "filters"
+    assert edge(AFTER, [], shared=()) == "filters"

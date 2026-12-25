@@ -39,8 +39,10 @@ FACTORS = (
 FACTOR_SLACK = Decimal("0.005")  # a ratio within 0.5 % of a factor
 ROUNDING_SHARE = Decimal("0.000001")  # 0.0001 %: one dropped small order is no rounding
 BUCKETS = ("other", "unknown")
+DAY_LONG = dt.timedelta(days=1)  # more than any time zone moves an hour
 MONTH = re.compile(r"^(\d{4})-(\d{2})$")
 QUARTER = re.compile(r"^(\d{4})-?[Qq]([1-4])$")
+TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 GUIDE = {
@@ -105,18 +107,22 @@ def classify(
     missing: Mapping[tuple[Any, ...], Mapping[str, Any]],
     extra: Mapping[tuple[Any, ...], Mapping[str, Any]],
     *,
+    shared: Collection[tuple[Any, ...]] = (),
     binding_diverged: bool = False,
     masked: Collection[str] = frozenset(),
 ) -> tuple[str, str]:
     """Return the first category that fits, and what showed it.
 
     `keys` and `measures` are target names; `pairs` the differing values of keys on both sides;
-    `missing` and `extra` the measures of keys found only in the legacy or only in the target.
+    `missing` and `extra` the measures of keys found only in the legacy or only in the target;
+    `shared` every key of both sides.
     Values of a column in `masked` are not quoted (Q-084).
     """
     if binding_diverged:
         return "binding", "the transform bindings disagree"
     found = _time(keys, measures, pairs, missing, extra, masked)
+    if not found and not pairs:
+        found = _edges(keys, missing, extra, shared)
     if found:
         return "time", found
     if not missing and not extra:
@@ -206,6 +212,50 @@ def _time(
                         f"{shown(column, after, masked)} in two neighbouring periods of `{name}`"
                     )
     return ""
+
+
+def _edges(
+    keys: Sequence[str],
+    missing: Collection[tuple[Any, ...]],
+    extra: Collection[tuple[Any, ...]],
+    shared: Collection[tuple[Any, ...]],
+) -> str:
+    """The period starts or ends at another time: every row of one side only lies within a day
+    before or after the rows of both, and each end has too few or too many, never both. One such
+    row alone proves nothing."""
+    if len(missing) + len(extra) < 2 or not shared:
+        return ""
+    for position, name in enumerate(keys):
+        both = _times(position, shared)
+        gone, added = _times(position, missing), _times(position, extra)
+        if not both or gone is None or added is None:
+            continue
+        first, last = min(both), max(both)
+        moved = [*gone, *added]
+        if any(first <= value <= last for value in moved):
+            return ""
+        if min(moved) < first - DAY_LONG or max(moved) > last + DAY_LONG:
+            return ""
+        if {value < first for value in gone} & {value < first for value in added}:
+            return ""
+        return (
+            f"every row of one side only is within a day of the first or the last `{name}` that "
+            "both sides have, so the period has other edges"
+        )
+    return ""
+
+
+def _times(position: int, keys: Collection[tuple[Any, ...]]) -> list[dt.datetime] | None:
+    """The timestamps at a position of the keys, or None when one is no timestamp."""
+    found = []
+    for key in keys:
+        value = key[position]
+        if isinstance(value, str) and TIMESTAMP.match(value):  # keys hold ISO text
+            value = dt.datetime.fromisoformat(value)
+        if not isinstance(value, dt.datetime):
+            return None
+        found.append(value)
+    return found
 
 
 def _offset(change: Decimal, after: Decimal) -> bool:
