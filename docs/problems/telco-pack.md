@@ -1,6 +1,6 @@
 # `telco-pack`: Telco migrations start from a blank page
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`industry-packs`](industry-packs.md)
 - **SPEC:** 15.4, 15.5, 11, 25
 
@@ -30,6 +30,6 @@ Churn and ARPU are the numbers that telco reports argue about most: who counts a
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
-- 2026-12-25: the owner approved the pack and signed G1 and G2 of the three migrations. TEL-001 to TEL-003 are `implemented`, V1 to V9 and V13 green at the root. Left for later problems: `verified` (V10 to V12, V14), MKT, a source with the history of the subscription type (Q-119), the SPEC wording proposed in Q-119 and Q-120.
+- 2026-12-25: the owner approved the pack and signed G1 and G2 of the three migrations and marked the problem solved. TEL-001 to TEL-003 are `implemented`, V1 to V9 and V13 green at the root. Left for later problems: `verified` (V10 to V12, V14), MKT, a source with the history of the subscription type (Q-119), the SPEC wording proposed in Q-119 and Q-120.
 - 2026-12-25: built `telco` 1.0.0 (18 metrics, 5 reference entities, glossary, checks, parity profiles), the canonical functions `hour_start` and `substring`, V4 for tables that a transform or reference data replaces, the hint `time` for a moved period; TEL-001 to TEL-003 from source to mart with reference solutions, eight wrong transforms, L2 recons for every hop and one control figure each. The daily status replaces `usp_LoadSubscriberDaily` and equals the legacy table row by row. spec-guardian passed with follow-ups (V4 missed a second writer of a table; a recharge with a date far ahead opened empty months; past months move when a subscriber changes type); all fixed with tests or recorded. The last CI part ran into its 20 minute limit, so it is split in five.
 - 2026-12-25: plan approved. Owner decisions: the shared transform keeps the subscriber status per day, built from the activation, port-out and recharge dates, and `dimension_scd2` stays proven in the test project (Q-119); the goal is `implemented`, with G1 and G2 of the three migrations signed in one go at the end. Status in-progress.
