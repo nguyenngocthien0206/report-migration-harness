@@ -27,7 +27,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
 | `industry-packs` | solved | 2026-12-24 | merged in PR #25; retail only since the split |
 | `telco-pack` | solved | 2026-12-25 | merged in PR #26 |
-| `marketing-pack` | solved | 2026-12-25 | branch `problem/marketing-pack` |
+| `marketing-pack` | solved | 2026-12-25 | merged in PR #27 |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
 | `healthcare-packs` | open | 2026-12-22 | new, D-053 |
@@ -37,7 +37,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `public-sector-packs` | open | 2026-12-22 | new, D-053 |
 | `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
 | `agent-runtime` | open | | |
-| `report-layer` | open | | |
+| `report-layer` | in-progress | 2026-12-27 | branch `problem/report-layer` |
+| `lightdash-live` | open | 2026-12-27 | new, split from `report-layer` |
 | `deliveries` | open | | |
 | `uat-and-environments` | open | | |
 | `monitoring-and-alerting` | open | | |
@@ -60,10 +61,11 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `marketing-pack` is solved: all 8 demo migrations are `implemented`. The other main-path problems follow; `/next-problem` picks the next one.
+- `report-layer` is in progress. All 8 demo migrations are `implemented`; the other main-path problems follow.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-27 (owner, plan of `report-layer`): a difference between a new report and the old workbook fails V14 for all 8 migrations, because the demo data does not change; each report is rendered as two workbooks, Vietnamese and English, with the same numbers; Node is installed for the user only, and CI must build the Evidence project.
 - 2026-12-25 (owner, `marketing-pack`): all 14 marketing metric definitions and the rest of the pack are approved. CAC divides media cost by all new customers, with or without an ad, and a customer whom the shop does not know is not new; CPA divides by the orders that a campaign brought; `attributed_revenue` looks back 7 days by default; money converts at the rate of the first day of the month.
 - 2026-12-25 (owner, `marketing-pack`): three additions to the pack after its first approval are approved too: the check `rate_appears_twice`, the fixture `dollars_without_rate` of `ad_spend`, and the edge case that an amount of 0 without a rate gives null in `ad_spend`, `conversion_revenue` and `attributed_revenue`.
 - 2026-12-25 (owner, plan of `marketing-pack`): the orders that a macro of MKT-002 removes are declared as `legacy.oracle.deduplicate` (Q-122); a period with an amount that has no rate is empty, never a partial sum (Q-121); the transform finds the last touch and the metric filters by days. Both migrations stop at `implemented` and are signed in one go at the end.
@@ -234,6 +236,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
 ## New problems discovered
+- 2026-12-27 (owner, plan of `report-layer`): `lightdash-live`, the Lightdash server of the opt-in `bi` profile and the upload of the rendered YAML.
 - 2026-12-24 (owner, plan of `industry-packs`): `telco-pack` and `marketing-pack`, split from `industry-packs`. `report-layer` and `evals` now depend on both, because they need the marts of all 8 migrations.
 - 2026-12-22 (owner's request during `legacy-oracle`): new sources `postgres-mysql-sources`, `oracle-db-source`, `sap-hana-source`, `oracle-otbi-source`, `teradata-source`, `etl-tool-sources`, `bi-tool-sources`; new targets `doris-starrocks-targets`, `open-lakehouse-targets`, `redshift-target`. The source problems need one `/change-request` first ("legacy sources beyond SQL Server": the `legacy.tool` enum of SPEC 5.3, `tsql` in SPEC 6.6, the registry of SPEC 10); the target problems need the platform list of SPEC 10 opened. `legacy-oracle` makes the oracle layer dialect-neutral (owner) so the new sources plug in.
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
