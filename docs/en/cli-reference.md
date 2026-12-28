@@ -86,7 +86,7 @@ Details: [Canonical SQL](canonical-sql.md).
 
 | Command | Does |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all, with V10 to V12 and V14 `skipped`; V8 is `skipped` when no mart column has `harness.metricRef`. V1 to V5 stop at the first failure. V9 writes `evidence/parity.md` and `evidence/diffs/`, V13 writes `evidence/recon.md`. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, a platform other than `duckdb` or a parity block that does not fit the oracle or the contract, 3 when the legacy server cannot be reached in mode `live`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Run the verification steps of a migration in its sandbox `sbx_<id>_*` and write `evidence/summary.json`. `--steps` takes a range, a list or one step; default: all; V8 is `skipped` when no mart column has `harness.metricRef`. V1 to V5 stop at the first failure. V9 writes `evidence/parity.md` and `evidence/diffs/`, V13 writes `evidence/recon.md`. `--json` prints the evidence. Exit 1 when a step fails, 2 for an unknown migration, a bad `--steps` or `--binding`, a platform other than `duckdb` or a parity block that does not fit the oracle or the contract, 3 when the legacy server cannot be reached in mode `live`. |
 
 Details: [Lifecycle](lifecycle.md#verify).
 
@@ -202,6 +202,26 @@ All commands take `--root DIR` and `--json`. `--by P` names who acts (default: G
 | `harness signoff check [<ID>] [--apply]` | List migrations past a gate whose evidence changed; exit 1. `--apply` moves them back, by `harness`, and writes the audit log. `--apply` is refused for agents. |
 
 Details: [Lifecycle](lifecycle.md#sign-offs).
+
+## harness mcp
+
+| Command | Does |
+| --- | --- |
+| `harness mcp serve [--env dev] [--root DIR]` | Serve the MCP tools over stdio. Data comes back masked as `governance/policies/ai_usage.yaml` says; an environment that the policy does not allow is refused per call. Needs the extra `mcp`. |
+
+Details: [Agent guide](agent-guide.md#the-mcp-server).
+
+## harness agent
+
+All commands take `--root DIR` and `--json`. All are refused for agents (exit 1).
+
+| Command | Does |
+| --- | --- |
+| `harness agent prepare <ID> [--to DIR]` | Copy the last commit to a new folder in which the migration is `specified` again, without the answer. Default: `<project>-<id>` next to the project. Exit 2 when the folder is not empty or the migration never was `specified`. |
+| `harness agent run <ID> --runner NAME` | Let an agent work in a Git worktree until verify is green or a limit is reached. Exit 0 only when green, 1 for every other end and when the policy or build mode refuses the run, 2 for an unknown runner or a wrong state, 3 when the command does not start. |
+| `harness agent batch <ID>... --runner NAME [--jobs 2]` | The same for several migrations at the same time. One that cannot start does not stop the others. Exit 1 when one is not green. |
+
+Details: [Agent guide](agent-guide.md#run-without-a-person).
 
 ## harness governance
 

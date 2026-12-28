@@ -2,6 +2,134 @@
 
 Cách một coding agent bất kỳ làm việc với harness.
 
-## Trạng thái
+## Ai quyết định việc gì
 
-Bản khung. Trang này được viết khi giải [`agent-runtime`](../problems/agent-runtime.md).
+Agent viết các file trung lập: phân tích, contract, spec và canonical SQL. Harness render, chạy rồi so kết quả với báo cáo cũ. Con người duyệt. Không agent nào, của hãng nào, được duyệt, ký hay chấp nhận một chỗ lệch.
+
+| Phần | File | Việc |
+| --- | --- | --- |
+| Luật | `AGENTS.md`, Part 2 | Agent được sửa gì, mỗi trạng thái thế nào là xong, thứ tự dò lỗi parity |
+| Skill | `agent/skills/*/SKILL.md` | Mỗi loại việc một công thức, theo định dạng mở Agent Skills |
+| Tool | `harness mcp serve` | Bối cảnh, dữ liệu đã che, các kiểm tra và verify, cho mọi client nói được MCP |
+| Từ chối | `harness guard`, hook, CI | File đã duyệt giữ nguyên như cũ |
+| Runner | `harness agent run` | Tự làm không cần người ngồi cạnh, tới khi verify xanh hoặc cần người quyết |
+
+## Làm việc với agent trong một phiên
+
+1. Cài một lần: `uv sync --extra dev-all`, rồi `uv run harness demo setup`.
+2. Xem policy trong `governance/policies/ai_usage.yaml`. Thiếu file này thì các tool đọc dữ liệu không chạy.
+3. Mở agent ở gốc project và giao một migration, ví dụ "Làm tiếp RET-001". Skill `migration-orient` sẽ tìm xem nó đang ở đâu.
+4. Đọc kết quả: `analysis.md`, phần diff và `harness verify <ID>`. Sau đó quyết định ở cổng bằng `harness signoff`.
+
+Claude Code không cần cài thêm gì: `.claude/skills` trỏ tới `agent/skills`, `.mcp.json` khởi động MCP server, và hook nằm trong settings của project. Dùng `/run-migration <ID>`.
+
+## MCP server
+
+`harness mcp serve` nói chuyện qua stdio. Nó không bao giờ ghi vào repository và không bao giờ deploy.
+
+| Tool | Để làm gì |
+| --- | --- |
+| `list_migrations`, `get_migration_context` | Mỗi migration đang ở đâu và bị gì chặn |
+| `get_contract`, `get_product`, `search_glossary`, `get_metric`, `get_reference_contract` | Dữ liệu có nghĩa gì |
+| `get_standards`, `get_platform_profile`, `list_bindings` | Luật và công cụ nào áp dụng |
+| `discover_schema`, `query_legacy`, `query_target`, `profile_table`, `lineage` | Dữ liệu đã che, và nó từ đâu tới |
+| `check_sql`, `render_sql`, `plan`, `render` | Xem một spec trước khi chạy. `render` chỉ ghi vào `build/` |
+| `check_standards`, `verify` | Các kiểm tra. `verify` làm việc trong sandbox của migration |
+| `request_state_change` | Xin con người chuyển trạng thái. Nó ghi yêu cầu vào `.harness/requests/` và không đổi gì khác |
+
+### Dữ liệu mà agent thấy
+
+`max_unmasked_classification` trong `ai_usage.yaml` là mức trần. Cột vượt trần bị che ngay tại bảng, trước khi câu query chạy, nên alias, hàm, join hay `WHERE` đều chỉ thấy giá trị đã che.
+
+| Cột | Agent nhận được |
+| --- | --- |
+| không vượt trần | giá trị thật |
+| `confidential`, vượt trần | một mã băm. Cùng giá trị thì cùng mã trong một phiên, nên join và đếm vẫn đúng |
+| `restricted`, vượt trần | `[redacted]` |
+| chưa phân loại, hoặc không có trong contract nào | không có gì: cột bị bỏ ra, câu query gọi tên nó thì bị từ chối |
+
+- Phân loại lấy từ contract trên nhánh gốc. Bản nháp có thể làm một cột chặt hơn, không thể làm nó thoáng hơn.
+- Một query là một câu `SELECT` trên các bảng đã biết. Nó trả về tối đa `agent.limits.max_rows` dòng và dừng sau `timeout_seconds`.
+- Thông báo lỗi của engine trả về không kèm giá trị.
+
+### Việc che dữ liệu không lo được gì
+
+- Nó chỉ bảo vệ những gì đi qua MCP server. Agent có shell vẫn mở được file trên cùng máy. `AGENTS.md` cấm việc đó nhưng không có gì chặn về mặt kỹ thuật, nên trên máy chỉ để dữ liệu giả hoặc dữ liệu đã được phép.
+- Nó đi theo phân loại đã khai báo. Nếu một transform chép cột mật sang tên khác và contract ghi cột đó là `internal`, giá trị sẽ hiện ra. Hãy xem lại phân loại ở G2.
+
+### Policy và audit
+
+| Field của `ai_usage.yaml` | Việc |
+| --- | --- |
+| `environments_allowed_for_agents` | Môi trường khác thì bị từ chối |
+| `mcp_tools_allowed_by_env` | Tool theo từng môi trường; `"*"` là tất cả |
+| `llm_providers_allowed` | Runner được mang `provider` nào |
+| `logging` | Có giữ prompt, câu trả lời và các lần gọi tool hay không |
+
+Mỗi lần gọi tool là một dòng trong audit log (`.harness/audit/`): tool, tham số, kết quả, số dòng, các cột đã che. Log không chứa dữ liệu trả về và không chứa secret.
+
+## Thử agent trên một migration đã làm xong
+
+`harness agent prepare RET-001` ghi một bản sao của commit cuối vào một thư mục mới nằm cạnh project. Ở đó migration trở lại `specified`: mart, evidence, test, lời giải mẫu và lịch sử Git đều bị bỏ ra. Chỉ con người chạy được lệnh này.
+
+```bash
+uv run harness agent prepare RET-001
+cd ../report-migration-harness-ret-001
+uv sync --extra dev-all
+```
+
+Commit duy nhất của bản sao được tạo và ký bằng chính cấu hình Git của bạn, vì một lần duyệt chỉ được tính khi người duyệt đã ký commit chứa nó. Lệnh sẽ cảnh báo khi G2 không được tính ở đó.
+
+Mở bản sao trong một cửa sổ mới, bật agent ở đó và giao RET-001. Bản gốc không thay đổi. Xong việc thì xóa bản sao. Nếu project là public, agent vào được web vẫn có thể tìm thấy lời giải cũ trên mạng.
+
+## Chạy không cần người
+
+```bash
+uv run harness agent run RET-001 --runner claude
+uv run harness agent batch RET-001 RET-002 --runner claude --jobs 2
+```
+
+Mỗi lần chạy có một Git worktree trong `.harness/worktrees/` và một nhánh `agent/<id>/<run>`, đều lấy từ commit cuối. Sau mỗi câu trả lời của agent, harness của checkout chính chạy guard và verify, rồi gửi các finding còn mở làm prompt tiếp theo.
+
+| `stop` | Nghĩa là | Làm gì tiếp |
+| --- | --- | --- |
+| `green` | mọi bước của verify đều đạt | review nhánh, rồi tới cổng |
+| `same_symptom` | hai lần verify đỏ liên tiếp với cùng các finding | đọc `analysis.md` rồi quyết định |
+| `max_iterations`, `budget` | chạm một giới hạn trong `agent.limits` | xem các finding cuối cùng |
+| `guard_violation` | agent đã sửa file đã duyệt hoặc luật của lần chạy | đừng merge; tìm hiểu vì sao |
+| `agent_failed` | lệnh của agent kết thúc với lỗi | đọc `response.txt` |
+
+- Mã thoát 0 chỉ khi `green`. Không có gì được duyệt, push hay merge.
+- Chỉ bắt đầu được từ `specified` hoặc `implemented`, chỉ khi `ai_usage.yaml` cho phép provider, và không bao giờ khi checkout chính đang ở build mode.
+- `.harness/runs/<run>/` giữ `run.json`, các dòng audit và, cho mỗi vòng, prompt, câu trả lời cùng kết quả verify, không kèm secret. Git bỏ qua thư mục này.
+- Xóa worktree bằng `git worktree remove <thư mục>` khi nhánh đã merge hoặc bị bỏ.
+
+### Runner
+
+Runner là một lệnh trong `harness.yaml`:
+
+```yaml
+agent:
+  limits: {max_rows: 1000, timeout_seconds: 60, max_iterations: 5, budget_minutes: 45}
+  runners:
+    my-agent: {provider: my-provider, cmd: "my-agent --headless", prompt_via: stdin}
+```
+
+`prompt_via` là `stdin`, `argument` (prompt là tham số cuối) hoặc `file` (tham số cuối là đường dẫn tới file chứa prompt). Đừng dùng flag tắt hết kiểm tra quyền, hook hay skill. Chỉ cho phép những gì công việc cần: sửa file, `uv run harness`, vài lệnh `git` và các tool MCP.
+
+Runner `claude` theo các flag trong tài liệu chính thức, kiểm ngày 2026-12-28. Không test tự động nào gọi model thật.
+
+## Các agent khác
+
+Agent nào đọc được file và chạy được lệnh đều làm việc được ở đây. Đây là ví dụ lấy từ tài liệu của hãng ngày 2026-12-28, chưa thử với project này. Nguồn nằm trong [`REFERENCES.md`](../REFERENCES.md).
+
+| | Codex CLI | Gemini CLI | Copilot CLI |
+| --- | --- | --- | --- |
+| Chạy không cần người | `codex exec -` | `gemini -p "<prompt>"` | `copilot -p "<prompt>"` |
+| `AGENTS.md` | tự đọc | khai tên trong `context.fileName` | tự đọc |
+| Skill | link `.agents/skills/<name>` | link `.agents/skills/<name>` | tự thấy `.claude/skills` |
+| MCP server | `.codex/config.toml` | `.gemini/settings.json` | `.mcp.json` |
+
+Lệnh của MCP server là `uv run --extra dev-all harness mcp serve --root <project>`.
+
+Agent của hãng khác không chạy hook của Claude Code. Hãy đặt `HARNESS_AGENT=1` cho nó để harness biết đó là agent, và để `harness guard` trong CI kiểm nhánh của nó. Runner tự đặt biến này.

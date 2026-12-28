@@ -60,6 +60,7 @@ jobs:
             --ignore-glob=*/test_signoff_rehearsal*.py --ignore-glob=*/test_verify_root*.py
             --ignore-glob=*/test_lost_rows*.py
           - "tests/integration"
+          - "tests/agent"
           # Criterion 26 links the `.xls` workbook of MKT-001, so it needs LibreOffice too.
           - "tests/workbooks tests/acceptance"
           - "tests/unit --ignore-glob=*/test_[p-z]*"
@@ -79,7 +80,7 @@ jobs:
             --ignore=tests/conformance/verify --ignore=tests/conformance/recon
             --ignore=tests/conformance/report
             --ignore=tests/conformance/sql --ignore=tests/semantic --ignore=tests/unit
-            --ignore=tests/parity --ignore=tests/integration
+            --ignore=tests/parity --ignore=tests/integration --ignore=tests/agent
             --ignore=tests/workbooks --ignore=tests/acceptance --ignore=tests/oracle
             --ignore=tests/estate --ignore=tests/extraction/test_live_scan.py
     runs-on: ubuntu-latest

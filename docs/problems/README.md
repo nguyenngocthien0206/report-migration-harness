@@ -45,7 +45,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`manufacturing-packs`](manufacturing-packs.md) | Manufacturing, automotive, construction and agriculture migrations start from a blank page | `industry-packs` | open |
 | [`public-sector-packs`](public-sector-packs.md) | Education, public sector, nonprofit and real estate migrations start from a blank page | `industry-packs` | open |
 | [`consumer-media-packs`](consumer-media-packs.md) | Consumer goods and media migrations start from a blank page | `industry-packs` | open |
-| [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | open |
+| [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | in-progress |
 | [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction`, `telco-pack`, `marketing-pack` | solved |
 | [`lightdash-live`](lightdash-live.md) | Nobody knows whether Lightdash accepts the files that the harness renders | `report-layer` | open |
 | [`evidence-successor`](evidence-successor.md) | The Evidence binding is pinned to a version that nobody develops any more | `report-layer` | open |

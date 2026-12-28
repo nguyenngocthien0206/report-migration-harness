@@ -8,14 +8,13 @@ A transform has one `.sql` file next to its spec. The file holds one `SELECT`, w
 
 ```sql
 select
-    format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
-    region_code as region,
-    round(sum(gross_amount / 1.1), 0) as net_revenue,
-    count(*) as order_count
-from orders
-where order_status <> 'cancelled'
-    and not is_deleted
-group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+    store_id,
+    format_year_month(to_local(returned_at, :business_timezone)) as return_month,
+    sum(quantity) as units_returned,
+    count(*) as return_count
+from returns
+where not is_deleted
+group by store_id, format_year_month(to_local(returned_at, :business_timezone))
 ```
 
 ## Rules
