@@ -1,0 +1,20 @@
+{
+  "name": "harness-report",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "sources": "evidence sources --strict",
+    "build": "evidence build:strict",
+    "preview": "evidence preview"
+  },
+  "dependencies": {
+    "@evidence-dev/core-components": "5.4.2",
+    "@evidence-dev/duckdb": "2.0.1",
+    "@evidence-dev/evidence": "40.1.8",
+    "typescript": "5.4.2"
+  }
+}

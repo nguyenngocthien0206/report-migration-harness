@@ -6,4 +6,6 @@ BINDING = BindingInfo(
     name="evidence",
     layer="report",
     target_status="full",
+    implemented=True,
+    factory="harness.bindings.report.evidence.binding:EvidenceBinding",
 )
