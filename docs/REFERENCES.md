@@ -181,11 +181,11 @@ All bullets retrieved 2026-12-17. The Claude Code and GitHub docs are hosted pag
 - PreToolUse stdin is JSON with `cwd`, `hook_event_name`, `tool_name` and `tool_input`. Bash has `tool_input.command`; Write and Edit have `tool_input.file_path`. `cwd` follows `cd` and worktrees, so it is not always the repository root. https://code.claude.com/docs/en/hooks
 - `file_path` is always absolute for Write, Edit and Read: `~` and relative paths are expanded before hooks run. On Windows it has backslashes. Same page.
 - NotebookEdit uses `notebook_path` (string) in the Agent SDK input type. The docs do not say that it is absolute, and the passages read on the hooks page do not cover NotebookEdit. https://code.claude.com/docs/en/agent-sdk/typescript
-- Exit codes: `0` lets the call proceed (unless JSON output denies it), and Claude does not see stderr. `2` blocks a PreToolUse call and gives stderr to Claude; on PostToolUse it only shows stderr to Claude, because the tool already ran. Any other code is a non-blocking error: the call proceeds. https://code.claude.com/docs/en/hooks
-- Timeout: 600 seconds by default for command hooks, set with `timeout` (seconds). A timed-out PreToolUse hook does **not** block the call. `"onFailure": "block"` (v2.1.295 or later) makes a timeout, a failed start, or an exit code other than 0 or 2 block it. Same page.
-- `CLAUDE_PROJECT_DIR` can be read by hook scripts. It is the directory the session started in (the worktree with `--worktree`). Same page.
+- Exit codes: `0` lets the call proceed (unless JSON output denies it), and Claude does not see stderr. `2` blocks a PreToolUse call and gives stderr to Claude; on PostToolUse it only shows stderr to Claude, because the tool already ran. Any other code is a non-blocking error: the call proceeds. Corrected 2026-12-28: when stdout is a valid hook JSON object, another code is ignored and the JSON fields decide, unless `onFailure` is `block`. https://code.claude.com/docs/en/hooks
+- Timeout: 600 seconds by default for command hooks, set with `timeout` (seconds). A timed-out PreToolUse hook does **not** block the call. `"onFailure": "block"` (v2.1.295 or later) makes a timeout, a failed start, invalid JSON output, or an exit code other than 0 or 2 block it. Same page (rechecked 2026-12-28).
+- `CLAUDE_PROJECT_DIR` can be read by hook scripts and, added 2026-12-28, by stdio MCP servers. It is the directory the session started in (the worktree with `--worktree`) and stays the same when Claude enters a worktree later. Same page. Worktree sessions of the desktop app are different: it usually points at the main checkout (https://code.claude.com/docs/en/worktrees).
 - `env` in settings files reaches every subprocess Claude Code starts, and hooks inherit that environment. Exceptions are `OTEL_*` exporter variables, credentials when `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, and a list of names that project and local settings cannot set. A settings value normally overrides the shell. Project and local values apply after the workspace is trusted (at startup with `-p`), and a saved change is reapplied to a running local session. https://code.claude.com/docs/en/settings-reference#env and https://code.claude.com/docs/en/hooks
-- `.claude/settings.local.json` in a git worktree: Claude Code uses the file at the **main checkout's root**, not one per worktree (the root location applies since v2.1.211; exceptions include Windows). https://code.claude.com/docs/en/settings
+- `.claude/settings.local.json` in a git worktree: Claude Code uses the file at the **main checkout's root**, not one per worktree (the root location applies since v2.1.211; exceptions include Windows). `.claude/settings.json`, and so its hooks, is read from the session's primary working directory, which is the worktree in a terminal session. Rechecked 2026-12-28; details under "Agent runtime". https://code.claude.com/docs/en/settings
 - Edit deny rules cover the file tools and the Bash file commands Claude Code recognizes, not a script that opens files itself. https://code.claude.com/docs/en/permissions
 
 ### Detecting an AI agent
@@ -2859,3 +2859,217 @@ Retrieved 2026-12-28 from https://docs.lightdash.com/guides/using-parameters.md 
 [py-zip]: https://docs.python.org/3.12/library/zipfile.html
 [opx-tables]: https://openpyxl.readthedocs.io/en/stable/worksheet_tables.html
 [opx-thread]: https://groups.google.com/g/openpyxl-users/c/khC6BTqaH3Y
+
+## Agent runtime: headless agents, MCP and skills (agent-runtime, Q-009, Q-034)
+
+All bullets retrieved 2026-12-28. **Nothing was run for these notes**: no agent CLI was started and the Python snippet was not executed. Long pages were read in parts through a summarizing fetch, so they are cited without line numbers; the MCP SDK was read from the installed package. "Inference" marks a conclusion no source states; "to be tested" marks a point to measure before relying on it.
+
+The Claude Code docs are not versioned and describe the newest release, 2.1.358 of 2026-12-24 ([ar-changelog]). Installed here: 2.1.311. Minimum versions are given where the docs name them.
+
+### Claude Code: `claude -p` flags
+- **Prompt on stdin:** `echo "question" | claude -p` is documented; with neither an argument nor stdin the run fails with `Input must be provided either through stdin or as a prompt argument when using --print` ([ar-errors]). With both, stdin is extra input to the prompt. Piped stdin is capped at 10 MB ([ar-headless]).
+- `--output-format text|json|stream-json` ([ar-cli]).
+  - `json` prints one result object. It has no list of the tool calls (inference from the result type below; only `permission_denials` names tools).
+  - `stream-json` prints one JSON object per line: `system/init` (model, tools, `mcp_servers`, plugins), `assistant` messages with `tool_use` blocks, `user` messages with `tool_result` blocks, then `result`. Find `result` by `type`, because messages can follow it ([ar-headless], [ar-loop]).
+  - Every documented `stream-json` output example passes `--verbose`. A sentence that `stream-json` alone requires it was not found; pass both.
+- **Result fields** ([ar-ts]): `type: "result"`, `subtype`, `is_error`, `session_id`, `uuid`, `num_turns`, `duration_ms`, `duration_api_ms`, `total_cost_usd`, `usage`, `modelUsage` (camel case), `permission_denials[]` (`tool_name`, `tool_use_id`, `tool_input`), `stop_reason`, optional `terminal_reason`, `structured_output`, `api_error_status`.
+  - `result` (text) exists only with `subtype: "success"`. Other subtypes carry `errors: string[]`: `error_max_turns`, `error_max_budget_usd`, `error_during_execution`, `error_max_structured_output_retries`.
+  - **`subtype: "success"` with `is_error: true` is a failure** (sign-in, rate limit): check `is_error` first ([ar-headless]).
+  - `usage` covers the main loop only; `modelUsage` covers subagents too. Cost is a client-side estimate ([ar-loop]).
+  - `earlier_results` needs 2.1.353, so 2.1.311 does not have it.
+- **Exit codes:** 0 on success, non-zero when the run fails, 143 after SIGTERM ([ar-headless]). An error result also exits non-zero ([ar-loop]). No table of codes was found. Inference: a denied tool call does not fail the run, so read `permission_denials`.
+- `--max-turns N` (print mode only, no default limit) and `--max-budget-usd X` (print mode only; spend can pass the cap by one response) ([ar-cli], [ar-loop]).
+- `--permission-mode default|acceptEdits|plan|auto|dontAsk|bypassPermissions`; `manual` is an alias of `default`. Without the flag or a setting, `-p` starts in `default` (2.1.302 or later) ([ar-cli], [ar-headless]).
+- `--permission-prompts host|none` (2.1.259 or later): `none` denies everything that would prompt, tells Claude that nobody can approve, and removes `AskUserQuestion` ([ar-headless]).
+- `--mcp-config <file or JSON> ...`, space-separated. With `-p` the first turn waits for these servers up to `MCP_TIMEOUT` (default 30 s). An invalid entry is skipped and the run goes on: check `mcp_servers` and `mcp_server_errors` in `system/init` ([ar-headless]).
+- `--strict-mcp-config`: only servers of `--mcp-config`; `.mcp.json`, `~/.claude.json` and plugins are skipped. A built-in `claude-artifacts` server can still load ([ar-cli]).
+- `--setting-sources user,project,local`: comma-separated list of the settings files to load. Without `project`, `.mcp.json` is not read either ([ar-cli], [ar-perm]).
+- `--settings <file or JSON>`: above the user, project and local files, below managed settings ([ar-settings]).
+- `--resume <session id>`, `--continue`, `--fork-session`, `--session-id <uuid>`, `--no-session-persistence` (print mode only), `--append-system-prompt`, `--append-system-prompt-file`, `--model <alias or full name>`, `--add-dir <dir> ...` ([ar-cli]).
+- `--bare` **skips** hooks, skills, commands, subagents, MCP servers, auto memory and CLAUDE.md. Settings files and permission rules are still read, hooks passed with `--settings` do not run either, and it needs an API key instead of a subscription login. The docs say it "will become the default for `-p` in a future release" ([ar-headless]). SPEC 16.6 forbids it for the runner. No flag to opt out of that future default was found.
+- `--restricted` and `--safe-mode` also drop project customizations ([ar-cli]).
+- A program that captures stdout should know: background work can keep a finished run open for up to 10 minutes, longer for a background command (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`) ([ar-headless]).
+
+### Claude Code: permissions without a person
+- **A call that needs approval is denied** in `-p` when nothing approves it: Claude reads the denial and the run goes on. Approval comes from an allow rule, a hook or `--permission-prompt-tool` ([ar-headless], [ar-hooks]).
+- **Official ways without `--dangerously-skip-permissions`:**
+  - `--permission-mode acceptEdits` plus `--allowedTools` for commands. It approves file edits and `mkdir`, `touch`, `rm`, `rmdir`, `mv`, `cp`, `sed` inside the working directories ([ar-modes]).
+  - `--permission-mode dontAsk` plus `--allowedTools`: every call that would prompt is denied. Reads in the working directories and the read-only command set (`ls`, `cat`, `grep`, `find`, read-only `git`, ...) still run. Edits can then be scoped with a rule such as `Edit(/migrations/**)` ([ar-modes], [ar-perm]).
+- **Rule syntax** ([ar-perm]):
+  - `Bash(uv run harness *)` and `Bash(uv run harness:*)` are the same rule. `:*` works only at the end. The space before `*` matters. With a trailing ` *` the bare command matches too.
+  - A compound command (`&&`, `||`, `;`, `|`, `&`, newline) needs every part allowed. An allow rule for a command does not allow its `> file` target.
+  - Only `timeout`, `time`, `nice`, `nohup`, `stdbuf`, `command`, `builtin` and `noglob` are stripped before matching. `uv run` is not named, so the rule must contain it. An environment prefix is skipped only for known-safe variables.
+  - `Edit(path)` covers Write and NotebookEdit too; `Write(path)` matches nothing. In CLI flags `/path` starts at the primary working directory and `//path` is absolute.
+  - MCP: `mcp__harness__get_contract` for one tool; `mcp__harness__*` or `mcp__harness` for a server. An allow rule `mcp__*` is ignored; as a deny rule it covers all servers.
+  - `--allowedTools` and `--disallowedTools` take one comma-separated string (`"Bash,Read,Edit"`) or several quoted rules (`"Bash(npm test)" "Read"`); both forms are in the docs. A bare name in `--disallowedTools` removes the tool.
+- Order: hooks, deny, ask, permission mode, allow. A deny at any level wins over `--allowedTools`. A PreToolUse hook's deny holds even in `bypassPermissions` ([ar-sdkperm]).
+- **Protected paths:** writes to `.claude/`, `.git/`, `.vscode/`, `.mcp.json`, `.pre-commit-config.yaml` and others are never approved by `acceptEdits` or by an allow rule in a settings file; `dontAsk` denies them ([ar-modes]). Inference: with nobody to answer, `acceptEdits` denies them too.
+
+### Claude Code: what a repository loads in `-p`
+- **Hooks and project skills load by default**, "even in a folder you've never trusted", without a trust dialog ([ar-headless]). In a folder that was never trusted ([ar-perm]):
+
+| Supplied by the repository | In `-p` |
+| --- | --- |
+| hooks, `env`, a skill's `allowed-tools` | used |
+| servers in `.mcp.json` | connected without asking, approved or not |
+| `permissions.allow` and `additionalDirectories` in `.claude/settings.json` | **not used**; warning on stderr |
+| `deny` and `ask` rules | used |
+
+- So `enableAllProjectMcpServers` and `enabledMcpjsonServers` are not needed in `-p`; they answer the interactive prompt. Committed to `.claude/settings.json` they are ignored until the folder is trusted. `disabledMcpjsonServers` rejects a server in every session type ([ar-mcp], [ar-setref]).
+- Connecting is not permission: the server's tools still need an allow rule (inference from the rules above).
+- Allow rules for the runner belong in `--allowedTools`, because a fresh clone is not trusted. Trust of a repository covers its worktrees ([ar-perm]).
+- `AGENTS.md` is read directly since 2.1.277, but only without a `CLAUDE.md`; the import `@AGENTS.md` stays valid ([ar-memory]).
+
+### `.mcp.json` (project scope)
+- Shape: `{"mcpServers": {"<name>": {"command": "...", "args": ["..."], "env": {"K": "V"}, "timeout": 60000}}}`. No formal schema was found. **An entry without `type` is a stdio server**; a `url` without `type` is an error ([ar-mcp]).
+- `timeout`: milliseconds per tool call, at least 1000, overrides `MCP_TOOL_TIMEOUT` (default about 28 hours). An idle stdio call fails after 30 minutes. Startup has its own limit, `MCP_TIMEOUT`, 30 s ([ar-mcp], [ar-env]).
+- Expansion: `${VAR}` and `${VAR:-default}` in `command`, `args`, `env`, `url`, `headers`. An unset variable without a default stays as literal text with a warning; an empty variable counts as set ([ar-mcp]).
+- **`CLAUDE_PROJECT_DIR` is set in the server's environment**, not in Claude Code's own. Inside `.mcp.json` it therefore needs a default: `${CLAUDE_PROJECT_DIR:-.}` ([ar-mcp]).
+- **Working directory:** no `cwd` field and no general rule is documented; the MCP page says to read `CLAUDE_PROJECT_DIR` instead. The desktop page says that the variable "points at the folder it starts in" ([ar-desktop]).
+- Output: warning above 10,000 tokens, limit 25,000 tokens (`MAX_MCP_OUTPUT_TOKENS`); a text result over 50,000 characters is saved to a file ([ar-mcp]). MCP tools are deferred behind tool search by default; `"alwaysLoad": true` on the server loads them upfront ([ar-mcp]).
+
+### Skills in Claude Code
+- **Symlinks:** "a `<skill-name>` entry in the enterprise, personal, or project location can be a symlink to a directory elsewhere on disk" ([ar-skills]). So `.claude/skills/<name>` may link to `agent/skills/<name>`. A symlink of `.claude/skills` itself is not documented.
+- Another folder: `--add-dir <dir>` loads `<dir>/.claude/skills/` (that sub-path is fixed), and `--plugin-dir <dir>` loads `<dir>/skills/`. No setting for a free path was found. `.agents/skills` is not in the documented locations ([ar-skills]).
+- Frontmatter: all fields are optional, `description` recommended. Fields: `name`, `description`, `when_to_use`, `argument-hint`, `arguments`, `disable-model-invocation`, `user-invocable`, `allowed-tools`, `disallowed-tools`, `model`, `effort`, `context`, `agent`, `background`, `hooks`, `paths`, `shell`, `metadata`, `license`, `compatibility`. Unknown fields are ignored without an error.
+- `name` defaults to the folder name and becomes the `/command`. The folder name `synced` is reserved. `description` plus `when_to_use` is cut at 1,536 characters in the listing. Keep `SKILL.md` under 500 lines.
+- `allowed-tools` of a project skill applies in `-p` even in an untrusted folder: treat it as a permission grant in review.
+- In a worktree that has its own `.claude/skills`, only that copy loads ([ar-worktrees]).
+- In `-p`, a prompt that starts with `/skill-name` runs that skill ([ar-headless]).
+
+### Agent Skills open standard ([ar-agentskills], unversioned)
+| Field | Required | Limits |
+| --- | --- | --- |
+| `name` | yes | 1-64 characters; lowercase letters, digits, hyphens; no hyphen at the start or end, no `--`; **must equal the folder name** |
+| `description` | yes | 1-1024 characters; what the skill does and when to use it |
+| `license` | no | name or bundled file |
+| `compatibility` | no | 1-500 characters |
+| `metadata` | no | map of string to string |
+| `allowed-tools` | no | space-separated string; experimental |
+
+- `SKILL.md`: YAML frontmatter, then Markdown. Under 500 lines, body under 5,000 tokens recommended. Optional folders `scripts/`, `references/`, `assets/`; references one level deep, with relative paths. Validator: `skills-ref validate <dir>`.
+- Stricter than Claude Code: a skill that follows the standard is valid in both.
+
+### Settings in worktrees and clones (Q-034)
+| | Linked worktree (terminal) | Separate clone |
+| --- | --- | --- |
+| `.claude/settings.json` and its hooks | the worktree's own file (read from the session's primary working directory) | the clone's own file |
+| `.claude/settings.local.json` | **the main checkout's file** (since 2.1.211; exceptions: Windows, files not owned by the user) | the clone's own file, absent after `git clone` (inference: a clone is its own main checkout) |
+| `CLAUDE_PROJECT_DIR` | the worktree | the clone |
+| Skills | the worktree's `.claude/skills` | the clone's |
+
+- Sources: [ar-settings], [ar-worktrees], [ar-hooks]. A local file left in the starting directory by a version before 2.1.211 is still read next to the root file; for a key set in both, the root file wins ([ar-settings]). Worktree sessions of the desktop app read settings, hooks, skills and `.mcp.json` from the main checkout ([ar-worktrees]).
+- **`env` of a settings file overwrites the same variable exported in the shell** ([ar-setref]). Between files: `--settings`, then local, project, user.
+- Inference, to be tested: `HARNESS_MODE=runtime claude -p` in a worktree does not hold when the main checkout's local file sets `HARNESS_MODE=build`. Two documented ways around it: `--settings '{"env":{"HARNESS_MODE":"runtime"}}'` (wins over the local file), or `--setting-sources user,project` (does not load the local file). A separate clone avoids the question.
+
+### MCP Python SDK 2.3.0
+Source paths are under `.venv/lib/python3.12/site-packages/`. The docs site ([ar-py]) follows the newest release; PyPI has 2.4.1 (2026-12-23), the lock has 2.3.0 (2026-10-02).
+- Register with `@server.tool(...)` (the parentheses are required) or `server.add_tool(fn, name=, title=, description=, annotations=, meta=, structured_output=)` (`mcp/server/mcpserver/server.py`). The description defaults to the docstring. A second tool with the same name is ignored with a warning. A parameter name may not start with `_`.
+- `ToolAnnotations` attributes are snake case: `title`, `read_only_hint` (default false), `destructive_hint` (default true), `idempotent_hint` (default false), `open_world_hint` (default true). On the wire they are camel case, and the camel case alias is accepted as input (`mcp_types/_types.py`). They are hints, not security.
+- **Errors** (`mcpserver/tools/base.py`, `mcpserver/exceptions.py`):
+
+| Raised in a tool | The client gets |
+| --- | --- |
+| `ToolError("text")` | a result with `is_error=True` and the text `Error executing tool <name>: text` |
+| any other exception | `is_error=True` and only `Error executing tool <name>`; the traceback goes to the server log |
+| `MCPError(code=, message=, data=)` | a protocol error: `call_tool` raises `MCPError`, the model sees nothing |
+| arguments that fail the schema | `is_error=True` with the pydantic text, which can repeat the caller's values |
+| unknown tool | `is_error=True`, `Unknown tool: <name>` |
+
+- `from mcp.server.mcpserver.exceptions import ToolError`; the class is not re-exported by `mcp`, `mcp.server` or `mcp.server.mcpserver`. An error result has `structured_content=None`; a tool may return its own `CallToolResult(content=[...], structured_content={...}, is_error=True)`, whose structured part is then not validated (`utilities/func_metadata.py`).
+- **Structured output:** `-> dict[str, Any]` (also a pydantic model or a TypedDict) gives `structured_content` equal to the dict, plus the same JSON as text. Lists and scalars are wrapped as `{"result": ...}`. A bare `-> dict` gives no structured output. The docs say `structured_output=True` accepts a bare `dict`; in the 2.3.0 source that raises `InvalidSignature` (read, not run), so annotate `dict[str, Any]`.
+- Inference from the source: unknown argument names are dropped silently, because the argument model does not set `extra="forbid"`.
+- **Sync tools run in a worker thread** (`anyio.to_thread.run_sync`). Inference: two calls can run at once, so a tool must not share a DuckDB connection without a lock.
+- **stdio:** `server.run()` (default transport `"stdio"`), or `await server.run_stdio_async()`. While it serves, file descriptor 1 points at stderr and descriptor 0 at the null device, so a stray `print` does not break the protocol (`mcp/server/stdio.py`). `MCPServer(...)` calls `logging.basicConfig` at `INFO`, to stderr; set `log_level=`.
+- **Middleware:** `async def mw(ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult`, passed as `MCPServer(name, middleware=[mw])`. It wraps every message, before validation: `ctx.method == "tools/call"`, `ctx.params["name"]`, `ctx.params.get("arguments")`. **Provisional**: "the signature may change in a 2.x minor release" (`mcp/server/context.py`, `server.py`). A wrapper around the registered functions avoids that risk.
+- **In-memory client:** `mcp.Client(server)`, for tests; no process, port or JSON-RPC framing in the default mode. The same class takes `StdioServerParameters(command=, args=, env=, cwd=)` and then starts the process; only `HOME`, `LOGNAME`, `PATH`, `SHELL`, `TERM` and `USER` are inherited, everything else goes in `env`.
+
+```python
+# Written from the 2.3.0 source; not executed.
+import asyncio
+from typing import Any
+
+from mcp import Client
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+
+server = MCPServer("harness", log_level="WARNING")
+
+
+@server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+def get_state(migration_id: str) -> dict[str, Any]:
+    """State of one migration."""
+    if migration_id != "RET-001":
+        raise ToolError(f"unknown migration {migration_id}")
+    return {"id": migration_id, "state": "specified"}
+
+
+async def check() -> None:
+    async with Client(server) as client:
+        listed = await client.list_tools()
+        assert listed.tools[0].annotations.read_only_hint is True
+        ok = await client.call_tool("get_state", {"migration_id": "RET-001"})
+        assert not ok.is_error
+        assert ok.structured_content == {"id": "RET-001", "state": "specified"}
+        bad = await client.call_tool("get_state", {"migration_id": "X"})
+        assert bad.is_error
+        assert bad.content[0].text == "Error executing tool get_state: unknown migration X"
+
+
+asyncio.run(check())
+```
+
+### Other agent CLIs (documentation examples only)
+| | OpenAI Codex CLI | Gemini CLI | GitHub Copilot CLI |
+| --- | --- | --- | --- |
+| Command | `codex exec "<prompt>"` | `gemini -p "<prompt>"` | `copilot -p "<prompt>"` |
+| Prompt on stdin | `codex exec -` | piped stdin is read as context; headless without a TTY | `... \| copilot` without `-p`; with `-p`, stdin is ignored |
+| Machine output | `--json` (JSON Lines) | `--output-format json` (`response`, `stats`, `error`) | `--output-format=json` (JSON Lines), `-s` for the answer only |
+| Permissions | read-only sandbox by default; `--sandbox workspace-write` | not checked | `--allow-tool='shell(git:*)'`, `--deny-tool` |
+| Project MCP file | `.codex/config.toml`, `[mcp_servers.<name>]`, trusted projects only | `.gemini/settings.json`, `mcpServers` | `.mcp.json` or `.github/mcp.json`; skipped with `-p` in an untrusted folder unless `GITHUB_COPILOT_PROMPT_MODE_WORKSPACE_MCP=true` |
+| Project skills | `.agents/skills`, symlinked folders followed | `.gemini/skills` or `.agents/skills` | `.github/skills`, `.claude/skills` or `.agents/skills` |
+| `AGENTS.md` | read by default | only when named in `context.fileName` | read by default |
+
+- Sources: Codex [ar-codex-exec], [ar-codex-mcp], [ar-codex-skills], [ar-codex-agents]; Gemini [ar-gem-headless], [ar-gem-auto], [ar-gem-mcp], [ar-gem-skills], [ar-gem-md]; Copilot [ar-cop-prog], [ar-cop-run], [ar-cop-mcp], [ar-cop-skills], [ar-cop-instr].
+- Codex refuses to run outside a Git repository without `--skip-git-repo-check`; `--full-auto` is no longer supported.
+- Gemini CLI exit codes: 0, 1 (error), 42 (bad input), 53 (turn limit). For the unpaid tier and Google One users, "Gemini CLI was replaced by Antigravity CLI on June 18th, 2026" ([ar-gem-auto]).
+
+### Contradictions with the repository (not changed here)
+- `harness.yaml` has `claude -p --output-format json`. stdin is right, but the command has no permission mode and no allow rules, so edits and `uv run harness ...` are denied; it has no turn or budget limit; and `json` does not carry the tool calls, which `stream-json --verbose` does.
+- SPEC 16.4 and D-043 call `.claude/settings.local.json` "per worktree". In a linked worktree started from a terminal, Claude Code reads the main checkout's file (Q-034).
+
+[ar-changelog]: https://code.claude.com/docs/en/changelog
+[ar-headless]: https://code.claude.com/docs/en/headless
+[ar-cli]: https://code.claude.com/docs/en/cli-reference
+[ar-errors]: https://code.claude.com/docs/en/errors
+[ar-ts]: https://code.claude.com/docs/en/agent-sdk/typescript
+[ar-loop]: https://code.claude.com/docs/en/agent-sdk/agent-loop
+[ar-sdkperm]: https://code.claude.com/docs/en/agent-sdk/permissions
+[ar-perm]: https://code.claude.com/docs/en/permissions
+[ar-modes]: https://code.claude.com/docs/en/permission-modes
+[ar-settings]: https://code.claude.com/docs/en/settings
+[ar-setref]: https://code.claude.com/docs/en/settings-reference
+[ar-env]: https://code.claude.com/docs/en/env-vars
+[ar-hooks]: https://code.claude.com/docs/en/hooks
+[ar-mcp]: https://code.claude.com/docs/en/mcp
+[ar-desktop]: https://code.claude.com/docs/en/desktop
+[ar-skills]: https://code.claude.com/docs/en/skills
+[ar-worktrees]: https://code.claude.com/docs/en/worktrees
+[ar-memory]: https://code.claude.com/docs/en/memory
+[ar-agentskills]: https://agentskills.io/specification
+[ar-py]: https://py.sdk.modelcontextprotocol.io/
+[ar-codex-exec]: https://learn.chatgpt.com/docs/non-interactive-mode.md
+[ar-codex-mcp]: https://learn.chatgpt.com/docs/extend/mcp?surface=cli
+[ar-codex-skills]: https://learn.chatgpt.com/docs/build-skills
+[ar-codex-agents]: https://learn.chatgpt.com/docs/agent-configuration/agents-md
+[ar-gem-headless]: https://geminicli.com/docs/cli/headless.md
+[ar-gem-auto]: https://geminicli.com/docs/cli/tutorials/automation/
+[ar-gem-mcp]: https://raw.githubusercontent.com/google-gemini/gemini-cli/main/docs/tools/mcp-server.md
+[ar-gem-skills]: https://geminicli.com/docs/cli/skills.md
+[ar-gem-md]: https://geminicli.com/docs/cli/gemini-md/
+[ar-cop-prog]: https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-programmatic-reference
+[ar-cop-run]: https://docs.github.com/en/copilot/how-tos/copilot-cli/automate-copilot-cli/run-cli-programmatically
+[ar-cop-mcp]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers
+[ar-cop-skills]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills
+[ar-cop-instr]: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions
