@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "a463cfae83984b1e80ad46dd5817ed26",
-  "git_sha": "420ae6953038f96c160a12a4a57205476d16ac34",
-  "started_at": "2026-12-24T08:53:50Z",
-  "finished_at": "2026-12-24T08:55:20Z",
+  "run_id": "f484bee7cfbe4f419c7258e91852ee32",
+  "git_sha": "96b7d6fe65673efba978745e20de29df3096d2d0",
+  "started_at": "2026-12-28T01:27:14Z",
+  "finished_at": "2026-12-28T01:29:15Z",
   "migration": "RET-003",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -16,16 +16,16 @@
         "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
       },
       "marketing": {
-        "version": "0.1.0",
-        "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
+        "version": "1.0.0",
+        "sha256": "c065ca88dc5a50454649591b160251014342edba19afc3e52c6871741dcf9db7"
       },
       "retail-ecommerce": {
         "version": "1.0.0",
         "sha256": "226124cc1703105f193bf1b8ac57ea004e6d8800662336fed95b7572242a9846"
       },
       "telco": {
-        "version": "0.1.0",
-        "sha256": "4defbbbb452fa4f9448630b002b6e2fd19b4a823e129116e7e9ca66ef0478a45"
+        "version": "1.0.0",
+        "sha256": "ffd59416fdde29950b143679417382691294dacba14c9f6e92174f70795c385f"
       }
     },
     "contracts": {
@@ -90,8 +90,8 @@
     ]
   },
   "hashes": {
-    "oracle": "sha256:022d8a3f4cc54a2e0721e939cbbd81e84a61dfdb13fd14db31d87628beae4857",
-    "inputs": "sha256:654556d6f3f8a7bedd78937b45a967ccfa6cdf59cf11f890700170884f6a4ced",
+    "oracle": "sha256:b18c346d4fd4965e43eb60c4fe4c06278979eeec900fcde1a5daf8f9c1ef4986",
+    "inputs": "sha256:6fdaee177090d882c6f1e120567ab3c081692ec409d34c208c20b2c4c4022ee1",
     "rendered": "sha256:e489ea5ac13dd1e0dd976a8dc186e97a69a01dc18e8ae7da24ae3124ba567f3c"
   },
   "steps": [
@@ -99,7 +99,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 2317,
+      "duration_ms": 8441,
       "findings": [],
       "artifacts": []
     },
@@ -107,7 +107,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 271,
+      "duration_ms": 630,
       "findings": [],
       "artifacts": []
     },
@@ -115,7 +115,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 17,
+      "duration_ms": 46,
       "findings": [],
       "artifacts": []
     },
@@ -123,7 +123,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 20173,
+      "duration_ms": 26219,
       "findings": [],
       "artifacts": []
     },
@@ -131,7 +131,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 1525,
+      "duration_ms": 2262,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-003/plain_sql."
@@ -140,7 +140,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 28799,
+      "duration_ms": 34467,
       "findings": [],
       "artifacts": []
     },
@@ -148,7 +148,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 939,
+      "duration_ms": 1699,
       "findings": [],
       "artifacts": []
     },
@@ -156,7 +156,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 332,
+      "duration_ms": 574,
       "findings": [],
       "artifacts": []
     },
@@ -164,7 +164,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 29786,
+      "duration_ms": 33671,
       "findings": [],
       "artifacts": [],
       "note": "retail-ecommerce/inventory_turnover@1 quarter_boundary: not compared: a derived metric does not add up over 2 mart rows. retail-ecommerce/inventory_turnover@1 no_stock_or_no_sales: not compared: a derived metric does not add up over 3 mart rows. retail-ecommerce/inventory_turnover@1 stores_from_totals: not compared: a derived metric does not add up over 2 mart rows. Metrics run through sql_views, metricflow."
@@ -173,7 +173,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 88,
+      "duration_ms": 133,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -211,7 +211,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 4125,
+      "duration_ms": 6240,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -220,11 +220,12 @@
     {
       "id": "V14",
       "name": "report parity",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 731,
       "findings": [],
-      "artifacts": [],
-      "note": "Comes with the problem `report-layer`."
+      "artifacts": [
+        "evidence/report-parity.md"
+      ]
     }
   ],
   "parity": {

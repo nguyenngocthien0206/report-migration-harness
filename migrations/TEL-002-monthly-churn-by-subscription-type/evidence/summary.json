@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "c4193b4b6bef40819f7238997fbf4503",
-  "git_sha": "2e48da25993cd616b855f98a464826f5847ea5b8",
-  "started_at": "2026-12-25T04:00:43Z",
-  "finished_at": "2026-12-25T04:02:06Z",
+  "run_id": "4a28f1827a8f45809b0c1615ae824e4d",
+  "git_sha": "96b7d6fe65673efba978745e20de29df3096d2d0",
+  "started_at": "2026-12-28T01:31:26Z",
+  "finished_at": "2026-12-28T01:33:19Z",
   "migration": "TEL-002",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -16,8 +16,8 @@
         "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
       },
       "marketing": {
-        "version": "0.1.0",
-        "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
+        "version": "1.0.0",
+        "sha256": "c065ca88dc5a50454649591b160251014342edba19afc3e52c6871741dcf9db7"
       },
       "retail-ecommerce": {
         "version": "1.0.0",
@@ -84,8 +84,8 @@
     ]
   },
   "hashes": {
-    "oracle": "sha256:902721dda95f0d227e113972cca2d3f7a5c8a61dfdc297dcccad4ee39416612c",
-    "inputs": "sha256:8fbe11d3d150e73fd59ed5460604f2afe56b45066d7b5539da674109740350b4",
+    "oracle": "sha256:4cc0d43cbba01d32ba0f5637858deece5e522ea39f831b8ff83efe15091dc0dd",
+    "inputs": "sha256:23b412fcf49c5ba264809e8d02daa31003c1e7e6e68fcfbd2d49953fa82eab98",
     "rendered": "sha256:4b0420b3ceab4088222c19e7296c3b67dd74a8728893f23c05057aecbf0aae1b"
   },
   "steps": [
@@ -93,7 +93,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 4884,
+      "duration_ms": 9334,
       "findings": [],
       "artifacts": []
     },
@@ -101,7 +101,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 294,
+      "duration_ms": 483,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 29,
+      "duration_ms": 36,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 12276,
+      "duration_ms": 16576,
       "findings": [],
       "artifacts": []
     },
@@ -125,7 +125,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 1678,
+      "duration_ms": 2433,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/TEL-002/plain_sql."
@@ -134,7 +134,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 32878,
+      "duration_ms": 41887,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 766,
+      "duration_ms": 1079,
       "findings": [],
       "artifacts": []
     },
@@ -150,7 +150,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 294,
+      "duration_ms": 436,
       "findings": [],
       "artifacts": []
     },
@@ -158,7 +158,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 23409,
+      "duration_ms": 29239,
       "findings": [],
       "artifacts": [],
       "note": "telco/churn_rate@1 month_boundary_and_rounding: not compared: a ratio metric does not add up over 4 mart rows. telco/churn_rate@1 no_opening_base: not compared: a ratio metric does not add up over 3 mart rows. telco/churn_rate@1 types_from_totals: not compared: a ratio metric does not add up over 2 mart rows. Metrics run through sql_views, metricflow."
@@ -167,7 +167,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 300,
+      "duration_ms": 415,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -206,7 +206,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 2753,
+      "duration_ms": 4004,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -215,11 +215,12 @@
     {
       "id": "V14",
       "name": "report parity",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 594,
       "findings": [],
-      "artifacts": [],
-      "note": "Comes with the problem `report-layer`."
+      "artifacts": [
+        "evidence/report-parity.md"
+      ]
     }
   ],
   "parity": {

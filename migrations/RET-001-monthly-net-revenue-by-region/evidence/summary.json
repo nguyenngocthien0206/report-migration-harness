@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "58076cc6d8c3408e9ae7fabadf913720",
-  "git_sha": "420ae6953038f96c160a12a4a57205476d16ac34",
-  "started_at": "2026-12-24T08:50:53Z",
-  "finished_at": "2026-12-24T08:51:51Z",
+  "run_id": "aacbeee8284048ee985c69f7d72aa7fc",
+  "git_sha": "795d9bab7843c630c52edf12707d89eb5f24ad93",
+  "started_at": "2026-12-28T01:23:00Z",
+  "finished_at": "2026-12-28T01:24:33Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -16,16 +16,16 @@
         "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
       },
       "marketing": {
-        "version": "0.1.0",
-        "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
+        "version": "1.0.0",
+        "sha256": "c065ca88dc5a50454649591b160251014342edba19afc3e52c6871741dcf9db7"
       },
       "retail-ecommerce": {
         "version": "1.0.0",
         "sha256": "226124cc1703105f193bf1b8ac57ea004e6d8800662336fed95b7572242a9846"
       },
       "telco": {
-        "version": "0.1.0",
-        "sha256": "4defbbbb452fa4f9448630b002b6e2fd19b4a823e129116e7e9ca66ef0478a45"
+        "version": "1.0.0",
+        "sha256": "ffd59416fdde29950b143679417382691294dacba14c9f6e92174f70795c385f"
       }
     },
     "contracts": {
@@ -76,8 +76,8 @@
     ]
   },
   "hashes": {
-    "oracle": "sha256:06e9e89583b1f70d37197ff82657eea85668f689429d9585e0d474baab9b7110",
-    "inputs": "sha256:f47d78564a5dbfdc4b61acdd1e02d4332d7f599b58529c91b1c9ece6366934e3",
+    "oracle": "sha256:9e291e688ae0869355588c11863d52717a0e007b9241a9a8b66a27f2da9b03ca",
+    "inputs": "sha256:a689b071e78ce70ed4d13c2223ddc54a033c10860f684c5af693d64dd8276b06",
     "rendered": "sha256:ce777692bb026de365d63fc9229fd58b78fdee6bc74c93bd6d8c91f28a9d6670"
   },
   "steps": [
@@ -85,7 +85,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 3669,
+      "duration_ms": 9942,
       "findings": [],
       "artifacts": []
     },
@@ -93,7 +93,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 146,
+      "duration_ms": 216,
       "findings": [],
       "artifacts": []
     },
@@ -101,7 +101,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 4,
+      "duration_ms": 6,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 8171,
+      "duration_ms": 6715,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 455,
+      "duration_ms": 544,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 21869,
+      "duration_ms": 27669,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 207,
+      "duration_ms": 536,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 67,
+      "duration_ms": 223,
       "findings": [],
       "artifacts": []
     },
@@ -150,7 +150,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 19268,
+      "duration_ms": 38035,
       "findings": [],
       "artifacts": [],
       "note": "retail-ecommerce/net_revenue@1 mixed_tax_rates: mixed_tax_rates: `tax_rate` is 0.08 in a fixture row, but the input has the const 0.1; the case is skipped (D-054). Metrics run through sql_views, metricflow."
@@ -159,7 +159,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 679,
+      "duration_ms": 1079,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -200,7 +200,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 914,
+      "duration_ms": 1606,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -209,11 +209,12 @@
     {
       "id": "V14",
       "name": "report parity",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 621,
       "findings": [],
-      "artifacts": [],
-      "note": "Comes with the problem `report-layer`."
+      "artifacts": [
+        "evidence/report-parity.md"
+      ]
     }
   ],
   "parity": {
