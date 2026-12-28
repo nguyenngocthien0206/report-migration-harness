@@ -1,0 +1,261 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://schemas.lightdash.com/lightdash/config.json",
+    "type": ["object", "null"],
+    "required": ["spotlight"],
+    "properties": {
+        "content_as_code": {
+            "type": ["object", "null"],
+            "description": "Settings for content-as-code sync between this repo and Lightdash instances",
+            "properties": {
+                "sync": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "When true, uploaded content is tracked as Git-backed for content review and write-back workflows."
+                },
+                "path": {
+                    "type": "string",
+                    "default": "lightdash",
+                    "description": "Directory that holds the charts/ and dashboards/ folders, relative to the dbt project directory. Write-back pull requests put content files under it."
+                }
+            },
+            "additionalProperties": false
+        },
+        "spotlight": {
+            "type": ["object", "null"],
+            "properties": {
+                "default_visibility": {
+                    "type": "string",
+                    "enum": ["show", "hide"],
+                    "default": "show",
+                    "description": "The visibility of Spotlight metrics by default - if not provided, it will be set to 'show'"
+                },
+                "categories": {
+                    "type": "object",
+                    "description": "Define the categories that can be used in Spotlight on your model yml files",
+                    "patternProperties": {
+                        "^[a-zA-Z0-9_-]+$": {
+                            "type": "object",
+                            "properties": {
+                                "label": {
+                                    "description": "The label of the category as it will be displayed in Spotlight",
+                                    "type": "string"
+                                },
+                                "color": {
+                                    "description": "The color of the category, if not provided, it will be set to gray",
+                                    "type": "string",
+                                    "enum": [
+                                        "gray",
+                                        "violet",
+                                        "red",
+                                        "orange",
+                                        "green",
+                                        "blue",
+                                        "indigo",
+                                        "pink",
+                                        "yellow"
+                                    ]
+                                }
+                            },
+                            "required": ["label"]
+                        }
+                    }
+                }
+            }
+        },
+        "parameters": {
+            "type": ["object", "null"],
+            "description": "Define parameters that can be used in SQL queries",
+            "patternProperties": {
+                "^[a-zA-Z0-9_-]+$": {
+                    "type": "object",
+                    "properties": {
+                        "label": {
+                            "description": "The label of the parameter as it will be displayed in the UI",
+                            "type": "string"
+                        },
+                        "type": {
+                            "description": "The data type of the parameter (defaults to 'string' for backwards compatibility)",
+                            "type": "string",
+                            "enum": ["string", "number", "date"],
+                            "default": "string"
+                        },
+                        "description": {
+                            "description": "A description of the parameter",
+                            "type": "string"
+                        },
+                        "multiple": {
+                            "description": "Whether the parameter input will be a multi select",
+                            "type": "boolean"
+                        },
+                        "allow_custom_values": {
+                            "description": "Whether users can input custom values beyond predefined options",
+                            "type": "boolean"
+                        },
+                        "options": {
+                            "description": "A list of possible values for the parameter, either as plain values or as label+value pairs",
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "oneOf": [
+                                    {
+                                        "type": ["string", "number"]
+                                    },
+                                    {
+                                        "type": "object",
+                                        "properties": {
+                                            "label": {
+                                                "description": "Display text shown in the UI",
+                                                "type": "string"
+                                            },
+                                            "value": {
+                                                "description": "Underlying value used in SQL substitution",
+                                                "type": ["string", "number"]
+                                            }
+                                        },
+                                        "required": ["label", "value"],
+                                        "additionalProperties": false
+                                    }
+                                ]
+                            }
+                        },
+                        "default": {
+                            "description": "The default value(s) for the parameter. For date parameters, `today` resolves to the current date at query time, and `N days|weeks|months|years ago` (for example `7 days ago`) to that many units before it, in the project timezone.",
+                            "oneOf": [
+                                { "type": ["string", "number"] },
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "type": ["string", "number"]
+                                    }
+                                }
+                            ]
+                        },
+                        "options_from_dimension": {
+                            "description": "Get parameter options from a dimension in a model",
+                            "type": "object",
+                            "properties": {
+                                "model": {
+                                    "description": "The model containing the dimension",
+                                    "type": "string"
+                                },
+                                "dimension": {
+                                    "description": "The dimension to get options from",
+                                    "type": "string"
+                                }
+                            },
+                            "required": ["model", "dimension"]
+                        }
+                    },
+                    "required": ["label"],
+                    "anyOf": [
+                        {
+                            "required": ["options_from_dimension"],
+                            "errorMessage": "Must have one of the following properties: allow_custom_values, options, options_from_dimension"
+                        },
+                        {
+                            "required": ["options"],
+                            "errorMessage": "Must have one of the following properties: allow_custom_values, options, options_from_dimension"
+                        },
+                        {
+                            "properties": {
+                                "allow_custom_values": {
+                                    "enum": [true]
+                                }
+                            },
+                            "required": ["allow_custom_values"],
+                            "errorMessage": "Must have one of the following properties: allow_custom_values, options, options_from_dimension"
+                        }
+                    ]
+                }
+            }
+        },
+        "custom_granularities": {
+            "type": ["object", "null"],
+            "description": "Define reusable custom time granularities referenced in column time_intervals",
+            "patternProperties": {
+                "^[a-z0-9_]+$": {
+                    "type": "object",
+                    "properties": {
+                        "label": {
+                            "description": "Display name for the granularity",
+                            "type": "string"
+                        },
+                        "sql": {
+                            "description": "SQL template with ${COLUMN} placeholder that gets replaced with the base dimension SQL",
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "type": {
+                            "description": "Output dimension type (defaults to date)",
+                            "type": "string",
+                            "enum": ["date", "timestamp", "string"],
+                            "default": "date"
+                        }
+                    },
+                    "required": ["label", "sql"]
+                }
+            }
+        },
+        "defaults": {
+            "type": ["object", "null"],
+            "description": "Project-wide default settings that can be overridden at explore or field level",
+            "properties": {
+                "case_sensitive": {
+                    "type": "boolean",
+                    "description": "Default case sensitivity for string filters. Defaults to true."
+                },
+                "column_totals": {
+                    "type": "boolean",
+                    "description": "Default behaviour for column totals in results tables. Defaults to true."
+                },
+                "additional_time_intervals": {
+                    "type": ["object", "null"],
+                    "description": "Extra time intervals appended to the built-in defaults for date/timestamp dimensions that do not declare their own time_intervals. Values may be standard granularities (e.g. hour) or custom_granularities keys.",
+                    "properties": {
+                        "date": {
+                            "type": "array",
+                            "items": { "type": "string" },
+                            "description": "Appended to the built-in DAY/WEEK/MONTH/QUARTER/YEAR defaults for DATE dimensions."
+                        },
+                        "timestamp": {
+                            "type": "array",
+                            "items": { "type": "string" },
+                            "description": "Appended to the built-in RAW/DAY/WEEK/MONTH/QUARTER/YEAR defaults for TIMESTAMP dimensions."
+                        }
+                    }
+                },
+                "granularity_labels": {
+                    "type": ["object", "null"],
+                    "description": "Override the display label of standard granularities (e.g. week: \"Week starting Monday\"). Keyed by standard granularity name.",
+                    "additionalProperties": { "type": "string" }
+                },
+                "pre_aggregate_execution_fallback": {
+                    "type": "boolean",
+                    "description": "Whether a matched query whose pre-aggregate execution fails is served from the source warehouse. When false, the query errors instead. Defaults to true."
+                }
+            }
+        },
+        "table_groups": {
+            "type": ["object", "null"],
+            "description": "Define labels and descriptions for the group keys referenced by models in their meta.groups array. Used to render nested table groups in the sidebar.",
+            "patternProperties": {
+                "^[a-zA-Z0-9_-]+$": {
+                    "type": "object",
+                    "properties": {
+                        "label": {
+                            "description": "Display label shown in the sidebar for this table group",
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "description": {
+                            "description": "Optional description of this table group",
+                            "type": "string"
+                        }
+                    },
+                    "required": ["label"]
+                }
+            }
+        }
+    }
+}
