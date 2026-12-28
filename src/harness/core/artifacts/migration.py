@@ -261,6 +261,8 @@ class ReportParity(Model):
     """Numbers that users saw in a workbook, against a block of the new report (V14, Q-130).
 
     `keys` and `values` lead from a column or pivot field of the workbook to a field of the block.
+    `sheet` is that of the pivot, for a workbook with two pivots of one name. A comparison that does
+    not gate needs a `reason`.
     """
 
     name: Identifier
@@ -268,16 +270,22 @@ class ReportParity(Model):
     block: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*$")]
     workbook: Text
     pivot: Text | None = None
+    sheet: Text | None = None
     range: WorkbookRange | None = None
     parameters: dict[Identifier, JsonValue] = {}
     keys: Annotated[dict[Text, Identifier], Field(min_length=1)]
     values: Annotated[dict[Text, Identifier], Field(min_length=1)]
     gating: bool = True
+    reason: Text | None = None
 
     @model_validator(mode="after")
     def _one_place(self) -> Self:
         if (self.pivot is None) == (self.range is None):
             raise ValueError("give exactly one of `pivot` and `range`")
+        if self.sheet is not None and self.pivot is None:
+            raise ValueError("`sheet` belongs to a `pivot`; a range names its own")
+        if not self.gating and self.reason is None:
+            raise ValueError("`gating: false` needs a `reason`")
         return self
 
 

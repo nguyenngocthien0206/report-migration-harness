@@ -73,6 +73,17 @@ def block_fields(block: BlockJob) -> tuple[list[str], list[tuple[str, Aggregated
     return [], []
 
 
+def hidden_names(job: ReportJob, masked: set[str]) -> frozenset[str]:
+    """Return `masked` with the ratios and the parameters that show the same values."""
+    found = set(masked)
+    for block in job.blocks:
+        for name, made in block_fields(block)[1]:
+            if made.aggregation == "ratio" and {made.numerator, made.denominator} & masked:
+                found.add(name)
+    found |= {item.name for item in job.parameters if item.options and item.options[1] in masked}
+    return frozenset(found)
+
+
 def _block(job: ReportJob, block: BlockJob) -> Iterator[str]:
     """Yield the names a block shows, after checking them."""
     spec = block.spec

@@ -166,7 +166,8 @@ class ShownBlock:
 
     `cells` maps the place and the field of each shown value to the value. A place is a sorted tuple
     of `(field, key as text)`; the number of a table row is its key `#`, and a total leaves out what
-    it adds up over. `text` is that of a text block.
+    it adds up over. `text` is that of a text block. `labels` are the titles of the
+    fields, as the reader sees them.
     """
 
     page: str
@@ -174,14 +175,27 @@ class ShownBlock:
     type: str
     cells: Mapping[tuple[tuple[tuple[str, str], ...], str], Any] = field(default_factory=dict)
     text: str = ""
+    labels: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class ShownData:
+    """The rows of a dataset that a report shows next to its blocks, below their titles."""
+
+    titles: tuple[str, ...]
+    rows: tuple[tuple[Any, ...], ...]
 
 
 @dataclass(frozen=True, slots=True)
 class ReportOutput:
-    """A rendered report in one language, as a reader sees it."""
+    """A rendered report in one language, as a reader sees it.
+
+    `datasets` are the rows that it shows by dataset; None when it shows blocks only.
+    """
 
     language: str
     title: str
     parameters: Mapping[str, Any]
     pages: tuple[str, ...]
     blocks: tuple[ShownBlock, ...]
+    datasets: Mapping[str, ShownData] | None = None

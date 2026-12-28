@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Mapping
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -17,8 +18,9 @@ from harness.core.artifacts.reporting import (
     ReportParameter,
     ReportSpec,
 )
+from harness.core.parity.report import masked_columns
 from harness.core.project import Project, custom_property, find
-from harness.core.report.fields import check_fields, check_names
+from harness.core.report.fields import check_fields, check_names, hidden_names
 from harness.core.report.metric import METRIC, Port, metric_dataset, target_ports
 from harness.core.report.models import (
     BlockJob,
@@ -30,7 +32,7 @@ from harness.core.report.models import (
     Source,
 )
 from harness.core.sql.check import SqlContext, check_sql
-from harness.core.sql.datasets import filtered, in_order, output_names, read_columns
+from harness.core.sql.datasets import filtered, in_order, output_names, read_columns, showing
 from harness.core.sql.files import catalog_of, dialect_of, render_text
 from harness.core.sql.shape import shape_of
 from harness.core.transform.columns import database_of
@@ -82,6 +84,7 @@ def compile_report(
     literals = {item.name: (item.type, item.value) for item in chosen}
     ports = target_ports(project)
     datasets, databases = [], set()
+    masked: set[str] = set()
     for dataset in spec.datasets:
         port, text = _query(project, spec, dataset, ports)
         contract = contract_of(project, port.contract)
@@ -102,6 +105,7 @@ def compile_report(
         timezone = zone if isinstance(zone, str) else None
         kinds = _kinds(contract)
         query = in_order(text)
+        masked |= showing(text, masked_columns(project, contract))
         datasets.append(
             DatasetJob(
                 name=dataset.name,
@@ -150,7 +154,7 @@ def compile_report(
         binding_hints=dict(spec.binding_hints),
     )
     check_fields(job)
-    return job
+    return replace(job, hidden=hidden_names(job, masked))
 
 
 def _query(

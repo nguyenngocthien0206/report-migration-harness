@@ -826,7 +826,7 @@
     },
     "ReportParity": {
       "additionalProperties": false,
-      "description": "Numbers that users saw in a workbook, against a block of the new report (V14, Q-130).\n\n`keys` and `values` lead from a column or pivot field of the workbook to a field of the block.",
+      "description": "Numbers that users saw in a workbook, against a block of the new report (V14, Q-130).\n\n`keys` and `values` lead from a column or pivot field of the workbook to a field of the block.\n`sheet` is that of the pivot, for a workbook with two pivots of one name. A comparison that does\nnot gate needs a `reason`.",
       "properties": {
         "block": {
           "pattern": "^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*$",
@@ -885,8 +885,30 @@
           ],
           "default": null
         },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "report": {
           "$ref": "#/$defs/ReportId"
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "values": {
           "additionalProperties": {

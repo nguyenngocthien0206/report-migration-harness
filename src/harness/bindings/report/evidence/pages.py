@@ -115,9 +115,7 @@ def _block(job: ReportJob, block: BlockJob, language: str) -> Iterator[str]:
     data = f"data={{{name}}}"
     none = f"emptySet=pass {attribute('emptyMessage', words['empty'])}"
     if isinstance(spec, KpiBlock):
-        unit = job.formatting.units.get(spec.value)
-        label = str(getattr(spec, f"label_{language}"))
-        title = attribute("title", f"{label} ({unit})" if unit else label)
+        title = attribute("title", job.kpi_label(spec, language))
         yield f"<BigValue {data} value={spec.value} {title}{_fmt(job, spec.value)} {none}/>"
     elif isinstance(spec, PivotBlock):
         yield _pivot(job, spec, language, data)

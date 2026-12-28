@@ -42,6 +42,7 @@ from harness.interfaces.types import (
     Review,
     Severity,
     ShownBlock,
+    ShownData,
     SupportReport,
     TargetStatus,
 )
@@ -84,6 +85,7 @@ __all__ = [
     "SemanticBinding",
     "Severity",
     "ShownBlock",
+    "ShownData",
     "SupportReport",
     "TargetStatus",
     "TransformBinding",

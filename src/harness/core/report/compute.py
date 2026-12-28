@@ -13,6 +13,7 @@ from decimal import Decimal
 from typing import Any
 
 from harness.core.artifacts.reporting import Aggregated, ChartBlock, KpiBlock, PivotBlock
+from harness.core.parity.hints import MASK
 from harness.core.report.fields import block_fields
 from harness.core.report.models import (
     BlockJob,
@@ -44,9 +45,11 @@ def compute(job: ReportJob, query: Callable[[str], Any]) -> Results:
         dataset, column = parameter.options
         offered = {key_text(value) for value in datasets[dataset].column(column)}
         if key_text(parameter.value) not in offered:
+            secret = parameter.name in job.hidden
+            listed = ", ".join(sorted(offered)[-5:]) or "nothing"
             raise CheckFailedError(
-                f"{job.id}: `{parameter.value}` is no value of `{parameter.name}`: `{dataset}` "
-                f"offers {', '.join(sorted(offered)[-5:]) or 'nothing'}."
+                f"{job.id}: `{MASK if secret else parameter.value}` is no value of "
+                f"`{parameter.name}`: `{dataset}` offers {MASK if secret else listed}."
             )
     views = {}
     for block in job.blocks:
@@ -219,7 +222,7 @@ def _total(records: Sequence[Record], name: str, where: str) -> Decimal | None:
             continue
         found = number(value)
         if found is None:
-            raise CheckFailedError(f"`{where}` adds up `{name}`, and `{value}` is no number.")
+            raise CheckFailedError(f"`{where}` adds up `{name}`, and a value of it is no number.")
         numbers.append(found)
     return sum(numbers, Decimal(0)) if numbers else None
 

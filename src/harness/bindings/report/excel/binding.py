@@ -176,13 +176,15 @@ def _workbook(job: ReportJob, results: Results, language: str) -> tuple[Workbook
         pages.append(
             {"name": page.name, "sheet": sheet.title, "parameters": parameters, "blocks": blocks}
         )
+    titles = {}
     for name, rows in results.datasets.items():
         title = sheet_name(f"{words['data']} {name}", book.sheetnames)
+        titles[name] = title
         _dataset(book.create_sheet(title), name, rows, job, language)
     if charts is not None:
         fit(charts)
         book.move_sheet(charts, len(book.sheetnames))
-    return book, {"language": language, "pages": pages}
+    return book, {"language": language, "pages": pages, "datasets": titles}
 
 
 def _header(writer: PageWriter, job: ReportJob, title: str) -> dict[str, int]:
@@ -212,7 +214,7 @@ def _block(writer: PageWriter, block: BlockJob, results: Results, language: str)
         return writer.text(str(getattr(spec, f"text_{language}")))
     view = results.views[block.path]
     if isinstance(spec, KpiBlock):
-        return writer.kpi(view, str(getattr(spec, f"label_{language}")))
+        return writer.kpi(view, writer.job.kpi_label(spec, language))
     if isinstance(spec, PivotBlock):
         return writer.pivot(view, (spec.totals.rows, spec.totals.columns))
     return writer.table(view)

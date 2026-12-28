@@ -32,6 +32,16 @@ def read_columns(text: str) -> set[str]:
     return {column.name for column in _query(text).find_all(exp.Column)}
 
 
+def showing(text: str, columns: set[str]) -> set[str]:
+    """Return the output names that show a value of one of the columns. A count shows none."""
+    return {
+        item.alias_or_name
+        for item in _query(text).selects
+        for column in item.find_all(exp.Column)
+        if column.name in columns and column.find_ancestor(exp.Count) is None
+    }
+
+
 def in_order(text: str) -> str:
     """Return the query with its order completed by every selected column.
 

@@ -2,24 +2,29 @@
 
 from __future__ import annotations
 
+import zipfile
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from openpyxl import load_workbook
+from openpyxl.chart import ScatterChart
+from openpyxl.chart.chartspace import ChartSpace
 from openpyxl.utils.cell import range_boundaries
 from openpyxl.workbook.workbook import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
+from openpyxl.xml.functions import fromstring
 
 from harness.core.report.compute import place, row_place
 from harness.core.report.models import Cells
 from harness.errors import CheckFailedError
-from harness.interfaces import ReportOutput, ShownBlock
+from harness.interfaces import ReportOutput, ShownBlock, ShownData
 
 
 def read_output(path: Path, layout: Mapping[str, Any]) -> ReportOutput:
     """Read one workbook. A page whose sheet is gone is no page."""
     book = load_workbook(path)
+    axes = _axes(path)
     title, parameters = "", {}
     pages, blocks = [], []
     for page in layout["pages"]:
@@ -30,24 +35,102 @@ def read_output(path: Path, layout: Mapping[str, Any]) -> ReportOutput:
         title = title or str(sheet.cell(1, 1).value)
         for name, row in page["parameters"].items():
             parameters[name] = sheet.cell(row, 2).value
-        blocks += [_block(book, sheet, page["name"], item) for item in page["blocks"]]
-    return ReportOutput(layout["language"], title, parameters, tuple(pages), tuple(blocks))
+        blocks += [_block(book, sheet, page["name"], item, axes) for item in page["blocks"]]
+    data = {
+        name: _data(book[title])
+        for name, title in layout["datasets"].items()
+        if title in book.sheetnames
+    }
+    return ReportOutput(layout["language"], title, parameters, tuple(pages), tuple(blocks), data)
 
 
-def _block(book: Workbook, sheet: Worksheet, page: str, item: Mapping[str, Any]) -> ShownBlock:
+def _data(sheet: Worksheet) -> ShownData:
+    titles, *rows = sheet.iter_rows(values_only=True)
+    return ShownData(tuple(str(title) for title in titles), tuple(rows))
+
+
+def _block(
+    book: Workbook,
+    sheet: Worksheet,
+    page: str,
+    item: Mapping[str, Any],
+    axes: Mapping[str, str],
+) -> ShownBlock:
     kind = str(item["type"])
     if kind == "text":
         text = str(sheet.cell(item["row"], 1).value or "")
         return ShownBlock(page, item["name"], kind, text=text)
     if kind == "kpi":
         cells: Cells = {((), item["field"]): sheet.cell(item["row"], 1).value}
+        labels = {item["field"]: _title(sheet, item["row"] - 1, 1)}
     elif kind == "table":
         cells = _table(sheet, item)
+        labels = {name: _title(sheet, item["row"], at) for at, name in enumerate(item["fields"], 1)}
     elif kind == "pivot":
-        cells = _pivot(sheet, item)
+        cells, labels = _pivot(sheet, item), _pivot_titles(sheet, item)
     else:
-        cells = _chart(book, sheet, item)
-    return ShownBlock(page, item["name"], kind, cells)
+        cells, labels = _chart(book, sheet, item), _chart_titles(sheet, item, axes)
+    return ShownBlock(page, item["name"], kind, cells, labels=labels)
+
+
+def _title(sheet: Worksheet, row: int, column: int) -> str:
+    return str(sheet.cell(row, column).value or "")
+
+
+def _pivot_titles(sheet: Worksheet, item: Mapping[str, Any]) -> dict[str, str]:
+    """Read the titles of the keys, and those of the values above every column."""
+    left, fields = len(item["row_fields"]), item["fields"]
+    header = item["row"] + len(item["column_fields"])
+    found = {name: _title(sheet, header, at) for at, name in enumerate(item["row_fields"], 1)}
+    if left:
+        for at, name in enumerate(item["column_fields"]):
+            found[name] = _title(sheet, item["row"] + at, left)
+    for number, name in enumerate(fields):
+        titles = [
+            _title(sheet, header, left + 1 + across * len(fields) + number)
+            for across in range(item["across"] + item["row_total"])
+        ]
+        found[name] = " / ".join(dict.fromkeys(titles))
+    return found
+
+
+def _axes(path: Path) -> dict[str, str]:
+    """Return the title of the category axis of each chart, by the numbers of its first series.
+
+    openpyxl forgets the axes of an area chart that it reads, so they are read from the file.
+    """
+    found = {}
+    with zipfile.ZipFile(path) as archive:
+        for name in archive.namelist():
+            if not name.startswith("xl/charts/chart"):
+                continue
+            plot = ChartSpace.from_tree(fromstring(archive.read(name))).chart.plotArea
+            titles = [_written(axis.title) for axis in plot._axes if axis.tagname == "catAx"]
+            if titles:
+                found[plot._charts[0].ser[0].val.numRef.f] = titles[0]
+    return found
+
+
+def _chart_titles(
+    sheet: Worksheet, item: Mapping[str, Any], axes: Mapping[str, str]
+) -> dict[str, str]:
+    charts = sheet._charts  # type: ignore[attr-defined]
+    if item["chart"] is None or item["chart"] >= len(charts):
+        return {}
+    drawn = charts[item["chart"]]
+    found = {item["y"]: _written(drawn.title)}
+    if isinstance(drawn, ScatterChart):
+        found[item["x"]] = _written(drawn.x_axis.title)
+    elif (axis := axes.get(drawn.ser[0].val.numRef.f)) is not None:
+        found[item["x"]] = axis
+    return found
+
+
+def _written(title: Any) -> str:
+    """Return the text of a chart title."""
+    if title is None or title.tx is None or title.tx.rich is None:
+        return ""
+    return "".join(run.t for part in title.tx.rich.p for run in part.r or [])
 
 
 def _table(sheet: Worksheet, item: Mapping[str, Any]) -> Cells:

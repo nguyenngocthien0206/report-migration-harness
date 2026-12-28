@@ -7,7 +7,7 @@ shows is none.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -36,7 +36,7 @@ class Difference:
         """Return the cell and both values."""
         return f"{cell_name(self.address)}: workbook {_text(self.old)}, report {_text(self.new)}"
 
-    def masked(self, hidden: set[str]) -> Difference:
+    def masked(self, hidden: Set[str]) -> Difference:
         """Return the difference without the values of the hidden columns."""
         place, name = self.address
         shown = tuple((key, MASK if key in hidden else text) for key, text in place)
@@ -59,11 +59,13 @@ def _text(value: Any) -> str:
     return "empty" if value is None or value == "" else key_text(value)
 
 
-def pivot_cells(entry: ReportParity, shown: Sequence[Shown]) -> dict[Address, Any]:
+def pivot_cells(
+    entry: ReportParity, shown: Sequence[Shown], hidden: Set[str] = frozenset()
+) -> dict[Address, Any]:
     """Return the saved values of a pivot by their place in the new report.
 
-    A pivot has a cell for every row and column, also where no record stands behind it. Such an
-    empty cell is no number that somebody saw; a value of the new report there still differs.
+    A pivot has a cell for every row and column, also where no record stands behind it, so an empty
+    one is there without a value.
     """
     fields = {name for item in shown for name in item.keys}
     values = {item.field for item in shown}
@@ -71,10 +73,14 @@ def pivot_cells(entry: ReportParity, shown: Sequence[Shown]) -> dict[Address, An
     _check_names(entry, "value", values, set(entry.values))
     found: dict[Address, Any] = {}
     for item in shown:
-        if item.saved is None:
-            continue
         where = tuple(sorted((entry.keys[name], _day(value)) for name, value in item.keys.items()))
-        found[(where, entry.values[item.field])] = item.saved
+        address = (where, entry.values[item.field])
+        if address in found:
+            raise CheckFailedError(
+                f"`report_parity` `{entry.name}`: the pivot shows `{item.field}` more than once at "
+                f"{cell_name(address, hidden)}, so one of its numbers cannot be compared."
+            )
+        found[address] = item.saved
     return found
 
 
@@ -95,7 +101,7 @@ def _check_names(entry: ReportParity, what: str, there: set[str], mapped: set[st
 
 
 def range_cells(
-    entry: ReportParity, rows: Sequence[Sequence[Any]]
+    entry: ReportParity, rows: Sequence[Sequence[Any]], hidden: Set[str] = frozenset()
 ) -> tuple[dict[Address, Any], list[str]]:
     """Return the saved values of a range by their place, and the columns nobody compares."""
     first = ["" if name is None else str(name) for name in rows[0]] if rows else []
@@ -116,13 +122,15 @@ def range_cells(
             if (where, new) in found:
                 raise CheckFailedError(
                     f"`report_parity` `{entry.name}`: two rows of the range share "
-                    f"{cell_name((where, new))}. Add a key."
+                    f"{cell_name((where, new), hidden)}. Add a key."
                 )
             found[(where, new)] = row[at[old]]
     return found, [name for name in header if name not in mapped]
 
 
-def report_cells(entry: ReportParity, view: View) -> dict[Address, Any]:
+def report_cells(
+    entry: ReportParity, view: View, hidden: Set[str] = frozenset()
+) -> dict[Address, Any]:
     """Return the values of the block by the keys of the entry.
 
     A key that the old report did not have, such as the name next to a code, may go away only when
@@ -138,7 +146,7 @@ def report_cells(entry: ReportParity, view: View) -> dict[Address, Any]:
             f"`report_parity` `{entry.name}`: the block `{view.block}` does not show "
             f"`{unknown[0]}`."
         )
-    cells = _table(view, keys) if view.type == "table" else view.cells
+    cells = _table(view, keys, hidden) if view.type == "table" else view.cells
     found: dict[Address, Any] = {}
     for (place, name), value in cells.items():
         if name not in values:
@@ -147,13 +155,13 @@ def report_cells(entry: ReportParity, view: View) -> dict[Address, Any]:
         if address in found:
             raise CheckFailedError(
                 f"`report_parity` `{entry.name}`: `{view.block}` has more than one row for "
-                f"{cell_name(address)}, so it is finer than the workbook."
+                f"{cell_name(address, hidden)}, so it is finer than the workbook."
             )
         found[address] = value
     return found
 
 
-def _table(view: View, keys: set[str]) -> dict[Address, Any]:
+def _table(view: View, keys: set[str], hidden: Set[str]) -> dict[Address, Any]:
     """Name the rows of a table by their keys instead of their numbers."""
     rows: dict[Place, dict[str, Any]] = {}
     for (place, name), value in view.cells.items():
@@ -164,7 +172,8 @@ def _table(view: View, keys: set[str]) -> dict[Address, Any]:
         for name, value in row.items():
             if (where, name) in found:
                 raise CheckFailedError(
-                    f"`{view.block}`: row {number_of_row[0][1]} repeats {cell_name((where, name))}."
+                    f"`{view.block}`: row {number_of_row[0][1]} repeats "
+                    f"{cell_name((where, name), hidden)}."
                 )
             found[(where, name)] = value
     return found
@@ -183,13 +192,20 @@ def compare(
         place, name = address
         if address not in old and {key for key, _ in place} != keys:
             continue  # a total that the workbook does not show
-        result.compared += 1
         left, right = old.get(address), new.get(address)
-        missing = (address in old) != (address in new) and (address in old or right is not None)
-        gone = missing and not _row_there(place, new if address in old else old)
+        if entry.pivot is not None and address in old and _empty(left) and right is None:
+            continue  # no record stood behind the cell, and nobody saw a number there
+        result.compared += 1
+        gone = (address in old) != (address in new) and not _row_there(
+            place, new if address in old else old
+        )
         if gone or not _close(left, right, tolerances.get(name)):
             result.differences.append(Difference(address, left, right))
     return result
+
+
+def _empty(value: Any) -> bool:
+    return value is None or value == ""
 
 
 def _row_there(place: Place, side: Mapping[Address, Any]) -> bool:

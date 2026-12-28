@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence, Set
 from typing import Any
 
+from harness.core.artifacts.reporting import ChartBlock, KpiBlock
+from harness.core.parity.hints import MASK
 from harness.core.report.compute import key_text, same
 from harness.core.report.models import (
     LANGUAGES,
@@ -13,7 +15,7 @@ from harness.core.report.models import (
     ReportJob,
     Results,
 )
-from harness.interfaces import Finding, ReportOutput, ShownBlock
+from harness.interfaces import Finding, ReportOutput, ShownBlock, ShownData
 
 VALUES = "report/values"
 STRUCTURE = "report/structure"
@@ -60,7 +62,8 @@ def _structure(job: ReportJob, output: ReportOutput) -> Iterator[str]:
     else:
         for name, value in expected.items():
             if key_text(output.parameters[name]) != key_text(value):
-                yield f"the parameter `{name}` is `{output.parameters[name]}`, not `{value}`."
+                given = f"`{output.parameters[name]}`, not `{value}`"
+                yield f"the parameter `{name}` is {MASK if name in job.hidden else given}."
     wanted = [(block.path, block.spec.type) for block in job.blocks]
     shown = [(f"{block.page}/{block.name}", block.type) for block in output.blocks]
     if shown != wanted:
@@ -76,11 +79,68 @@ def _values(job: ReportJob, results: Results, output: ReportOutput) -> Iterator[
         if block.spec.type == "text":
             yield from _text(block, found, output.language)
             continue
-        problems = differences(results.views[block.path].cells, found.cells)
-        if problems:
-            listed = "; ".join(problems[:SHOWN])
-            more = f"; and {len(problems) - SHOWN} more" if len(problems) > SHOWN else ""
-            yield f"`{block.path}` differs in {len(problems)} cells: {listed}{more}."
+        cells = results.views[block.path].cells
+        yield from _listed(f"`{block.path}`", differences(cells, found.cells, job.hidden))
+        yield from _labels(job, block, results, found, output.language)
+    if output.datasets is not None:
+        yield from _datasets(job, results, output.datasets, output.language)
+
+
+def _listed(what: str, problems: Sequence[str]) -> Iterator[str]:
+    if problems:
+        more = f"; and {len(problems) - SHOWN} more" if len(problems) > SHOWN else ""
+        yield f"{what} differs in {len(problems)} cells: {'; '.join(problems[:SHOWN])}{more}."
+
+
+def _labels(
+    job: ReportJob, block: BlockJob, results: Results, found: ShownBlock, language: str
+) -> Iterator[str]:
+    """Compare the titles of the fields. A block without a number may leave them out."""
+    view, spec = results.views[block.path], block.spec
+    names = [*view.row_fields, *view.column_fields, *view.fields]
+    wanted = {name: job.label(name, language) for name in names}
+    needed = set(names)
+    if not view.row_fields:
+        needed -= set(view.column_fields)  # a cross table without rows has no place for them
+    if isinstance(spec, KpiBlock):
+        wanted = {spec.value: job.kpi_label(spec, language)}
+    elif isinstance(spec, ChartBlock):
+        needed = {spec.y} if spec.chart == "pie" else {spec.x, spec.y}
+    if view.cells and (missing := sorted(needed - set(found.labels))):
+        yield f"`{block.path}` shows no title for `{missing[0]}`."
+    for name, text in sorted(found.labels.items()):
+        if text != wanted.get(name):
+            yield f"`{block.path}` calls `{name}` `{text}`, not `{wanted.get(name)}`."
+
+
+def _datasets(
+    job: ReportJob, results: Results, shown: Mapping[str, ShownData], language: str
+) -> Iterator[str]:
+    """Compare the data that people can filter, row by row."""
+    if set(shown) != set(results.datasets):
+        yield f"the data is that of {sorted(shown)}, not {sorted(results.datasets)}."
+    for name, rows in results.datasets.items():
+        found = shown.get(name)
+        if found is None:
+            continue
+        labels = [(job.label(column, language), column) for column in rows.columns]
+        titles = [(text, f"{text} [{column}]") for text, column in labels]
+        if len(found.titles) != len(titles) or any(
+            text not in allowed for text, allowed in zip(found.titles, titles, strict=True)
+        ):
+            yield f"the columns of `{name}` are {list(found.titles)}, not {[t for t, _ in labels]}."
+            continue
+        if len(found.rows) != len(rows.rows):
+            yield f"`{name}` has {len(found.rows)} rows, not {len(rows.rows)}."
+            continue
+        problems = [
+            f"{column} [row={at}] is {_shown(new, column, job.hidden)}, "
+            f"not {_shown(old, column, job.hidden)}"
+            for at, (left, right) in enumerate(zip(rows.rows, found.rows, strict=True), 1)
+            for column, old, new in zip(rows.columns, left, right, strict=True)
+            if not same(old, new)
+        ]
+        yield from _listed(f"the data `{name}`", problems)
 
 
 def _text(block: BlockJob, found: ShownBlock, language: str) -> Iterator[str]:
@@ -89,22 +149,29 @@ def _text(block: BlockJob, found: ShownBlock, language: str) -> Iterator[str]:
         yield f"`{block.path}` reads `{found.text}`."
 
 
-def differences(expected: Cells, shown: Mapping[Any, Any]) -> list[str]:
+def differences(
+    expected: Cells, shown: Mapping[Any, Any], hidden: Set[str] = frozenset()
+) -> list[str]:
     """Return every cell that differs. A cell without a value and a missing cell are the same."""
     found = []
     for address in sorted({*expected, *shown}):
         left, right = expected.get(address), shown.get(address)
         if not same(left, right):
-            found.append(f"{cell_name(address)} is {_shown(right)}, not {_shown(left)}")
+            new, old = (_shown(value, address[1], hidden) for value in (right, left))
+            found.append(f"{cell_name(address, hidden)} is {new}, not {old}")
     return found
 
 
-def cell_name(address: tuple[tuple[tuple[str, str], ...], str]) -> str:
-    """Return a cell address as text: `net_revenue [region=HN]`."""
+def cell_name(
+    address: tuple[tuple[tuple[str, str], ...], str], hidden: Set[str] = frozenset()
+) -> str:
+    """Return a cell address as text: `net_revenue [region=HN]`. Hidden keys are masked."""
     place, name = address
-    keys = ", ".join(f"{key}={value}" for key, value in place)
+    keys = ", ".join(f"{key}={MASK if key in hidden else value}" for key, value in place)
     return f"{name} [{keys or 'total'}]"
 
 
-def _shown(value: Any) -> str:
+def _shown(value: Any, name: str, hidden: Set[str]) -> str:
+    if name in hidden:
+        return MASK
     return "empty" if value is None else key_text(value)

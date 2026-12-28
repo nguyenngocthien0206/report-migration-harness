@@ -118,6 +118,7 @@ class ReportJob:
     pages: tuple[PageJob, ...]
     formatting: Formatting
     binding_hints: Mapping[str, Any] = field(default_factory=dict)
+    hidden: frozenset[str] = frozenset()  # names whose values no message and no evidence may show
 
     @property
     def slug(self) -> str:
@@ -141,6 +142,13 @@ class ReportJob:
         """Return what the reader sees for a column."""
         found = self.formatting.labels.get(column)
         text = column if found is None else str(getattr(found, language))
+        return self._with_unit(text, column)
+
+    def kpi_label(self, spec: KpiBlock, language: str) -> str:
+        """Return what the reader sees above a KPI, which has a label of its own."""
+        return self._with_unit(str(getattr(spec, f"label_{language}")), spec.value)
+
+    def _with_unit(self, text: str, column: str) -> str:
         unit = self.formatting.units.get(column)
         return f"{text} ({unit})" if unit else text
 

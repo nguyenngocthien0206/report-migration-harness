@@ -18,6 +18,7 @@ from harness.core.workbook.items import PREFIX, column_items, items_of
 
 WRONG_TRANSFORMS = "tests/golden/wrong_transforms"
 LOGIC = frozenset({"mart", "refdata"})
+WORKBOOKS = "inventory/sources/workbooks/"
 SUFFIX = ".workbook.yaml"
 DROPPED = "retire_without_migration"  # with approval, so nothing replaces its workbooks
 
@@ -148,7 +149,8 @@ def replaced_workbooks(context: Context, item: Rule) -> Iterator[Hit]:
     sources = {source_file(mapping(b.data))[0] for b in documents(context, "workbook_bundle")}
     for report in reports.values():
         for index, path in enumerate(_list(report.data.get("replaces"))):
-            if str(path) not in sources and not (context.root / str(path)).is_file():
+            there = str(path).startswith(WORKBOOKS) and (context.root / str(path)).is_file()
+            if str(path) not in sources and not there:
                 detail = f"`{path}` in `replaces` is no workbook of the project."
                 yield hit(report, ("replaces", index), detail=detail)
     for manifest in documents(context, "manifest"):

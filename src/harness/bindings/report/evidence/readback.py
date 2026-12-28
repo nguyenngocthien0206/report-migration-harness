@@ -22,6 +22,8 @@ VALUE = re.compile(r"\$\{inputs\.([a-z][a-z0-9_]*)(?:\.value)?\}")
 PORT = re.compile(rf"\b{SOURCE}\.([a-z][a-z0-9_]*)")
 TITLE = re.compile(r"^_(.*)_$", re.MULTILINE)
 FIELD = re.compile(r"\{field: '([^']*)'")
+LABEL = re.compile(r"\{field: '([^']*)', label: '((?:[^'\\]|\\.)*)'")
+ESCAPED = re.compile(r"\\(u[0-9a-f]{4}|.)")
 TAGS = {
     "kpi": "BigValue",
     "table": "DataTable",
@@ -140,7 +142,28 @@ def _blocks(page: Path, text: str, queries: Mapping[str, str], run: Runner) -> I
         if query not in queries:
             raise ValueError(f"`{page_name}/{name}` shows the query `{query}`, which is missing.")
         rows = run(page, query, queries[query])
-        yield ShownBlock(page_name, name, kind, _cells(kind, tag[0], rows))
+        yield ShownBlock(
+            page_name, name, kind, _cells(kind, tag[0], rows), labels=_labels(kind, tag[0])
+        )
+
+
+def _labels(kind: str, tag: str) -> dict[str, str]:
+    """Return the titles that the component gives to the fields."""
+    if kind == "kpi":
+        return {_attribute(tag, "value"): _attribute(tag, "title")}
+    if kind == "table":
+        lines = [line for line in tag.splitlines() if line.startswith("  <Column ")]
+        return {_attribute(line, "id"): _attribute(line, "title") for line in lines}
+    if kind == "pivot":
+        return {name: ESCAPED.sub(_character, text) for name, text in LABEL.findall(tag)}
+    found = {_attribute(tag, "y"): _attribute(tag, "title")}
+    if axis := _attribute(tag, "xAxisTitle", needed=False):
+        found[_attribute(tag, "x")] = axis
+    return found
+
+
+def _character(found: re.Match[str]) -> str:
+    return chr(int(found[1][1:], 16)) if len(found[1]) > 1 else found[1]
 
 
 def _cells(kind: str, tag: str, rows: list[dict[str, Any]]) -> Cells:

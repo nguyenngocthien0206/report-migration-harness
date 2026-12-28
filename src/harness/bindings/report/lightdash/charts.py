@@ -159,7 +159,7 @@ class Writer:
         """Return the name of a chart. Only a KPI has one of its own in the spec."""
         spec = block.spec
         if isinstance(spec, KpiBlock):
-            return str(getattr(spec, f"label_{self.language}"))
+            return self.job.kpi_label(spec, self.language)
         fields = [spec.y] if isinstance(spec, ChartBlock) else []
         if isinstance(spec, PivotBlock):
             fields = [item.field for item in spec.values]

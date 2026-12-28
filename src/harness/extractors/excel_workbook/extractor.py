@@ -32,6 +32,7 @@ from harness.extractors.excel_workbook.pivots import pivot_data
 from harness.extractors.excel_workbook.vba import detect, exports_of, read_export
 from harness.extractors.excel_workbook.xml_parts import (
     Package,
+    PivotPart,
     query_tables,
     read_charts,
     read_connections,
@@ -174,24 +175,36 @@ class WorkbookExtractor:
     def recompute(self, ref: str) -> list[Result]:
         """Recompute every pivot of the workbook from its data and compare with saved values."""
         return [
-            Result(name, skipped="its data or its cells are not found")
+            Result(pivot.name, skipped="its data or its cells are not found")
             if data is None
             else recompute(data)
-            for name, data in self._pivots(ref)
+            for pivot, data in self._pivots(ref)
         ]
 
-    def pivot_values(self, ref: str, name: str) -> list[Shown]:
-        """Return every value that a pivot shows, with its keys (report parity, SPEC 40.2)."""
-        pivots = dict(self._pivots(ref))
-        if name not in pivots:
-            known = ", ".join(pivots) or "none"
+    def pivot_values(self, ref: str, name: str, sheet: str | None = None) -> list[Shown]:
+        """Return every value that a pivot shows, with its keys (report parity, SPEC 40.2).
+
+        Two sheets may have a pivot of one name; then `sheet` says which one.
+        """
+        pivots = self._pivots(ref)
+        found = [
+            data
+            for pivot, data in pivots
+            if pivot.name == name and (sheet is None or pivot.sheet == sheet)
+        ]
+        if not found:
+            known = ", ".join(f"{pivot.name} on {pivot.sheet}" for pivot, _ in pivots) or "none"
             raise CheckFailedError(f"{Path(ref).name} has no pivot `{name}`. Known: {known}.")
-        data = pivots[name]
+        if len(found) > 1:
+            raise CheckFailedError(
+                f"{Path(ref).name} has {len(found)} pivots `{name}`. Name the `sheet`."
+            )
+        data = found[0]
         if data is None:
             raise CheckFailedError(f"{Path(ref).name}: the data of `{name}` is not found.")
         return list(shown_values(data))
 
-    def _pivots(self, ref: str) -> list[tuple[str, PivotData | None]]:
+    def _pivots(self, ref: str) -> list[tuple[PivotPart, PivotData | None]]:
         path = self._path(ref)
         open_package(path)
         with tempfile.TemporaryDirectory() as work:
@@ -199,7 +212,7 @@ class WorkbookExtractor:
             cells = read_cells(readable, path.name)
             with zipfile.ZipFile(readable) as archive:
                 found = read_pivots(Package(archive))
-        return [(pivot.name, pivot_data(cells, pivot)) for pivot in found]
+        return [(pivot, pivot_data(cells, pivot)) for pivot in found]
 
     def _read_file(self, path: Path, links: list[Link]) -> Workbook:
         package = open_package(path)

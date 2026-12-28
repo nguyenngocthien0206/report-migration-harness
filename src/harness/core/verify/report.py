@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from pathlib import Path
@@ -12,16 +13,13 @@ from pydantic import TypeAdapter, ValidationError
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.migration import ReportParity
 from harness.core.oracle import file_digest
-from harness.core.parity.report import masked_columns
 from harness.core.parity.spec import resolve
 from harness.core.project import Artifact, Project, files_of
 from harness.core.registry import discover_bindings, is_installed, load
-from harness.core.report.coverage import source_file, uncovered
-from harness.core.report.models import ReportJob
+from harness.core.report.coverage import source_file, split_address, uncovered
 from harness.core.report.parity import (
     Address,
     Comparison,
-    Difference,
     Tolerance,
     compare,
     pivot_cells,
@@ -77,8 +75,8 @@ def report_step(
     checked = check_all(reports, wanted, _bindings(step, config), work, problem)
     for item in checked:
         step.extend(item.findings)
-    old = _Workbooks(project, manifest)
-    for problem_found in old.problems(entries):
+    old = _Workbooks(project, manifest, entries)
+    for problem_found in old.problems():
         step.add(_finding("V14/coverage", f"{problem_found}.", HINT_COVER, where))
     results = [_compared(step, item, old, reports, manifest, project) for item in entries]
     step.artifacts.append(_write(project, manifest, checked, entries, results))
@@ -99,7 +97,7 @@ def _entries(manifest: Artifact) -> list[ReportParity]:
 
 
 def _bindings(step: StepResult, config: ProjectConfig) -> list[str]:
-    """The full report bindings of `harness.yaml`; both must be there (the two-binding rule)."""
+    """The full report bindings of `harness.yaml`; two must be there (SPEC 11, D-036)."""
     infos = {info.name: info for info in discover_bindings("report")}
     found = []
     for name in config.bindings.report.default:
@@ -112,20 +110,27 @@ def _bindings(step: StepResult, config: ProjectConfig) -> list[str]:
         message = f"`{name}` is not installed, so nothing was compared through it."
         hint = f"Install the extra `{info.extra}`."
         step.add(_finding("V14/binding", message, hint, "harness.yaml"))
+    if len(found) < 2:
+        message = f"V14 compares two report bindings, and {len(found)} can run."
+        hint = "Name both full bindings, `excel` and `evidence`, in `bindings.report.default`."
+        step.add(_finding("V14/binding", message, hint, "harness.yaml"))
     return found
 
 
 class _Workbooks:
     """The old workbooks of a migration, read through the extractor."""
 
-    def __init__(self, project: Project, manifest: Artifact) -> None:
+    def __init__(
+        self, project: Project, manifest: Artifact, entries: Sequence[ReportParity]
+    ) -> None:
         self.root = project.root
+        self.entries = entries
         listed = (manifest.data.get("legacy") or {}).get("workbooks") or []
         paths = [f"{manifest.folder}/{path}" for path in listed]
         self.bundles = [project.artifacts[p].data for p in paths if p in project.artifacts]
         self.reader = load("extractors", "excel_workbook")(ExtractorContext(project.root))
 
-    def problems(self, entries: Sequence[ReportParity]) -> list[str]:
+    def problems(self) -> list[str]:
         """What no entry compares, and files that are not the extracted ones."""
         found = []
         for bundle in self.bundles:
@@ -134,22 +139,73 @@ class _Workbooks:
             if not file.is_file() or file_digest(file) != digest:
                 found.append(f"`{path}` is not the workbook that was extracted")
                 continue
-            found += list(uncovered(bundle, entries))
+            found += list(uncovered(bundle, self.entries, self._header))
         known = {source_file(bundle)[0] for bundle in self.bundles}
         found += [
             f"`{entry.name}` compares `{entry.workbook}`, which is no workbook of the migration"
-            for entry in entries
+            for entry in self.entries
             if entry.workbook not in known
         ]
         return found
 
-    def cells(self, entry: ReportParity) -> tuple[dict[Address, Any], list[str]]:
+    def _header(self, entry: ReportParity) -> dict[int, str]:
+        """The names in the first row of a range, by the number of their column."""
+        _, area = split_address(entry.range.area) if entry.range else (None, None)
+        if entry.range is None or area is None:
+            return {}
+        try:
+            rows = self.reader.values(entry.workbook, entry.range.sheet, entry.range.area)
+        except (CheckFailedError, InfrastructureError):
+            return {}  # the comparison of the entry says so
+        return {at: str(name) for at, name in enumerate(rows[0], area[0]) if name is not None}
+
+    def cells(
+        self, entry: ReportParity, hidden: frozenset[str]
+    ) -> tuple[dict[Address, Any], list[str]]:
         """The saved values of an entry, and the columns of its range that nobody compares."""
         if entry.pivot is not None:
-            return pivot_cells(entry, self.reader.pivot_values(entry.workbook, entry.pivot)), []
+            shown = self.reader.pivot_values(entry.workbook, entry.pivot, entry.sheet)
+            return pivot_cells(entry, shown, hidden), []
         assert entry.range is not None  # noqa: S101 - the model asks for one of both
         rows = self.reader.values(entry.workbook, entry.range.sheet, entry.range.area)
-        return range_cells(entry, rows)
+        found = range_cells(entry, rows, hidden)
+        self._check_end(entry, [str(name) for name in rows[0]])
+        return found
+
+    def _check_end(self, entry: ReportParity, header: Sequence[str]) -> None:
+        """Refuse a range that stops above more values, unless another entry compares those."""
+        assert entry.range is not None  # noqa: S101 - `cells` checked it
+        sheet = entry.range.sheet
+        _, area = split_address(entry.range.area)
+        ends = [
+            split_address(str(item.get("used_range")))[1]
+            for bundle in self.bundles
+            if source_file(bundle)[0] == entry.workbook
+            for item in bundle.get("sheets") or []
+            if item.get("name") == sheet
+        ]
+        if area is None or not ends or ends[0] is None or ends[0][3] <= area[3]:
+            return
+        left, right = re.findall("[A-Z]+", entry.range.area)
+        first, last = area[3] + 1, ends[0][3]
+        others = [
+            split_address(item.range.area)[1]
+            for item in self.entries
+            if item.range and item.workbook == entry.workbook and item.range.sheet == sheet
+        ]
+        rows = self.reader.values(entry.workbook, sheet, f"{left}{first}:{right}{last}")
+        for number, row in enumerate(rows, first):
+            if any(other and other[1] <= number <= other[3] for other in others):
+                continue
+            if any(
+                value not in (None, "")
+                for name, value in zip(header, row, strict=True)
+                if name in entry.values
+            ):
+                raise CheckFailedError(
+                    f"`report_parity` `{entry.name}`: the range ends at row {area[3]}, and row "
+                    f"{number} of `{sheet}` has values too. Compare them as well."
+                )
 
 
 def _compared(
@@ -165,8 +221,8 @@ def _compared(
     if not (project.root / entry.workbook).is_file():
         return None  # the coverage says so
     try:
-        cells, left = old.cells(entry)
         job, results = reports.get(entry.report, entry.parameters)
+        cells, left = old.cells(entry, job.hidden)
         view = results.views.get(entry.block)
         if view is None or view.type in ("text", "kpi"):
             known = ", ".join(b.path for b in job.blocks if b.spec.type not in ("text", "kpi"))
@@ -174,8 +230,9 @@ def _compared(
                 f"`report_parity` `{entry.name}`: `{entry.block}` is no table, pivot or chart of "
                 f"{entry.report}. Known: {known}."
             )
-        result = compare(entry, cells, report_cells(entry, view), _tolerances(project, manifest))
-        result.differences = _masked(project, job, result.differences)
+        new = report_cells(entry, view, job.hidden)
+        result = compare(entry, cells, new, _tolerances(project, manifest))
+        result.differences = [item.masked(job.hidden) for item in result.differences]
     except InfrastructureError as error:
         message = f"`{entry.name}`: the workbook cannot be read here: {error}"
         step.add(_finding("V14/workbook", message, HINT_TOOL, where))
@@ -199,17 +256,6 @@ def _compared(
         severity: Severity = "error" if entry.gating else "warning"
         step.add(_finding("V14/workbook", message, HINT_DATA, where, severity))
     return result
-
-
-def _masked(project: Project, job: ReportJob, found: list[Difference]) -> list[Difference]:
-    """Hide the values of columns whose classification asks for masking (Q-084)."""
-    contracts = {data.source.contract for data in job.datasets}
-    hidden: set[str] = set()
-    for name in contracts:
-        hidden |= masked_columns(project, project.by_id("contract")[name].data)
-    if not hidden:
-        return found
-    return [item.masked(hidden) for item in found]
 
 
 def _tolerances(project: Project, manifest: Artifact) -> dict[str, Tolerance]:
@@ -261,6 +307,8 @@ def _write(
             f"{counts} {'yes' if entry.gating else 'no'} |"
         )
         notes += [f"- `{entry.name}`: {note}" for note in (result.notes if result else [])]
+        if not entry.gating:
+            notes.append(f"- `{entry.name}` does not gate: {entry.reason}")
         if result and result.differences:
             notes += [f"- `{entry.name}`: {item}" for item in result.differences]
     if notes:

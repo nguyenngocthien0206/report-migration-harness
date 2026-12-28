@@ -66,8 +66,7 @@ class PageWriter:
     def kpi(self, view: View, label: str) -> Placed:
         """Write a label with its number below."""
         (name,) = view.fields
-        unit = self.job.formatting.units.get(name)
-        put(self.sheet.cell(self.row, 1), f"{label} ({unit})" if unit else label, self.language)
+        put(self.sheet.cell(self.row, 1), label, self.language)
         self.sheet.cell(self.row, 1).font = MUTED
         self._cell(self.row + 1, 1, view.cells.get(((), name)), name)
         number = self.sheet.cell(self.row + 1, 1)

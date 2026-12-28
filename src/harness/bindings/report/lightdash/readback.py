@@ -77,7 +77,8 @@ class _Reader:
         slug = tile["properties"]["chartSlug"]
         chart = self._file("charts", slug)
         fields = {key: name for name, key in self.layout["fields"][slug].items()}
-        return ShownBlock(page, name, kind, self._cells(chart, fields, kind))
+        cells = self._cells(chart, fields, kind)
+        return ShownBlock(page, name, kind, cells, labels=_labels(chart, fields))
 
     def _cells(self, chart: Mapping[str, Any], fields: Mapping[str, str], kind: str) -> Cells:
         query, config = chart["metricQuery"], chart["chartConfig"]["config"]
@@ -164,6 +165,21 @@ def _shown(config: Mapping[str, Any], query: Mapping[str, Any]) -> list[str]:
     if config["type"] == "cartesian":
         return list(inner["layout"]["yField"])
     return [key for key in inner["columns"] if key in query["metrics"]]
+
+
+def _labels(chart: Mapping[str, Any], fields: Mapping[str, str]) -> dict[str, str]:
+    """Return the titles that the chart gives to its fields."""
+    kind, config = chart["chartConfig"]["type"], chart["chartConfig"]["config"]
+    if kind == "big_number":
+        return {fields[config["selectedField"]]: config["label"]}
+    if kind == "pie":
+        return {fields[config["metricId"]]: chart["name"]}
+    if kind == "table":
+        return {fields[key]: item["name"] for key, item in config["columns"].items()}
+    layout, axes = config["layout"], config["eChartsConfig"]
+    across, up = axes["xAxis"][0]["name"], axes["yAxis"][0]["name"]
+    x, y = (up, across) if layout["flipAxes"] else (across, up)
+    return {fields[layout["xField"]]: x, fields[layout["yField"][0]]: y}
 
 
 def _rule(sql: str, rule: Mapping[str, Any]) -> str:
