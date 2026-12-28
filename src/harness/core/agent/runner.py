@@ -271,7 +271,8 @@ class _Loop:
         done = subprocess.run(  # noqa: S603 - fixed command
             command,
             cwd=self.folder,
-            env={**self.environ},
+            # Python must not import from the folder it starts in: the agent writes there.
+            env={**self.environ, "PYTHONSAFEPATH": "1"},
             capture_output=True,
             text=True,
             encoding="utf-8",
