@@ -7,6 +7,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from itertools import batched
 from pathlib import Path
+from threading import Timer
 from typing import Any
 
 import duckdb
@@ -62,14 +63,26 @@ class DuckDbConnector:
             raise InfrastructureError(self._message(error)) from None
 
     def query(
-        self, sql: str, params: Mapping[str, Any] | None = None, *, max_rows: int
+        self,
+        sql: str,
+        params: Mapping[str, Any] | None = None,
+        *,
+        max_rows: int,
+        timeout_seconds: float | None = None,
     ) -> QueryResult:
-        """Run a SELECT and return at most `max_rows` rows."""
-        cursor = self._select(sql, params)
+        """Run a SELECT and return at most `max_rows` rows, within a time limit."""
+        # The timer starts before the query, so it needs the cursor that will run it.
+        cursor = self._cursor()
+        timer = Timer(timeout_seconds, cursor.interrupt) if timeout_seconds else None
+        if timer is not None:
+            timer.start()
         try:
-            rows = cursor.fetchmany(max_rows + 1)
+            rows = self._select(sql, params, cursor).fetchmany(max_rows + 1)
         except duckdb.Error as error:
             raise InfrastructureError(self._message(error)) from None
+        finally:
+            if timer is not None:
+                timer.cancel()
         columns = tuple(str(item[0]) for item in cursor.description or ())
         return QueryResult(columns, tuple(map(tuple, rows[:max_rows])), len(rows) > max_rows)
 
@@ -84,16 +97,23 @@ class DuckDbConnector:
         except duckdb.Error as error:
             raise InfrastructureError(self._message(error)) from None
 
-    def _select(self, sql: str, params: Mapping[str, Any] | None) -> duckdb.DuckDBPyConnection:
+    def _cursor(self) -> duckdb.DuckDBPyConnection:
+        # A cursor of its own, so that two streams can be read at the same time. Inside a
+        # transaction it would not see the changes, so there the connection itself is used.
+        return self._connection if self._in_transaction else self._connection.cursor()
+
+    def _select(
+        self,
+        sql: str,
+        params: Mapping[str, Any] | None,
+        cursor: duckdb.DuckDBPyConnection | None = None,
+    ) -> duckdb.DuckDBPyConnection:
         text = PLAIN_OR_QUOTED.sub(lambda m: m[1] or f"${m[2]}", sql) if params else sql
         try:
             kinds = [statement.type for statement in duckdb.extract_statements(text)]
             if kinds != [duckdb.StatementType.SELECT]:
                 raise ConfigError("Only one SELECT is allowed here.")
-            # A cursor of its own, so that two streams can be read at the same time. Inside a
-            # transaction it would not see the changes, so there the connection itself is used.
-            busy = self._in_transaction
-            cursor = self._connection if busy else self._connection.cursor()
+            cursor = cursor or self._cursor()
             return cursor.execute(text, dict(params)) if params else cursor.execute(text)
         except duckdb.Error as error:
             raise InfrastructureError(self._message(error)) from None

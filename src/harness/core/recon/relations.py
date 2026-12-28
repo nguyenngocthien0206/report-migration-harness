@@ -9,11 +9,11 @@ from typing import Any
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.ingestion.job import compile_job
 from harness.core.project import Project
+from harness.core.reference import PLATFORM, open_target
 from harness.core.transform.columns import database_of
 from harness.core.transform.job import compile_relation
 from harness.core.transform.lookup import builder_of, contract_of, server_of
 from harness.core.transform.schemas import Prefixes, default_binding
-from harness.core.verify.sandbox import PLATFORM, open_target
 from harness.errors import ConfigError
 
 QUARANTINE = "__quarantine"

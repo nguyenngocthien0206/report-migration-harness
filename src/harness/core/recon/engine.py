@@ -30,10 +30,11 @@ from harness.core.recon.relations import (
     quarantine_of,
     relation_of,
 )
+from harness.core.reference import PLATFORM, open_target, relation
 from harness.core.sql.check import SqlContext, check_sql
 from harness.core.sql.expressions import column_names
 from harness.core.sql.files import TIMEZONE, catalog_of, render_text
-from harness.core.verify.sandbox import PLATFORM, open_target, refused, relation
+from harness.core.verify.sandbox import refused
 from harness.errors import ConfigError, InfrastructureError
 
 ALIAS = "recon_side"

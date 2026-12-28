@@ -17,6 +17,10 @@ class CheckFailedError(HarnessError):
     exit_code: ClassVar[int] = 1
 
 
+class RefusedError(CheckFailedError):
+    """A policy does not allow what was asked."""
+
+
 class ConfigError(HarnessError):
     """Wrong configuration or wrong usage."""
 

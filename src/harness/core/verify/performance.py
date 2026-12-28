@@ -11,8 +11,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from harness.core.project import Artifact, Project
+from harness.core.reference import PLATFORM, open_target, relation
 from harness.core.verify.build import Built
-from harness.core.verify.sandbox import PLATFORM, open_target, relation
 from harness.core.verify.steps import StepResult
 from harness.interfaces import Finding
 

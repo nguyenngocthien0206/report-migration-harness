@@ -183,9 +183,14 @@ class Connector(Component, Protocol):
     read_only: bool
 
     def query(
-        self, sql: str, params: Mapping[str, Any] | None = None, *, max_rows: int
+        self,
+        sql: str,
+        params: Mapping[str, Any] | None = None,
+        *,
+        max_rows: int,
+        timeout_seconds: float | None = None,
     ) -> QueryResult:
-        """Run a query and return at most `max_rows` rows."""
+        """Run a query and return at most `max_rows` rows, within a time limit."""
         ...
 
     def stream(

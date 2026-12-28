@@ -16,10 +16,10 @@ from harness.core.parity.compare import CaseResult, Side, compare_case
 from harness.core.parity.report import diff_csv, diff_name, masked_columns, parity_markdown
 from harness.core.parity.spec import resolve
 from harness.core.project import Artifact, Project, custom_property
+from harness.core.reference import PLATFORM, open_target, relation
 from harness.core.sql.check import SqlContext, check_sql
 from harness.core.sql.files import catalog_of, render_text
 from harness.core.verify.build import Built
-from harness.core.verify.sandbox import PLATFORM, open_target, relation
 from harness.core.verify.scope import EVIDENCE
 from harness.core.verify.steps import StepResult
 from harness.errors import CheckFailedError, ConfigError

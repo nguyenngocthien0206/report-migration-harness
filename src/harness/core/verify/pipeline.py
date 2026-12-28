@@ -23,6 +23,7 @@ from harness.core.ingestion.job import compile_job as compile_ingestion
 from harness.core.oracle import find_migration
 from harness.core.project import Artifact, Project
 from harness.core.recon.relations import Schemas
+from harness.core.reference import PLATFORM
 from harness.core.registry import discover_bindings, is_installed
 from harness.core.report.run import Reports
 from harness.core.transform.job import compile_job
@@ -38,7 +39,7 @@ from harness.core.verify.parity import parity_step
 from harness.core.verify.performance import performance_step
 from harness.core.verify.recon import recon_step
 from harness.core.verify.report import report_step
-from harness.core.verify.sandbox import PLATFORM, clear
+from harness.core.verify.sandbox import clear
 from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform_ids
 from harness.core.verify.security import security_step
 from harness.core.verify.static import canonical_sql, integrity, standards

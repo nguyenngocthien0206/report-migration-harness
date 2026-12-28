@@ -18,6 +18,7 @@ from harness.core.artifacts.config import ProjectConfig
 from harness.core.planner import read_profile
 from harness.core.project import Project, files_of
 from harness.core.refdata.data import refdata_named
+from harness.core.reference import PLATFORM, relation
 from harness.core.registry import load, require
 from harness.core.transform.graph import build_order, levels
 from harness.core.transform.job import compile_job
@@ -26,7 +27,7 @@ from harness.core.transform.plan import as_artifacts, built_twice, plan_transfor
 from harness.core.transform.run import TypeProblem, check_output, type_problems
 from harness.core.transform.schemas import Prefixes
 from harness.core.verify.evidence import tree_hash
-from harness.core.verify.sandbox import PLATFORM, columns_of, differences, refused, relation
+from harness.core.verify.sandbox import columns_of, differences, refused
 from harness.core.verify.steps import StepResult
 from harness.errors import InfrastructureError
 from harness.interfaces import ExecContext, Finding

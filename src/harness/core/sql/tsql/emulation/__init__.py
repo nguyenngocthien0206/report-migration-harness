@@ -53,12 +53,12 @@ class TsqlDialect:
             raise ConfigError(f"The emulated query cannot be translated: {error}") from error
         return expand(translated).sql(dialect=ENGINE)
 
-    def transpile(self, sql: str) -> str:
+    def transpile(self, sql: str, columns: Columns | None = None) -> str:
         """Return one T-SQL SELECT, without variables, as reference engine SQL."""
         tree = parse(sql)
         if tree is None:
             raise ConfigError("The legacy SQL cannot be read as one statement.")
-        return self.emulate(tree, None)
+        return self.emulate(tree, columns)
 
     def emulation_problem(self, text: str) -> str | None:
         """Say why an `emulation.sql` is not exactly one SELECT, or None (LGC-001)."""
