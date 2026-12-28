@@ -18,6 +18,7 @@ from harness.interfaces.types import (
     PullRequest,
     QueryResult,
     RenderResult,
+    ReportOutput,
     Review,
     SupportReport,
 )
@@ -152,8 +153,19 @@ class InfrastructureBinding(Binding, Protocol):
     """Turns resource specs into platform resources."""
 
 
+@runtime_checkable
 class ReportBinding(Binding, Protocol):
-    """Turns report specs into reports."""
+    """Turns report specs into reports. The artifact holds the job, and its results by language."""
+
+    def read(
+        self, out: Path, ctx: ExecContext, parameters: Mapping[str, Any]
+    ) -> Sequence[ReportOutput]:
+        """Read back what a reader sees in the rendered report, one output per language.
+
+        A report that queries its data itself reads the database at `ctx.sandbox`, with the given
+        value of each parameter.
+        """
+        ...
 
 
 class SecretsBinding(Component, Protocol):

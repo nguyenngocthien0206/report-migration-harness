@@ -158,3 +158,30 @@ class Review:
     state: str
     submitted_at: str
     commit_id: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ShownBlock:
+    """A block as it stands in a rendered report.
+
+    `cells` maps the place and the field of each shown value to the value. A place is a sorted tuple
+    of `(field, key as text)`; the number of a table row is its key `#`, and a total leaves out what
+    it adds up over. `text` is that of a text block.
+    """
+
+    page: str
+    name: str
+    type: str
+    cells: Mapping[tuple[tuple[tuple[str, str], ...], str], Any] = field(default_factory=dict)
+    text: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ReportOutput:
+    """A rendered report in one language, as a reader sees it."""
+
+    language: str
+    title: str
+    parameters: Mapping[str, Any]
+    pages: tuple[str, ...]
+    blocks: tuple[ShownBlock, ...]

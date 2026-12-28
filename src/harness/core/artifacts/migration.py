@@ -20,6 +20,7 @@ from harness.core.artifacts.base import (
     PrefixedSha256,
     ProductId,
     ReconId,
+    ReportId,
     Sha256,
     Slug,
     Text,
@@ -249,6 +250,37 @@ class AcceptedDifference(Model):
     approved_on: Date
 
 
+class WorkbookRange(Model):
+    """Cells of a sheet. The first row holds the column names."""
+
+    sheet: Text
+    area: Annotated[str, Field(pattern=r"^[A-Z]+[0-9]+:[A-Z]+[0-9]+$")]
+
+
+class ReportParity(Model):
+    """Numbers that users saw in a workbook, against a block of the new report (V14, Q-130).
+
+    `keys` and `values` lead from a column or pivot field of the workbook to a field of the block.
+    """
+
+    name: Identifier
+    report: ReportId
+    block: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*$")]
+    workbook: Text
+    pivot: Text | None = None
+    range: WorkbookRange | None = None
+    parameters: dict[Identifier, JsonValue] = {}
+    keys: Annotated[dict[Text, Identifier], Field(min_length=1)]
+    values: Annotated[dict[Text, Identifier], Field(min_length=1)]
+    gating: bool = True
+
+    @model_validator(mode="after")
+    def _one_place(self) -> Self:
+        if (self.pivot is None) == (self.range is None):
+            raise ValueError("give exactly one of `pivot` and `range`")
+        return self
+
+
 class Persona(Model):
     """A user whose row-level view is verified (V10)."""
 
@@ -339,6 +371,7 @@ class Manifest(Model):
     uat: Uat = Uat()
     presentation: list[PresentationItem] = []
     reports: list[Text] = []
+    report_parity: list[ReportParity] = []
     deliveries: list[Text] = []
     distribution: list[DistributionEntry] | None = None
     accepted_differences: list[AcceptedDifference] | None = None

@@ -18,7 +18,7 @@ from harness.core.inventory.plan import scanned_workbooks
 from harness.core.inventory.workbooks import WorkbookFacts
 from harness.core.oracle import file_digest
 from harness.core.workbook.items import items_of, logic_items
-from harness.core.workbook.recompute import Result, recompute
+from harness.core.workbook.recompute import PivotData, Result, Shown, recompute, shown_values
 from harness.core.writing import to_yaml, write_text
 from harness.errors import CheckFailedError
 from harness.extractors.excel_workbook import assemble
@@ -173,6 +173,25 @@ class WorkbookExtractor:
 
     def recompute(self, ref: str) -> list[Result]:
         """Recompute every pivot of the workbook from its data and compare with saved values."""
+        return [
+            Result(name, skipped="its data or its cells are not found")
+            if data is None
+            else recompute(data)
+            for name, data in self._pivots(ref)
+        ]
+
+    def pivot_values(self, ref: str, name: str) -> list[Shown]:
+        """Return every value that a pivot shows, with its keys (report parity, SPEC 40.2)."""
+        pivots = dict(self._pivots(ref))
+        if name not in pivots:
+            known = ", ".join(pivots) or "none"
+            raise CheckFailedError(f"{Path(ref).name} has no pivot `{name}`. Known: {known}.")
+        data = pivots[name]
+        if data is None:
+            raise CheckFailedError(f"{Path(ref).name}: the data of `{name}` is not found.")
+        return list(shown_values(data))
+
+    def _pivots(self, ref: str) -> list[tuple[str, PivotData | None]]:
         path = self._path(ref)
         open_package(path)
         with tempfile.TemporaryDirectory() as work:
@@ -180,14 +199,7 @@ class WorkbookExtractor:
             cells = read_cells(readable, path.name)
             with zipfile.ZipFile(readable) as archive:
                 found = read_pivots(Package(archive))
-        results = []
-        for pivot in found:
-            data = pivot_data(cells, pivot)
-            if data is None:
-                results.append(Result(pivot.name, skipped="its data or its cells are not found"))
-            else:
-                results.append(recompute(data))
-        return results
+        return [(pivot.name, pivot_data(cells, pivot)) for pivot in found]
 
     def _read_file(self, path: Path, links: list[Link]) -> Workbook:
         package = open_package(path)

@@ -820,6 +820,100 @@
       "pattern": "^rec\\.l[0-4](\\.[a-z0-9_-]+)+$",
       "type": "string"
     },
+    "ReportId": {
+      "pattern": "^rpt(\\.[a-z0-9_-]+)+$",
+      "type": "string"
+    },
+    "ReportParity": {
+      "additionalProperties": false,
+      "description": "Numbers that users saw in a workbook, against a block of the new report (V14, Q-130).\n\n`keys` and `values` lead from a column or pivot field of the workbook to a field of the block.",
+      "properties": {
+        "block": {
+          "pattern": "^[a-z][a-z0-9_]*/[a-z][a-z0-9_]*$",
+          "title": "Block",
+          "type": "string"
+        },
+        "gating": {
+          "default": true,
+          "title": "Gating",
+          "type": "boolean"
+        },
+        "keys": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/Text"
+          },
+          "title": "Keys",
+          "type": "object"
+        },
+        "name": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "default": {},
+          "propertyNames": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "pivot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "range": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkbookRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "report": {
+          "$ref": "#/$defs/ReportId"
+        },
+        "values": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/Text"
+          },
+          "title": "Values",
+          "type": "object"
+        },
+        "workbook": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "name",
+        "report",
+        "block",
+        "workbook",
+        "keys",
+        "values"
+      ],
+      "title": "ReportParity",
+      "type": "object"
+    },
     "Security": {
       "additionalProperties": false,
       "description": "Row-level access to verify.",
@@ -1044,6 +1138,26 @@
       "title": "UpstreamObject",
       "type": "object"
     },
+    "WorkbookRange": {
+      "additionalProperties": false,
+      "description": "Cells of a sheet. The first row holds the column names.",
+      "properties": {
+        "area": {
+          "pattern": "^[A-Z]+[0-9]+:[A-Z]+[0-9]+$",
+          "title": "Area",
+          "type": "string"
+        },
+        "sheet": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "sheet",
+        "area"
+      ],
+      "title": "WorkbookRange",
+      "type": "object"
+    },
     "WorkbookSnapshot": {
       "additionalProperties": false,
       "description": "Exported data found inside a workbook, usable as an oracle (6.6).",
@@ -1186,6 +1300,14 @@
     "regulatory": {
       "title": "Regulatory",
       "type": "boolean"
+    },
+    "report_parity": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReportParity"
+      },
+      "title": "Report Parity",
+      "type": "array"
     },
     "reports": {
       "default": [],

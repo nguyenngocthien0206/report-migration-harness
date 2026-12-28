@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
@@ -115,6 +115,20 @@ def _data_index(axis: Sequence[int], path: Sequence[int], data: int) -> int:
     return data
 
 
+@dataclass(frozen=True, slots=True)
+class Shown:
+    """A shown value of a pivot: the keys it stands for, its field, and how it was reached.
+
+    A total has no key for the fields that it adds up over.
+    """
+
+    keys: dict[str, str]
+    field: str
+    cell: str
+    saved: Any
+    computed: Decimal | None
+
+
 def recompute(pivot: PivotData) -> Result:
     """Compare every shown value of the pivot with the one computed from its records."""
     result = Result(pivot.name)
@@ -122,6 +136,15 @@ def recompute(pivot: PivotData) -> Result:
         if aggregation not in SUPPORTED or show_as != "normal":
             result.skipped = f"`{aggregation}` shown as `{show_as}` is not recomputed"
             return result
+    for item in shown_values(pivot):
+        result.compared += 1
+        if not _equal(item.computed, item.saved):
+            result.mismatches.append(Mismatch(item.cell, item.saved, _plain(item.computed)))
+    return result
+
+
+def shown_values(pivot: PivotData) -> Iterator[Shown]:
+    """Yield every value cell of the pivot, with the value computed from its records."""
     hidden = {pivot.fields[f]: keys for f, keys in pivot.hidden.items() if keys}
     records = [
         record
@@ -140,14 +163,13 @@ def recompute(pivot: PivotData) -> Result:
             if data >= len(pivot.data):
                 continue
             kept = [r for r in records if all(key(r.get(n)) == v for n, v in chosen.items())]
-            computed = _value(pivot, data, kept)
-            cached = pivot.cached(down, across)
-            result.compared += 1
-            if not _equal(computed, cached):
-                result.mismatches.append(
-                    Mismatch(pivot.cell_name(down, across), cached, _plain(computed))
-                )
-    return result
+            yield Shown(
+                keys=chosen,
+                field=pivot.fields[pivot.data[data][0]],
+                cell=pivot.cell_name(down, across),
+                saved=pivot.cached(down, across),
+                computed=_value(pivot, data, kept),
+            )
 
 
 def _plain(value: Decimal | None) -> float | None:

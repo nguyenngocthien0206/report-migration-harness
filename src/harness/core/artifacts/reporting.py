@@ -23,7 +23,27 @@ from harness.core.artifacts.base import (
     Text,
 )
 
-type Aggregation = Literal["sum", "avg", "min", "max", "count", "none"]
+type Aggregation = Literal["sum", "avg", "min", "max", "count", "none", "ratio"]
+
+
+class Aggregated(Model):
+    """How a shown number is made from the rows of its cell (Q-127).
+
+    `none` shows the value of the only row, and more than one row is an error. `count` counts the
+    values that are not null. `ratio` divides the sum of `numerator` by the sum of `denominator`, so
+    that a total is the ratio of the totals; the number then has a new name, not that of a column.
+    """
+
+    aggregation: Aggregation
+    numerator: Identifier | None = None
+    denominator: Identifier | None = None
+
+    @model_validator(mode="after")
+    def _ratio_has_its_parts(self) -> Self:
+        parts = [part for part in (self.numerator, self.denominator) if part is not None]
+        if len(parts) != (2 if self.aggregation == "ratio" else 0):
+            raise ValueError("`numerator` and `denominator` go with `aggregation: ratio`")
+        return self
 
 
 class ReportParameter(Parameter):
@@ -59,7 +79,19 @@ class Dataset(Model):
         return self
 
 
-class TextBlock(Model):
+class Value(Aggregated):
+    """A value field of a pivot."""
+
+    field: Identifier
+
+
+class NamedBlock(Model):
+    """A block. Its name lets `report_parity` point at it as `<page>/<name>` (Q-129)."""
+
+    name: Identifier | None = None
+
+
+class TextBlock(NamedBlock):
     """Markdown text."""
 
     type: Literal["text"]
@@ -67,18 +99,17 @@ class TextBlock(Model):
     text_vi: Text
 
 
-class KpiBlock(Model):
+class KpiBlock(NamedBlock, Aggregated):
     """One number."""
 
     type: Literal["kpi"]
     dataset: Identifier
     value: Identifier
-    aggregation: Aggregation
     label_en: Text
     label_vi: Text
 
 
-class TableBlock(Model):
+class TableBlock(NamedBlock):
     """A plain table."""
 
     type: Literal["table"]
@@ -86,36 +117,30 @@ class TableBlock(Model):
     columns: list[Identifier] = []
 
 
-class ReportPivotValue(Model):
-    """A value field of a pivot."""
-
-    field: Identifier
-    aggregation: Aggregation
-
-
 class Totals(Model):
-    """Which totals are shown."""
+    """Which totals are shown: `rows` adds one per row (at the right), `columns` one per column."""
 
     rows: bool = False
     columns: bool = False
 
 
-class PivotBlock(Model):
+class PivotBlock(NamedBlock):
     """A cross table."""
 
     type: Literal["pivot"]
     dataset: Identifier
     rows: list[Identifier]
     columns: list[Identifier]
-    values: Annotated[list[ReportPivotValue], Field(min_length=1)]
+    values: Annotated[list[Value], Field(min_length=1)]
     filters: list[Text] = []
     totals: Totals = Totals()
 
 
-class ChartBlock(Model):
-    """A chart."""
+class ChartBlock(NamedBlock, Aggregated):
+    """A chart of one number `y` by `x`, and by `series` when it is given."""
 
     type: Literal["chart"]
+    aggregation: Aggregation = "none"
     chart: Literal["bar", "line", "area", "column", "pie", "scatter"]
     dataset: Identifier
     x: Identifier
@@ -138,16 +163,24 @@ class Page(Model):
 
 
 class ConditionalFormat(Model):
-    """Formatting that depends on the value."""
+    """Formatting that depends on the value: a comparison with a number, and a meaning (Q-128)."""
 
     column: Identifier
-    when: Text
-    style: Text
+    when: Annotated[str, Field(pattern=r"^(<|<=|>|>=|=|<>) ?-?[0-9]+(\.[0-9]+)?$")]
+    style: Literal["good", "warning", "bad"]
+
+
+class Label(Model):
+    """What the reader sees instead of a column name."""
+
+    en: Text
+    vi: Text
 
 
 class Formatting(Model):
-    """How numbers are shown."""
+    """How numbers and names are shown. A column without a label shows its name (Q-128)."""
 
+    labels: dict[Identifier, Label] = {}
     numbers: dict[Identifier, Text] = {}
     units: dict[Identifier, Text] = {}
     conditional: list[ConditionalFormat] = []

@@ -58,7 +58,7 @@ def compile_job(
     contract = contract_of(project, spec.output.contract)
     schema, name = compile_relation(project, config, spec.id, env, binding, platform, prefix)
     inputs = tuple(
-        _input(project, config, env, binding, platform, alias, str(target), prefix)
+        read_input(project, config, env, binding, platform, alias, str(target), prefix)
         for alias, target in sorted(inputs_of(spec.model_dump(mode="json")).items())
     )
     relations = {item.alias: item.relation for item in inputs}
@@ -236,7 +236,7 @@ def _calendar(
     return render_text(project, text, platform, relations, None, {})
 
 
-def _input(
+def read_input(
     project: Project,
     config: ProjectConfig,
     env: str,

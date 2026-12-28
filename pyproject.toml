@@ -113,7 +113,7 @@ extra_checks = true
 implicit_reexport = false
 
 [[tool.mypy.overrides]]
-module = ["olefile", "openpyxl.*"]
+module = ["olefile", "openpyxl.*", "pyarrow.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

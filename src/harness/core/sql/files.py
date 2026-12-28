@@ -164,6 +164,11 @@ def render_text(
     )
 
 
+def dialect_of(project: Project, platform: str) -> str:
+    """Return the SQL dialect of a platform."""
+    return _profile(project, platform).sql_dialect
+
+
 def _text(project: Project, path: str) -> str:
     artifact = project.artifacts.get(os.path.normpath(path))
     if artifact is None or artifact.kind != "canonical_sql":

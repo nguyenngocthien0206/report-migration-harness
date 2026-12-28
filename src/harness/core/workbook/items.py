@@ -6,6 +6,8 @@ A reference is `workbook:<slug>/<path>`, as in `docs/examples/migration.yaml`:
 - `power_query/<name>/steps[i]`, for every step that transforms the data
 - `vba/modules/<module>/operations[i]`, or `vba` when VBA is there and nobody exported it
 - `charts[i]`
+
+A result column of the legacy object is `object:result_sets[i]/columns/<name>` (Q-071).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from collections.abc import Mapping
 from typing import Any
 
 PREFIX = "workbook:"
+OBJECT = "object:"
 PIVOT_LISTS = ("values", "filters", "calculated_fields", "calculated_items")
 LOGIC_FLAGS = {"business_logic_candidate", "hidden_reference_data"}
 
@@ -53,6 +56,24 @@ def items_of(slug: str, bundle: Mapping[str, Any]) -> list[str]:
         ]
     found += [f"{base}charts[{at}]" for at, _ in enumerate(_list(bundle, "charts"))]
     return found
+
+
+def column_items(bundle: Mapping[str, Any], manifest: Mapping[str, Any]) -> list[str]:
+    """Return the result columns of the legacy object that parity does not use (SPEC 39, Q-071).
+
+    Before the parity block is there, nobody knows which columns those are.
+    """
+    parity = _map(manifest.get("parity"))
+    if not parity:
+        return []
+    used = {name for key in ("keys", "measures", "attributes") for name in _map(parity.get(key))}
+    compared = _map(manifest.get("legacy")).get("dataset", 0)
+    return [
+        f"{OBJECT}result_sets[{at}]/columns/{column.get('name')}"
+        for at, result in enumerate(map(_map, _list(bundle, "result_sets")))
+        for column in map(_map, _list(result, "columns"))
+        if at != compared or column.get("name") not in used
+    ]
 
 
 def logic_items(bundle: Mapping[str, Any]) -> int:
