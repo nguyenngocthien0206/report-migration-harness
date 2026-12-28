@@ -55,6 +55,7 @@ EXPECTED_PLUGINS = frozenset(
     + ["PAR-004"]  # parity
     + ["TRF-006", "TRF-007"]  # modeling-patterns
     + ["REC-001", "REC-003"]  # reconciliation
+    + ["RPT-002"]  # report-layer
 )
 EXPECTED_ELSEWHERE = {
     "PCK-003": "harness guard",
@@ -73,7 +74,6 @@ EXPECTED_OWNED_BY = {
     "GOV-001": "access-and-privacy",
     "PRV-001": "access-and-privacy",
     "DLV-001": "deliveries",
-    "RPT-002": "report-layer",
 }
 
 

@@ -1,4 +1,4 @@
-"""Presentation and workbook logic rules: PRS-001 and LGC-003 (SPEC 14, 39, 5.4.1)."""
+"""Presentation and workbook logic rules: PRS-001, LGC-003 and RPT-002 (SPEC 14, 39, 40, 5.4.1)."""
 
 from __future__ import annotations
 
@@ -11,13 +11,15 @@ from harness.core.loading import DocumentError, load_document
 from harness.core.oracle import file_digest
 from harness.core.project import Artifact
 from harness.core.protection import main_state, reached
+from harness.core.report.coverage import source_file
 from harness.core.standards.registry import Context, Hit, at, mapping, rule
-from harness.core.standards.rules.common import documents
-from harness.core.workbook.items import PREFIX, items_of
+from harness.core.standards.rules.common import documents, hit
+from harness.core.workbook.items import PREFIX, column_items, items_of
 
 WRONG_TRANSFORMS = "tests/golden/wrong_transforms"
 LOGIC = frozenset({"mart", "refdata"})
 SUFFIX = ".workbook.yaml"
+DROPPED = "retire_without_migration"  # with approval, so nothing replaces its workbooks
 
 
 def _list(value: Any) -> list[Any]:
@@ -46,20 +48,30 @@ def _needs_dispositions(manifest: Artifact) -> bool:
 
 @rule("PRS-001")
 def dispositions(context: Context, item: Rule) -> Iterator[Hit]:
-    """Every workbook item has a disposition, and the VBA exports a bundle lists are there."""
+    """Every item has a disposition, and the VBA exports a bundle lists are there.
+
+    Items are those of the workbooks, and the result columns that parity does not use (Q-071).
+    """
     if "manifest" in item.applies_to:
         for manifest in documents(context, "manifest"):
             if not _needs_dispositions(manifest):
                 continue
             given = {str(entry.get("ref")) for entry in _presentation(manifest)}
-            for slug, _ in _bundles(context, manifest):
-                for ref in items_of(slug, _bundle_data(context, manifest, slug)):
-                    if ref not in given:
-                        yield Hit(
-                            at(manifest, ("presentation",)),
-                            {"detail": f"`{ref}` has no disposition in `presentation`."},
-                            target=manifest.path,
-                        )
+            items = [
+                ref
+                for slug, _ in _bundles(context, manifest)
+                for ref in items_of(slug, _bundle_data(context, manifest, slug))
+            ]
+            bundle = context.project.artifacts.get(f"{manifest.folder}/legacy/bundle.yaml")
+            if bundle is not None:
+                items += column_items(mapping(bundle.data), manifest.data)
+            for ref in items:
+                if ref not in given:
+                    yield Hit(
+                        at(manifest, ("presentation",)),
+                        {"detail": f"`{ref}` has no disposition in `presentation`."},
+                        target=manifest.path,
+                    )
     if "workbook_bundle" in item.applies_to:
         for bundle in documents(context, "workbook_bundle"):
             yield from _exports(context, bundle)
@@ -127,3 +139,27 @@ def _covered(root: Path, migration: str) -> set[str]:
         if data.get("migration") == migration:
             found |= {str(ref) for ref in _list(data.get("covers"))}
     return found
+
+
+@rule("RPT-002")
+def replaced_workbooks(context: Context, item: Rule) -> Iterator[Hit]:
+    """Every workbook of an implemented migration is replaced by a report that it lists."""
+    reports = {report.path: report for report in documents(context, "report")}
+    sources = {source_file(mapping(b.data))[0] for b in documents(context, "workbook_bundle")}
+    for report in reports.values():
+        for index, path in enumerate(_list(report.data.get("replaces"))):
+            if str(path) not in sources and not (context.root / str(path)).is_file():
+                detail = f"`{path}` in `replaces` is no workbook of the project."
+                yield hit(report, ("replaces", index), detail=detail)
+    for manifest in documents(context, "manifest"):
+        state = main_state(manifest.data)
+        dropped = manifest.data.get("status") == DROPPED
+        if dropped or state is None or not reached(state, "implemented"):
+            continue
+        listed = [reports[p] for p in map(str, _list(manifest.data.get("reports"))) if p in reports]
+        replaced = {str(path) for r in listed for path in _list(r.data.get("replaces"))}
+        for _, bundle in _bundles(context, manifest):
+            path, _ = source_file(mapping(bundle.data))
+            if path not in replaced:
+                detail = f"No report in `reports` replaces `{path}`."
+                yield Hit(at(manifest, ("reports",)), {"detail": detail}, target=manifest.path)

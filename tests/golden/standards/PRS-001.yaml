@@ -91,9 +91,17 @@ fail:
               - {name: LocalHour, text: "Table.AddColumn(Source, \"At\", each [AtUtc] + #duration(0, 7, 0, 0))", transformation: timezone_shift}
     expect:
       - {file: migrations/RET-001-monthly-net-revenue/migration.yaml}
+  - name: result column that parity does not use, without a disposition (Q-071)
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, remove: parity.measures.OrderCount}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, message: "object:result_sets[0]/columns/OrderCount"}
 pass:
   - name: example project
     patch: []
+  - name: before the parity block nobody knows which result columns are not needed
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, remove: parity}
   - name: VBA without exported text but with a disposition for the VBA project
     patch:
       - {file: migrations/RET-001-monthly-net-revenue/legacy/workbooks/doanh_thu_theo_thang.workbook.yaml, set: vba, value: {detected: true}}
