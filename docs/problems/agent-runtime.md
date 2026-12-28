@@ -31,3 +31,4 @@ This is the point of the whole project.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-28: plan approved. Owner decisions: mask above the ceiling and refuse what cannot be masked; the manual run ends at green with a request for `verified`; G3 of all eight migrations in one go at the end; prompts, answers and tool calls are logged outside Git. Status in-progress.

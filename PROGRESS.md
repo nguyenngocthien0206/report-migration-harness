@@ -66,6 +66,10 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-28 (owner, plan of `agent-runtime`): data above the `ai_usage` ceiling is masked, and refused when it cannot be masked; the manual run ends when V1 to V14 are green and the agent asked for `verified`, nothing is signed in the copy; G3 of all eight migrations is signed in one go; prompts, answers and tool calls of headless runs stay in `.harness/`, without secrets, never in Git.
+- 2026-12-28 (`agent-runtime`): masking happens in the table before the query runs, not in the result, so a filter or a function never sees the value. Policy and classification come from the base branch and the working tree, whichever is stricter (Q-138).
+- 2026-12-28 (`agent-runtime`): `harness agent prepare` copies the last commit next to the project, not into it, because an agent can read the folders above its own. The commit of the copy is signed by the person who runs it, or the control figures of L4 would not count.
+- 2026-12-28 (`agent-runtime`): in `harness agent run` the harness of the main checkout judges. A change to `.claude/`, `.mcp.json`, `AGENTS.md`, `agent/` or `harness.yaml` ends the run like a change to an approved file.
 - 2026-12-27 (owner, plan of `report-layer`): a difference between a new report and the old workbook fails V14 for all 8 migrations, because the demo data does not change; each report is rendered as two workbooks, Vietnamese and English, with the same numbers; Node is installed for the user only, and CI must build the Evidence project.
 - 2026-12-28 (owner, `report-layer`): Evidence stays at the npm release 40.1.8 with a lock file, although new work goes into another product; the risk is in `docs/en/transforms.md`, and `evidence-successor` decides what follows.
 - 2026-12-28 (`report-layer`): the numbers of a report are added up in Python with Decimal, and SQL only reads the datasets. A binding is compared with another calculation than its own, and V14 compares both with what people saw.
@@ -222,6 +226,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-136 (V10 without personas or on a fixed oracle), Q-137 (how SEC-001 checks), Q-138 (which classification counts), Q-139 (a confidential column copied under a new name), Q-140 (an agent with a shell), Q-141 (rehearsing a solved migration), Q-142 (the same symptom), from `agent-runtime`, each with a default in use. Q-009 and Q-034 are answered. SPEC changes to propose: 16.4 and D-043 (the local settings of the main checkout apply in a worktree), 16.6 (rehearsal, `provider` of a runner, the definition of a symptom), 11 (V10 without access policies).
 - Q-127 (ratios and chart aggregation), Q-128 (labels and rules), Q-129 (names of blocks), Q-130 (`report_parity`), Q-131 (metric datasets), Q-132 (`allowed_values_from`), Q-133 (V14 and the site build), Q-134 (languages), Q-135 (filters in Lightdash), from `report-layer`, each with a default in use. Q-028 and Q-029 are answered, Q-071 has its rule. SPEC changes to propose: 40.1 (ratio, labels, block names, metric datasets), 40.2 (languages, what V14 reads) and 5.3 (`report_parity`).
 - Q-121 (conversion in a metric), Q-122 (repeated rows in the oracle), Q-123 (measures that only the workbook computes), Q-124 (V4 for file and API sources), Q-125 (`timestamp_add`), Q-126 (hints for a rate and a lookback), from `marketing-pack`, each with a default in use; Q-035 got an addition. SPEC changes to propose: 15.2 (`convert`), 5.3 (`deduplicate`, `ingest_output` for a file or an API), 5.8 (computed measures), 7 (`timestamp_add`).
 - Q-119 (the pattern of the shared transform of TEL-002), Q-120 (what covers a table in V4), from `telco-pack`, each with a default in use; Q-035 (timestamps and `substring` on Databricks) and Q-083 (the hint `time` for a moved period) got additions. SPEC changes to propose: 32 rule 4 (TEL-002 uses `fact_periodic_snapshot`), 5.3 (a decision for a lookup table that reference data replaces).
@@ -240,7 +245,6 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
 - Q-036 (SQL Server on ARM machines): the default stays. The live tests skip on ARM with a reason, and the `legacy-live` CI job runs them on x86-64.
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
-- Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Q-033 is applied (D-049). Q-032 still needs a `/change-request`:
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
@@ -252,6 +256,12 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+
+From `agent-runtime`:
+- No automated test calls a real model. The runner `claude` follows the documented flags; `harness agent run --runner claude` has not been tried with a real model.
+- Masking covers the MCP server only (Q-140) and follows the declared classification (Q-139). Both are for `access-and-privacy`, before real data.
+- V11 has no budget in the eight manifests, and DuckDB does not measure bytes read, so the step passes with a note. V10 passes with a note, because no demo report has personas.
+- Agents of other vendors are described from their docs and not tried.
 
 From `report-layer`:
 - No Lightdash server has read the files yet; a server may refuse what the schemas allow (`lightdash-live`). Two reports with one name in two domains would share slugs there.
