@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from estate_project import Results
 from estate_support import built
-from lost_rows_support import Fault, assert_only_v13_notices, run_faults
+from lost_rows_support import Fault, assert_v13_notices, run_faults
 from root_migrations import TEL_002, golden_file
 from verify_support import workspace
 
@@ -87,7 +87,7 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Results[str, dict
 def test_the_reconciliation_notices_what_parity_cannot_see(
     runs: Results[str, dict[str, Any]], name: str
 ) -> None:
-    assert_only_v13_notices(runs[name], FAULTS[name])
+    assert_v13_notices(runs[name], FAULTS[name])
 
 
 def test_the_faults_are_outside_the_parity_cases() -> None:

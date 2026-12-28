@@ -2,7 +2,8 @@
 
 "Numbers are conserved at every hop" (SPEC 25). Parity compares every month of MKT-001 but
 April, and the orders of MKT-002 but never the daily mart, so the reconciliations have to see the
-spend and the revenue of April, the spend of draft campaigns, and the days.
+spend and the revenue of April, the spend of draft campaigns, and the days. The report of MKT-002
+adds up the daily mart, so V14 sees the lost days as well.
 
 `mart.marketing.order_channels` has no fault of its own: parity compares every order that exists.
 """
@@ -15,7 +16,7 @@ from typing import Any
 import pytest
 from estate_project import Results
 from estate_support import built
-from lost_rows_support import Fault, assert_only_v13_notices, run_faults
+from lost_rows_support import Fault, assert_v13_notices, run_faults
 from marketing_answers import campaign_rows, channel_rows, spend_rows, touch_rows
 from root_migrations import MKT_001, MKT_002
 from verify_support import workspace
@@ -70,6 +71,7 @@ FAULTS = {
         DAILY,
         "rec.l2.marketing.channel_conversions_daily",
         f"kept.conversion_date {LATE_APRIL}",
+        reported=True,
     ),
     "days of late April twice": Fault(
         "MKT-002",
@@ -77,6 +79,7 @@ FAULTS = {
         "rec.l2.marketing.channel_conversions_daily",
         f"kept.conversion_date {LATE_APRIL}",
         doubled=True,
+        reported=True,
     ),
 }
 
@@ -92,7 +95,7 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Results[str, dict
 def test_the_reconciliation_notices_what_parity_cannot_see(
     runs: Results[str, dict[str, Any]], name: str
 ) -> None:
-    assert_only_v13_notices(runs[name], FAULTS[name])
+    assert_v13_notices(runs[name], FAULTS[name])
 
 
 def test_the_faults_are_outside_the_parity_cases() -> None:
