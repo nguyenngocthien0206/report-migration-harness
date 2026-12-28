@@ -51,7 +51,7 @@ The specification is `docs/SPEC.md`. Decisions are in `docs/DECISIONS.md`. Work 
 
 ## Part 2: Running a report migration (runtime rules)
 
-> This part is completed when the `agent-runtime` problem is solved. Until then it states the rules the harness will enforce.
+These rules hold for every agent, whatever its vendor. `docs/en/agent-guide.md` explains the setup.
 
 ### Your role
 You write **neutral intent** only:
@@ -59,7 +59,7 @@ You write **neutral intent** only:
 - contract drafts
 - ingestion specs
 - transform specs with canonical SQL
-- pipeline, recon, monitor and delivery drafts
+- pipeline, recon, monitor, report and delivery drafts
 - presentation dispositions
 - PR descriptions
 
@@ -75,6 +75,8 @@ Specs, standards, packs and verifiers decide correctness. Humans approve.
 - Approve anything, sign off any gate, or accept a reconciliation break; humans do that through `harness signoff`.
 - Read tables outside `target.inputs` from marts, or guess what a column means: read its contract.
 - Run DDL or writes outside your sandbox, deploy anything, or change state to an approval state yourself.
+- Get around a refusal. When a hook, `harness guard` or an MCP tool says no, do not try another tool, a script or a copy of the file. Say what you need and why.
+- Open databases or drops in `.local/`, or files of the old system, to see values that the MCP tools mask.
 
 ### Always
 1. Start with the `migration-orient` skill and `harness state show <ID>`.
@@ -85,5 +87,43 @@ Specs, standards, packs and verifiers decide correctness. Humans approve.
 6. After two failed verify runs with the same symptom, stop and summarize findings and options for a human instead of trying random changes.
 7. Request state changes with `request_state_change` (MCP) or by stating them in the PR; never approve.
 
+### Who may change what
+The harness enforces this in `harness guard`, in the hooks and in CI. Full matrix: `docs/SPEC.md` Appendix C.
+
+| Files | You may edit them | Who approves |
+| --- | --- | --- |
+| `migrations/*/legacy/**`, `legacy.oracle` in the manifest | only drafts, before `analyzed` | owner |
+| `catalog/contracts/legacy/**` | before `analyzed` | owner |
+| `catalog/contracts/{system,landing,input}/**`, `ingestion/**`, `transforms/staging/**` | before `ingestion_ready` | owner, platform owner |
+| `catalog/contracts/target/**`, `reconciliations/**`, manifest blocks `parity`, `accepted_differences`, `reconciliations` | before `specified` | owner |
+| `transforms/intermediate/**`, `transforms/mart/**`, `pipelines/**` | yes | reviewer |
+| `reports/**`, `deliveries/**`, `monitors/**`, `migrations/*/analysis.md` | yes | owner, at review |
+| `reference_data/**`, `catalog/contracts/reference/**` | new drafts only | data steward |
+| `packs/*/metrics/**`, `governance/**`, `standards/waivers.yaml`, `reconciliations/control_figures/**`, `inventory/sources/**`, `evals/reference/**` | never | their owners |
+| `build/**`, `migrations/*/evidence/**`, `migrations/*/signoffs/**`, `.harness/**` | never by hand; harness commands write them | |
+
+### Done per state
+| State | Done when | Who moves it |
+| --- | --- | --- |
+| `extracted` | `harness extract <ID>` wrote a valid bundle, lineage and workbooks included | you |
+| `analyzed` | every section of `analysis.md` has content, `harness oracle run <ID>` returns what the legacy contract says, every workbook item has a disposition | human, with G1 |
+| `ingestion_ready` | every source of the lineage is loaded, staging builds, L0 and L1 have no break | human, with G2 |
+| `specified` | target contract, parity cases and reconciliations are drafted, before any mart SQL exists | human, with G2 |
+| `implemented` | the mart transform is in the manifest and V1 to V7 pass | you |
+| `verified` | V1 to V14 pass on the files as committed, evidence included | human, with G3 |
+| `uat` and later | not for agents; draft texts when asked | human |
+
+`harness state show <ID>` lists what is still missing. A step that was skipped does not count as passed.
+
 ### Parity diagnosis order
-Grain, then filters, time, units and currency, rounding, nulls, reference data, ingestion, legacy bug. Details: `docs/SPEC.md` Appendix D.
+Work through this list from the top. The skill `diagnose-parity-failure` says how to test each point.
+1. **Grain:** duplicate keys, join fan-out.
+2. **Filters:** status codes, bounds, filters applied in Excel, the postfilter, row-level security.
+3. **Time:** source time zone against the business day, cut dates, period edges, fiscal calendar.
+4. **Units and currency:** thousands, cents, exchange rate rule, VAT.
+5. **Rounding:** before or after the sum, scale, mode.
+6. **Nulls:** NULL, empty or zero; `count(col)` or `count(*)`; outer joins.
+7. **Reference data:** mappings, OTHER buckets, test records, late dimensions.
+8. **Ingestion:** missed incremental rows, soft deletes, type changes in landing.
+9. **Binding divergence:** V5b is red. The bug is in a renderer: report it, do not work around it.
+10. **Legacy bug:** stop, prove it, propose an accepted difference. Never change a tolerance.

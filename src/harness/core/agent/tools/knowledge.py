@@ -97,15 +97,18 @@ def get_reference_contract(call: Call, contract: str) -> dict[str, Any]:
 
 @tool()
 def get_standards(call: Call, kind: str | None = None, rule: str | None = None) -> dict[str, Any]:
-    """Return the rules that apply, for one kind of artifact (`contract`, `transform`) or one id.
+    """Return the rules that apply, for one kind of file or one rule id.
 
-    Read them before you name a column or write a contract.
+    Kinds are such as `contract`, `odcs:mart`, `transform`, `ingest` and `report`. Read them
+    before you name a column or write a contract.
     """
     rules = effective_rules(call.project)
     if rule is not None and rule not in rules:
         raise ConfigError(f"There is no rule `{rule}`. Known: {', '.join(sorted(rules))}.")
     kinds = sorted({name for item in rules.values() for name in item.rule.applies_to})
-    if kind is not None and kind not in kinds:
+    # `odcs:mart` is one kind of contract; `contract` asks for the rules of all of them.
+    wanted = {name for name in kinds if name == kind or (kind == "contract" and "odcs" in name)}
+    if kind is not None and not wanted:
         raise ConfigError(f"No rule applies to `{kind}`. Kinds: {', '.join(kinds)}.")
     return {
         "rules": [
@@ -115,7 +118,7 @@ def get_standards(call: Call, kind: str | None = None, rule: str | None = None) 
                 "checked_by": item.checked_by,
             }
             for name, item in sorted(rules.items())
-            if (rule is None or name == rule) and (kind is None or kind in item.rule.applies_to)
+            if (rule is None or name == rule) and (kind is None or wanted & {*item.rule.applies_to})
         ]
     }
 
