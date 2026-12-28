@@ -12,6 +12,7 @@ import typer
 
 from harness.cli_common import JsonOption, RootOption, handles_errors, print_json
 from harness.cli_recon import print_result
+from harness.cli_report import plan_report_command
 from harness.cli_transform import plan_command
 from harness.core.config import load_config
 from harness.core.discovery import Request, discover
@@ -26,7 +27,7 @@ from harness.errors import CheckFailedError
 ingest_app = typer.Typer(no_args_is_help=True, help="Load source objects into landing.")
 SpecArgument = Annotated[str, typer.Argument(help="Ingestion spec, such as ing.salesdb.orders.")]
 PlanArgument = Annotated[
-    str, typer.Argument(help="Ingestion spec or transform, such as ing.salesdb.orders.")
+    str, typer.Argument(help="Ingestion spec, transform or report, such as ing.salesdb.orders.")
 ]
 
 
@@ -90,9 +91,12 @@ def plan(
     root: RootOption = None,
     json_output: JsonOption = False,
 ) -> None:
-    """Show which binding each platform would use for a spec or transform, and what it lacks."""
+    """Show which binding a spec, a transform or a report would use, and what is missing."""
     if spec.startswith("tr."):
         plan_command(spec, platform, root, json_output)
+        return
+    if spec.startswith("rpt."):
+        plan_report_command(spec, platform, root, json_output)
         return
     folder = project_folder(root)
     project = Project.load(folder)
