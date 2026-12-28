@@ -6,6 +6,7 @@ the place of every table before anything runs.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Sequence
 from typing import Any
@@ -24,8 +25,10 @@ from harness.core.sql.reading import TableName
 from harness.core.transform.graph import build_order
 from harness.core.transform.lookup import inputs_of
 from harness.core.verify.scope import ingestion_files, transform_ids
-from harness.errors import ConfigError, RefusedError
+from harness.errors import CheckFailedError, ConfigError, RefusedError
 from harness.interfaces import ColumnInfo, QueryResult
+
+MAX_CHARACTERS = 200_000  # of one answer, so that `max_rows` cannot be passed in one long text
 
 
 @tool(data=True)
@@ -96,7 +99,7 @@ def query_target(
 
     A table is a contract id in double quotes: `select * from "mart.retail.monthly_net_revenue"`.
     With `migration` it reads the sandbox of the last `verify`, else the `dev` environment.
-    Sensitive columns come back masked.
+    Sensitive columns come back masked, and so does what your SQL computes from them.
     """
     limit = rows_allowed(max_rows, call.limits)
     target = _target(call, migration)
@@ -155,7 +158,8 @@ def _open_legacy(call: Call, name: str) -> tuple[Legacy, Any, str]:
     url = source_address(call.root, call.config, connection, call.environ)
     dialect = PLATFORM if url.startswith(DUCKDB) else connection.dialect
     connector = open_database(name, url, connection.dialect)
-    legacy = Legacy(call.project, call.base, call.permissions, name, connection, connector.describe)
+    base = call.base.project if call.base is not None else None
+    legacy = Legacy(call.project, base, call.permissions, name, connection, connector.describe)
     return legacy, connector, dialect
 
 
@@ -179,11 +183,21 @@ def _answer(
     call: Call, connector: Any, prepared: Prepared, dialect: str, limit: int
 ) -> dict[str, Any]:
     result = _run(call, connector, prepared.sql, dialect, keyed=prepared.keyed, max_rows=limit)
+    rows: list[list[Any]] = []
+    left = MAX_CHARACTERS
+    for row in result.rows:
+        shown = [plain(value) for value in row]
+        left -= len(json.dumps(shown, ensure_ascii=False))
+        if left < 0:
+            break
+        rows.append(shown)
+    if result.rows and not rows:
+        raise CheckFailedError("One row is too long to show. Do not put many rows into one text.")
     return {
         "columns": list(result.columns),
-        "rows": [[plain(value) for value in row] for row in result.rows],
-        "row_count": len(result.rows),
-        "truncated": result.truncated,
+        "rows": rows,
+        "row_count": len(rows),
+        "truncated": result.truncated or len(rows) < len(result.rows),
         "masked": list(prepared.masked),
         "omitted": list(prepared.omitted),
     }

@@ -360,3 +360,13 @@ def test_a_query_that_takes_too_long_is_stopped(repo: GitRepo, tool: str) -> Non
     assert not isinstance(answer.error, InfrastructureError)
     assert "timeout_seconds" in answer.text or "1 second" in answer.text
     assert len(call(cheap).rows) == 1
+
+
+def test_many_rows_in_one_text_do_not_get_around_the_limit(reader: Agent) -> None:
+    """`max_rows` counts rows, and `string_agg` makes one row of all of them."""
+    long = "select repeat('x', 150000) as t, Segment from dbo.Customer"
+    result = reader.ok("query_legacy", connection="salesdb", sql=long)
+    assert result["truncated"] is True
+    assert result["row_count"] == 1
+    whole = reader.target(f"select repeat('x', 300000) as t from {ORDERS}")
+    assert isinstance(whole.error, CheckFailedError)

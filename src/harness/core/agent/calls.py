@@ -13,6 +13,7 @@ from pydantic import ConfigDict, TypeAdapter, ValidationError, create_model
 
 from harness.core.agent.policy import Permissions
 from harness.core.artifacts.config import AgentLimits, ProjectConfig
+from harness.core.base import Base
 from harness.core.project import Project
 from harness.errors import ConfigError
 
@@ -24,7 +25,7 @@ class Call:
     """One call: the project as it is now, as it is on the base branch, and the session."""
 
     project: Project
-    base: Project | None
+    base: Base | None
     config: ProjectConfig
     permissions: Permissions
     limits: AgentLimits

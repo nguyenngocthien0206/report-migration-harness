@@ -18,7 +18,7 @@ from harness.core.artifacts.reporting import (
     ReportParameter,
     ReportSpec,
 )
-from harness.core.parity.report import masked_columns
+from harness.core.parity.masked import masked_columns
 from harness.core.project import Project, custom_property, find
 from harness.core.report.fields import check_fields, check_names, hidden_names
 from harness.core.report.metric import METRIC, Port, metric_dataset, target_ports

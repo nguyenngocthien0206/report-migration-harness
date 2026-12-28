@@ -17,6 +17,7 @@ from harness.core.ingestion.job import read_typemap
 from harness.core.planner import read_profile
 from harness.core.project import Project
 from harness.core.registry import load, require
+from harness.core.transform.builds import record_build
 from harness.core.transform.graph import build_order, levels
 from harness.core.transform.job import compile_job, period_column
 from harness.core.transform.models import TransformJob
@@ -158,6 +159,8 @@ def build_transforms(
             full_refresh=full_refresh,
             run_at=run_at,
         )
+        for name in context.select:  # before it writes: a build that fails may leave rows
+            record_build(project, by_id[name], full_refresh=full_refresh)
         result = tool.execute(out, context) if context.select else ExecResult(success=True)
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"

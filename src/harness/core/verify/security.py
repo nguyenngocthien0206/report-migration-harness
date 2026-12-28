@@ -16,7 +16,7 @@ from pydantic import TypeAdapter, ValidationError
 from harness.core.artifacts.migration import AcceptedDifference, Parity, ParityCase, Persona
 from harness.core.legacy_oracle import run_oracle
 from harness.core.parity.compare import CaseResult, Side, compare_case
-from harness.core.parity.report import masked_columns
+from harness.core.parity.masked import compared_masks
 from harness.core.parity.spec import resolve
 from harness.core.project import Artifact, Project
 from harness.core.transform.models import TransformJob
@@ -86,7 +86,7 @@ class _Check:
         self.project, self.manifest, self.parity = project, manifest, parity
         self.contract, self.job, self.environ = contract, job, environ
         self.migration = str(manifest.data.get("id"))
-        self.masked = masked_columns(project, contract)
+        self.masked = compared_masks(project, manifest, contract)
         self.accepted = accepted_of(self.migration, manifest.data.get("accepted_differences"))
         oracle = (manifest.data.get("legacy") or {}).get("oracle") or {}
         self.mode = str(oracle.get("mode") or "")
@@ -127,7 +127,7 @@ class _Check:
             )
         if not seen:
             message = f"{label} sees no row in any case, in neither report."
-            step.add(_finding("V10/empty", message, EMPTY_HINT, where, "warning"))
+            step.add(_finding("V10/empty", message, EMPTY_HINT, where))
 
     def _target(self, persona: Persona, case: ParityCase) -> Side:
         filters = [text for text in (case.target_filter, persona.target_filter) if text]

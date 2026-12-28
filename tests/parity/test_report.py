@@ -19,11 +19,11 @@ import pytest
 from parity_support import FEB, legacy, run, spec, target
 
 from harness.core.parity.compare import CaseResult
+from harness.core.parity.masked import masked_columns
 from harness.core.parity.report import (
     SHOWN_ROWS,
     diff_csv,
     diff_name,
-    masked_columns,
     parity_markdown,
     text,
 )

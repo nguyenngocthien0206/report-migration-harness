@@ -14,12 +14,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from harness.core.agent.engine import without_values
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.planner import read_profile
 from harness.core.project import Project, files_of
 from harness.core.refdata.data import refdata_named
 from harness.core.reference import PLATFORM, relation
 from harness.core.registry import load, require
+from harness.core.transform.builds import record_build
 from harness.core.transform.graph import build_order, levels
 from harness.core.transform.job import compile_job
 from harness.core.transform.models import TransformJob
@@ -113,7 +115,7 @@ def build(
             except InfrastructureError as error:
                 if not refused(error):
                     raise
-                done.errors[name] = str(error)
+                done.errors[name] = without_values(str(error))
                 done.left_out[name] = "the engine refuses its SELECT"
                 continue
             if found:
@@ -131,19 +133,21 @@ def build(
             full_refresh=True,
             run_at=run_at,
         )
+        for name in batch:
+            record_build(project, done.jobs[name], full_refresh=True)
         start = time.monotonic()
         try:
             result = tool.execute(out, context)
         except InfrastructureError as error:
             if not refused(error):
                 raise
-            done.failure = f"{', '.join(batch)}: `{binding}` failed: {error}"
+            done.failure = f"{', '.join(batch)}: `{binding}` failed: {without_values(str(error))}"
             return done
         finally:
             done.seconds += time.monotonic() - start
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"
-            done.failure = f"{', '.join(batch)}: `{binding}` failed: {detail}"
+            done.failure = f"{', '.join(batch)}: `{binding}` failed: {without_values(detail)}"
             return done
         done.built += batch
     return done

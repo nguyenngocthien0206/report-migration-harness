@@ -11,10 +11,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from harness.core.agent.policy import Permissions, Treatment
+from harness.core.exposure import NOTHING, PERSONAL, Carried
 from harness.core.project import Project, custom_property, find
 from harness.interfaces import ColumnInfo
-
-PERSONAL = "harness.personalData"
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,10 +36,12 @@ def columns_of(
     described: Sequence[ColumnInfo],
     *,
     physical: bool,
+    carried: Callable[[str], Carried] = lambda _: NOTHING,
 ) -> tuple[Shown, ...]:
     """Return every column that a table really has, and how it is shown.
 
     `physical` reads the names of the source in the contracts; otherwise their own names count.
+    `carried` adds the levels that a column takes from the columns it was computed from.
     """
     now = _classified(contracts(working), physical=physical)
     before = _classified(contracts(base), physical=physical) if base is not None else {}
@@ -49,11 +50,13 @@ def columns_of(
         key = column.name.lower()
         raised, personal_now = now.get(key, ([], False))
         levels, personal = before.get(key, ([], False))
-        if key not in now or not levels:
+        source = carried(column.name)
+        if key not in now or not levels or source.unclear:
             found.append(Shown(column.name, None, "refuse"))
             continue
-        level = permissions.highest([*levels, *raised])
-        treatment = permissions.treatment([*levels, *raised], personal or personal_now)
+        together = [*levels, *raised, *sorted(source.levels)]
+        level = permissions.highest(together)
+        treatment = permissions.treatment(together, personal or personal_now or source.personal)
         found.append(Shown(column.name, level, treatment))
     return tuple(found)
 

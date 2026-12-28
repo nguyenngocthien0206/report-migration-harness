@@ -21,7 +21,13 @@ TOLD = re.compile(
     r" (?:Error|Exception)): .*",
     re.DOTALL,
 )
-HIDDEN = r"\1: a value does not fit the query. Its text is not shown to agents."
+# SQL Server quotes the value inside the sentence.
+QUOTED = re.compile(
+    r"(Conversion failed when converting the \w+ value |Truncated value: )'.*?'(?=[ .]|$)",
+    re.DOTALL,
+)
+DUPLICATE = re.compile(r"(The duplicate key value is )\(.*?\)(?=\.|$)", re.DOTALL)
+HIDDEN = r"\1: a value does not fit the query. Its text is left out."
 
 
 def rows_allowed(asked: int | None, limits: AgentLimits) -> int:
@@ -73,6 +79,7 @@ def _told(text: str) -> str:
 def without_values(value: Any) -> Any:
     """Cut engine messages that can quote a value of a row out of a result, at any depth."""
     if isinstance(value, str):
+        value = DUPLICATE.sub(r"\1(***)", QUOTED.sub(r"\1'***'", value))
         return TOLD.sub(HIDDEN, value)
     if isinstance(value, dict):
         return {key: without_values(item) for key, item in value.items()}

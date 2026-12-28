@@ -18,7 +18,7 @@ from typing import Any
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.operations import BridgeItem, ReconSpec
 from harness.core.connect import open_database
-from harness.core.parity.report import masked_columns
+from harness.core.parity.masked import masked_columns
 from harness.core.project import Project, custom_property
 from harness.core.recon.explain import explained, told
 from harness.core.recon.figures import FOLDER, check_signed, read_figures, rows_of

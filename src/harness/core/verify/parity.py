@@ -13,7 +13,8 @@ from pydantic import TypeAdapter, ValidationError
 from harness.core.artifacts.migration import AcceptedDifference, Parity
 from harness.core.legacy_oracle import run_oracle
 from harness.core.parity.compare import CaseResult, Side, compare_case
-from harness.core.parity.report import diff_csv, diff_name, masked_columns, parity_markdown
+from harness.core.parity.masked import compared_masks
+from harness.core.parity.report import diff_csv, diff_name, parity_markdown
 from harness.core.parity.spec import resolve
 from harness.core.project import Artifact, Project, custom_property
 from harness.core.reference import PLATFORM, open_target, relation
@@ -55,7 +56,7 @@ def parity_step(
     if job is None or job.id not in built.built:
         return step.skip("Not run: the target transform was not built."), []
     accepted = accepted_of(migration, manifest.data.get("accepted_differences"))
-    masked = masked_columns(project, contract.data)
+    masked = compared_masks(project, manifest, contract.data)
     oracle = (manifest.data.get("legacy") or {}).get("oracle") or {}
     primary = str(oracle.get("mode") or "")
     # SPEC 6.6: the workbook snapshot is compared too, reported separately, gating only if set.

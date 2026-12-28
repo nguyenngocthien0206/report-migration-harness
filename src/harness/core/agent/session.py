@@ -18,10 +18,9 @@ from harness.core.agent.engine import DEFAULTS, without_values
 from harness.core.agent.masking import new_key
 from harness.core.agent.policy import Permissions
 from harness.core.artifacts.config import ProjectConfig
+from harness.core.base import Base, base_of
 from harness.core.config import load_config
-from harness.core.git import project_at, resolve
 from harness.core.governance.audit import log_event
-from harness.core.modes import setting
 from harness.core.project import Project
 from harness.core.verify.evidence import mask, secret_values
 from harness.errors import (
@@ -47,7 +46,8 @@ class Session:
         self.env = env
         self._environ = os.environ if environ is None else environ
         self._key = new_key()
-        self._base: tuple[str, Project] | None = None
+        self._base: Base | None = None
+        self._base_read = False
         self._lock = RLock()  # one DuckDB file, one call at a time
 
     def tools(self) -> list[Tool]:
@@ -104,18 +104,22 @@ class Session:
         return found.function(call, **found.arguments(given))
 
     def _permissions(self, project: Project) -> Permissions:
-        return Permissions.of(project, self._on_base(), self.env)
+        base = self._on_base()
+        return Permissions.of(project, base.project if base is not None else None, self.env)
 
-    def _on_base(self) -> Project | None:
-        """Return the project on the base branch, None without Git or without that branch."""
-        ref = setting(self.root, "HARNESS_BASE_REF", self._environ) or "main"
-        try:
-            commit = resolve(self.root, ref)
-            if self._base is None or self._base[0] != commit:
-                self._base = (commit, project_at(self.root, commit))
-        except (ConfigError, InfrastructureError):
-            return None
-        return self._base[1]
+    def _on_base(self) -> Base | None:
+        """Return the base branch as it was at the first call.
+
+        It stays the same until the session ends: an agent can move a branch, and its own commits
+        approve nothing.
+        """
+        if not self._base_read:
+            try:
+                self._base = base_of(self.root, self._environ)
+            except InfrastructureError:  # Git did not run this time
+                return None
+            self._base_read = True
+        return self._base
 
     def _log(
         self,

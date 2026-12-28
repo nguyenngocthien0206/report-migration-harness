@@ -4,17 +4,24 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from harness.core.agent.classification import columns_of
 from harness.core.agent.policy import Permissions
 from harness.core.agent.tables import Table
 from harness.core.artifacts.config import DatabaseConnection, ProjectConfig
+from harness.core.base import Base
 from harness.core.discovery import DATABASES
+from harness.core.exposure import Exposure
 from harness.core.project import Project, find
 from harness.core.recon.relations import Relation, Schemas, relation_of
 from harness.core.reference import PLATFORM, open_target, relation
 from harness.core.sql.reading import TableName
+from harness.core.transform.builds import digest_of, recorded
+from harness.core.transform.graph import build_order
+from harness.core.transform.job import compile_relation
+from harness.core.transform.lookup import builder_of
 from harness.core.transform.schemas import Prefixes, default_binding
 from harness.core.verify.scope import sandbox_prefix
 from harness.errors import RefusedError
@@ -61,8 +68,11 @@ class Legacy:
 
         def contracts(project: Project) -> Iterator[Mapping[str, Any]]:
             for contract in _legacy_contracts(project, self.name):
-                if wanted in (text.lower() for text in _physical(contract, self.schema)):
-                    yield contract
+                # One table at a time: another one may have a column of the same name.
+                for item in contract.get("schema") or []:
+                    alone = {**contract, "schema": [item]}
+                    if wanted in (text.lower() for text in _physical(alone, self.schema)):
+                        yield alone
 
         found_schema, _, name = physical.rpartition(".")
         described = self.describe(found_schema, name)
@@ -122,7 +132,7 @@ class Target:
     """The relations of the target platform, in `dev` or in the sandbox of a migration."""
 
     working: Project
-    base: Project | None
+    base: Base | None
     permissions: Permissions
     config: ProjectConfig
     env: str
@@ -142,16 +152,54 @@ class Target:
             for artifact in project.named("contract", name):
                 yield artifact.data
 
+        exposure = Exposure(self.working, self.base)
         found = relation_of(self.working, self.config, name, self._schemas())
+        self._check_built(exposure, name)
         engine = open_target(self.working.root, found.database)
         try:
             described = engine.describe(found.schema, found.name)
         finally:
             engine.close()
         shown = columns_of(
-            self.working, self.base, self.permissions, contracts, described, physical=False
+            self.working,
+            self.base.project if self.base is not None else None,
+            self.permissions,
+            contracts,
+            described,
+            physical=False,
+            carried=partial(exposure.of, name),
         )
         return Table(name, shown, relation(found.schema, found.name)), found
+
+    def _check_built(self, exposure: Exposure, contract: str) -> None:
+        """Refuse a table that was filled by other SQL than the project has now.
+
+        What a column may show follows from the SQL, so the two must belong together.
+        """
+        builder = builder_of(self.working, contract)
+        if builder is None:
+            return
+        schemas = self._schemas()
+        binding = schemas.binding or default_binding(self.config, PLATFORM)
+        for name in build_order(self.working, [builder]):
+            spec = self.working.by_id("transform").get(name)
+            if spec is None:
+                continue
+            place = compile_relation(
+                self.working, self.config, name, self.env, binding, PLATFORM, schemas.outputs
+            )
+            used = recorded(self.working, *place)
+            now = (digest_of(self.working, spec),)
+            if used != now and (used is not None or exposure.changed(name)):
+                command = (
+                    f"harness verify {self.migration}"
+                    if self.migration is not None
+                    else f"harness transform build {name} --full-refresh"
+                )
+                raise RefusedError(
+                    f"`{name}` changed since its table was built, so nobody can tell what the "
+                    f"table shows. Run: {command}"
+                )
 
     def _schemas(self) -> Schemas:
         if self.migration is None:

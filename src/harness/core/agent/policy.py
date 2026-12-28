@@ -127,6 +127,18 @@ class Permissions:
             found.append("hash")
         return strictest(*found) if found else "refuse"
 
+    def hides(self, levels: Iterable[str]) -> bool:
+        """Tell whether a level is written masked. Without an AI usage policy, a mask decides."""
+        for policies in self.versions:
+            known = policies.classification.levels if policies.classification is not None else []
+            masking = {item.name: item.masking for item in known}
+            for level in levels:
+                if masking.get(level, "none") != "none":
+                    return True
+                if policies.ai_usage is not None and policies.treatment(level) != "plain":
+                    return True
+        return False
+
     def highest(self, levels: Iterable[str]) -> str | None:
         """Return the most sensitive of some levels, None when none of them is known."""
         policy = self.versions[-1].classification

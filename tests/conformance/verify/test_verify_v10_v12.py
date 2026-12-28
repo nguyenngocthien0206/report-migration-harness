@@ -236,14 +236,14 @@ def test_a_persona_that_sees_more_than_before_fails(outcomes: Results[str, Outco
     assert NO_FILTER["name"] in found[0]["message"]
 
 
-def test_a_persona_without_rows_proves_nothing_and_warns(
+def test_a_persona_without_rows_proves_nothing_and_fails(
     outcomes: Results[str, Outcome],
 ) -> None:
     data = document(outcomes, "persona without rows")
     (finding,) = findings(data, "V10")
-    assert (finding["rule"], finding["severity"]) == ("V10/empty", "warning")
+    assert (finding["rule"], finding["severity"]) == ("V10/empty", "error")
     assert NOBODY["name"] in finding["message"]
-    assert steps(data)["V10"]["status"] == "pass"
+    assert steps(data)["V10"]["status"] == "fail", "two empty answers prove nothing"
 
 
 def test_v10_masks_classified_values(outcomes: Results[str, Outcome]) -> None:

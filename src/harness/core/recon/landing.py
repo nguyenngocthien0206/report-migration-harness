@@ -15,7 +15,7 @@ from harness.core.ingestion.models import Job
 from harness.core.ingestion.run import resolve_secrets
 from harness.core.ingestion.sides import Sides, partition_of, read_sides
 from harness.core.ingestion.sources import describe_table, open_source
-from harness.core.parity.report import masked_columns
+from harness.core.parity.masked import masked_columns
 from harness.core.project import Project
 from harness.core.recon.model import Line, Result, compared
 from harness.core.transform.lookup import contract_of
