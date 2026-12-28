@@ -289,7 +289,7 @@ Mỗi báo cáo là một file `reports/<domain>/<name>.report.yaml`. Ví dụ �
 | --- | --- | --- |
 | `excel` | `<name>.vi.xlsx` và `<name>.en.xlsx`: mỗi trang một sheet, biểu đồ thật, dữ liệu dạng Excel table. Không công thức, không macro. | đọc lại các ô và vùng dữ liệu của biểu đồ |
 | `evidence` | Một project Evidence có trang cho cả hai tiếng. | chạy các truy vấn qua connector, và khi có `--build` thì đọc số của trang đã dựng |
-| `lightdash` | Chart và dashboard dạng code, metadata dbt và `lightdash.config.yml`. Phần không diễn đạt được nằm trong `unsupported.yaml`. | JSON Schema của Lightdash, và chạy các truy vấn mà file mô tả |
+| `lightdash` | Chart và dashboard dạng code, metadata dbt và `lightdash.config.yml`. Phần không diễn đạt được nằm trong `unsupported.yaml`, và `harness report test` ghi ra dưới dạng note. | JSON Schema của Lightdash, và chạy các truy vấn mà file mô tả |
 | `superset`, `metabase` | chưa có gì | |
 
 #### Dựng trang Evidence
@@ -335,6 +335,7 @@ report_parity:
 - So cả hai chiều: dòng chỉ có ở báo cáo mới cũng là sai lệch.
 - Số được so ở 15 chữ số, đúng mức Excel lưu. Cho phép lệch một đơn vị ở chữ số cuối, vì hai engine cộng theo thứ tự khác nhau. Tolerance duy nhất là của khối `parity` đã ký.
 - Có sai lệch thì bước này đỏ. Owner có thể đặt `gating: false` kèm `reason` khi workbook được lưu ở một ngày khác; lúc đó chỉ còn là cảnh báo, và evidence ghi rõ lý do.
+- V14 chặt hơn V9. V9 chỉ cảnh báo khi target lệch với snapshot của workbook; V14 thì đỏ, vì người đọc sẽ so hai báo cáo với nhau.
 - V14 cũng đọc ngược từng báo cáo từ cả hai binding đầy đủ: số, tiêu đề cột và các sheet dữ liệu.
 - Kết quả nằm trong `evidence/report-parity.md`.
 - File `.xls` cần LibreOffice.

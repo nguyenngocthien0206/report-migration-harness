@@ -289,7 +289,7 @@ A report is `reports/<domain>/<name>.report.yaml`. A complete example is [`docs/
 | --- | --- | --- |
 | `excel` | `<name>.vi.xlsx` and `<name>.en.xlsx`: a sheet per page, native charts, the data as Excel tables. No formula and no macro. | reading the cells and the references of the charts back |
 | `evidence` | An Evidence project with pages in both languages. | running its queries through the connector, and with `--build` reading the numbers of the built site |
-| `lightdash` | Charts and dashboards as code, dbt metadata and `lightdash.config.yml`. What does not fit is named in `unsupported.yaml`. | the JSON Schemas of Lightdash, and running the queries that the files describe |
+| `lightdash` | Charts and dashboards as code, dbt metadata and `lightdash.config.yml`. What does not fit is named in `unsupported.yaml`, and `harness report test` lists it as a note. | the JSON Schemas of Lightdash, and running the queries that the files describe |
 | `superset`, `metabase` | nothing yet | |
 
 #### Build an Evidence site
@@ -335,6 +335,7 @@ report_parity:
 - Both ways count: a row that only the new report shows is a difference too.
 - Values are compared at 15 digits, as Excel keeps them. One unit of the last digit is allowed, because two engines add in another order. The only tolerances are those of the signed `parity` block.
 - A difference fails the step. The owner may set `gating: false` with a `reason` when the workbook was saved at another date; it is then a warning, and the evidence shows the reason.
+- V14 is stricter than V9. V9 only warns when the target differs from the snapshot of a workbook; V14 fails, because readers will compare the two reports.
 - V14 also reads every report back from both full bindings: the numbers, the column titles and the data sheets.
 - The result is in `evidence/report-parity.md`.
 - `.xls` files need LibreOffice.

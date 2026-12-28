@@ -37,7 +37,8 @@ jobs:
           - "tests/conformance/transform --ignore-glob=*/test_[a-ip-z]*"
           - "tests/conformance/transform --ignore-glob=*/test_[a-oq-z]* --ignore-glob=*/test_p[b-z]*"
           - "tests/conformance/transform --ignore-glob=*/test_[a-o]* --ignore-glob=*/test_pa*"
-          - "tests/conformance/verify"
+          - "tests/conformance/verify --ignore=tests/conformance/verify/test_v14.py"
+          - "tests/conformance/verify/test_v14.py"
           - "tests/conformance/recon"
           - "tests/conformance/report"
           # Wrong transforms, root verifies and the sign-off rehearsal copy and verify whole projects.
@@ -62,7 +63,8 @@ jobs:
           # Criterion 26 links the `.xls` workbook of MKT-001, so it needs LibreOffice too.
           - "tests/workbooks tests/acceptance"
           - "tests/unit --ignore-glob=*/test_[p-z]*"
-          - "tests/unit --ignore-glob=*/test_[a-o]*"
+          - "tests/unit --ignore-glob=*/test_[a-o]* --ignore-glob=*/test_[s-z]*"
+          - "tests/unit --ignore-glob=*/test_[a-r]*"
           - "tests/conformance/sql"
           - "tests/semantic --ignore-glob=*/test_[d-z]*"
           - "tests/semantic --ignore-glob=*/test_[a-c]* --ignore-glob=*/test_[n-z]*"

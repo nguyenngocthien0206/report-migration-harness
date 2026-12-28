@@ -85,6 +85,7 @@ def compile_report(
     ports = target_ports(project)
     datasets, databases = [], set()
     masked: set[str] = set()
+    copies: dict[str, str] = {}
     for dataset in spec.datasets:
         port, text = _query(project, spec, dataset, ports)
         contract = contract_of(project, port.contract)
@@ -100,6 +101,7 @@ def compile_report(
             schema_name=found.schema_name,
             name=found.name,
             columns=tuple(name for name in column_names(contract) if name in used),
+            copy_name=_copy_name(copies, port.name, f"{found.schema_name}.{found.name}"),
         )
         zone = custom_property(contract, TIMEZONE)
         timezone = zone if isinstance(zone, str) else None
@@ -114,11 +116,11 @@ def compile_report(
                 sql=render_text(
                     project, query, platform, {port.name: source.relation}, timezone, literals
                 ),
-                template=_template(project, query, port.name, timezone, chosen),
+                template=_template(project, query, source, timezone, chosen),
                 columns=tuple(Column(name, kinds.get(name)) for name in output_names(text)),
                 timezone=timezone,
                 shape=shape_of(
-                    _template(project, query, port.name, timezone, chosen, platform),
+                    _template(project, query, source, timezone, chosen, platform),
                     dialect_of(project, platform),
                     TABLE,
                 ),
@@ -246,20 +248,31 @@ def _block(
     relations = {data.source.alias: data.source.relation}
     literals = {item.name: (item.type, item.value) for item in parameters}
     sql = render_text(project, query, platform, relations, data.timezone, literals)
-    template = _template(project, query, data.source.alias, data.timezone, parameters)
+    template = _template(project, query, data.source, data.timezone, parameters)
     return BlockJob(page, name, block, query, sql, template)
+
+
+def _copy_name(copies: dict[str, str], port: str, relation: str) -> str:
+    """Name the copy of a relation after its port. Ports of two products may have one name."""
+    if relation not in copies:
+        name, number = port, 2
+        while name in copies.values():
+            name, number = f"{port}_{number}", number + 1
+        copies[relation] = name
+    return copies[relation]
 
 
 def _template(
     project: Project,
     query: str,
-    alias: str,
+    source: Source,
     timezone: str | None,
     parameters: tuple[ParameterJob, ...],
     platform: str = ENGINE,
 ) -> str:
     marks = {item.name: (item.type, f"__param_{item.name}__") for item in parameters}
-    return render_text(project, query, platform, {alias: f"ports.{alias}"}, timezone, marks)
+    relations = {source.alias: f"ports.{source.copy_name}"}
+    return render_text(project, query, platform, relations, timezone, marks)
 
 
 def _parameters(spec: ReportSpec, given: Mapping[str, Any]) -> tuple[ParameterJob, ...]:

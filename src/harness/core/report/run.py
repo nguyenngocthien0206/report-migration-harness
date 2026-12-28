@@ -11,7 +11,7 @@ from typing import Any
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.connect import open_database
 from harness.core.project import Project
-from harness.core.registry import load
+from harness.core.registry import load, require
 from harness.core.report.compute import MAX_ROWS, compute
 from harness.core.report.conformance import check_outputs
 from harness.core.report.job import compile_report
@@ -69,7 +69,9 @@ def check(root: Path, job: ReportJob, results: Results, binding: str, out: Path)
     context = ExecContext(env=job.env, sandbox=str(root / job.database), root=root)
     values = {item.name: item.value for item in job.parameters}
     outputs = load("report", binding)().read(out, context, values)
-    return Checked(job.id, binding, out, check_outputs(job, results, outputs, binding))
+    partial = require("report", binding).target_status == "render_only"
+    found = check_outputs(job, results, outputs, binding, partial=partial)
+    return Checked(job.id, binding, out, found)
 
 
 def check_built(item: Checked, job: ReportJob, results: Results) -> bool:

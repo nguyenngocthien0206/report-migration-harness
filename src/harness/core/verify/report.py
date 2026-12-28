@@ -102,7 +102,7 @@ def _bindings(step: StepResult, config: ProjectConfig) -> list[str]:
     found = []
     for name in config.bindings.report.default:
         info = infos.get(name)
-        if info is None or info.target_status == "stub":
+        if info is None or info.target_status != "full":
             continue
         if info.implemented and is_installed(info):
             found.append(name)

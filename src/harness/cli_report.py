@@ -112,6 +112,7 @@ def test(
     layer = config.bindings.report
     names = list(dict.fromkeys(binding or [*layer.default, *layer.render]))
     problems: dict[str, list[str]] = {name: [] for name in ids}
+    notes: dict[str, list[str]] = {name: [] for name in ids}
 
     def problem(name: str, message: str) -> None:
         problems[name].append(message)
@@ -123,11 +124,19 @@ def test(
         for item in check_all(source, [(name, values)], names, work / name, problem):
             if build:
                 check_built(item, *source.get(name, values))
-            problems[name] += [finding.message for finding in item.findings]
+            for finding in item.findings:
+                listed = notes if finding.severity == "warning" else problems
+                listed[name].append(finding.message)
     ok = not any(problems.values())
     if json_output:
         found: list[dict[str, Any]] = [
-            {"report": name, "ok": not problems[name], "problems": problems[name]} for name in ids
+            {
+                "report": name,
+                "ok": not problems[name],
+                "problems": problems[name],
+                "notes": notes[name],
+            }
+            for name in ids
         ]
         print_json({"ok": ok, "bindings": names, "reports": found})
         if not ok:
@@ -137,6 +146,8 @@ def test(
             typer.echo(f"{name}: {'ok' if not problems[name] else 'different'}")
             for text in problems[name]:
                 typer.echo(f"  {text}")
+            for text in notes[name]:
+                typer.echo(f"  note: {text}")
         typer.echo(f"{sum(not p for p in problems.values())}/{len(ids)} with {', '.join(names)}.")
     if not ok:
         raise CheckFailedError("A report shows other numbers than its spec asks for.")

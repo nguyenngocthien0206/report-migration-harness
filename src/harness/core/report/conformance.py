@@ -15,17 +15,29 @@ from harness.core.report.models import (
     ReportJob,
     Results,
 )
-from harness.interfaces import Finding, ReportOutput, ShownBlock, ShownData
+from harness.interfaces import Finding, ReportOutput, Severity, ShownBlock, ShownData
 
 VALUES = "report/values"
 STRUCTURE = "report/structure"
+MISSING = "report/missing"
+HINT = "The binding shows something else than the spec says. Fix the binding, not the spec."
+HINT_MISSING = "The report says so in the place of the block. Show it with another binding."
 SHOWN = 5  # differences named in one finding
 
 
 def check_outputs(
-    job: ReportJob, results: Results, outputs: Sequence[ReportOutput], binding: str
+    job: ReportJob,
+    results: Results,
+    outputs: Sequence[ReportOutput],
+    binding: str,
+    *,
+    partial: bool = False,
 ) -> list[Finding]:
-    """Return what differs, for every language."""
+    """Return what differs, for every language.
+
+    A block that the binding says it cannot show is an error too. With `partial`, for a binding that
+    only renders, it is a warning.
+    """
     found: list[Finding] = []
     given = [output.language for output in outputs]
     if sorted(given) != sorted(LANGUAGES):
@@ -37,17 +49,30 @@ def check_outputs(
         found += [
             _finding(VALUES, job, f"{where}: {text}") for text in _values(job, results, output)
         ]
+        severity: Severity = "warning" if partial else "error"
+        found += [
+            _finding(MISSING, job, f"{where}: {text}", HINT_MISSING, severity)
+            for text in _missing(output)
+        ]
     return found
 
 
-def _finding(rule: str, job: ReportJob, message: str) -> Finding:
+def _finding(
+    rule: str, job: ReportJob, message: str, hint: str = HINT, severity: Severity = "error"
+) -> Finding:
     return Finding(
         rule=rule,
-        severity="error",
+        severity=severity,
         message=message,
-        hint="The binding shows something else than the spec says. Fix the binding, not the spec.",
+        hint=hint,
         location=job.id,
     )
+
+
+def _missing(output: ReportOutput) -> Iterator[str]:
+    for block in output.blocks:
+        if block.missing:
+            yield f"`{block.page}/{block.name}` is not shown: {block.missing}"
 
 
 def _structure(job: ReportJob, output: ReportOutput) -> Iterator[str]:
@@ -74,8 +99,8 @@ def _values(job: ReportJob, results: Results, output: ReportOutput) -> Iterator[
     shown = {f"{block.page}/{block.name}": block for block in output.blocks}
     for block in job.blocks:
         found = shown.get(block.path)
-        if found is None:
-            continue  # the structure says so
+        if found is None or found.missing:
+            continue  # the structure or `_missing` says so
         if block.spec.type == "text":
             yield from _text(block, found, output.language)
             continue

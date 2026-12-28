@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from harness.bindings.report.evidence.readback import read_all
+from harness.bindings.report.evidence.readback import QUERY, read_all
 from harness.errors import CheckFailedError, ConfigError, InfrastructureError
 from harness.interfaces import ExecResult, Finding, ReportOutput
 
@@ -81,7 +81,11 @@ def read_site(out: Path) -> Sequence[ReportOutput]:
         saved: dict[str, str] = {}
         for file in sorted(folder.glob("*/all-queries.json")):
             saved |= json.loads(file.read_text("utf-8"))
-        rows = api / "prerendered_queries" / f"{saved.get(f'{name}_data')}.arrow"
+        # Evidence runs queries with the same text once, and saves the result under one name only.
+        written = dict(QUERY.findall(page.read_text("utf-8")))
+        same = [name, *(other for other, text in written.items() if text == written[name])]
+        found = next((saved[f"{key}_data"] for key in same if f"{key}_data" in saved), None)
+        rows = api / "prerendered_queries" / f"{found}.arrow"
         if not rows.is_file():
             raise CheckFailedError(f"{route}: the build has no result of `{name}`.")
         return _arrow(rows)

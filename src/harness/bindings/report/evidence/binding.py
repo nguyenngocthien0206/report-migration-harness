@@ -118,17 +118,17 @@ def _json(data: Any) -> str:
 
 
 def _sources(job: ReportJob) -> dict[str, str]:
-    """Return a query per port, with every column that some dataset uses."""
+    """Return a query per relation, with every column that some dataset uses."""
     columns: dict[str, dict[str, None]] = {}
     relations = {}
     for data in job.datasets:
         source = data.source
-        columns.setdefault(source.alias, {}).update(dict.fromkeys(source.columns))
-        relations[source.alias] = f"{quoted(source.schema_name)}.{quoted(source.name)}"
+        columns.setdefault(source.copy_name, {}).update(dict.fromkeys(source.columns))
+        relations[source.copy_name] = f"{quoted(source.schema_name)}.{quoted(source.name)}"
     return {
-        alias: f"-- {HEADER}\nselect {', '.join(map(quoted, sorted(names)))}\n"
-        f"from {relations[alias]}\n"
-        for alias, names in columns.items()
+        name: f"-- {HEADER}\nselect {', '.join(map(quoted, sorted(used)))}\n"
+        f"from {relations[name]}\n"
+        for name, used in columns.items()
     }
 
 

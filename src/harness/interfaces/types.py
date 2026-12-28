@@ -167,7 +167,8 @@ class ShownBlock:
     `cells` maps the place and the field of each shown value to the value. A place is a sorted tuple
     of `(field, key as text)`; the number of a table row is its key `#`, and a total leaves out what
     it adds up over. `text` is that of a text block. `labels` are the titles of the
-    fields, as the reader sees them.
+    fields, as the reader sees them. `missing` is the reason why the tool cannot show the block; the
+    report says so in its place, and there are no cells.
     """
 
     page: str
@@ -176,6 +177,7 @@ class ShownBlock:
     cells: Mapping[tuple[tuple[tuple[str, str], ...], str], Any] = field(default_factory=dict)
     text: str = ""
     labels: Mapping[str, str] = field(default_factory=dict)
+    missing: str = ""
 
 
 @dataclass(frozen=True, slots=True)

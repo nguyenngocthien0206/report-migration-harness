@@ -60,7 +60,7 @@ class LightdashBinding:
         metadata = Metadata(job)
         texts: dict[str, str] = {}
         fields: dict[str, Any] = {}
-        problems: dict[str, str] = {}
+        missing: dict[str, str] = {}
         for language in LANGUAGES:
             writer = Writer(job, results, metadata, language)
             board = writer.dashboard()
@@ -68,15 +68,15 @@ class LightdashBinding:
             for name, chart in writer.charts.items():
                 texts[f"lightdash/charts/{name}.yml"] = to_yaml(chart, HEADER)
             fields |= writer.fields
-            problems |= writer.problems
+            missing |= {path: f"{text}." for path, text in writer.problems.items()}
         config = {"spotlight": {"default_visibility": "hide"}, "parameters": metadata.parameters()}
         texts[CONFIG] = to_yaml(config, HEADER)
         for name, model in listed(metadata.models):
             texts[f"dbt/{name}.yml"] = to_yaml(for_dbt(model), HEADER)
-        if problems:
-            items = [{"item": key, "reason": f"{text}."} for key, text in sorted(problems.items())]
+        if missing:
+            items = [{"item": path, "reason": text} for path, text in sorted(missing.items())]
             texts[UNSUPPORTED] = to_yaml({"unsupported": items}, HEADER)
-        layout = _layout(job, metadata) | {"fields": fields}
+        layout = _layout(job, metadata) | {"fields": fields, "missing": missing}
         texts[LAYOUT] = json.dumps(layout, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
         for name, text in texts.items():
             write_text(out / name, text)

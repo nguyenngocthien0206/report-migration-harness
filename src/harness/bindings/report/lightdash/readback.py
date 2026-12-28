@@ -73,7 +73,10 @@ class _Reader:
     def _block(self, tile: Mapping[str, Any]) -> ShownBlock:
         page, name, kind = self.layout["blocks"][tile["tileSlug"]]
         if tile["type"] == "markdown":
-            return ShownBlock(page, name, "text", text=tile["properties"]["content"])
+            text = tile["properties"]["content"]
+            if missing := self.layout["missing"].get(f"{page}/{name}"):
+                return ShownBlock(page, name, kind, text=text, missing=missing)
+            return ShownBlock(page, name, "text", text=text)
         slug = tile["properties"]["chartSlug"]
         chart = self._file("charts", slug)
         fields = {key: name for name, key in self.layout["fields"][slug].items()}

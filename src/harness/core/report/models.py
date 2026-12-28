@@ -26,7 +26,8 @@ class Column:
 class Source:
     """An output port that a dataset reads: its alias in SQL, and its relation on the platform.
 
-    `columns` are the columns of the port that the report uses, and no other one.
+    `columns` are the columns of the port that the report uses, and no other one. `copy_name` names
+    the copy that a tool makes of the relation: that of the port, unless two products have such one.
     """
 
     alias: str
@@ -35,6 +36,7 @@ class Source:
     schema_name: str
     name: str
     columns: tuple[str, ...]
+    copy_name: str
 
     @property
     def relation(self) -> str:
@@ -47,8 +49,8 @@ class DatasetJob:
     """A dataset. `query` is canonical, with aliases and `:parameters`; `sql` runs as it is.
 
     `template` is for a tool that filters on its own copy of the port, such as a browser: SQL of the
-    reference engine over the relation `ports.<alias>`, where the text `'__param_<name>__'` stands
-    for the value of a parameter.
+    reference engine over the relation `ports.<copy_name>`, where the text `'__param_<name>__'`
+    stands for the value of a parameter.
 
     `shape` is for a tool that writes its own queries; its condition is SQL of the platform with the
     same marks, over the columns of `${TABLE}`. It is None when the query is not that simple.
