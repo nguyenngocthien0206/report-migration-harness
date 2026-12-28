@@ -61,3 +61,4 @@ The mart holds counts only. The daily status has the key of the subscriber, its 
 - The oracle is `legacy/emulation.sql`, because the procedure uses a temporary table. The owner reviewed it with the problem `legacy-oracle`.
 
 ## Parity diagnosis log
+- 2026-12-28 (`agent-runtime`): both cases green against the emulated procedure: `jun_2026` and `feb_2026_boundary`, 2 subscription types each.

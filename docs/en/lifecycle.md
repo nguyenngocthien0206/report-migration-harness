@@ -240,6 +240,8 @@ uv run harness signoff check            # exit 1 lists what must move back
 uv run harness signoff check --apply    # a human writes the step back, by harness, with the files
 ```
 
+The "Parity diagnosis log" of `analysis.md` is the exception: it is written after G1, so new lines at the end of it keep G1 valid. The log must be the last section, its approved lines must stay, and a new line may not open a section (Q-143).
+
 The guard fails (SGN-001) until the step back is in the pull request, and `signoff request` refuses a new record until then. Each step writes a line to the audit log (`.harness/audit/audit.jsonl`). Then tell the owner and request the gate again.
 
 In CI the guard reads what the base branch approved. A record of a gate passed on the base must stay, and so must the evidence it approved. A gate passed on the branch needs a record that is valid now, signed with a key the base trusts.

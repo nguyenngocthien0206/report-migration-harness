@@ -54,3 +54,4 @@ The phone number is personal data. The landing table has it, tagged with `harnes
 - A new test prefix needs a new row in the reference data. Until then its usage counts as revenue, as in the legacy report.
 
 ## Parity diagnosis log
+- 2026-12-28 (`agent-runtime`): both cases green against the emulated view: `h1_2026` (18 rows) and `feb_boundary` (3 rows).

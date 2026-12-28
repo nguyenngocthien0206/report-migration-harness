@@ -53,3 +53,4 @@ The report has no personal data. `VisitorID` is a pseudonymous key that joins to
 - The legacy tables have Vietnamese local time and the API has UTC. Staging turns both into UTC, and the business date is the local one. Vietnam has had one offset, UTC+7, since 1975.
 
 ## Parity diagnosis log
+- 2026-12-28 (`agent-runtime`): both cases green against the emulated view: `h1_2026` (420 orders) and `feb_boundary` (71 orders).

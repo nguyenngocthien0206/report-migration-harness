@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from harness.core.artifacts.governance import Signoff
 from harness.core.artifacts.migration import STATES
 from harness.core.git import project_at, show_file
-from harness.core.governance.evidence import GATE_STATE, default_evidence, digest
+from harness.core.governance.evidence import GATE_STATE, default_evidence, still_approved
 from harness.core.governance.forge import ForgeReader, forge_problems, regulatory_problems
 from harness.core.governance.model import Governance
 from harness.core.governance.records import read_record, record_path
@@ -209,7 +209,7 @@ def changed_evidence(project: Project, record: Signoff) -> list[str]:
         item.path
         for approval in record.approvals
         for item in approval.evidence
-        if digest(project, item.path) != item.sha256
+        if not still_approved(project, item.path, item.sha256)
     }
     return sorted(found)
 

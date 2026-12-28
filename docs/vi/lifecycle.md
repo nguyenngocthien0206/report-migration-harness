@@ -241,6 +241,8 @@ uv run harness signoff check            # mã thoát 1, liệt kê những gì p
 uv run harness signoff check --apply    # một người ghi bước lùi, by harness, kèm danh sách file
 ```
 
+Mục "Parity diagnosis log" của `analysis.md` là ngoại lệ: nó được viết sau G1, nên thêm dòng mới vào cuối mục này thì G1 vẫn có hiệu lực. Mục này phải nằm cuối file, các dòng đã duyệt phải giữ nguyên, và dòng mới không được mở một mục khác (Q-143).
+
 Guard fail (SGN-001) cho tới khi bước lùi có trong pull request, và `signoff request` không cho tạo bản ghi mới cho tới lúc đó. Mỗi bước ghi một dòng vào audit log (`.harness/audit/audit.jsonl`). Sau đó báo cho chủ báo cáo và yêu cầu ký duyệt lại.
 
 Trên CI, guard đọc những gì nhánh gốc đã duyệt. Bản ghi của cổng đã qua trên nhánh gốc phải còn nguyên, evidence nó duyệt cũng vậy. Cổng được qua trên branch cần bản ghi hợp lệ ngay lúc đó, ký bằng khóa mà nhánh gốc tin.
