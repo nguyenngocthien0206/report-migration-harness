@@ -1,0 +1,36 @@
+# The ceiling of the examples is `internal`; `confidential` (hash) and `restricted` (redact) are above it.
+rule: SEC-001
+fail:
+  - name: a level above the ceiling is not masked
+    patch:
+      - {file: governance/policies/classification.yaml, set: "levels[2].masking", value: none}
+    expect:
+      - {file: governance/policies/classification.yaml, message: confidential}
+  - name: the most sensitive level is not masked
+    patch:
+      - {file: governance/policies/classification.yaml, set: "levels[3].masking", value: none}
+    expect:
+      - {file: governance/policies/classification.yaml, message: restricted}
+  - name: a lower ceiling leaves a level without masking above it
+    patch:
+      - {file: governance/policies/ai_usage.yaml, set: max_unmasked_classification, value: public}
+    expect:
+      - {file: governance/policies/classification.yaml, message: internal}
+  - name: the ceiling is no level of the classification policy
+    patch:
+      - {file: governance/policies/ai_usage.yaml, set: max_unmasked_classification, value: secretish}
+    expect:
+      - {file: governance/policies/ai_usage.yaml, message: secretish}
+pass:
+  - name: example project
+    patch: []
+  - name: partial masking is a masking
+    patch:
+      - {file: governance/policies/classification.yaml, set: "levels[2].masking", value: partial}
+  - name: a level at the ceiling needs no masking
+    patch:
+      - {file: governance/policies/ai_usage.yaml, set: max_unmasked_classification, value: confidential}
+      - {file: governance/policies/classification.yaml, set: "levels[2].masking", value: none}
+  - name: without an ai_usage policy no agent sees data
+    patch:
+      - {file: governance/policies/ai_usage.yaml, delete: true}

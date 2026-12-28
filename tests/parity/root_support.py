@@ -5,8 +5,8 @@ with its `Root`. The cases, the measures and the metrics are in `root_migrations
 come from the golden answers of the demo estate, `tests/golden/legacy/<ID>/`, which are the legacy
 rows after the postfilter or the workbook formula.
 
-"Green" (owner, 2026-12-24): V1 to V9, V5b, V13 and, since `report-layer`, V14 pass; V10 to V12
-belong to another problem. A control figure counts only once the data owner signed it. V1 refuses it
+"Green" (owner, 2026-12-24): every step passes; V14 since `report-layer`, V10 to V12 since
+`agent-runtime`. A control figure counts only once the data owner signed it. V1 refuses it
 before (REC-003) and stops the run, so a manifest that lists an L4 has no green evidence until G2 is
 signed. `test_the_migration_is_implemented_with_valid_g1_and_g2` stays red until then in any case.
 """
@@ -27,8 +27,8 @@ from estate_project import Done, Project
 from root_migrations import ROOT, Root
 from verify_support import (
     CANONICAL,
-    OWNERS,
     assert_v8_passed,
+    assert_v10_to_v12_passed,
     evidence,
     git,
     schema,
@@ -47,7 +47,8 @@ from harness.core.project import Project as HarnessProject
 from harness.core.recon.figures import coverage_problem
 from harness.core.verify.scope import verify_ran
 
-GREEN = ("V1", "V2", "V3", "V4", "V5", "V5b", "V6", "V7", "V8", "V9", "V14")
+# Every step but V13, which `check_recons` judges: an unsigned control figure fails it.
+GREEN = tuple(step for step in CANONICAL if step != "V13")
 COMMITTED = ("summary.json", "parity.md", "recon.md", "report-parity.md")
 ZERO = ("missing_in_target", "missing_in_legacy", "measure_failures")
 FIGURES = "reconciliations/control_figures/"
@@ -195,17 +196,14 @@ class RootChecks:
         """The lifecycle reads it: stale evidence would not count for `implemented`."""
         assert verify_ran(*manifest_of(self.root)) is None
 
-    def test_v1_to_v9_and_v14_passed_and_nothing_failed(self) -> None:
+    def test_every_step_but_v13_passed_and_nothing_failed(self) -> None:
         data = committed(self.root)
         assert {step: statuses(data)[step] for step in GREEN} == dict.fromkeys(GREEN, "pass")
         assert {step for step, status in statuses(data).items() if status == "fail"} == set()
         assert data["status"] == "pass"
 
-    def test_steps_of_other_problems_are_skipped_and_name_their_owner(self) -> None:
-        data = committed(self.root)
-        for step, owner in OWNERS.items():
-            assert statuses(data)[step] == "skipped", step
-            assert owner in (steps(data)[step].get("note") or ""), (step, steps(data)[step])
+    def test_v10_to_v12_ran_and_found_nothing(self) -> None:
+        assert_v10_to_v12_passed(committed(self.root))
 
     def test_v8_compared_every_metric_of_the_marts_through_both_bindings(self) -> None:
         """Solved when: "with V8 active". The metrics are those that the marts name."""

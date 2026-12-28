@@ -90,15 +90,8 @@ CANONICAL = (
 )
 SELECTED = CANONICAL[: CANONICAL.index("V7") + 1]  # what `--steps V1-V7` runs
 LATER = CANONICAL[len(SELECTED) :]
-# Owners of the steps that verify does not run yet, as the problem files name them: V10 to V12 in
-# `agent-runtime`. V9 runs since the problem `parity`, V8 since `semantic-layer` (at the root since
-# `industry-packs`), V13 since `reconciliation` (test_verify_recon.py), V14 since `report-layer`
-# (test_v14.py).
-OWNERS = {
-    "V10": "agent-runtime",
-    "V11": "agent-runtime",
-    "V12": "agent-runtime",
-}
+# Since `agent-runtime` every step runs (test_verify_v10_v12.py): none waits for another problem.
+AGENT_STEPS = ("V10", "V11", "V12")
 # Since `industry-packs` both measures of the root mart name a metric of the retail pack, so V8 runs
 # and passes there; before that it was skipped with a note.
 METRIC_REFS = ("retail-ecommerce/net_revenue@1", "retail-ecommerce/orders_count@1")
@@ -365,6 +358,14 @@ def assert_v8_passed(
         cases = [path.stem for path in sorted(folder.glob("*.yaml"))]
         compared = [case for case in cases if f"{ref} {case}:" not in note]
         assert compared, f"V8 compared no fixture of {ref}: {note}"
+
+
+def assert_v10_to_v12_passed(data: Mapping[str, Any]) -> None:
+    """V10 to V12 ran and found nothing. A step that waits for another problem does not count."""
+    for name in AGENT_STEPS:
+        step = steps(data)[name]
+        assert (step["status"], step["findings"]) == ("pass", []), step
+        assert "Comes with the problem" not in (step.get("note") or ""), step
 
 
 def statuses(data: Mapping[str, Any]) -> dict[str, str]:

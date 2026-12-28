@@ -32,7 +32,6 @@ from verify_support import (
     MART,
     MART_SQL,
     MART_SQL_NAME,
-    OWNERS,
     PACK_CHECK,
     PARITY_CASES,
     PARITY_MODES,
@@ -41,6 +40,7 @@ from verify_support import (
     add_rule,
     assert_parity_green,
     assert_v8_passed,
+    assert_v10_to_v12_passed,
     copy,
     diff_file,
     edit_contract,
@@ -470,32 +470,25 @@ def test_sec_003_no_secret_in_the_evidence_or_the_output(
     assert [p.name for p in written if WORD.encode() in p.read_bytes()] == []
 
 
-def test_default_steps_run_v1_to_v9_and_v13_and_name_the_owner_of_each_later_step(
+def test_default_steps_run_every_step_and_pass(
     outcomes: Results[str, Outcome],
 ) -> None:
-    """Without `--steps`, every step is listed; V8, V9 and V13 run and pass, V10 to V12 and V14
-    belong to other problems.
+    """Without `--steps`, every step runs and passes.
 
     Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`; by
     `semantic-layer`: V8 was skipped with a note naming `semantic-layer`; by `reconciliation`: V13
     was skipped with a note naming `reconciliation`; by `industry-packs`: V8 was skipped because
-    no mart column of the root named a metric; and by `report-layer`: V14 was skipped with a note
-    naming `report-layer`.
+    no mart column of the root named a metric; by `report-layer`: V14 was skipped with a note
+    naming `report-layer`; and by `agent-runtime`: V10 to V12 were skipped with a note naming it.
     """
     found = outcomes["secret"]
     data = evidence(found.project, found.done)
     assert [step["id"] for step in data["steps"]] == list(CANONICAL)
     assert {step: statuses(data)[step] for step in SELECTED} == dict.fromkeys(SELECTED, "pass")
     assert_parity_green(found.project, data)
-    assert "V9" not in OWNERS
-    assert "V8" not in OWNERS
-    assert "V13" not in OWNERS
     assert steps(data)["V13"]["status"] == "pass", steps(data)["V13"]
-    assert "V14" not in OWNERS
     assert steps(data)["V14"]["status"] == "pass", steps(data)["V14"]
-    for step, owner in OWNERS.items():
-        assert steps(data)[step]["status"] == "skipped"
-        assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
+    assert_v10_to_v12_passed(data)
     assert_v8_passed(found.project.root, data)
 
 

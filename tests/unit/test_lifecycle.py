@@ -251,9 +251,9 @@ def test_analyzed_needs_its_documents(project: Path, file: str, word: str) -> No
 
 # SPEC 9 criteria that a later problem checks. The message says which one. `implemented` is
 # checked since `verify-pipeline` (tests/unit/test_lifecycle_verify.py), `ingestion_ready` since
-# `reconciliation` (tests/unit/test_recon_lifecycle.py).
+# `reconciliation` (tests/unit/test_recon_lifecycle.py), `verified` since `agent-runtime`
+# (tests/unit/test_lifecycle_verify.py).
 NOT_YET = {
-    "verified": ("implemented", ("agent-runtime",)),
     "uat": ("verified", ("uat-and-environments",)),
     "approved": ("uat", ("uat-and-environments",)),
     "shadow": ("approved", ("uat-and-environments",)),

@@ -1,4 +1,7 @@
-"""`implemented` needs evidence that verify ran on the current inputs (SPEC 9, `verify-pipeline`).
+"""`implemented` and `verified` need evidence of verify on the current inputs (SPEC 9).
+
+`implemented` needs V1 to V7 (`verify-pipeline`); `verified` needs every step, and the evidence in
+Git (`agent-runtime`). G3 stays in front of `verified`, and an agent never passes it.
 
 The example project has a `summary.json` written by hand, whose `hashes.inputs` is made up, so it
 is never the evidence of the files as they are. The positive case, evidence that `harness verify`
@@ -8,15 +11,18 @@ wrote, is in `tests/conformance/verify/test_verify_ret001.py`.
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from git_repo import EVIDENCE, FOLDER, MANIFEST, put_at_state
-from harness.core.lifecycle import blockers
+from git_repo import EVIDENCE, FOLDER, MANIFEST, GitRepo, isolate, put_at_state
+from harness.core.lifecycle import PENDING, blockers, set_state
 from harness.core.oracle import find_migration
 from harness.core.project import Project
 from harness.core.verify.scope import REQUIRED, inputs_hash
+from harness.core.verify.steps import ORDER
+from harness.errors import CheckFailedError
 
 PENDING_TEXT = "until `verify-pipeline` is solved"
 
@@ -53,16 +59,6 @@ def test_implemented_is_blocked_by_evidence_that_does_not_parse(project: Path) -
     put_at_state(project, "specified")
     (project / EVIDENCE).write_text("{not json", encoding="utf-8")
     assert about_verify(reasons(project, "implemented"))
-
-
-def test_verified_stays_pending_and_names_the_steps_that_are_missing(project: Path) -> None:
-    """V8 runs since `semantic-layer`; V10 to V12 still belong to another problem."""
-    put_at_state(project, "implemented")
-    text = "\n".join(reasons(project, "verified"))
-    assert "V10" in text, text
-    assert "agent-runtime" in text, text
-    assert "semantic-layer" not in text, text
-    assert "report-layer" not in text, text
 
 
 # --- review fixes (spec-guardian, 2026-12-22): which evidence counts, what the hash covers --------
@@ -130,3 +126,128 @@ def test_a_change_to_a_manifest_block_makes_the_evidence_stale(project: Path) ->
 def hash_of(root: Path) -> str:
     project = Project.load(root)
     return inputs_hash(project, find_migration(project, "RET-001"))
+
+
+# --- `verified` (SPEC 9: "verify (V1 to V14) green, evidence committed") --------------------------
+
+NOW = datetime(2026, 12, 24, 1, tzinfo=UTC)
+ALL_GREEN = dict.fromkeys(ORDER, "pass")
+
+
+@pytest.fixture
+def implemented(project: Path, monkeypatch: pytest.MonkeyPatch) -> GitRepo:
+    """The example at `implemented` in a Git repository; nothing says yet that verify ran."""
+    isolate(monkeypatch)
+    put_at_state(project, "implemented")
+    repo = GitRepo(project)
+    repo.git("init", "-q", "-b", "main", "--template=")
+    repo.commit()
+    return repo
+
+
+def with_evidence(repo: GitRepo, statuses: dict[str, str]) -> None:
+    current_evidence(repo.root, statuses)
+    repo.commit()
+
+
+def test_verified_is_no_longer_a_criterion_nobody_checks() -> None:
+    assert "verified" not in PENDING
+
+
+def test_a_green_run_of_every_step_in_git_opens_verified(implemented: GitRepo) -> None:
+    with_evidence(implemented, ALL_GREEN)
+    assert reasons(implemented.root, "verified") == []
+
+
+@pytest.mark.parametrize("step", ORDER)
+def test_a_skipped_step_keeps_verified_closed_and_is_named(implemented: GitRepo, step: str) -> None:
+    """A step that did not run is no proof, whichever it is."""
+    with_evidence(implemented, {**ALL_GREEN, step: "skipped"})
+    (reason,) = reasons(implemented.root, "verified")
+    named = reason.replace(",", " ").replace("`", " ").replace(".", " ").split()
+    assert step in named, reason
+
+
+@pytest.mark.parametrize("step", ["V5b", "V9", "V10", "V12", "V14"])
+def test_a_failed_or_missing_step_keeps_verified_closed(implemented: GitRepo, step: str) -> None:
+    with_evidence(implemented, {**ALL_GREEN, step: "fail"})
+    assert step in "\n".join(reasons(implemented.root, "verified"))
+    with_evidence(implemented, {name: "pass" for name in ORDER if name != step})
+    assert step in "\n".join(reasons(implemented.root, "verified"))
+
+
+def test_the_evidence_of_implemented_is_not_enough_for_verified(implemented: GitRepo) -> None:
+    with_evidence(implemented, dict.fromkeys(REQUIRED, "pass"))
+    assert reasons(implemented.root, "verified")
+
+
+def test_stale_evidence_keeps_verified_closed(implemented: GitRepo) -> None:
+    with_evidence(implemented, ALL_GREEN)
+    implemented.edit(MANIFEST, "priority: high", "priority: low")
+    implemented.commit()
+    assert about_verify(reasons(implemented.root, "verified"))
+
+
+def test_evidence_that_is_not_committed_keeps_verified_closed(implemented: GitRepo) -> None:
+    """The approver of G3 reads what is in Git, not what is on the disk of an agent."""
+    current_evidence(implemented.root, ALL_GREEN)
+    (reason,) = reasons(implemented.root, "verified")
+    assert "evidence" in reason
+    assert "commit" in reason
+    implemented.commit()
+    assert reasons(implemented.root, "verified") == []
+    implemented.write(f"{FOLDER}/evidence/parity.md", "a new file that nobody committed\n")
+    assert "commit" in "\n".join(reasons(implemented.root, "verified"))
+
+
+def test_a_change_elsewhere_that_is_not_committed_does_not_matter(implemented: GitRepo) -> None:
+    with_evidence(implemented, ALL_GREEN)
+    implemented.write("notes.md", "not part of the migration\n")
+    assert reasons(implemented.root, "verified") == []
+
+
+def test_without_git_the_evidence_is_not_committed(project: Path) -> None:
+    put_at_state(project, "implemented")
+    current_evidence(project, ALL_GREEN)
+    assert "commit" in "\n".join(reasons(project, "verified"))
+
+
+def test_g3_stays_in_front_of_verified(implemented: GitRepo) -> None:
+    with_evidence(implemented, ALL_GREEN)
+    project = Project.load(implemented.root)
+    manifest = find_migration(project, "RET-001")
+    asked: list[str] = []
+
+    def closed(_: object, __: object, gate: str) -> str:
+        asked.append(gate)
+        return "G3 is not signed"
+
+    assert blockers(project, manifest, "verified", gates=closed) == ["G3 is not signed"]
+    assert asked == ["G3"]
+
+
+def test_an_agent_never_enters_verified(implemented: GitRepo) -> None:
+    """Not even with green evidence in Git and an open gate."""
+    with_evidence(implemented, ALL_GREEN)
+    before = (implemented.root / MANIFEST).read_bytes()
+    with pytest.raises(CheckFailedError, match="agent"):
+        set_state(
+            implemented.root,
+            "RET-001",
+            "verified",
+            by="agent:claude",
+            note=None,
+            now=NOW,
+            gates=lambda *_: None,
+        )
+    assert (implemented.root / MANIFEST).read_bytes() == before
+    set_state(
+        implemented.root,
+        "RET-001",
+        "verified",
+        by="retail-owner@example.com",
+        note=None,
+        now=NOW,
+        gates=lambda *_: None,
+    )
+    assert b"status: verified" in (implemented.root / MANIFEST).read_bytes()

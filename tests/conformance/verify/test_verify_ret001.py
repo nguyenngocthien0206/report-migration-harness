@@ -27,12 +27,12 @@ from verify_support import (
     LATER,
     MART_SQL,
     MIGRATION,
-    OWNERS,
     SANDBOX,
     SELECTED,
     TRANSFORM_BINDINGS,
     assert_parity_green,
     assert_v8_passed,
+    assert_v10_to_v12_passed,
     columns,
     copy,
     dev_state,
@@ -198,21 +198,15 @@ def test_v9_passes_with_each_transform_binding(runs: Results[str, Any], binding:
 
 
 @pytest.mark.parametrize("binding", TRANSFORM_BINDINGS)
-def test_steps_of_other_problems_stay_skipped_and_v13_and_v14_pass(
-    runs: Results[str, Any], binding: str
-) -> None:
+def test_v10_to_v14_pass_with_each_transform_binding(runs: Results[str, Any], binding: str) -> None:
     found = run_of(runs, f"all-{binding}")
     data = evidence(found.project, found.done)
-    for step, owner in OWNERS.items():
-        assert steps(data)[step]["status"] == "skipped", step
-        assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
+    assert_v10_to_v12_passed(data)
     # V13 runs since `reconciliation`, on the mart that this transform binding built.
-    assert "V13" not in OWNERS
     assert steps(data)["V13"]["status"] == "pass", steps(data)["V13"]
     levels = {item["level"] for item in data["reconciliation"]["recons"]}
     assert {"L0", "L1"} <= levels
     # V14 runs since `report-layer`: the report against the marts and against the old workbook.
-    assert "V14" not in OWNERS
     assert (steps(data)["V14"]["status"], steps(data)["V14"]["findings"]) == ("pass", [])
     assert_v8_passed(found.project.root, data)
 
