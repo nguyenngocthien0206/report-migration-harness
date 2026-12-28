@@ -16,7 +16,7 @@ from harness.core.oracle import file_digest
 from harness.core.parity.spec import resolve
 from harness.core.project import Artifact, Project, files_of
 from harness.core.registry import discover_bindings, is_installed, load
-from harness.core.report.coverage import source_file, split_address, uncovered
+from harness.core.report.coverage import column_letters, source_file, split_address, uncovered
 from harness.core.report.parity import (
     Address,
     Comparison,
@@ -100,7 +100,7 @@ def _bindings(step: StepResult, config: ProjectConfig) -> list[str]:
     """The full report bindings of `harness.yaml`; two must be there (SPEC 11, D-036)."""
     infos = {info.name: info for info in discover_bindings("report")}
     found = []
-    for name in config.bindings.report.default:
+    for name in dict.fromkeys(config.bindings.report.default):
         info = infos.get(name)
         if info is None or info.target_status != "full":
             continue
@@ -159,35 +159,74 @@ class _Workbooks:
             return {}  # the comparison of the entry says so
         return {at: str(name) for at, name in enumerate(rows[0], area[0]) if name is not None}
 
-    def cells(
-        self, entry: ReportParity, hidden: frozenset[str]
-    ) -> tuple[dict[Address, Any], list[str]]:
-        """The saved values of an entry, and the columns of its range that nobody compares."""
+    def cells(self, entry: ReportParity, hidden: frozenset[str]) -> dict[Address, Any]:
+        """The saved values of an entry."""
         if entry.pivot is not None:
             shown = self.reader.pivot_values(entry.workbook, entry.pivot, entry.sheet)
-            return pivot_cells(entry, shown, hidden), []
+            return pivot_cells(entry, shown, hidden)
         assert entry.range is not None  # noqa: S101 - the model asks for one of both
         rows = self.reader.values(entry.workbook, entry.range.sheet, entry.range.area)
         found = range_cells(entry, rows, hidden)
-        self._check_end(entry, [str(name) for name in rows[0]])
+        used = self._used(entry)
+        self._check_columns(entry, used)
+        self._check_end(entry, [str(name) for name in rows[0]], used)
         return found
 
-    def _check_end(self, entry: ReportParity, header: Sequence[str]) -> None:
+    def _used(self, entry: ReportParity) -> tuple[int, int, int, int]:
+        """The first column and row and the last ones of the sheet of a range."""
+        assert entry.range is not None  # noqa: S101 - `cells` checked it
+        areas = [
+            split_address(text)[1]
+            for text in (
+                entry.range.area,
+                *(
+                    str(item.get("used_range"))
+                    for bundle in self.bundles
+                    if source_file(bundle)[0] == entry.workbook
+                    for item in bundle.get("sheets") or []
+                    if item.get("name") == entry.range.sheet
+                ),
+            )
+        ]
+        left, top, right, bottom = zip(*(area for area in areas if area), strict=True)
+        return min(left), min(top), max(right), max(bottom)
+
+    def _check_columns(self, entry: ReportParity, used: tuple[int, int, int, int]) -> None:
+        """Refuse a named column of the sheet that nobody compares and nobody explains."""
+        assert entry.range is not None  # noqa: S101 - `cells` checked it
+        sheet, (_, area) = entry.range.sheet, split_address(entry.range.area)
+        assert area is not None  # noqa: S101 - the model checks the form
+        whole = f"{column_letters(used[0])}{area[1]}:{column_letters(used[2])}{area[1]}"
+        (row,) = self.reader.values(entry.workbook, sheet, whole)
+        names = [str(name) for name in row if name not in (None, "")]
+        others = {
+            name
+            for item in self.entries
+            if item.range and item.workbook == entry.workbook and item.range.sheet == sheet
+            for name in (*item.keys, *item.values)
+        }
+        if unknown := sorted(set(entry.omitted) - set(names)):
+            raise CheckFailedError(
+                f"`report_parity` `{entry.name}`: `omitted` names `{unknown[0]}`, which is no "
+                f"column of `{sheet}`."
+            )
+        if left := [name for name in names if name not in others and name not in entry.omitted]:
+            raise CheckFailedError(
+                f"`report_parity` `{entry.name}`: nobody compares the column `{left[0]}` of "
+                f"`{sheet}`. Compare it, or give the reason in `omitted`."
+            )
+
+    def _check_end(
+        self, entry: ReportParity, header: Sequence[str], used: tuple[int, int, int, int]
+    ) -> None:
         """Refuse a range that stops above more values, unless another entry compares those."""
         assert entry.range is not None  # noqa: S101 - `cells` checked it
         sheet = entry.range.sheet
         _, area = split_address(entry.range.area)
-        ends = [
-            split_address(str(item.get("used_range")))[1]
-            for bundle in self.bundles
-            if source_file(bundle)[0] == entry.workbook
-            for item in bundle.get("sheets") or []
-            if item.get("name") == sheet
-        ]
-        if area is None or not ends or ends[0] is None or ends[0][3] <= area[3]:
+        if area is None or used[3] <= area[3]:
             return
         left, right = re.findall("[A-Z]+", entry.range.area)
-        first, last = area[3] + 1, ends[0][3]
+        first, last = area[3] + 1, used[3]
         others = [
             split_address(item.range.area)[1]
             for item in self.entries
@@ -222,7 +261,7 @@ def _compared(
         return None  # the coverage says so
     try:
         job, results = reports.get(entry.report, entry.parameters)
-        cells, left = old.cells(entry, job.hidden)
+        cells = old.cells(entry, job.hidden)
         view = results.views.get(entry.block)
         if view is None or view.type in ("text", "kpi"):
             known = ", ".join(b.path for b in job.blocks if b.spec.type not in ("text", "kpi"))
@@ -240,9 +279,7 @@ def _compared(
     except (CheckFailedError, ConfigError) as error:
         step.add(_finding("V14/entry", str(error), HINT_ENTRY, where))
         return None
-    if left:
-        listed = ", ".join(f"`{name}`" for name in left)
-        result.notes.append(f"Not compared: {listed}; see their dispositions in `presentation`.")
+    result.notes += [f"`{name}` is not compared: {why}" for name, why in entry.omitted.items()]
     if not result.compared:
         message = f"`{entry.name}` compares nothing."
         step.add(_finding("V14/entry", message, HINT_ENTRY, where))

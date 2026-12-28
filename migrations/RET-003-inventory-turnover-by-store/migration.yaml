@@ -129,6 +129,8 @@ report_parity:
     CogsVND: cost_of_goods_sold
     AvgInventoryVND: average_inventory_value
     Turnover: inventory_turnover
+  omitted:
+    StoreStatus: Always OPEN, because the macro deletes closed stores
 distribution:
 - id: RET-003#dist-1
   who_ran: role:supply_analyst

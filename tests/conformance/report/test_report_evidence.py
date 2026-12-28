@@ -8,12 +8,14 @@ build needs the network for the packages of the lock file; it is the only test h
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+import pyarrow as pa
 import pytest
 from node_support import calls, needs_node, stand_in
 from report_expected import EXPECTED, problems
@@ -378,6 +380,42 @@ def test_node_needs_its_own_npm(tmp_path: Path) -> None:
 def test_a_site_that_was_not_built_has_no_numbers(copied: Rendered) -> None:
     with pytest.raises(CheckFailedError, match="not built"):
         EvidenceBinding().read_built(copied.out)
+
+
+def test_queries_with_one_text_share_their_result(tmp_path: Path) -> None:
+    """Evidence runs a text once and saves it under one name; two datasets may have one text."""
+
+    def twice(spec: Spec) -> None:
+        spec["datasets"] = [
+            {"name": name, "from": PORT, "select": "select quantity from sample_sales"}
+            for name in ("first", "second")
+        ]
+        kpi = {"type": "kpi", "value": "quantity", "aggregation": "sum"}
+        kpi |= {"label_en": "Quantity", "label_vi": "Số lượng"}
+        blocks = [{**kpi, "name": name, "dataset": name} for name in ("first", "second")]
+        spec["pages"] = [{**spec["pages"][0], "blocks": blocks}]
+        spec["parameters"] = []
+        spec["formatting"] = {}
+
+    job, results = on_disk(project_copy(tmp_path / "project", twice))
+    found = render(tmp_path / "project", BINDING, tmp_path / "out", job, results)
+    api = found.out / "build" / "api"
+    (api / "prerendered_queries").mkdir(parents=True)
+    table = pa.table({"quantity": [results.views["overview/first"].cells[((), "quantity")]]})
+    with pa.ipc.new_stream(api / "prerendered_queries" / "one.arrow", table.schema) as stream:
+        stream.write_table(table)
+    folders = []
+    for language in ("vi", "en"):
+        route = f"/{language}/overview".encode()
+        folder = api / hashlib.md5(route, usedforsecurity=False).hexdigest() / "x"
+        folder.mkdir(parents=True)
+        folders.append(folder)
+        (folder / "all-queries.json").write_text('{"block_first_data": "one"}', "utf-8")
+    assert check_outputs(job, results, EvidenceBinding().read_built(found.out), BINDING) == []
+    for folder in folders:
+        (folder / "all-queries.json").write_text('{"data_first_data": "one"}', "utf-8")
+    with pytest.raises(CheckFailedError, match="no result of `block_first`"):
+        EvidenceBinding().read_built(found.out)
 
 
 # --- the build with Node --------------------------------------------------------------------------

@@ -10,7 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from harness.core.artifacts.migration import ReportParity
-from harness.core.report.coverage import split_address, uncovered
+from harness.core.report.coverage import column_letters, split_address, uncovered
 from harness.core.report.parity import compare, pivot_cells
 from harness.core.verify.report import _bindings, _Workbooks
 from harness.core.verify.steps import StepResult
@@ -140,6 +140,9 @@ def test_an_address_is_read_with_its_sheet() -> None:
     assert split_address("tblData") == (None, None)
 
 
+NOTE = {"Note": "A remark of the analyst"}
+
+
 class Reader:
     """A sheet of four rows; the last one is below a range that ends at row 3."""
 
@@ -162,18 +165,54 @@ def workbooks(entries: list[ReportParity], reader: Reader) -> _Workbooks:
 
 def test_a_range_that_stops_too_early_is_refused() -> None:
     """A shorter `area` would hide a row that the new report lost."""
-    short = ranged("A1:C3")
+    short = ranged("A1:C3", omitted=NOTE)
     with pytest.raises(CheckFailedError, match="row 4"):
         workbooks([short], Reader()).cells(short, frozenset())
-    whole = ranged("A1:C4")
-    assert len(workbooks([whole], Reader()).cells(whole, frozenset())[0]) == 3
+    whole = ranged("A1:C4", omitted=NOTE)
+    assert len(workbooks([whole], Reader()).cells(whole, frozenset())) == 3
 
 
 def test_a_note_below_a_range_or_another_entry_there_is_fine() -> None:
-    short = ranged("A1:C3")
+    short = ranged("A1:C3", omitted=NOTE)
     assert workbooks([short], Reader(("Nguồn: kế toán", None, None))).cells(short, frozenset())
     rest = ranged("A4:C4", name="rest")
     assert workbooks([short, rest], Reader()).cells(short, frozenset())
+
+
+@pytest.mark.parametrize("area", ["A1:C4", "A1:B4"])
+def test_a_named_column_that_nobody_compares_is_refused(area: str) -> None:
+    """Also one that a narrower `area` leaves out. A reason in `omitted` is the only way."""
+    values = {"Note": "note"} if area == "A1:B4" else {"Revenue": "revenue"}
+    lost = "Revenue" if area == "A1:B4" else "Note"
+    silent = ranged(area, values=values)
+    with pytest.raises(CheckFailedError, match=f"nobody compares the column `{lost}`"):
+        workbooks([silent], Reader()).cells(silent, frozenset())
+    said = ranged(area, values=values, omitted={lost: "It is on another report"})
+    assert len(workbooks([said], Reader()).cells(said, frozenset())) == 3
+
+
+def test_a_column_may_be_compared_by_another_entry_of_the_sheet() -> None:
+    first, second = ranged(), ranged(name="two", values={"Note": "note"})
+    assert workbooks([first, second], Reader()).cells(first, frozenset())
+    elsewhere = ranged(name="two", sheet="Khac", values={"Note": "note"})
+    with pytest.raises(CheckFailedError, match="Note"):
+        workbooks([first, elsewhere], Reader()).cells(first, frozenset())
+
+
+def test_an_omitted_column_must_be_there_and_not_be_compared() -> None:
+    stale = ranged(omitted={**NOTE, "Gone": "It was there"})
+    with pytest.raises(CheckFailedError, match="`omitted` names `Gone`"):
+        workbooks([stale], Reader()).cells(stale, frozenset())
+    with pytest.raises(ValidationError, match="is compared"):
+        ranged(omitted={"Revenue": "Why not"})
+    with pytest.raises(ValidationError, match="belongs to a `range`"):
+        entry(omitted=NOTE)
+
+
+@pytest.mark.parametrize(("number", "letters"), [(1, "A"), (26, "Z"), (27, "AA"), (703, "AAA")])
+def test_a_column_number_has_letters(number: int, letters: str) -> None:
+    assert column_letters(number) == letters
+    assert split_address(f"{letters}1") == (None, (number, 1, number, 1))
 
 
 # --- the manifest and the bindings ----------------------------------------------------------------
@@ -191,9 +230,18 @@ def test_a_comparison_that_does_not_gate_says_why() -> None:
     assert entry(gating=False, reason="Saved before the last load").reason
 
 
-@pytest.mark.parametrize(("names", "problems"), [(["excel", "evidence"], 0), (["excel"], 1)])
+@pytest.mark.parametrize(
+    ("names", "problems"),
+    [
+        (["excel", "evidence"], 0),
+        (["excel"], 1),
+        (["excel", "excel"], 1),
+        (["excel", "lightdash"], 1),
+    ],
+)
 def test_v14_needs_two_report_bindings(names: list[str], problems: int) -> None:
     step = StepResult("V14")
     config: Any = SimpleNamespace(bindings=SimpleNamespace(report=SimpleNamespace(default=names)))
-    assert _bindings(step, config) == names
+    full = [name for name in ("excel", "evidence") if name in names]
+    assert _bindings(step, config) == full
     assert [item.rule for item in step.findings] == ["V14/binding"] * problems

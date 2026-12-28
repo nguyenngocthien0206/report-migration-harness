@@ -151,6 +151,8 @@ report_parity:
     RevenueVND: attributed_revenue
     SpendVND: spend
     ROAS: roas
+  omitted:
+    SpendMonth: One month for every row; it is the parameter `report_month` of the report
 distribution:
 - id: MKT-001#dist-1
   who_ran: role:marketing_analyst

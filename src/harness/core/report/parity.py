@@ -102,8 +102,8 @@ def _check_names(entry: ReportParity, what: str, there: set[str], mapped: set[st
 
 def range_cells(
     entry: ReportParity, rows: Sequence[Sequence[Any]], hidden: Set[str] = frozenset()
-) -> tuple[dict[Address, Any], list[str]]:
-    """Return the saved values of a range by their place, and the columns nobody compares."""
+) -> dict[Address, Any]:
+    """Return the saved values of a range by their place."""
     first = ["" if name is None else str(name) for name in rows[0]] if rows else []
     header = [name for name in first if name]
     mapped = {**entry.keys, **entry.values}
@@ -125,7 +125,7 @@ def range_cells(
                     f"{cell_name((where, new), hidden)}. Add a key."
                 )
             found[(where, new)] = row[at[old]]
-    return found, [name for name in header if name not in mapped]
+    return found
 
 
 def report_cells(

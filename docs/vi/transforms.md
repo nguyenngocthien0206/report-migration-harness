@@ -332,6 +332,7 @@ report_parity:
 - Khi không có pivot, `range: {sheet: Data, area: "A1:E3"}` chỉ ra vùng ô. Dòng đầu là tên cột.
 - Khi hai sheet có pivot trùng tên, `sheet` cho biết là pivot nào.
 - Mỗi pivot, cột công thức, cột được vẽ trên biểu đồ và workbook của migration đều cần một mục, và vùng ô không được dừng khi bên dưới vẫn còn số. Thiếu gì cũng là lỗi.
+- Sheet nào có `range` thì mọi cột có tên đều phải được so. Cột không so thì ghi lý do vào `omitted: {StoreStatus: Always OPEN}`; evidence sẽ hiện lý do đó. Sheet chỉ có giá trị thường mà không mục nào, pivot nào hay biểu đồ nào đọc thì không bị báo.
 - So cả hai chiều: dòng chỉ có ở báo cáo mới cũng là sai lệch.
 - Số được so ở 15 chữ số, đúng mức Excel lưu. Cho phép lệch một đơn vị ở chữ số cuối, vì hai engine cộng theo thứ tự khác nhau. Tolerance duy nhất là của khối `parity` đã ký.
 - Có sai lệch thì bước này đỏ. Owner có thể đặt `gating: false` kèm `reason` khi workbook được lưu ở một ngày khác; lúc đó chỉ còn là cảnh báo, và evidence ghi rõ lý do.

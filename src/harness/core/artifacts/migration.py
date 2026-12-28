@@ -261,8 +261,9 @@ class ReportParity(Model):
     """Numbers that users saw in a workbook, against a block of the new report (V14, Q-130).
 
     `keys` and `values` lead from a column or pivot field of the workbook to a field of the block.
-    `sheet` is that of the pivot, for a workbook with two pivots of one name. A comparison that does
-    not gate needs a `reason`.
+    `sheet` is that of the pivot, for a workbook with two pivots of one name. `omitted` gives the
+    reason for each named column of the sheet that is not compared. A comparison that does not gate
+    needs a `reason`.
     """
 
     name: Identifier
@@ -275,6 +276,7 @@ class ReportParity(Model):
     parameters: dict[Identifier, JsonValue] = {}
     keys: Annotated[dict[Text, Identifier], Field(min_length=1)]
     values: Annotated[dict[Text, Identifier], Field(min_length=1)]
+    omitted: dict[Text, Text] = {}
     gating: bool = True
     reason: Text | None = None
 
@@ -284,6 +286,10 @@ class ReportParity(Model):
             raise ValueError("give exactly one of `pivot` and `range`")
         if self.sheet is not None and self.pivot is None:
             raise ValueError("`sheet` belongs to a `pivot`; a range names its own")
+        if self.omitted and self.range is None:
+            raise ValueError("`omitted` belongs to a `range`; a pivot is compared as a whole")
+        if both := sorted(set(self.omitted) & {*self.keys, *self.values}):
+            raise ValueError(f"`{both[0]}` is compared and in `omitted`")
         if not self.gating and self.reason is None:
             raise ValueError("`gating: false` needs a `reason`")
         return self

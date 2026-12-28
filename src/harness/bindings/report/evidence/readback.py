@@ -31,7 +31,8 @@ TAGS = {
     "chart": "(?:BarChart|LineChart|AreaChart|ScatterPlot|Pie)",
 }
 
-type Runner = Callable[[Path, str, str], list[dict[str, Any]]]  # page file, query name, its SQL
+# The page file, the SQL of a query, and the names of the queries on the page with that SQL.
+type Runner = Callable[[Path, tuple[str, ...], str], list[dict[str, Any]]]
 
 
 def read_pages(
@@ -39,10 +40,10 @@ def read_pages(
 ) -> list[ReportOutput]:
     """Read every page. Without a database only the names are checked, and no number is read."""
     if database is None:
-        return read_all(out, {}, lambda page, name, sql: [])
+        return read_all(out, {}, lambda page, names, sql: [])
     engine = open_database("report", f"duckdb:///{database}", "duckdb")
 
-    def run(page: Path, name: str, sql: str) -> list[dict[str, Any]]:
+    def run(page: Path, names: tuple[str, ...], sql: str) -> list[dict[str, Any]]:
         found = engine.query(sql, max_rows=MAX_ROWS)
         return [dict(zip(found.columns, row, strict=True)) for row in found.rows]
 
@@ -141,7 +142,9 @@ def _blocks(page: Path, text: str, queries: Mapping[str, str], run: Runner) -> I
         query = _attribute(tag[0], "data")
         if query not in queries:
             raise ValueError(f"`{page_name}/{name}` shows the query `{query}`, which is missing.")
-        rows = run(page, query, queries[query])
+        sql = queries[query]
+        same = (query, *(name for name, text in queries.items() if text == sql and name != query))
+        rows = run(page, same, sql)
         yield ShownBlock(
             page_name, name, kind, _cells(kind, tag[0], rows), labels=_labels(kind, tag[0])
         )

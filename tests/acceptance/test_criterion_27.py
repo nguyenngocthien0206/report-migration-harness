@@ -31,6 +31,7 @@ sys.path[:0] = [
 from criterion_27_support import Sheets, golden, sheets_of  # noqa: E402
 from estate_support import built  # noqa: E402
 from marketing_answers import campaign_rows, channel_rows, order_rows  # noqa: E402
+from office_support import converted, needs_soffice  # noqa: E402
 from report_support import (  # noqa: E402
     DATABASE,
     Rendered,
@@ -280,6 +281,20 @@ def test_every_binding_renders_the_report(binding: str, migration: str, home: Pa
         assert item.files
         assert all((item.out / path).is_file() for path in item.files)
         assert item.validate() == []
+
+
+@needs_soffice
+def test_the_excel_report_of_ret_001_opens_without_errors(home: Path, tmp_path: Path) -> None:
+    """LibreOffice opens both files and saves them again with every number that people saw."""
+    (item,) = rendered(home, "RET-001", "excel")
+    old = OLD["RET-001"]
+    files = [item.out / path for path in item.files if path.suffix == ".xlsx"]
+    assert len(files) == 2
+    for file in converted(files, tmp_path):
+        sheets = sheets_of([file])
+        for row in golden(ROOT, "RET-001", old.case):
+            for name, near in old.numbers.items():
+                assert sheets.shows([row[key] for key in old.keys], row[name], near), (row, name)
 
 
 @pytest.mark.parametrize("migration", IDS)

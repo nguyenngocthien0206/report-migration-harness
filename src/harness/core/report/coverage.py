@@ -104,6 +104,15 @@ def split_address(text: str) -> tuple[str | None, tuple[int, int, int, int] | No
     return name or None, (left, top, right, bottom)
 
 
+def column_letters(number: int) -> str:
+    """Return the letters of a column by its number on the sheet, from 1."""
+    letters = ""
+    while number:
+        number, rest = divmod(number - 1, 26)
+        letters = chr(ord("A") + rest) + letters
+    return letters
+
+
 def _number(letters: str) -> int:
     number = 0
     for letter in letters:

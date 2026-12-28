@@ -332,6 +332,7 @@ report_parity:
 - Without a pivot, `range: {sheet: Data, area: "A1:E3"}` names the cells. The first row holds the column names.
 - When two sheets have a pivot of one name, `sheet` says which one.
 - Every pivot, formula column, charted column and workbook of the migration needs an entry, and a range may not stop above more values. Anything missing fails.
+- A sheet with a `range` must have every named column compared. Give the reason for any other one in `omitted: {StoreStatus: Always OPEN}`; the evidence shows it. A sheet of plain values that no entry, pivot or chart reads is not reported.
 - Both ways count: a row that only the new report shows is a difference too.
 - Values are compared at 15 digits, as Excel keeps them. One unit of the last digit is allowed, because two engines add in another order. The only tolerances are those of the signed `parity` block.
 - A difference fails the step. The owner may set `gating: false` with a `reason` when the workbook was saved at another date; it is then a warning, and the evidence shows the reason.

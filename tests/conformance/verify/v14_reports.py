@@ -170,6 +170,7 @@ def turnover(name: str, more: str = "", *, totals: bool = False) -> Report:
             "range": {"sheet": "Bao cao", "area": "A1:F8"},
             "keys": {"StoreCode": "store_code"},
             "values": dict(zip(("CogsVND", "AvgInventoryVND", "Turnover"), TURNOVER, strict=True)),
+            "omitted": {"StoreName": "It follows the code", "StoreStatus": "Always OPEN"},
         },
         parameters=[{"name": "quarter", "type": "date", "default": "2026-01-01"}],
         chosen={"quarter": "2026-04-01"},

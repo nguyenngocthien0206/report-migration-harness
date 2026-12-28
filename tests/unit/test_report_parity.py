@@ -110,7 +110,7 @@ def test_a_total_that_only_the_new_report_shows_is_allowed() -> None:
 def test_a_row_that_people_saw_without_a_number_is_a_row() -> None:
     """Return on ad spend is empty without spend; the campaign still has its line."""
     entry_of_a_range = ranged()
-    old, _ = range_cells(entry_of_a_range, [["Store", "Revenue"], ["Hà Nội", 5], ["Đà Nẵng", None]])
+    old = range_cells(entry_of_a_range, [["Store", "Revenue"], ["Hà Nội", 5], ["Đà Nẵng", None]])
     there = cell(5, store="Hà Nội") | cell(None, store="Đà Nẵng")
     assert compare(entry_of_a_range, old, there, {}).differences == []
     assert len(compare(entry_of_a_range, old, cell(5, store="Hà Nội"), {}).differences) == 1
@@ -178,16 +178,13 @@ SHEET: list[list[Any]] = [
 
 
 def test_a_range_is_read_by_its_first_row() -> None:
-    found, left = range_cells(ranged(keys={"Store": "store", "Day": "sold_on"}), SHEET)
+    found = range_cells(ranged(keys={"Store": "store", "Day": "sold_on"}), SHEET)
     assert found == cell(5, **HANOI) | cell(None, **DANANG)
-    assert left == ["Note"]
 
 
 def test_an_empty_heading_does_not_move_the_columns_after_it() -> None:
     rows: list[list[Any]] = [["Store", None, "Revenue", "Note"], ["Hà Nội", 1, 5, "x"]]
-    found, left = range_cells(ranged(), rows)
-    assert found == cell(5, store="Hà Nội")
-    assert left == ["Note"]
+    assert range_cells(ranged(), rows) == cell(5, store="Hà Nội")
 
 
 def test_a_range_without_a_mapped_column_is_refused() -> None:
