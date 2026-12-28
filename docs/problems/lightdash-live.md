@@ -23,6 +23,8 @@ A file can follow the schema and still name a field that the dbt project does no
 
 ## Notes
 - Split from `report-layer` on 2026-12-27 (owner): SPEC 24 criterion 27 asks for the YAML only.
+- The binding writes the metadata of each mart as a properties file of its own (`dbt/<model>.yml`) and the parameters as `lightdash.config.yml`. A dbt model may have one properties file only, and the `dbt` transform binding writes one too, so the two must be merged here.
+- To check on a server first: a chart filter on a hidden boolean dimension, parameters inside that dimension, and the totals of a ratio metric (Q-135).
 
 ## Log
 <!-- newest first: date, what changed, what is left -->

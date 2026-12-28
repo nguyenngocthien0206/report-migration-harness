@@ -48,6 +48,7 @@ The harness is built by solving problems, not by following numbered milestones. 
 | [`agent-runtime`](agent-runtime.md) | An agent cannot run a migration end to end safely | `parity`, `signoff`, `industry-packs` | open |
 | [`report-layer`](report-layer.md) | Rebuilt reports would be hand-made in a BI tool and impossible to verify | `semantic-layer`, `excel-logic-extraction`, `telco-pack`, `marketing-pack` | in-progress |
 | [`lightdash-live`](lightdash-live.md) | Nobody knows whether Lightdash accepts the files that the harness renders | `report-layer` | open |
+| [`evidence-successor`](evidence-successor.md) | The Evidence binding is pinned to a version that nobody develops any more | `report-layer` | open |
 | [`deliveries`](deliveries.md) | People who received the old Excel files would silently stop getting them | `report-layer` | open |
 | [`uat-and-environments`](uat-and-environments.md) | There is no safe path from dev to production | `signoff`, `parity` | open |
 | [`monitoring-and-alerting`](monitoring-and-alerting.md) | Nobody notices when a migrated pipeline breaks | `reconciliation` | open |
