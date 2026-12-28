@@ -16,7 +16,7 @@ from rich.console import Console
 from rich.table import Table
 
 from harness import __version__
-from harness.cli_agent import mcp_app
+from harness.cli_agent import agent_app, mcp_app
 from harness.cli_common import (
     JsonOption,
     RootOption,
@@ -316,6 +316,7 @@ app.add_typer(standards_app, name="standards")
 app.command("verify")(verify)
 app.add_typer(workbook_app, name="workbook")
 app.add_typer(mcp_app, name="mcp")
+app.add_typer(agent_app, name="agent")
 
 
 if __name__ == "__main__":

@@ -30,6 +30,16 @@ def _git(root: Path, *args: str, stdin: bytes | None = None) -> bytes:
     return result.stdout
 
 
+def run_git(root: Path, *args: str) -> bytes:
+    """Run a Git command that changes a repository, and return what it prints.
+
+    Nothing of the harness pushes: that is for a human.
+    """
+    if "push" in args:
+        raise ConfigError("The harness never pushes.")
+    return _git(root, *args)
+
+
 def _names(output: bytes) -> list[str]:
     return [name.decode("utf-8", "surrogateescape") for name in output.split(b"\0") if name]
 
