@@ -198,7 +198,7 @@ def test_v9_passes_with_each_transform_binding(runs: Results[str, Any], binding:
 
 
 @pytest.mark.parametrize("binding", TRANSFORM_BINDINGS)
-def test_steps_of_other_problems_stay_skipped_and_v13_passes(
+def test_steps_of_other_problems_stay_skipped_and_v13_and_v14_pass(
     runs: Results[str, Any], binding: str
 ) -> None:
     found = run_of(runs, f"all-{binding}")
@@ -211,6 +211,9 @@ def test_steps_of_other_problems_stay_skipped_and_v13_passes(
     assert steps(data)["V13"]["status"] == "pass", steps(data)["V13"]
     levels = {item["level"] for item in data["reconciliation"]["recons"]}
     assert {"L0", "L1"} <= levels
+    # V14 runs since `report-layer`: the report against the marts and against the old workbook.
+    assert "V14" not in OWNERS
+    assert (steps(data)["V14"]["status"], steps(data)["V14"]["findings"]) == ("pass", [])
     assert_v8_passed(found.project.root, data)
 
 

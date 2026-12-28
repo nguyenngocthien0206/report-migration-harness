@@ -253,7 +253,7 @@ def test_analyzed_needs_its_documents(project: Path, file: str, word: str) -> No
 # checked since `verify-pipeline` (tests/unit/test_lifecycle_verify.py), `ingestion_ready` since
 # `reconciliation` (tests/unit/test_recon_lifecycle.py).
 NOT_YET = {
-    "verified": ("implemented", ("agent-runtime", "report-layer")),
+    "verified": ("implemented", ("agent-runtime",)),
     "uat": ("verified", ("uat-and-environments",)),
     "approved": ("uat", ("uat-and-environments",)),
     "shadow": ("approved", ("uat-and-environments",)),

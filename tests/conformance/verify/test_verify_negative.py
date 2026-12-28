@@ -210,11 +210,14 @@ def invalid_accepted_difference(project: Project) -> Done:
 
 
 def unknown_parity_measure(project: Project) -> Done:
-    """The parity spec names a measure that the oracle result set does not have."""
+    """The parity spec names a measure that the oracle result set does not have.
+
+    The right one stays: without it PRS-001 stops the run at V1, because nobody compares its column.
+    """
 
     def change(manifest: Any) -> None:
         measures = manifest["parity"]["measures"]
-        measures["GrossRevenueX"] = measures.pop("NetRevenueRaw")
+        measures["GrossRevenueX"] = dict(measures["NetRevenueRaw"])
 
     project.edit(MANIFEST, change)
     return verify(project)
@@ -475,8 +478,9 @@ def test_default_steps_run_v1_to_v9_and_v13_and_name_the_owner_of_each_later_ste
 
     Changed on purpose by the problem `parity`: V9 was skipped with a note naming `parity`; by
     `semantic-layer`: V8 was skipped with a note naming `semantic-layer`; by `reconciliation`: V13
-    was skipped with a note naming `reconciliation`; and by `industry-packs`: V8 was skipped because
-    no mart column of the root named a metric.
+    was skipped with a note naming `reconciliation`; by `industry-packs`: V8 was skipped because
+    no mart column of the root named a metric; and by `report-layer`: V14 was skipped with a note
+    naming `report-layer`.
     """
     found = outcomes["secret"]
     data = evidence(found.project, found.done)
@@ -487,6 +491,8 @@ def test_default_steps_run_v1_to_v9_and_v13_and_name_the_owner_of_each_later_ste
     assert "V8" not in OWNERS
     assert "V13" not in OWNERS
     assert steps(data)["V13"]["status"] == "pass", steps(data)["V13"]
+    assert "V14" not in OWNERS
+    assert steps(data)["V14"]["status"] == "pass", steps(data)["V14"]
     for step, owner in OWNERS.items():
         assert steps(data)[step]["status"] == "skipped"
         assert owner in steps(data)[step]["note"], (step, steps(data)[step]["note"])
@@ -679,9 +685,16 @@ def workbook_entry(data: dict[str, Any], name: str) -> dict[str, Any]:
 def test_a_target_that_differs_from_the_workbook_only_warns(
     outcomes: Results[str, Outcome],
 ) -> None:
+    """V9 warns, because its oracle is the legacy object.
+
+    Changed on purpose by `report-layer`: the run was green. The new report shows another number
+    than the workbook too, and that is an error of V14 since the owner's decision of 2026-12-27.
+    """
     found = outcomes["workbook differs"]
     data = evidence(found.project, found.done)
-    assert found.done.code == 0, found.done.text
+    assert found.done.code == 1, found.done.text
+    assert [name for name, status in statuses(data).items() if status == "fail"] == ["V14"]
+    assert {f["rule"] for f in findings(data, "V14")} == {"V14/workbook"}
     assert steps(data)["V9"]["status"] == "pass"
     oracle = {c["name"]: c for c in data["parity"]["cases"] if c["oracle_mode"] == "emulated"}
     assert all(case["measure_failures"] == 0 for case in oracle.values()), oracle

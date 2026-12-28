@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "tests" / "conformance" / "report"))
 from report_expected import at  # noqa: E402
 from report_support import EVERY_BLOCK, compiled, faithful, run  # noqa: E402
 
-from harness.core.report.conformance import STRUCTURE, VALUES, check_outputs  # noqa: E402
+from harness.core.report.conformance import MISSING, STRUCTURE, VALUES, check_outputs  # noqa: E402
 from harness.core.report.models import ReportJob, Results  # noqa: E402
 from harness.interfaces import Finding, ReportOutput, ShownBlock, ShownData  # noqa: E402
 
@@ -74,6 +74,33 @@ def findings(made: tuple[ReportJob, Results], tamper: Tamper) -> list[Finding]:
 def test_the_output_of_a_right_binding_has_no_finding(made: tuple[ReportJob, Results]) -> None:
     job, results = made
     assert check_outputs(job, results, faithful(job, results), "excel") == []
+
+
+@pytest.mark.parametrize(("partial", "severity"), [(False, "error"), (True, "warning")])
+def test_a_block_that_the_binding_cannot_show_is_named(
+    partial: bool, severity: str, made: tuple[ReportJob, Results]
+) -> None:
+    """Only a binding that renders and is never compared by V14 may leave a block out."""
+    job, results = made
+    reason = "the tool has no cross table."
+
+    def leave_out(block: ShownBlock) -> ShownBlock:
+        return ShownBlock(block.page, block.name, block.type, text="Not here.", missing=reason)
+
+    outputs = [on_block(PIVOT, leave_out)(item) for item in faithful(job, results)]
+    found = check_outputs(job, results, outputs, "excel", partial=partial)
+    assert [(item.rule, item.severity) for item in found] == [(MISSING, severity)] * 2
+    assert all(PIVOT in item.message and reason in item.message for item in found)
+
+
+def test_a_binding_that_only_renders_must_still_show_right_numbers(
+    made: tuple[ReportJob, Results],
+) -> None:
+    job, results = made
+    vietnamese, english = faithful(job, results)
+    wrong = on_cells(PIVOT, lambda cells: cells.clear())(english)
+    found = check_outputs(job, results, [vietnamese, wrong], "excel", partial=True)
+    assert [(item.rule, item.severity) for item in found] == [(VALUES, "error")]
 
 
 def _less(cells: dict[Any, Any], *places: Any) -> None:

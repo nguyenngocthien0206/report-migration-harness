@@ -104,7 +104,7 @@ TYPOS = [
     (DELIVERY, 'replaces_distribution: "', "RET-001#dist-1", "RET-001#dist-9"),
     (
         REPORT,
-        "from: ",
+        "name: revenue\n    from: ",
         "target.retail.revenue-reporting/monthly_net_revenue",
         "target.retail.revenue-reporting/monthly_net_revenu3",
     ),
@@ -157,7 +157,7 @@ TYPOS = [
         "overview",
         "overvew",
     ),
-    (MANIFEST, "ReportMonth: ", "report_month", "report_mnth"),
+    (MANIFEST, "keys: {ReportMonth: ", "report_month", "report_mnth"),
     (MANIFEST, "      column: ", "net_revenue", "net_revenu3"),
     ("waves/wave-1.yaml", "migrations: [", "RET-001", "RET-009"),
     ("standards/waivers.yaml", "rule: ", "NAM-003", "NAM-009"),
