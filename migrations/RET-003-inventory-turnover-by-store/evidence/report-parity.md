@@ -14,4 +14,4 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `bao_cao` | `Vong quay ton kho.xlsm` | `Bao cao!A1:F8` | `overview/by_store` | 28 | 0 | yes |
 
-- `bao_cao`: Not compared: `StoreStatus`; see their dispositions in `presentation`.
+- `bao_cao`: `StoreStatus` is not compared: Always OPEN, because the macro deletes closed stores

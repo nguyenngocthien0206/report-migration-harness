@@ -14,4 +14,4 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `roas_data` | `ROAS.xls` | `Data!A1:H10` | `overview/by_campaign` | 54 | 0 | yes |
 
-- `roas_data`: Not compared: `SpendMonth`; see their dispositions in `presentation`.
+- `roas_data`: `SpendMonth` is not compared: One month for every row; it is the parameter `report_month` of the report
