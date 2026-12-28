@@ -97,7 +97,7 @@ Chi tiết: [Vòng đời](lifecycle.md#verify).
 | `harness report render <report> [--binding B] [--param NAME=VALUE] [--env dev] [--sandbox] [--out DIR] [--root DIR] [--json]` | Ghi báo cáo bằng từng binding vào `build/reports/<report>/<binding>/`. Mặc định: các binding trong `bindings.report`. |
 | `harness report test [<report>...] [--all] [--binding B] [--param NAME=VALUE] [--build] [--env dev] [--sandbox] [--root DIR] [--json]` | Render, đọc lại và so với số đã tính. `--build` dựng luôn trang Evidence, cần Node và mạng. Mã thoát 1 khi có số lệch. |
 
-Xem [Báo cáo](reports.md).
+Xem [Báo cáo](transforms.md#báo-cáo).
 
 ## harness workbook
 

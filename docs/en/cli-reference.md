@@ -97,7 +97,7 @@ Details: [Lifecycle](lifecycle.md#verify).
 | `harness report render <report> [--binding B] [--param NAME=VALUE] [--env dev] [--sandbox] [--out DIR] [--root DIR] [--json]` | Write the report with each binding to `build/reports/<report>/<binding>/`. Default: the bindings of `bindings.report`. |
 | `harness report test [<report>...] [--all] [--binding B] [--param NAME=VALUE] [--build] [--env dev] [--sandbox] [--root DIR] [--json]` | Render, read back and compare with the computed numbers. `--build` also builds the Evidence site, which needs Node and the network. Exit 1 when a number differs. |
 
-See [Reports](reports.md).
+See [Reports](transforms.md#reports).
 
 ## harness workbook
 

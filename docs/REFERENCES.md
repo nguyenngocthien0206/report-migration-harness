@@ -2738,7 +2738,7 @@ Built on 2026-12-28 with Node 22.24.0 on Linux: the reports of RET-001 and RET-0
 - `npm ci --ignore-scripts`, `npm run sources` and `npm run build` work without any install script, and the DuckDB 1.4.2 of the connector reads the database file that DuckDB 1.5 wrote.
 - **The build needs the network.** The DuckDB-WASM of the build loads its Parquet extension from `extensions.duckdb.org`; without a network it waits and does not end. This answers the inference above.
 - The numbers in `all-queries.json` and the Arrow files are those of the pages for the `defaultValue` of each input, so a default is applied when a page is prerendered.
-- Components of a project: a Svelte file in `components/` is found by its name on every page when its module script says `export const evidenceInclude = true` ([ev-custom]). `QueryLoad` of `@evidence-dev/core-components` waits for a query, and `fmt(value, format)` of `@evidence-dev/component-utilities/formatting` formats a value with an Excel format code ([ev-formatting] L247).
+- Components of a project: a Svelte file in `components/` is found by its name on every page when its module script says `export const evidenceInclude = true` (`@evidence-dev/sdk` 4.0.2, [ev-loader] L43 to L71). `QueryLoad`, which `@evidence-dev/core-components` 5.4.2 exports from `dist/atoms/query-load/index.js`, waits for a query, and `fmt(value, format)` of `@evidence-dev/component-utilities/formatting` formats a value with an Excel format code ([ev-formatting] L247).
 
 ### Lightdash 3.556.1: content as code
 - Latest GitHub release: 3.556.1, 2026-12-27 ([ld-release]). The npm package `@lightdash/cli` was already at 3.563.0 a day later, needs Node 24 or later and has a `postinstall` that runs `track.sh` ([ld-cli]). Rendering needs neither.
@@ -2838,7 +2838,7 @@ Retrieved 2026-12-28 from https://docs.lightdash.com/guides/using-parameters.md 
 [ev-textinput]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/ui/core-components/src/lib/atoms/inputs/text/TextInput.svelte
 [ev-daterange]: https://legacy-docs.evidence.dev/components/inputs/date-range
 [ev-deploy]: https://legacy-docs.evidence.dev/deployment/overview
-[ev-custom]: https://legacy-docs.evidence.dev/components/custom/custom-component
+[ev-loader]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/sdk/src/plugins/components/loaders/file-loader.js
 [ev-formatting]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/component-utilities/src/formatting.js
 [ev-ddb-storage]: https://duckdb.org/docs/1.5/internals/storage
 [node-schedule]: https://raw.githubusercontent.com/nodejs/Release/main/schedule.json
