@@ -2672,7 +2672,7 @@ All facts retrieved 2026-12-23 for the `reference-data` problem. Installed: dbt-
 
 ## Report layer: Evidence, Lightdash, openpyxl (Q-028, Q-029)
 
-Retrieved 2026-12-27; the last pages (parts of the Lightdash schemas and types, openpyxl pages) on 2026-12-28. Nothing was installed or run. Web pages and source files were read through a summarizing fetch, so they are cited without line numbers; openpyxl was read from the installed package. "Inference" marks a conclusion no source states; "to be tested" marks a point to measure before relying on it.
+Retrieved 2026-12-27; the last pages (parts of the Lightdash schemas and types, openpyxl pages) on 2026-12-28. Nothing was installed or run for these notes; what a real build showed later is under "Evidence 40.1.8: seen in a real build". Web pages and source files were read through a summarizing fetch, so they are cited without line numbers; openpyxl was read from the installed package. "Inference" marks a conclusion no source states; "to be tested" marks a point to measure before relying on it.
 
 ### Evidence: two products with one name
 - **Evidence Core** was announced on 2026-08-26 ([ev-core]): new Markdoc syntax (`{% line_chart ... /%}`), a standalone CLI binary, live queries and no build step ([ev-migrate]). The `main` branch holds only this product; the repository is not archived and is MIT ([ev-repo]).
@@ -2732,6 +2732,13 @@ Retrieved 2026-12-27; the last pages (parts of the Lightdash schemas and types, 
   - esbuild works without its script when optional dependencies are installed ([esbuild]). The kit script only syncs a project with a `svelte.config.js`; the `svelte-preprocess` script only prints a message. `sqlite3` comes with the SQLite connector (inference), which is not needed.
   - Inference: the flag works for a DuckDB-only project. To be tested.
 - The connector's DuckDB is 1.4.2, older than the harness's 1.5. DuckDB 1.0 to 1.5 write storage version 64 (v1.0.0) by default, and a newer format needs an explicit `STORAGE_VERSION` ([ev-ddb-storage]). Inference: 1.4.2 reads a file of 1.5 written with the default. To be tested.
+
+### Evidence 40.1.8: seen in a real build
+Built on 2026-12-28 with Node 22.24.0 on Linux: the reports of RET-001 and RET-002, with the lock file of the binding.
+- `npm ci --ignore-scripts`, `npm run sources` and `npm run build` work without any install script, and the DuckDB 1.4.2 of the connector reads the database file that DuckDB 1.5 wrote.
+- **The build needs the network.** The DuckDB-WASM of the build loads its Parquet extension from `extensions.duckdb.org`; without a network it waits and does not end. This answers the inference above.
+- The numbers in `all-queries.json` and the Arrow files are those of the pages for the `defaultValue` of each input, so a default is applied when a page is prerendered.
+- Components of a project: a Svelte file in `components/` is found by its name on every page when its module script says `export const evidenceInclude = true` ([ev-custom]). `QueryLoad` of `@evidence-dev/core-components` waits for a query, and `fmt(value, format)` of `@evidence-dev/component-utilities/formatting` formats a value with an Excel format code ([ev-formatting] L247).
 
 ### Lightdash 3.556.1: content as code
 - Latest GitHub release: 3.556.1, 2026-12-27 ([ld-release]). The npm package `@lightdash/cli` was already at 3.563.0 a day later, needs Node 24 or later and has a `postinstall` that runs `track.sh` ([ld-cli]). Rendering needs neither.
@@ -2831,6 +2838,8 @@ Retrieved 2026-12-28 from https://docs.lightdash.com/guides/using-parameters.md 
 [ev-textinput]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/ui/core-components/src/lib/atoms/inputs/text/TextInput.svelte
 [ev-daterange]: https://legacy-docs.evidence.dev/components/inputs/date-range
 [ev-deploy]: https://legacy-docs.evidence.dev/deployment/overview
+[ev-custom]: https://legacy-docs.evidence.dev/components/custom/custom-component
+[ev-formatting]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/component-utilities/src/formatting.js
 [ev-ddb-storage]: https://duckdb.org/docs/1.5/internals/storage
 [node-schedule]: https://raw.githubusercontent.com/nodejs/Release/main/schedule.json
 [esbuild]: https://esbuild.github.io/getting-started/

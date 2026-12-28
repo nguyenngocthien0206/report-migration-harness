@@ -68,7 +68,6 @@ Memory between sessions. Update whenever a problem changes status and before lon
 ## Decisions taken within the spec's freedom
 - 2026-12-27 (owner, plan of `report-layer`): a difference between a new report and the old workbook fails V14 for all 8 migrations, because the demo data does not change; each report is rendered as two workbooks, Vietnamese and English, with the same numbers; Node is installed for the user only, and CI must build the Evidence project.
 - 2026-12-28 (owner, `report-layer`): Evidence stays at the npm release 40.1.8 with a lock file, although new work goes into another product; the risk is in `docs/en/reports.md`, and `evidence-successor` decides what follows.
-- 2026-12-27 (owner, plan of `report-layer`): a number that differs from an old workbook fails V14 for all 8 migrations; every report is written once per language; Node is installed for the user only, and CI must build the Evidence site.
 - 2026-12-28 (`report-layer`): the numbers of a report are added up in Python with Decimal, and SQL only reads the datasets. A binding is compared with another calculation than its own, and V14 compares both with what people saw.
 - 2026-12-28 (`report-layer`): V14 never builds a site, so the evidence is the same on every machine. The build is in the conformance suite and in `harness report test --build` (Q-133).
 - 2026-12-28 (`report-layer`): `report_parity` stays outside the signed oracle, so adding it to the manifests keeps G1 and G2 valid (Q-130).

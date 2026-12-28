@@ -91,10 +91,12 @@ report_parity:
 ```
 
 - Khi không có pivot, `range: {sheet: Data, area: "A1:E3"}` chỉ ra vùng ô. Dòng đầu là tên cột.
-- Mỗi pivot, cột công thức, nguồn của biểu đồ và workbook của migration đều cần một mục. Thiếu là lỗi.
+- Khi hai sheet có pivot trùng tên, `sheet` cho biết là pivot nào.
+- Mỗi pivot, cột công thức, cột được vẽ trên biểu đồ và workbook của migration đều cần một mục, và vùng ô không được dừng khi bên dưới vẫn còn số. Thiếu gì cũng là lỗi.
 - So cả hai chiều: dòng chỉ có ở báo cáo mới cũng là sai lệch.
-- Số được so ở 15 chữ số, đúng mức Excel lưu. Tolerance duy nhất là của khối `parity` đã ký.
-- Có sai lệch thì bước này đỏ. Owner có thể đặt `gating: false` khi workbook được lưu ở một ngày khác; lúc đó chỉ còn là cảnh báo.
+- Số được so ở 15 chữ số, đúng mức Excel lưu. Cho phép lệch một đơn vị ở chữ số cuối, vì hai engine cộng theo thứ tự khác nhau. Tolerance duy nhất là của khối `parity` đã ký.
+- Có sai lệch thì bước này đỏ. Owner có thể đặt `gating: false` kèm `reason` khi workbook được lưu ở một ngày khác; lúc đó chỉ còn là cảnh báo, và evidence ghi rõ lý do.
+- V14 cũng đọc ngược từng báo cáo từ cả hai binding đầy đủ: số, tiêu đề cột và các sheet dữ liệu.
 - Kết quả nằm trong `evidence/report-parity.md`.
 - File `.xls` cần LibreOffice.
 

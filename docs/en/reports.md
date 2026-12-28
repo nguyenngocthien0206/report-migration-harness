@@ -91,10 +91,12 @@ report_parity:
 ```
 
 - Without a pivot, `range: {sheet: Data, area: "A1:E3"}` names the cells. The first row holds the column names.
-- Every pivot, formula column, chart source and workbook of the migration needs an entry. A missing one fails.
+- When two sheets have a pivot of one name, `sheet` says which one.
+- Every pivot, formula column, charted column and workbook of the migration needs an entry, and a range may not stop above more values. Anything missing fails.
 - Both ways count: a row that only the new report shows is a difference too.
-- Values are compared at 15 digits, as Excel keeps them. The only tolerances are those of the signed `parity` block.
-- A difference fails the step. The owner may set `gating: false` when the workbook was saved at another date; it is then a warning.
+- Values are compared at 15 digits, as Excel keeps them. One unit of the last digit is allowed, because two engines add in another order. The only tolerances are those of the signed `parity` block.
+- A difference fails the step. The owner may set `gating: false` with a `reason` when the workbook was saved at another date; it is then a warning, and the evidence shows the reason.
+- V14 also reads every report back from both full bindings: the numbers, the column titles and the data sheets.
 - The result is in `evidence/report-parity.md`.
 - `.xls` files need LibreOffice.
 
