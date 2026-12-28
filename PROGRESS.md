@@ -70,6 +70,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-28 (owner, `report-layer`): Evidence stays at the npm release 40.1.8 with a lock file, although new work goes into another product; the risk is in `docs/en/transforms.md`, and `evidence-successor` decides what follows.
 - 2026-12-28 (`report-layer`): the numbers of a report are added up in Python with Decimal, and SQL only reads the datasets. A binding is compared with another calculation than its own, and V14 compares both with what people saw.
 - 2026-12-28 (`report-layer`): V14 never builds a site, so the evidence is the same on every machine. The build is in the conformance suite and in `harness report test --build` (Q-133).
+- 2026-12-28 (owner, `report-layer`): the eight Excel reports were opened and are fine, the wording in English and Vietnamese is approved, and `StoreStatus` of RET-003 is dropped (SPEC 39): it is always OPEN in the old workbook.
+- 2026-12-28 (`report-layer`): on a sheet that is compared, every named column is compared or has its reason in `omitted` (Q-130), also outside the range. The evidence shows the reasons.
 - 2026-12-28 (`report-layer`): `report_parity` stays outside the signed oracle, so adding it to the manifests keeps G1 and G2 valid (Q-130).
 - 2026-12-28 (`report-layer`): a block that Lightdash cannot show with the same numbers becomes a note on its dashboard and a line in `unsupported.yaml`, never another number (Q-135). None of the 8 demo reports has one.
 - 2026-12-25 (owner, `marketing-pack`): all 14 marketing metric definitions and the rest of the pack are approved. CAC divides media cost by all new customers, with or without an ad, and a customer whom the shop does not know is not new; CPA divides by the orders that a campaign brought; `attributed_revenue` looks back 7 days by default; money converts at the rate of the first day of the month.
@@ -258,6 +260,7 @@ From `report-layer`:
 - `refresh.deliveries` of the 8 reports is empty until `deliveries`.
 - Reports are described in `docs/en/transforms.md`, because SPEC 23 fixes the list of pages. Propose a page of its own in the next change request.
 - V14 needs LibreOffice for MKT-001, whose workbook is an `.xls`.
+- V14 does not report a sheet of plain values that no entry, pivot or chart reads, such as `Ty gia` of MKT-001.
 
 From `marketing-pack`:
 - The draft campaign CP010 has 166 days of spend, 8,379.82 USD, that the legacy report hides and the mart too. The L2 bridge shows it. The owner should look at it (risk in the analysis of MKT-001).
@@ -331,7 +334,7 @@ From `legacy-oracle`:
 
 From `excel-logic-extraction`:
 - The example fixture `evidence/summary.json` of RET-001 keeps the `specified` oracle hash it was verified with; the manifest records the new one after the owner's Q-072 change. G3 binds the summary by hash, so it is not rewritten.
-- PRS-001 enumerates workbook items only; result-set columns, sorting and totals of the object bundle wait for `report-layer` (Q-071).
+- PRS-001 enumerates workbook items, and since `report-layer` the result columns that parity does not use; sorting and totals of the object bundle are not enumerated (Q-071).
 - The goldens were written with LibreOffice 26.2; CI installs 24.2. The MKT-001 golden must be confirmed by the first CI run (`HARNESS_REQUIRE_SOFFICE=1` makes a missing LibreOffice fail there).
 - Wrong transforms named in `covers` are not run yet (`parity`). (Done by `parity` for RET-001.)
 - SPEC 5.4.1 still says `.xlsb` is converted (Q-064, change request).
@@ -425,7 +428,6 @@ From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` holds only `version` and `name` (the org rule-set version for evidence, SPEC 5.10).
 
 From `artifact-validation`, for later problems:
-- `report-layer`: `replaces` in a report spec is not resolved to a workbook.
 - `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only. (Solved by `pack-framework`: PCK-001 compares them both ways.)
 - `provided_at` in the control figure example has the offset +07:00, against D-038. It is an oracle that the business writes, and nothing computes with the time, so `reconciliation` left it. A change of the example needs the owner.
 - `monitoring-and-alerting`: argument names of ODCS `library` checks are not validated, and custom quality engines in a contract could carry tool syntax.
@@ -443,6 +445,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-28, `report-layer`: report specs with bindings `excel`, `evidence` and `lightdash`, `harness report render|test`, V14 against the old workbooks (1,202 numbers equal over eight migrations), RPT-002 and result columns in PRS-001, eight reports, Q-127 to Q-135. spec-guardian passed twice with follow-ups; all fixed with tests or recorded. Full suite 11503 passed, 2 skipped, with the real Evidence build, LibreOffice and the live SQL Server tests. The owner opened the Excel reports and approved the wording. Next: the owner marks it solved, then `/next-problem`.
 - 2026-12-25, `marketing-pack`: `marketing` 1.0.0 with 14 metrics, currency conversion in metrics, `timestamp_add`, `deduplicate` and computed measures in the oracle, V4 for file and API sources; MKT-001 and MKT-002 from source to mart with six wrong transforms, L0 to L2 and L4. The owner signed G1 and G2; both are `implemented`. Full suite after the signatures: 10771 passed, 2 skipped. The owner marked it solved.
 - 2026-12-25, `telco-pack`: `telco` 1.0.0 with 18 metrics, TEL-001 to TEL-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, eight wrong transforms, the daily status that replaces `usp_LoadSubscriberDaily`, V4 for replaced tables, Q-119 and Q-120. spec-guardian passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 10001 passed, 2 skipped, live SQL Server tests included. The last CI part is split in five after it ran into its time limit. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
 - 2026-12-24, `industry-packs`: `retail-ecommerce` 1.0.0 with 18 metrics, RET-001 to RET-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, five new wrong transforms, Q-111 to Q-118. spec-guardian blocked once, then passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 9375 passed, 2 skipped and 3 failed; the 3 compared the run time of V8 and pass since that is left out. The live SQL Server tests are part of it. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
