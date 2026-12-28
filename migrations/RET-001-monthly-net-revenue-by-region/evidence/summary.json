@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "aacbeee8284048ee985c69f7d72aa7fc",
-  "git_sha": "795d9bab7843c630c52edf12707d89eb5f24ad93",
-  "started_at": "2026-12-28T01:23:00Z",
-  "finished_at": "2026-12-28T01:24:33Z",
+  "run_id": "1186ea6510a4443681500926795547ec",
+  "git_sha": "a345120b3179c7461206fbd26e2e02b2781351f1",
+  "started_at": "2026-12-28T03:27:09Z",
+  "finished_at": "2026-12-28T03:28:05Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -85,7 +85,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 9942,
+      "duration_ms": 6700,
       "findings": [],
       "artifacts": []
     },
@@ -93,7 +93,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 216,
+      "duration_ms": 237,
       "findings": [],
       "artifacts": []
     },
@@ -101,7 +101,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 6,
+      "duration_ms": 5,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 6715,
+      "duration_ms": 5861,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 544,
+      "duration_ms": 555,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 27669,
+      "duration_ms": 16581,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 536,
+      "duration_ms": 352,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 223,
+      "duration_ms": 156,
       "findings": [],
       "artifacts": []
     },
@@ -150,7 +150,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 38035,
+      "duration_ms": 17491,
       "findings": [],
       "artifacts": [],
       "note": "retail-ecommerce/net_revenue@1 mixed_tax_rates: mixed_tax_rates: `tax_rate` is 0.08 in a fixture row, but the input has the const 0.1; the case is skipped (D-054). Metrics run through sql_views, metricflow."
@@ -159,7 +159,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 1079,
+      "duration_ms": 587,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -200,7 +200,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 1606,
+      "duration_ms": 1626,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -210,7 +210,7 @@
       "id": "V14",
       "name": "report parity",
       "status": "pass",
-      "duration_ms": 621,
+      "duration_ms": 498,
       "findings": [],
       "artifacts": [
         "evidence/report-parity.md"
