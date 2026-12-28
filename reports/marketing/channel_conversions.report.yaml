@@ -1,0 +1,58 @@
+# MKT-002: replaces "Chuyen doi theo kenh.xlsm" (pivot pvtChannel).
+id: rpt.marketing.channel_conversions
+title_en: Conversions by channel
+title_vi: Chuyển đổi theo kênh
+owner: marketing-owner@example.com
+audience: [group:marketing-managers, group:marketing-analysts]
+replaces: ["inventory/sources/workbooks/Chuyen doi theo kenh.xlsm"]
+parameters:
+  - {name: from_date, type: date, default: "2026-01-01"}
+  - {name: to_date, type: date, default: "2026-06-30"}
+datasets:
+  - name: conversions
+    from: target.marketing.campaign-reporting/channel_conversions_daily
+    select: |
+      select channel, sum(order_count) as order_count, sum(revenue) as revenue
+      from channel_conversions_daily
+      where conversion_date between :from_date and :to_date
+      group by channel
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: pivot
+        name: by_channel
+        dataset: conversions
+        rows: [channel]
+        columns: []
+        values:
+          - {field: order_count, aggregation: sum}
+          - {field: revenue, aggregation: sum}
+        totals: {columns: true}
+      - type: chart
+        name: revenue_chart
+        chart: column
+        dataset: conversions
+        x: channel
+        y: revenue
+        aggregation: sum
+      - type: text
+        name: notes
+        text_en: >-
+          Each order counts once, for the last channel that brought the visitor in the 30 days
+          before it. A direct visit counts only when there was no other channel.
+        text_vi: >-
+          Mỗi đơn chỉ được tính một lần, cho kênh cuối cùng đưa khách đến trong 30 ngày trước khi
+          đặt đơn. Lượt truy cập trực tiếp chỉ được tính khi không có kênh nào khác.
+formatting:
+  labels:
+    channel: {en: Channel, vi: Kênh}
+    order_count: {en: Conversions, vi: Số chuyển đổi}
+    revenue: {en: Conversion revenue, vi: Doanh thu chuyển đổi}
+    from_date: {en: From day, vi: Từ ngày}
+    to_date: {en: To day, vi: Đến ngày}
+  numbers: {order_count: "#,##0", revenue: "#,##0"}
+  units: {revenue: VND}
+refresh:
+  schedule: null

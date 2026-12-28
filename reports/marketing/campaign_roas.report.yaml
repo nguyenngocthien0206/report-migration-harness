@@ -1,0 +1,78 @@
+# MKT-001: replaces "ROAS.xls" (sheet "Data" with the formula columns SpendVND and ROAS).
+id: rpt.marketing.campaign_roas
+title_en: Return on ad spend by campaign
+title_vi: Doanh thu trên chi phí quảng cáo theo chiến dịch
+owner: marketing-owner@example.com
+audience: [group:marketing-managers, group:marketing-analysts]
+replaces: ["inventory/sources/workbooks/ROAS.xls"]
+parameters:
+  - {name: report_month, type: string, default: "2026-06", allowed_values_from: months.report_month}
+datasets:
+  - name: campaigns
+    from: target.marketing.campaign-reporting/campaign_roas_monthly
+    select: |
+      select campaign_code, campaign_name, status, spend_usd, spend, attributed_revenue, roas
+      from campaign_roas_monthly
+      where report_month = :report_month
+      order by campaign_code
+  - name: months
+    from: target.marketing.campaign-reporting/campaign_roas_monthly
+    select: select distinct report_month from campaign_roas_monthly
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: kpi
+        name: total_spend
+        dataset: campaigns
+        value: spend
+        aggregation: sum
+        label_en: Ad spend
+        label_vi: Chi phí quảng cáo
+      - type: kpi
+        name: total_revenue
+        dataset: campaigns
+        value: attributed_revenue
+        aggregation: sum
+        label_en: Attributed revenue
+        label_vi: Doanh thu gán cho lượt chạm cuối
+      - type: table
+        name: by_campaign
+        dataset: campaigns
+        columns:
+          [campaign_code, campaign_name, status, spend_usd, spend, attributed_revenue, roas]
+      - type: chart
+        name: roas_chart
+        chart: bar
+        dataset: campaigns
+        x: campaign_name
+        y: roas
+      - type: text
+        name: notes
+        text_en: >-
+          An order counts for the last campaign that brought the visitor in the 7 days before it.
+          ROAS is that revenue divided by the ad spend of the campaign. It is empty when the
+          campaign spent nothing that month.
+        text_vi: >-
+          Mỗi đơn được tính cho chiến dịch cuối cùng đưa khách đến trong 7 ngày trước khi đặt đơn.
+          ROAS bằng doanh thu đó chia cho chi phí quảng cáo của chiến dịch. Tháng nào chiến dịch
+          không chi tiền thì ô này để trống.
+formatting:
+  labels:
+    campaign_code: {en: Campaign code, vi: Mã chiến dịch}
+    campaign_name: {en: Campaign, vi: Chiến dịch}
+    status: {en: Status, vi: Trạng thái}
+    spend_usd: {en: Ad spend, vi: Chi phí quảng cáo}
+    spend: {en: Ad spend, vi: Chi phí quảng cáo}
+    attributed_revenue: {en: Attributed revenue, vi: Doanh thu gán cho lượt chạm cuối}
+    roas: {en: ROAS, vi: ROAS}
+    report_month: {en: Month, vi: Tháng}
+  numbers:
+    spend_usd: "#,##0.00"
+    spend: "#,##0"
+    attributed_revenue: "#,##0"
+    roas: "0.00"
+  units: {spend_usd: USD, spend: VND, attributed_revenue: VND}
+refresh:
+  schedule: null

@@ -1,0 +1,60 @@
+# TEL-003: replaces "Nap tien theo kenh.xlsx" (pivot pvtChannel over the Power Query NapTien).
+id: rpt.telco.recharges_by_channel
+title_en: Recharges by day and channel
+title_vi: Tiền nạp theo ngày và kênh
+owner: telco-owner@example.com
+audience: [group:telco-sales-channels, group:telco-analysts]
+replaces: ["inventory/sources/workbooks/Nap tien theo kenh.xlsx"]
+parameters:
+  - {name: from_date, type: date, default: "2026-01-01"}
+  - {name: to_date, type: date, default: "2026-06-30"}
+datasets:
+  - name: recharges
+    from: target.telco.subscriber-reporting/recharge_hourly
+    select: |
+      select recharge_date, channel, sum(recharge_amount) as recharge_amount
+      from recharge_hourly
+      where recharge_date between :from_date and :to_date
+      group by recharge_date, channel
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: kpi
+        name: total
+        dataset: recharges
+        value: recharge_amount
+        aggregation: sum
+        label_en: Recharge amount
+        label_vi: Tổng tiền nạp
+      - type: chart
+        name: channel_chart
+        chart: column
+        dataset: recharges
+        x: channel
+        y: recharge_amount
+        aggregation: sum
+      - type: pivot
+        name: by_day
+        dataset: recharges
+        rows: [recharge_date]
+        columns: [channel]
+        values:
+          - {field: recharge_amount, aggregation: sum}
+        totals: {rows: true, columns: true}
+      - type: text
+        name: notes
+        text_en: Days are days in Vietnam (UTC+7). An empty cell means no recharge.
+        text_vi: Ngày tính theo giờ Việt Nam (UTC+7). Ô trống nghĩa là không có lượt nạp nào.
+formatting:
+  labels:
+    recharge_date: {en: Day, vi: Ngày}
+    channel: {en: Channel, vi: Kênh}
+    recharge_amount: {en: Recharge amount, vi: Tiền nạp}
+    from_date: {en: From day, vi: Từ ngày}
+    to_date: {en: To day, vi: Đến ngày}
+  numbers: {recharge_amount: "#,##0"}
+  units: {recharge_amount: VND}
+refresh:
+  schedule: {cron: "0 7 * * 1-5", timezone: Asia/Ho_Chi_Minh}

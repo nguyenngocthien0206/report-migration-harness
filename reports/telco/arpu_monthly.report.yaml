@@ -1,0 +1,77 @@
+# TEL-001: replaces "ARPU.xlsx" (pivot pvtArpu with the calculated field ARPU).
+id: rpt.telco.arpu_monthly
+title_en: Average revenue per user by month
+title_vi: Doanh thu bình quân trên mỗi thuê bao theo tháng
+owner: telco-owner@example.com
+audience: [group:telco-product-managers, group:telco-analysts]
+replaces: ["inventory/sources/workbooks/ARPU.xlsx"]
+parameters:
+  - {name: from_month, type: string, default: "2026-01", allowed_values_from: months.report_month}
+  - {name: to_month, type: string, default: "2026-06", allowed_values_from: months.report_month}
+datasets:
+  - name: arpu
+    from: target.telco.subscriber-reporting/arpu_monthly
+    select: |
+      select
+        report_month,
+        sum(revenue_thousand_vnd) as revenue_thousand_vnd,
+        sum(average_daily_active_subscribers) as average_daily_active_subscribers
+      from arpu_monthly
+      where report_month between :from_month and :to_month
+      group by report_month
+  - name: months
+    from: target.telco.subscriber-reporting/arpu_monthly
+    select: select distinct report_month from arpu_monthly
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: pivot
+        name: by_month
+        dataset: arpu
+        rows: [report_month]
+        columns: []
+        values:
+          - {field: revenue_thousand_vnd, aggregation: sum}
+          - {field: average_daily_active_subscribers, aggregation: sum}
+          - field: arpu_thousand_vnd
+            aggregation: ratio
+            numerator: revenue_thousand_vnd
+            denominator: average_daily_active_subscribers
+        totals: {columns: true}
+      - type: chart
+        name: arpu_chart
+        chart: line
+        dataset: arpu
+        x: report_month
+        y: arpu_thousand_vnd
+        aggregation: ratio
+        numerator: revenue_thousand_vnd
+        denominator: average_daily_active_subscribers
+      - type: text
+        name: notes
+        text_en: >-
+          ARPU is the revenue of a month divided by the average number of subscribers active per day.
+          In the total row, the subscribers are added up over the months, so its ARPU is the average
+          per month. SIM cards for tests are not counted.
+        text_vi: >-
+          ARPU bằng doanh thu của tháng chia cho số thuê bao hoạt động bình quân mỗi ngày. Ở dòng
+          tổng, số thuê bao được cộng qua các tháng, nên ARPU của dòng này là mức bình quân mỗi
+          tháng. Không tính SIM dùng để thử nghiệm.
+formatting:
+  labels:
+    report_month: {en: Month, vi: Tháng}
+    revenue_thousand_vnd: {en: Revenue, vi: Doanh thu}
+    average_daily_active_subscribers:
+      {en: Average daily active subscribers, vi: Số thuê bao hoạt động bình quân ngày}
+    arpu_thousand_vnd: {en: ARPU, vi: ARPU}
+    from_month: {en: From month, vi: Từ tháng}
+    to_month: {en: To month, vi: Đến tháng}
+  numbers:
+    revenue_thousand_vnd: "#,##0.0"
+    average_daily_active_subscribers: "#,##0.0"
+    arpu_thousand_vnd: "#,##0.00"
+  units: {revenue_thousand_vnd: 1000 VND, arpu_thousand_vnd: 1000 VND}
+refresh:
+  schedule: null

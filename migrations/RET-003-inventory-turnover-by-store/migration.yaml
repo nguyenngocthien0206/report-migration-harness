@@ -101,6 +101,9 @@ parity:
       Quarter: 2026Q2
     target_filter: quarter_start_date = date '2026-04-01'
 presentation:
+- ref: object:result_sets[0]/columns/StoreStatus
+  disposition: drop
+  note: Always OPEN in the workbook, because the macro deletes closed stores; the mart leaves them out
 - ref: workbook:vong_quay_ton_kho/vba/modules/Module1/operations[0]
   disposition: drop
   note: Clears the sheet before the copy; the report is built new every time
@@ -111,6 +114,21 @@ presentation:
   disposition: mart
   target_ref: mart.retail.inventory_turnover
   note: Deletes the rows of stores with StoreStatus CLOSED; the mart leaves out stores closed by the end of the quarter
+reports:
+- reports/retail/inventory_turnover.report.yaml
+report_parity:
+- name: bao_cao
+  report: rpt.retail.inventory_turnover
+  block: overview/by_store
+  workbook: inventory/sources/workbooks/Vong quay ton kho.xlsm
+  range: {sheet: Bao cao, area: "A1:F8"}
+  parameters: {quarter_start: "2026-04-01"}
+  keys: {StoreCode: store_code}
+  values:
+    StoreName: store_name
+    CogsVND: cost_of_goods_sold
+    AvgInventoryVND: average_inventory_value
+    Turnover: inventory_turnover
 distribution:
 - id: RET-003#dist-1
   who_ran: role:supply_analyst

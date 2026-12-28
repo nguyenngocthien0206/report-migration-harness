@@ -99,7 +99,22 @@ presentation:
   note: RevenueKVND / AvgDailyActives over the sums of a month, in thousand VND; the metric is in VND
 - ref: workbook:arpu/pivots/pvtArpu/layout
   disposition: report
-  note: One row per month with grand totals; for the report spec of report-layer
+  target_ref: rpt.telco.arpu_monthly#overview
+  note: One row per month with grand totals
+reports:
+- reports/telco/arpu_monthly.report.yaml
+report_parity:
+- name: pvt_arpu
+  report: rpt.telco.arpu_monthly
+  block: overview/by_month
+  workbook: inventory/sources/workbooks/ARPU.xlsx
+  pivot: pvtArpu
+  parameters: {from_month: "2026-01", to_month: "2026-06"}
+  keys: {ReportMonth: report_month}
+  values:
+    RevenueKVND: revenue_thousand_vnd
+    AvgDailyActives: average_daily_active_subscribers
+    ARPU: arpu_thousand_vnd
 distribution:
 - id: TEL-001#dist-1
   who_ran: role:telco_analyst

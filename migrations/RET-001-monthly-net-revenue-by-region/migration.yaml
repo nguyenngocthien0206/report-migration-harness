@@ -84,10 +84,23 @@ presentation:
   target_ref: retail-ecommerce/orders_count@1
 - ref: workbook:doanh_thu_theo_thang/pivots/pvtRevenue/layout
   disposition: report
-  note: Regions in rows, months in columns, grand totals; for the report spec of report-layer
+  target_ref: rpt.retail.monthly_net_revenue#overview
+  note: Regions in rows, months in columns, grand totals
 - ref: workbook:doanh_thu_theo_thang/charts[0]
   disposition: report
-  note: Column chart by region; for the report spec of report-layer
+  target_ref: rpt.retail.monthly_net_revenue#overview
+  note: Column chart by region
+reports:
+- reports/retail/monthly_net_revenue.report.yaml
+report_parity:
+- name: pvt_revenue
+  report: rpt.retail.monthly_net_revenue
+  block: overview/by_region
+  workbook: inventory/sources/workbooks/Doanh thu theo thang.xlsx
+  pivot: pvtRevenue
+  parameters: {from_month: "2026-01", to_month: "2026-06"}
+  keys: {Region: region, ReportMonth: report_month}
+  values: {NetRevenue: net_revenue, OrderCount: order_count}
 distribution:
 - id: RET-001#dist-1
   who_ran: role:retail_analyst

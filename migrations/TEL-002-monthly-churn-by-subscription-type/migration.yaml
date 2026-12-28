@@ -91,7 +91,22 @@ parity:
 presentation:
 - ref: workbook:churn/charts[0]
   disposition: report
-  note: Column chart of churn_rate by subscription type; for the report spec of report-layer
+  target_ref: rpt.telco.churn_monthly#overview
+  note: Column chart of churn_rate by subscription type
+reports:
+- reports/telco/churn_monthly.report.yaml
+report_parity:
+- name: churn_data
+  report: rpt.telco.churn_monthly
+  block: overview/by_type
+  workbook: inventory/sources/workbooks/Churn.xlsx
+  range: {sheet: Data, area: "A1:E3"}
+  parameters: {month_end: "2026-06-30"}
+  keys: {MonthEnd: month_end_date, SubscriptionType: subscription_type}
+  values:
+    ActiveAtStart: opening_active_subscribers
+    ChurnedCount: churned_subscribers
+    ChurnRate: churn_rate
 distribution:
 - id: TEL-002#dist-1
   who_ran: role:telco_analyst
