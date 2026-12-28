@@ -62,6 +62,7 @@ def migration_files(project: Project, manifest: Artifact) -> list[str]:
         if path.startswith(f"{manifest.folder}/") and not path.startswith(evidence)
     )
     found.update(ingestion_files(project, manifest))
+    found.update(_report_files(project, manifest))
     for path in transform_files(project, manifest):
         found.add(path)
         spec = project.artifacts[path]
@@ -72,6 +73,12 @@ def migration_files(project: Project, manifest: Artifact) -> list[str]:
     for name in _refdata_read(project, transform_ids(project, manifest)):
         found.update(refdata_files(project, name))
     return sorted(path for path in found if (project.root / path).is_file())
+
+
+def _report_files(project: Project, manifest: Artifact) -> Iterator[str]:
+    """The report specs that V14 checks, and the workbooks it compares them with."""
+    yield from (path for path in files_of(manifest.data, "reports.*") if path in project.artifacts)
+    yield from texts(manifest.data, "report_parity.*.workbook")
 
 
 def _recon_files(project: Project, manifest: Artifact) -> Iterator[str]:

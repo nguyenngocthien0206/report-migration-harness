@@ -49,8 +49,8 @@ GATES = {
 # Criteria of SPEC 9 that nothing can check yet -> the problems that add the check.
 PENDING = {
     "verified": (
-        "that verify V8 to V14 is green (V10 to V12 and V14 are not built yet)",
-        "`agent-runtime` and `report-layer`",
+        "that verify V8 to V14 is green (V10 to V12 are not built yet)",
+        "`agent-runtime`",
     ),
     "uat": ("the promotion to `uat`", "`uat-and-environments`"),
     "approved": ("that the business reviewed the UAT cases", "`uat-and-environments`"),
