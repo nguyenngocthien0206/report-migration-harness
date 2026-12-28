@@ -53,7 +53,7 @@ Danh mục nằm ở [`platforms/_canonical/functions.yaml`](../../platforms/_ca
 Những ý nghĩa khác với một số nền tảng:
 
 - `/` chia theo số thực (double) trên mọi nền tảng; số nguyên không bao giờ bị cắt. Thương không chính xác tuyệt đối: `round(1.65 / 1.1, 0)` ra 1, vì thương là 1.4999999999999998.
-- `round` làm tròn nửa ra xa số 0 (D-038). `round_half_even` làm tròn nửa về số chẵn. Cả hai chỉ chính xác với số thập phân (decimal): với số double, ví dụ một thương, giá trị nằm đúng ở mức nửa có thể được làm tròn khác nhau trên từng nền tảng (Q-035). Ví dụ ở đầu trang làm tròn một tổng các số double, nên thuộc đúng trường hợp này. Muốn tiền chính xác, hãy cast từng thương sang số thập phân trước khi cộng, ví dụ `sum(cast(gross_amount / 1.1 as number(18, 6)))`; cách mỗi nền tảng cast một số double cũng nằm trong Q-035.
+- `round` làm tròn nửa ra xa số 0 (D-038). `round_half_even` làm tròn nửa về số chẵn. Cả hai chỉ chính xác với số thập phân (decimal): với số double, ví dụ một thương, giá trị nằm đúng ở mức nửa có thể được làm tròn khác nhau trên từng nền tảng (Q-035). Muốn tiền chính xác, hãy cast từng thương sang số thập phân trước khi cộng, ví dụ `sum(cast(refund_amount / 3 as number(18, 6)))`; cách mỗi nền tảng cast một số double cũng nằm trong Q-035.
 - `greatest` và `least` bỏ qua đối số null; chỉ trả về null khi mọi đối số đều null.
 - `date_trunc`, `date_add` và `date_trunc_week` trả về kiểu date. Đơn vị là `day`, `week`, `month`, `quarter`, `year`. Một `week` bắt đầu từ thứ Hai (ISO); `date_trunc_week(d, 'sunday')` cho tuần bắt đầu từ Chủ nhật.
 - `date_diff(unit, start, end)` đếm số mốc đã vượt qua, nên `date_diff('month', '2026-01-31', '2026-02-01')` ra 1. Hàm không nhận `week`.

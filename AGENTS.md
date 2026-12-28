@@ -95,9 +95,10 @@ The harness enforces this in `harness guard`, in the hooks and in CI. Full matri
 | `migrations/*/legacy/**`, `legacy.oracle` in the manifest | only drafts, before `analyzed` | owner |
 | `catalog/contracts/legacy/**` | before `analyzed` | owner |
 | `catalog/contracts/{system,landing,input}/**`, `ingestion/**`, `transforms/staging/**` | before `ingestion_ready` | owner, platform owner |
-| `catalog/contracts/target/**`, `reconciliations/**`, manifest blocks `parity`, `accepted_differences`, `reconciliations` | before `specified` | owner |
+| `catalog/contracts/target/**`, `reconciliations/**`, manifest blocks `parity`, `accepted_differences`, `reconciliations`, `security`, `performance` | before `specified` | owner |
 | `transforms/intermediate/**`, `transforms/mart/**`, `pipelines/**` | yes | reviewer |
-| `reports/**`, `deliveries/**`, `monitors/**`, `migrations/*/analysis.md` | yes | owner, at review |
+| `reports/**`, `deliveries/**`, `migrations/*/analysis.md` | yes; in the analysis only the diagnosis log after `analyzed` | owner, at review |
+| `monitors/**`, `ops/**` | yes | ops on call |
 | `reference_data/**`, `catalog/contracts/reference/**` | new drafts only | data steward |
 | `packs/*/metrics/**`, `governance/**`, `standards/waivers.yaml`, `reconciliations/control_figures/**`, `inventory/sources/**`, `evals/reference/**` | never | their owners |
 | `build/**`, `migrations/*/evidence/**`, `migrations/*/signoffs/**`, `.harness/**` | never by hand; harness commands write them | |

@@ -53,7 +53,7 @@ The catalog is [`platforms/_canonical/functions.yaml`](../../platforms/_canonica
 Meanings that differ from some platforms:
 
 - `/` divides as doubles on every platform; integers are never truncated. A quotient is not exact: `round(1.65 / 1.1, 0)` is 1, because the quotient is 1.4999999999999998.
-- `round` rounds half away from zero (D-038). `round_half_even` rounds half to even. Both are exact for decimals only: on a double, such as a quotient, a tie may round differently on each platform (Q-035). The example above rounds a sum of doubles, so it is one of these cases. To keep money exact, cast each quotient to a decimal before summing, such as `sum(cast(gross_amount / 1.1 as number(18, 6)))`; how a platform casts a double is itself part of Q-035.
+- `round` rounds half away from zero (D-038). `round_half_even` rounds half to even. Both are exact for decimals only: on a double, such as a quotient, a tie may round differently on each platform (Q-035). To keep money exact, cast each quotient to a decimal before summing, such as `sum(cast(refund_amount / 3 as number(18, 6)))`; how a platform casts a double is itself part of Q-035.
 - `greatest` and `least` ignore null arguments; they return null only when every argument is null.
 - `date_trunc`, `date_add` and `date_trunc_week` return a date. Units are `day`, `week`, `month`, `quarter`, `year`. A `week` starts on Monday (ISO); `date_trunc_week(d, 'sunday')` starts it on Sunday.
 - `date_diff(unit, start, end)` counts the boundaries crossed, so `date_diff('month', '2026-01-31', '2026-02-01')` is 1. It does not accept `week`.

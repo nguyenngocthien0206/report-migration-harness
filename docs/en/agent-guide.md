@@ -48,14 +48,18 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 | `restricted`, above the ceiling | `[redacted]` |
 | without a classification, or in no contract | nothing: the column is left out, and a query that names it is refused |
 
-- The classification comes from the contract on the base branch. A draft can make a column stricter, not more open.
+- The classification comes from the contract on the base branch: `HARNESS_BASE_REF`, else `origin/main`, else `main`. It is read once per session. A draft can make a column stricter, not more open.
+- A transform that is not approved yet opens nothing. Every column it writes is as sensitive as the columns it reads, whatever its contract says. Counts and ranks carry nothing. Once the transform is on the base branch, its contract counts.
+- `query_target` refuses a table that was built from other SQL than the project has now. Build it again, or run `verify`.
+- The evidence and the output of `verify` write `***` for the same columns.
 - A query is one `SELECT` on known tables. It returns at most `agent.limits.max_rows` rows and stops after `timeout_seconds`.
 - Error messages of the engine come back without values.
 
 ### What the masking does not cover
 
 - It protects what goes through the MCP server. An agent with a shell can open files on the same machine. `AGENTS.md` forbids it, but nothing stops it technically, so keep only synthetic or approved data there.
-- It follows the declared classification. If a transform copies a confidential column under a new name and the contract calls that column `internal`, the value is shown. Review classifications at G2.
+- A condition can tell something about a value: `where customer_id = 42` changes a count, and the count is shown. Review the SQL of an agent like any other code.
+- An approved contract is believed. If a reviewed transform copies a confidential column and its contract calls the copy `internal`, the value is shown from then on. Review classifications together with the SQL.
 
 ### Policy and audit
 
@@ -64,13 +68,13 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 | `environments_allowed_for_agents` | Other environments are refused |
 | `mcp_tools_allowed_by_env` | Tools per environment; `"*"` means all |
 | `llm_providers_allowed` | Which `provider` a runner may have |
-| `logging` | Whether prompts, responses and tool calls are kept |
+| `logging` | Whether the prompts and responses of a run are kept |
 
-Each tool call is one line in the audit log (`.harness/audit/`): tool, arguments, result, number of rows, masked columns. It holds no returned data and no secrets.
+`logging.tool_calls` switches nothing off: tool calls are always logged. Each one is one line in the audit log (`.harness/audit/`): tool, arguments, result, number of rows, masked columns. It holds no returned data and no secrets.
 
 ## Try an agent on a solved migration
 
-`harness agent prepare RET-001` writes a copy of the last commit to a new folder next to the project. There the migration is `specified` again: the mart, the evidence, the tests, the reference solutions and the Git history are left out. Only a human can run it.
+`harness agent prepare RET-001` writes a copy of the last commit to a new folder next to the project. There the migration is `specified` again: the mart, the evidence, the tests, the reference solutions and the Git history are left out. The copy is on the branch `rehearsal/ret-001`, so its `main` stays what was approved. Only a human can run the command.
 
 ```bash
 uv run harness agent prepare RET-001
@@ -89,7 +93,9 @@ uv run harness agent run RET-001 --runner claude
 uv run harness agent batch RET-001 RET-002 --runner claude --jobs 2
 ```
 
-Each run has a Git worktree in `.harness/worktrees/` and a branch `agent/<id>/<run>`, both from the last commit. After every answer of the agent, the harness of the main checkout runs the guard and verify, and sends the open findings back as the next prompt.
+Each run has a Git worktree in `.harness/worktrees/` and a branch `agent/<id>/<run>`, both from the last commit. After every answer of the agent, the harness of the main checkout judges the work and sends the open findings back as the next prompt.
+
+The judge trusts nothing in the worktree. It stops every process that the agent started, puts the files of the agent into a fresh checkout, takes the source data from the main checkout, and runs the guard and verify there. Files that Git ignores do not count. Verify runs inside the budget too.
 
 | `stop` | Means | Next |
 | --- | --- | --- |
@@ -101,7 +107,8 @@ Each run has a Git worktree in `.harness/worktrees/` and a branch `agent/<id>/<r
 
 - Exit 0 only for `green`. Nothing is approved, pushed or merged.
 - A run starts only from `specified` or `implemented`, only when `ai_usage.yaml` allows the provider, and never while the main checkout is in build mode.
-- `.harness/runs/<run>/` keeps `run.json`, the audit lines and, for each iteration, the prompt, the response and the result of verify, without secrets. Git ignores it.
+- `.harness/runs/<run>/` keeps `run.json`, the audit lines and, for each iteration, the prompt, the response and the result of verify. Git ignores it. The values of secrets are cut out: those that `harness.yaml` names, those in variables such as `*_KEY` or `*_TOKEN`, and passwords in URLs.
+- The worktree has no `evals/reference`, but it shares the Git history with the main checkout, so `git show` still finds a reference solution. To test an agent on a solved migration, use `harness agent prepare`.
 - Remove a worktree with `git worktree remove <folder>` when the branch is merged or dropped.
 
 ### Runners

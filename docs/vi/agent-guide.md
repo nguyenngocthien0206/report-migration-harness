@@ -48,14 +48,18 @@ Claude Code không cần cài thêm gì: `.claude/skills` trỏ tới `agent/ski
 | `restricted`, vượt trần | `[redacted]` |
 | chưa phân loại, hoặc không có trong contract nào | không có gì: cột bị bỏ ra, câu query gọi tên nó thì bị từ chối |
 
-- Phân loại lấy từ contract trên nhánh gốc. Bản nháp có thể làm một cột chặt hơn, không thể làm nó thoáng hơn.
+- Phân loại lấy từ contract trên nhánh gốc: `HARNESS_BASE_REF`, không có thì `origin/main`, rồi `main`. Mỗi phiên chỉ đọc nhánh này một lần. Bản nháp có thể làm một cột chặt hơn, không thể làm nó thoáng hơn.
+- Transform chưa được duyệt không mở thêm gì. Mỗi cột nó ghi ra nhạy cảm bằng các cột nó đọc, dù contract ghi gì. Phép đếm và xếp hạng thì không mang theo giá trị. Khi transform đã nằm trên nhánh gốc thì contract của nó mới được tính.
+- `query_target` từ chối bảng được build từ SQL khác với SQL hiện có. Hãy build lại, hoặc chạy `verify`.
+- Evidence và kết quả in ra của `verify` ghi `***` cho đúng những cột đó.
 - Một query là một câu `SELECT` trên các bảng đã biết. Nó trả về tối đa `agent.limits.max_rows` dòng và dừng sau `timeout_seconds`.
 - Thông báo lỗi của engine trả về không kèm giá trị.
 
 ### Việc che dữ liệu không lo được gì
 
 - Nó chỉ bảo vệ những gì đi qua MCP server. Agent có shell vẫn mở được file trên cùng máy. `AGENTS.md` cấm việc đó nhưng không có gì chặn về mặt kỹ thuật, nên trên máy chỉ để dữ liệu giả hoặc dữ liệu đã được phép.
-- Nó đi theo phân loại đã khai báo. Nếu một transform chép cột mật sang tên khác và contract ghi cột đó là `internal`, giá trị sẽ hiện ra. Hãy xem lại phân loại ở G2.
+- Điều kiện lọc vẫn có thể hé lộ giá trị: `where customer_id = 42` làm số đếm thay đổi, và số đếm thì được hiện. Hãy review SQL của agent như mọi đoạn code khác.
+- Contract đã duyệt thì được tin. Nếu một transform đã review chép cột mật và contract ghi bản chép là `internal`, từ đó giá trị sẽ hiện ra. Hãy xem phân loại cùng lúc với SQL.
 
 ### Policy và audit
 
@@ -64,13 +68,13 @@ Claude Code không cần cài thêm gì: `.claude/skills` trỏ tới `agent/ski
 | `environments_allowed_for_agents` | Môi trường khác thì bị từ chối |
 | `mcp_tools_allowed_by_env` | Tool theo từng môi trường; `"*"` là tất cả |
 | `llm_providers_allowed` | Runner được mang `provider` nào |
-| `logging` | Có giữ prompt, câu trả lời và các lần gọi tool hay không |
+| `logging` | Có giữ prompt và câu trả lời của một lần chạy hay không |
 
-Mỗi lần gọi tool là một dòng trong audit log (`.harness/audit/`): tool, tham số, kết quả, số dòng, các cột đã che. Log không chứa dữ liệu trả về và không chứa secret.
+`logging.tool_calls` không tắt được gì: các lần gọi tool luôn được ghi. Mỗi lần gọi là một dòng trong audit log (`.harness/audit/`): tool, tham số, kết quả, số dòng, các cột đã che. Log không chứa dữ liệu trả về và không chứa secret.
 
 ## Thử agent trên một migration đã làm xong
 
-`harness agent prepare RET-001` ghi một bản sao của commit cuối vào một thư mục mới nằm cạnh project. Ở đó migration trở lại `specified`: mart, evidence, test, lời giải mẫu và lịch sử Git đều bị bỏ ra. Chỉ con người chạy được lệnh này.
+`harness agent prepare RET-001` ghi một bản sao của commit cuối vào một thư mục mới nằm cạnh project. Ở đó migration trở lại `specified`: mart, evidence, test, lời giải mẫu và lịch sử Git đều bị bỏ ra. Bản sao nằm trên nhánh `rehearsal/ret-001`, nên `main` của nó vẫn là bản đã duyệt. Chỉ con người chạy được lệnh này.
 
 ```bash
 uv run harness agent prepare RET-001
@@ -89,7 +93,9 @@ uv run harness agent run RET-001 --runner claude
 uv run harness agent batch RET-001 RET-002 --runner claude --jobs 2
 ```
 
-Mỗi lần chạy có một Git worktree trong `.harness/worktrees/` và một nhánh `agent/<id>/<run>`, đều lấy từ commit cuối. Sau mỗi câu trả lời của agent, harness của checkout chính chạy guard và verify, rồi gửi các finding còn mở làm prompt tiếp theo.
+Mỗi lần chạy có một Git worktree trong `.harness/worktrees/` và một nhánh `agent/<id>/<run>`, đều lấy từ commit cuối. Sau mỗi câu trả lời của agent, harness của checkout chính chấm kết quả rồi gửi các finding còn mở làm prompt tiếp theo.
+
+Bên chấm không tin gì trong worktree. Nó dừng mọi tiến trình mà agent đã mở, chép file của agent vào một checkout mới, lấy dữ liệu nguồn từ checkout chính, rồi chạy guard và verify ở đó. File mà Git bỏ qua thì không được tính. Verify cũng nằm trong giới hạn thời gian.
 
 | `stop` | Nghĩa là | Làm gì tiếp |
 | --- | --- | --- |
@@ -101,7 +107,8 @@ Mỗi lần chạy có một Git worktree trong `.harness/worktrees/` và một 
 
 - Mã thoát 0 chỉ khi `green`. Không có gì được duyệt, push hay merge.
 - Chỉ bắt đầu được từ `specified` hoặc `implemented`, chỉ khi `ai_usage.yaml` cho phép provider, và không bao giờ khi checkout chính đang ở build mode.
-- `.harness/runs/<run>/` giữ `run.json`, các dòng audit và, cho mỗi vòng, prompt, câu trả lời cùng kết quả verify, không kèm secret. Git bỏ qua thư mục này.
+- `.harness/runs/<run>/` giữ `run.json`, các dòng audit và, cho mỗi vòng, prompt, câu trả lời cùng kết quả verify. Git bỏ qua thư mục này. Giá trị của secret bị cắt ra: secret có tên trong `harness.yaml`, secret trong các biến như `*_KEY` hay `*_TOKEN`, và mật khẩu trong URL.
+- Worktree không có `evals/reference`, nhưng nó chung lịch sử Git với checkout chính, nên `git show` vẫn tìm ra lời giải mẫu. Muốn thử agent trên một migration đã làm xong thì dùng `harness agent prepare`.
 - Xóa worktree bằng `git worktree remove <thư mục>` khi nhánh đã merge hoặc bị bỏ.
 
 ### Runner
