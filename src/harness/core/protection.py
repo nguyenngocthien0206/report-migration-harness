@@ -62,6 +62,9 @@ INPUT_BLOCKS = {
     "transforms": "ingestion_ready",  # only the staging ones
 }
 
+# Not part of `oracle_hash` either: without its personas V10 has nothing to compare with (Q-144).
+CHECK_BLOCKS = {"security": "specified"}
+
 _REGEX = {
     pattern: path_regex(pattern)
     for rules in (APPROVED_ON_BASE, OWNER_ONLY, AGENT_READ_ONLY, HARNESS_ONLY, ORACLE_FOLDERS)

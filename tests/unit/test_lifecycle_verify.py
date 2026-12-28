@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from git_repo import EVIDENCE, FOLDER, MANIFEST, GitRepo, isolate, put_at_state
+from git_repo import EVIDENCE, FOLDER, MANIFEST, MART_SQL, GitRepo, isolate, put_at_state
 from harness.core.lifecycle import PENDING, blockers, set_state
 from harness.core.oracle import find_migration
 from harness.core.project import Project
@@ -198,6 +198,21 @@ def test_evidence_that_is_not_committed_keeps_verified_closed(implemented: GitRe
     assert reasons(implemented.root, "verified") == []
     implemented.write(f"{FOLDER}/evidence/parity.md", "a new file that nobody committed\n")
     assert "commit" in "\n".join(reasons(implemented.root, "verified"))
+
+
+@pytest.mark.parametrize("flag", [None, "--skip-worktree", "--assume-unchanged"])
+def test_evidence_of_files_that_are_not_committed_keeps_verified_closed(
+    implemented: GitRepo, flag: str | None
+) -> None:
+    """The evidence is in Git, but the SQL it stands for is not. The index may hide that."""
+    if flag is not None:
+        implemented.git("update-index", flag, MART_SQL)
+    implemented.append(MART_SQL, b"-- not committed\n")
+    current_evidence(implemented.root, ALL_GREEN)
+    implemented.git("add", EVIDENCE)
+    implemented.git("commit", "-q", "-m", "evidence")
+    (reason,) = reasons(implemented.root, "verified")
+    assert MART_SQL in reason
 
 
 def test_a_change_elsewhere_that_is_not_committed_does_not_matter(implemented: GitRepo) -> None:

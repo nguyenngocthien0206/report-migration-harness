@@ -20,6 +20,7 @@ from harness.core.project import Project, files_of, find
 from harness.core.protection import (
     AGENT_READ_ONLY,
     APPROVED_ON_BASE,
+    CHECK_BLOCKS,
     HARNESS_ONLY,
     INPUT_BLOCKS,
     MANIFEST_BLOCKS,
@@ -165,7 +166,7 @@ def _check_manifest(
         number = document.line(where) if document else None
         return f"{path}:{number}" if number else path
 
-    for block, since in {**MANIFEST_BLOCKS, **INPUT_BLOCKS}.items():
+    for block, since in {**MANIFEST_BLOCKS, **INPUT_BLOCKS, **CHECK_BLOCKS}.items():
         if state is not None and not reached(state, since):
             continue
         if _values(old.data, block) != _values(new.data, block):

@@ -9,8 +9,8 @@ from collections.abc import Iterator
 from typing import Any
 
 from harness.core.artifacts.config import ProjectConfig
-from harness.core.git import has_local_changes
-from harness.core.oracle import file_digest
+from harness.core.git import has_local_changes, show_file
+from harness.core.oracle import content_digest, file_digest
 from harness.core.project import Artifact, Project, files_of, texts
 from harness.core.protection import used_files
 from harness.core.recon.scope import migration_recons
@@ -183,7 +183,7 @@ def verify_green(project: Project, manifest: Artifact) -> Iterator[str]:
     """Yield every reason why the evidence does not open `verified` (SPEC 9).
 
     Every step passed on the current files, V5b compared two transform bindings, and the evidence
-    is committed, so that G3 reviews what is in Git.
+    and every file that it stands for are committed, so that G3 reviews what is in Git.
     """
     data, reason = current_evidence(project, manifest)
     if data is None:
@@ -201,7 +201,18 @@ def verify_green(project: Project, manifest: Artifact) -> Iterator[str]:
         yield "The evidence names one transform binding only. Install the second one for V5b."
     try:
         dirty = has_local_changes(project.root, folder)
+        open_files = [
+            path for path in migration_files(project, manifest) if not _committed(project, path)
+        ]
     except ConfigError:
-        dirty = True  # no Git: nothing is committed
+        dirty, open_files = True, []  # no Git: nothing is committed
     if dirty:
         yield f"`{folder}/` has changes that are not committed. Commit the evidence first."
+    if open_files:
+        yield f"The evidence stands for files that are not committed: {', '.join(open_files)}."
+
+
+def _committed(project: Project, path: str) -> bool:
+    """Compare a file with HEAD itself: the index can be told to hide a change."""
+    content = show_file(project.root, "HEAD", path)
+    return content is not None and content_digest(content) == file_digest(project.root / path)

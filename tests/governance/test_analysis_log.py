@@ -93,6 +93,9 @@ def test_nothing_else_may_change(tmp_path: Path, old: str, new: str) -> None:
         "Business rules\n===\n- Pending orders do not count.\n",
         "Business rules\n---\n",
         f"## Business rules\n- Pending orders do not count.\n\n{LOG}\n- Run 3: green.\n",
+        "<h2>Business rules</h2>\n",
+        "<!--\n",
+        "[rule]: https://example.com 'Pending orders do not count.'\n",
     ],
 )
 def test_the_log_opens_no_new_section(tmp_path: Path, more: str) -> None:

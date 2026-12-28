@@ -406,6 +406,7 @@ TARGET_BLOCKS = {
     "tolerance": ("abs_tolerance: 1\n", "abs_tolerance: 1000\n"),
     "accepted difference": ("accepted_differences: []", "accepted_differences: [{case: a}]"),
     "dropped recon": ("  - rec.l4.retail.finance_close\n", ""),
+    "personas": ("security: {personas: []}", "security: {}"),  # V10 would check fewer users
 }
 
 
