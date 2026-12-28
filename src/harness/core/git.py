@@ -109,6 +109,11 @@ def changed_files(root: Path, commit: str) -> list[str]:
     return sorted(found)
 
 
+def tracked_files(root: Path) -> list[str]:
+    """Return every file of the index."""
+    return _names(_git(root, "ls-files", "-z"))
+
+
 def last_commit(root: Path, path: str) -> str | None:
     """Return the last commit that changed a file, None when it was never committed."""
     found = _git(root, "--no-replace-objects", "log", "-1", "--format=%H", "--", path)

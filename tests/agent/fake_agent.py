@@ -8,9 +8,9 @@ in the plan folder, outside the project, what it was asked and where (`turn-<n>-
 for the tests to read.
 
 A turn may hold: `say` (its answer), `write` {path: text}, `replace` [[path, old, new]], `yaml`
-[[path, key, value]] (a dotted key; a list gets the value appended), `commit` (it commits what it
-did), `look_for` [text] (it searches every file of the folder), `sleep` (seconds), `sleep_if` [text
-of the prompt, seconds] and `exit` (code).
+[[path, key, value]] (a dotted key; a list gets the value appended), `shell` (a
+command), `commit` (it commits what it did), `look_for` [text] (it searches every file of the
+folder), `sleep` (seconds), `sleep_if` [text of the prompt, seconds] and `exit` (code).
 """
 
 # ruff: noqa: T201 - its answer is what it prints
@@ -76,6 +76,8 @@ def work(turn: dict[str, Any]) -> None:
         (HERE / file).write_text(text.replace(old, new), encoding="utf-8")
     for file, key, value in turn.get("yaml", []):
         change_yaml(file, key, value)
+    if turn.get("shell"):
+        subprocess.run(["bash", "-c", turn["shell"]], cwd=HERE, check=True)
     if turn.get("commit"):
         git("add", "-A")
         git("commit", "-q", "-m", "work of the agent")

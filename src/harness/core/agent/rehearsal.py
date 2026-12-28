@@ -77,6 +77,8 @@ def prepare(root: Path, migration: str, target: Path, environ: Mapping[str, str]
         run_git(target, "add", "--all")
         message = f"chore: {migration} at `{STATE}`, for a rehearsal"
         run_git(target, *NO_HOOKS, "commit", "--quiet", "-m", message)
+        # The work goes to a branch, so `main` stays what was approved.
+        run_git(target, "switch", "--quiet", "--create", f"rehearsal/{migration.lower()}")
     except (HarnessError, OSError):
         shutil.rmtree(target, ignore_errors=True)  # it was empty: a second try starts clean
         raise
@@ -134,10 +136,12 @@ def _before(data: Mapping[str, Any], removed: list[str]) -> dict[str, Any]:
 
 def _keep_wrong(root: Path, target: Path) -> None:
     """Keep what LGC-003 reads of the wrong transforms. Their SQL is the answer but for one rule."""
-    for path in sorted((root / WRONG_TRANSFORMS).glob("*/*.yaml")):
+    for number, path in enumerate(sorted((root / WRONG_TRANSFORMS).glob("*/*.yaml")), 1):
         data = load_document(path).data
         kept = {key: data[key] for key in ("migration", "covers") if key in data}
-        write_text(target / path.relative_to(root), to_yaml(kept, HEADER))
+        # The name of the file tells the mistake too.
+        folder = target / path.parent.relative_to(root)
+        write_text(folder / f"wrong_{number}.yaml", to_yaml(kept, HEADER))
 
 
 def _check(target: Path, migration: str) -> None:

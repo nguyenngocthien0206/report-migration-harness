@@ -76,7 +76,9 @@ def test_the_copy_is_a_repository_with_one_commit(copy: Path) -> None:
     repo = GitRepo(copy)
     assert Path(repo.git("rev-parse", "--show-toplevel").strip()) == copy.resolve()
     assert repo.git("rev-list", "--all", "--count").strip() == "1"
-    assert repo.git("rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
+    # The work goes to a branch: what counts as approved is `main`, and that stays as it is.
+    assert repo.git("rev-parse", "--abbrev-ref", "HEAD").strip() == "rehearsal/ret-001"
+    assert repo.git("rev-parse", "main") == repo.git("rev-parse", "HEAD")
     assert repo.git("status", "--porcelain").strip() == ""
     assert repo.git("remote").strip() == ""
     assert not (copy / ".git" / "objects" / "info" / "alternates").exists()

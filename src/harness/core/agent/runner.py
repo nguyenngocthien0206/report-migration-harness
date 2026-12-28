@@ -1,14 +1,15 @@
 """`harness agent run`: an agent works, verify answers, until it is green or a human is needed.
 
-The harness of the main checkout judges: it runs verify and the guard on the worktree, so nothing
-that an agent changes there changes what counts as green (SPEC 16.6).
+The harness of the main checkout judges. It copies the files of the agent into a checkout of its own
+and runs the guard and verify there, so what counts as green does not depend on the Git index, the
+source data or a process of the agent (SPEC 16.6).
 """
 
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
@@ -20,10 +21,18 @@ from typing import Any, Literal
 
 from harness.core.agent.engine import DEFAULTS, without_values
 from harness.core.agent.policy import AI_USAGE, Policies
-from harness.core.agent.process import ask
-from harness.core.agent.worktree import changed_rules, create
+from harness.core.agent.process import RUN, ask, limited
+from harness.core.agent.worktree import (
+    budget_changed,
+    changed_rules,
+    create,
+    discard,
+    judged,
+    return_evidence,
+)
 from harness.core.artifacts.config import ProjectConfig, RunnerTemplate
 from harness.core.artifacts.governance import AiUsagePolicy
+from harness.core.base import base_commit
 from harness.core.config import load_config
 from harness.core.governance.audit import audit_file, log_event
 from harness.core.guard import check_changes
@@ -83,18 +92,22 @@ def run_agent(root: Path, migration: str, runner: str, environ: Mapping[str, str
     config = load_config(root, environ)
     template, policy = _allowed(root, config, runner, environ)
     project = Project.load(root)
-    status = find_migration(project, migration).data.get("status")
+    manifest = find_migration(project, migration)
+    status = manifest.data.get("status")
     if status not in STATES:
         raise ConfigError(
             f"{migration} is `{status}`. A run needs `{'` or `'.join(STATES)}`: before that, a "
             "human approves each step."
         )
+    if (approved := base_commit(root, environ)) is not None:
+        # The worktree shares its branches with this checkout, so the agent could move one.
+        environ = {**environ, "HARNESS_BASE_REF": approved}
     now = datetime.now(UTC)
     name = f"{migration.lower()}-{now:%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
     branch = f"agent/{migration.lower()}/{name}"
     folder, commit = create(root, name, branch)
     run = Run(name, migration, runner, branch, folder.relative_to(root).as_posix(), commit)
-    _Loop(root, config, policy, template, run, folder, environ).work()
+    _Loop(root, config, policy, template, run, folder, manifest.folder, environ).work()
     return run
 
 
@@ -156,6 +169,7 @@ class _Loop:
     template: RunnerTemplate
     run: Run
     folder: Path
+    place: str  # the folder of the migration
     environ: Mapping[str, str]
     clock: Callable[[], float] = time.monotonic
 
@@ -171,6 +185,7 @@ class _Loop:
         try:
             self.run.stop = self._iterate()
         finally:
+            discard(self.root, self.run.id)
             document = {
                 **self.run.as_mapping(),
                 "started_at": f"{started:%Y-%m-%dT%H:%M:%SZ}",
@@ -209,7 +224,8 @@ class _Loop:
             entry |= {"seconds": round(self.clock() - began, 1), "exit": answer.code}
             if self.policy.logging.responses:
                 self._log(f"iteration-{number}/response.txt", answer.text)
-            if wrong := self._guard():
+            judge, wrong = self._judge()
+            if wrong:
                 entry["guard"] = wrong
                 self.run.detail = wrong[0]
                 return "guard_violation"
@@ -218,7 +234,10 @@ class _Loop:
             if answer.code != 0:
                 self.run.detail = f"The agent ended with exit code {answer.code}."
                 return "agent_failed"
-            evidence = self._verify()
+            evidence = self._verify(judge)
+            if evidence is None:
+                return "budget"
+            return_evidence(judge, self.folder, self.place)
             self._log(
                 f"iteration-{number}/verify.json",
                 json.dumps(evidence, indent=2, ensure_ascii=False) + "\n",
@@ -239,6 +258,7 @@ class _Loop:
         """Return the environment of the agent: known as one, and never in build mode."""
         return {
             **self.environ,
+            RUN: self.run.id,
             "HARNESS_AGENT": "1",
             "HARNESS_MODE": "runtime",
             "HARNESS_ALLOW_SPEC_EDIT": "0",
@@ -247,43 +267,50 @@ class _Loop:
             "UV_NO_SYNC": "1",
         }
 
-    def _guard(self) -> list[str]:
-        """Return what the agent changed although it may not."""
-        found = [
-            f"{path}: the rules of a run may not change in it"
-            for path in changed_rules(self.folder, self.run.commit)
-        ]
+    def _judge(self) -> tuple[Path, list[str]]:
+        """Return the checkout to judge, and what the agent changed although it may not."""
+        judge = self.root
         try:
-            report = check_changes(self.folder, self.run.commit, env=self.environ)
-        except HarnessError as error:
-            return [*found, str(error)]
+            judge = judged(self.root, self.run.id, self.run.commit, self.folder)
+            found = [
+                f"{path}: the rules of a run may not change in it"
+                for path in changed_rules(judge, self.run.commit)
+            ]
+            manifest = f"{self.place}/migration.yaml"
+            if budget_changed(judge, self.run.commit, manifest):
+                found.append(f"{manifest}: the budget in `performance` may not change in a run")
+            report = check_changes(judge, self.run.commit, env=self.environ)
+        except (HarnessError, OSError) as error:
+            return judge, [str(error)]
         found += [
             f"{item.location}: {item.message}"
             for item in report.findings
             if item.severity == "error"
         ]
-        return found
+        return judge, found
 
-    def _verify(self) -> dict[str, Any]:
-        """Run verify in a process of its own: some tools cannot run twice in one process."""
+    def _verify(self, judge: Path) -> dict[str, Any] | None:
+        """Run verify in a process of its own; None when the budget is over.
+
+        Some tools cannot run twice in one process, and a slow query of the agent must not outlive
+        the budget.
+        """
         command = [sys.executable, "-m", "harness.cli", "verify", self.run.migration]
-        command += ["--root", str(self.folder), "--json"]
-        done = subprocess.run(  # noqa: S603 - fixed command
-            command,
-            cwd=self.folder,
-            # Python must not import from the folder it starts in: the agent writes there.
-            env={**self.environ, "PYTHONSAFEPATH": "1"},
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=False,
-        )
+        command += ["--root", str(judge), "--json"]
+        # Python must not import from the folder it starts in: the agent wrote the files there.
+        env = {**self.environ, "PYTHONSAFEPATH": "1"}
+        with tempfile.TemporaryFile() as errors:
+            done = limited(command, judge, env, self.end - self.clock(), errors=errors)
+            errors.seek(0)
+            told = errors.read().decode("utf-8", "replace").strip()[-2000:]
+        if done.code is None:
+            return None
         try:
-            evidence = json.loads(done.stdout)
+            evidence = json.loads(done.text)
         except ValueError:
             evidence = {}
         if not isinstance(evidence.get("steps"), list):
-            said = (evidence.get("error") or {}).get("message") or done.stderr.strip()[-2000:]
+            said = (evidence.get("error") or {}).get("message") or told
             finding = {"rule": "verify", "severity": "error", "message": said, "location": ""}
             step = {"id": "verify", "name": "start", "status": "fail", "findings": [finding]}
             evidence = {"status": "fail", "steps": [step]}
