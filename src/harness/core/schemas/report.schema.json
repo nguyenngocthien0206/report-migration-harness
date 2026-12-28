@@ -8,7 +8,8 @@
         "min",
         "max",
         "count",
-        "none"
+        "none",
+        "ratio"
       ],
       "type": "string"
     },
@@ -52,8 +53,12 @@
     },
     "ChartBlock": {
       "additionalProperties": false,
-      "description": "A chart.",
+      "description": "A chart of one number `y` by `x`, and by `series` when it is given.",
       "properties": {
+        "aggregation": {
+          "$ref": "#/$defs/Aggregation",
+          "default": "none"
+        },
         "chart": {
           "enum": [
             "bar",
@@ -68,6 +73,39 @@
         },
         "dataset": {
           "$ref": "#/$defs/Identifier"
+        },
+        "denominator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "numerator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "series": {
           "anyOf": [
@@ -104,16 +142,24 @@
     },
     "ConditionalFormat": {
       "additionalProperties": false,
-      "description": "Formatting that depends on the value.",
+      "description": "Formatting that depends on the value: a comparison with a number, and a meaning (Q-128).",
       "properties": {
         "column": {
           "$ref": "#/$defs/Identifier"
         },
         "style": {
-          "$ref": "#/$defs/Text"
+          "enum": [
+            "good",
+            "warning",
+            "bad"
+          ],
+          "title": "Style",
+          "type": "string"
         },
         "when": {
-          "$ref": "#/$defs/Text"
+          "pattern": "^(<|<=|>|>=|=|<>) ?-?[0-9]+(\\.[0-9]+)?$",
+          "title": "When",
+          "type": "string"
         }
       },
       "required": [
@@ -183,7 +229,7 @@
     },
     "Formatting": {
       "additionalProperties": false,
-      "description": "How numbers are shown.",
+      "description": "How numbers and names are shown. A column without a label shows its name (Q-128).",
       "properties": {
         "conditional": {
           "default": [],
@@ -192,6 +238,17 @@
           },
           "title": "Conditional",
           "type": "array"
+        },
+        "labels": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Label"
+          },
+          "default": {},
+          "propertyNames": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "title": "Labels",
+          "type": "object"
         },
         "numbers": {
           "additionalProperties": {
@@ -238,11 +295,44 @@
         "dataset": {
           "$ref": "#/$defs/Identifier"
         },
+        "denominator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "label_en": {
           "$ref": "#/$defs/Text"
         },
         "label_vi": {
           "$ref": "#/$defs/Text"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "numerator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "type": {
           "const": "kpi",
@@ -254,14 +344,32 @@
         }
       },
       "required": [
+        "aggregation",
         "type",
         "dataset",
         "value",
-        "aggregation",
         "label_en",
         "label_vi"
       ],
       "title": "KpiBlock",
+      "type": "object"
+    },
+    "Label": {
+      "additionalProperties": false,
+      "description": "What the reader sees instead of a column name.",
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/Text"
+        },
+        "vi": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "en",
+        "vi"
+      ],
+      "title": "Label",
       "type": "object"
     },
     "LogicalType": {
@@ -381,6 +489,17 @@
           "title": "Filters",
           "type": "array"
         },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "rows": {
           "items": {
             "$ref": "#/$defs/Identifier"
@@ -402,7 +521,7 @@
         },
         "values": {
           "items": {
-            "$ref": "#/$defs/ReportPivotValue"
+            "$ref": "#/$defs/Value"
           },
           "minItems": 1,
           "title": "Values",
@@ -498,24 +617,6 @@
       "title": "ReportParameter",
       "type": "object"
     },
-    "ReportPivotValue": {
-      "additionalProperties": false,
-      "description": "A value field of a pivot.",
-      "properties": {
-        "aggregation": {
-          "$ref": "#/$defs/Aggregation"
-        },
-        "field": {
-          "$ref": "#/$defs/Identifier"
-        }
-      },
-      "required": [
-        "field",
-        "aggregation"
-      ],
-      "title": "ReportPivotValue",
-      "type": "object"
-    },
     "Schedule": {
       "additionalProperties": false,
       "description": "When something runs, in a named time zone.",
@@ -549,6 +650,17 @@
         "dataset": {
           "$ref": "#/$defs/Identifier"
         },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "type": {
           "const": "table",
           "title": "Type",
@@ -571,6 +683,17 @@
       "additionalProperties": false,
       "description": "Markdown text.",
       "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "text_en": {
           "$ref": "#/$defs/Text"
         },
@@ -596,7 +719,7 @@
     },
     "Totals": {
       "additionalProperties": false,
-      "description": "Which totals are shown.",
+      "description": "Which totals are shown: `rows` adds one per row (at the right), `columns` one per column.",
       "properties": {
         "columns": {
           "default": false,
@@ -610,6 +733,46 @@
         }
       },
       "title": "Totals",
+      "type": "object"
+    },
+    "Value": {
+      "additionalProperties": false,
+      "description": "A value field of a pivot.",
+      "properties": {
+        "aggregation": {
+          "$ref": "#/$defs/Aggregation"
+        },
+        "denominator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "field": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "numerator": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "aggregation",
+        "field"
+      ],
+      "title": "Value",
       "type": "object"
     }
   },
@@ -641,6 +804,7 @@
       "$ref": "#/$defs/Formatting",
       "default": {
         "conditional": [],
+        "labels": {},
         "numbers": {},
         "units": {}
       }

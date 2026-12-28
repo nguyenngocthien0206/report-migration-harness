@@ -91,14 +91,13 @@ CANONICAL = (
 SELECTED = CANONICAL[: CANONICAL.index("V7") + 1]  # what `--steps V1-V7` runs
 LATER = CANONICAL[len(SELECTED) :]
 # Owners of the steps that verify does not run yet, as the problem files name them: V10 to V12 in
-# `agent-runtime`, V14 in `report-layer`. V9 runs since the problem `parity`, V8 since
-# `semantic-layer` (at the root since `industry-packs`), V13 since
-# `reconciliation` (test_verify_recon.py).
+# `agent-runtime`. V9 runs since the problem `parity`, V8 since `semantic-layer` (at the root since
+# `industry-packs`), V13 since `reconciliation` (test_verify_recon.py), V14 since `report-layer`
+# (test_v14.py).
 OWNERS = {
     "V10": "agent-runtime",
     "V11": "agent-runtime",
     "V12": "agent-runtime",
-    "V14": "report-layer",
 }
 # Since `industry-packs` both measures of the root mart name a metric of the retail pack, so V8 runs
 # and passes there; before that it was skipped with a note.

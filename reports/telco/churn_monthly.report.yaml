@@ -1,0 +1,64 @@
+# TEL-002: replaces "Churn.xlsx" (sheet "Data" and its column chart).
+id: rpt.telco.churn_monthly
+title_en: Monthly churn by subscription type
+title_vi: Tỷ lệ rời mạng theo tháng và loại thuê bao
+owner: telco-owner@example.com
+audience: [group:telco-retention, group:telco-analysts]
+replaces: ["inventory/sources/workbooks/Churn.xlsx"]
+parameters:
+  - {name: month_end, type: date, default: "2026-06-30", allowed_values_from: months.month_end_date}
+datasets:
+  - name: churn
+    from: target.telco.subscriber-reporting/churn_monthly
+    select: |
+      select month_end_date, subscription_type, opening_active_subscribers, churned_subscribers,
+        churn_rate
+      from churn_monthly
+      where month_end_date = :month_end
+      order by subscription_type
+  - name: months
+    from: target.telco.subscriber-reporting/churn_monthly
+    select: select distinct month_end_date from churn_monthly
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: table
+        name: by_type
+        dataset: churn
+        columns:
+          - month_end_date
+          - subscription_type
+          - opening_active_subscribers
+          - churned_subscribers
+          - churn_rate
+      - type: chart
+        name: churn_chart
+        chart: column
+        dataset: churn
+        x: subscription_type
+        y: churn_rate
+      - type: text
+        name: notes
+        text_en: >-
+          The churn rate is the number of subscribers who left during the month divided by the
+          number who were active at its start.
+        text_vi: >-
+          Tỷ lệ rời mạng bằng số thuê bao rời mạng trong tháng chia cho số thuê bao đang hoạt động
+          lúc đầu tháng.
+formatting:
+  labels:
+    month_end_date: {en: Month end, vi: Ngày cuối tháng}
+    subscription_type: {en: Subscription type, vi: Loại thuê bao}
+    opening_active_subscribers:
+      {en: Active subscribers at the start, vi: Số thuê bao hoạt động đầu tháng}
+    churned_subscribers: {en: Churned subscribers, vi: Số thuê bao rời mạng}
+    churn_rate: {en: Churn rate, vi: Tỷ lệ rời mạng}
+    month_end: {en: Last day of the month, vi: Ngày cuối tháng}
+  numbers:
+    opening_active_subscribers: "#,##0"
+    churned_subscribers: "#,##0"
+    churn_rate: "0.00%"
+refresh:
+  schedule: {cron: "0 7 1 * *", timezone: Asia/Ho_Chi_Minh}

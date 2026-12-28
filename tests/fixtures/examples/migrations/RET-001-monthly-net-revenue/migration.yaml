@@ -100,6 +100,16 @@ presentation:                            # disposition of every object and workb
 
 reports:
   - reports/retail/monthly_net_revenue.report.yaml
+report_parity:                           # numbers users saw in the workbook, against a block of the new report (V14)
+  - name: pvt_revenue
+    report: rpt.retail.monthly_net_revenue
+    block: overview/by_region            # <page>/<block>
+    workbook: inventory/sources/workbooks/Doanh thu theo thang.xlsx
+    pivot: pvtRevenue                    # or range: {sheet, area}
+    parameters: {from_month: "2026-01", to_month: "2026-06"}
+    keys: {Region: region, ReportMonth: report_month}
+    values: {NetRevenue: net_revenue, OrderCount: order_count}
+    gating: true                         # a difference fails V14
 
 distribution:                            # how the old output reached people; each needs a delivery or an approved retirement (DLV-001)
   - id: "RET-001#dist-1"

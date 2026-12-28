@@ -6,8 +6,8 @@ owner: retail-owner@example.com
 audience: [group:retail-region-managers, group:retail-analysts]
 replaces: ["inventory/sources/workbooks/Doanh thu theo thang.xlsx"]
 parameters:
-  - {name: from_month, type: string, default: "2026-01"}
-  - {name: to_month, type: string, default: "2026-06"}
+  - {name: from_month, type: string, default: "2026-01", allowed_values_from: months.report_month}
+  - {name: to_month, type: string, default: "2026-06", allowed_values_from: months.report_month}
 datasets:
   - name: revenue
     from: target.retail.revenue-reporting/monthly_net_revenue
@@ -21,13 +21,23 @@ datasets:
       metrics: [retail-ecommerce/net_revenue@1]
       dimensions: [report_month]
       filters: ["report_month between :from_month and :to_month"]
+  - name: months
+    from: target.retail.revenue-reporting/monthly_net_revenue
+    select: select distinct report_month from monthly_net_revenue
 pages:
   - name: overview
     title_en: Overview
     title_vi: Tổng quan
     blocks:
-      - {type: kpi, dataset: revenue_by_month, value: net_revenue, aggregation: sum, label_en: Net revenue, label_vi: Doanh thu thuần}
+      - type: kpi
+        name: total
+        dataset: revenue_by_month
+        value: net_revenue
+        aggregation: sum
+        label_en: Net revenue
+        label_vi: Doanh thu thuần
       - type: pivot
+        name: by_region
         dataset: revenue
         rows: [region]
         columns: [report_month]
@@ -35,7 +45,32 @@ pages:
           - {field: net_revenue, aggregation: sum}
           - {field: order_count, aggregation: sum}
         totals: {rows: true, columns: true}
-      - {type: chart, chart: column, dataset: revenue, x: region, y: net_revenue, series: report_month}
+      - type: chart
+        name: revenue_chart
+        chart: column
+        dataset: revenue
+        x: region
+        y: net_revenue
+        aggregation: sum
+        series: report_month
+      - type: text
+        name: notes
+        text_en: >-
+          Net revenue is without VAT and after discounts. Goods returned by customers are not
+          deducted. Cancelled orders are not counted.
+        text_vi: >-
+          Doanh thu thuần chưa gồm VAT và đã trừ giảm giá, nhưng chưa trừ hàng khách trả lại. Không
+          tính các đơn đã hủy.
 formatting:
+  labels:
+    region: {en: Region, vi: Vùng}
+    report_month: {en: Month, vi: Tháng}
+    net_revenue: {en: Net revenue, vi: Doanh thu thuần}
+    order_count: {en: Orders, vi: Số đơn hàng}
+    from_month: {en: From month, vi: Từ tháng}
+    to_month: {en: To month, vi: Đến tháng}
   numbers: {net_revenue: "#,##0", order_count: "#,##0"}
-refresh: {schedule: {cron: "0 7 1 * *", timezone: "Asia/Ho_Chi_Minh"}, deliveries: [dlv.retail.ret_001_monthly_excel]}
+  units: {net_revenue: VND}
+refresh:
+  schedule: {cron: "0 7 1 * *", timezone: Asia/Ho_Chi_Minh}
+  deliveries: [dlv.retail.ret_001_monthly_excel]

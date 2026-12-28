@@ -25,8 +25,8 @@ Official sources to read before implementing the related part. Claude Code MUST 
 - oletools (olevba, VBA listing without execution): https://github.com/decalage2/oletools. Not used: the owner chose to detect VBA only (Q-033)
 
 ## Report layer
-- Evidence (MIT, BI as code with SQL and markdown): https://github.com/evidence-dev/evidence and https://docs.evidence.dev (component syntax verified while solving `report-layer`, Q-028)
-- Lightdash docs (charts and dashboards as code via `lightdash download` / `lightdash upload`; the CLI requires Node, NPM and dbt): https://docs.lightdash.com (exact pages verified while solving `report-layer`, Q-029)
+- Evidence (MIT, BI as code with SQL and markdown): https://github.com/evidence-dev/evidence. Since August 2026 https://docs.evidence.dev describes the new Evidence Core; the npm version is documented at https://legacy-docs.evidence.dev (Q-028, see "Report layer: Evidence, Lightdash, openpyxl" below)
+- Lightdash docs (charts and dashboards as code via `lightdash download` / `lightdash upload`; the CLI requires Node, NPM and dbt): https://docs.lightdash.com (Q-029, see the same section)
 
 ## Platforms (native ingestion)
 - Databricks Lakeflow Connect, managed connectors: https://docs.databricks.com/en/ingestion/lakeflow-connect.html
@@ -2669,3 +2669,193 @@ All facts retrieved 2026-12-23 for the `reference-data` problem. Installed: dbt-
 [rd-ddb-bind]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/src/planner/binder/statement/bind_copy.cpp
 [rd-ddb-qn]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/test/sql/copy/csv/test_allow_quoted_nulls_option.test
 [rd-ddb-esq]: https://raw.githubusercontent.com/duckdb/duckdb/v1.5.6/test/sql/copy/csv/empty_string_quote.test
+
+## Report layer: Evidence, Lightdash, openpyxl (Q-028, Q-029)
+
+Retrieved 2026-12-27; the last pages (parts of the Lightdash schemas and types, openpyxl pages) on 2026-12-28. Nothing was installed or run for these notes; what a real build showed later is under "Evidence 40.1.8: seen in a real build". Web pages and source files were read through a summarizing fetch, so they are cited without line numbers; openpyxl was read from the installed package. "Inference" marks a conclusion no source states; "to be tested" marks a point to measure before relying on it.
+
+### Evidence: two products with one name
+- **Evidence Core** was announced on 2026-08-26 ([ev-core]): new Markdoc syntax (`{% line_chart ... /%}`), a standalone CLI binary, live queries and no build step ([ev-migrate]). The `main` branch holds only this product; the repository is not archived and is MIT ([ev-repo]).
+  - Direct connectors: Snowflake, Fabric, SQL Server, ClickHouse, BigQuery, Databricks, Postgres, Cube, Redshift, Athena, MotherDuck ([ev-llms]). **No local DuckDB file**: none in the docs, none seen in `core/src/connectors`; the MotherDuck page says "no local DuckDB engine is involved" ([ev-motherduck]).
+  - Self-hosting is a running server (`evidence serve`, image `evidencedev/serve`) with a direct connector ([ev-selfhost]). The README still says "self-host the generated static site" ([ev-readme]); no static build command was found in the docs.
+  - The install page has no version pinning and no checksums ([ev-cli]).
+- **The npm version (legacy)** is `@evidence-dev/evidence` 40.1.8, released 2026-02-06, MIT ([ev-npm], [ev-releases]). It is still the `latest` dist-tag, and no `deprecated` field was seen in the version metadata. No later release was found in the 15 newest GitHub releases. Its source is no longer on `main`, only at the tag `@evidence-dev/evidence@40.1.8`. No end-of-support date was found.
+  - The official template replaced its scripts with deprecation messages on 2026-08-20. The last usable commit is `4b13d42e157bf0a5218ba8927912abe3f8f1c248` of 2026-02-06 ([ev-template]). `npx degit evidence-dev/template` therefore gives a project that does not build.
+- **Node:** `engines` is `>=18`; the docs say "Node.js ≥18.13, 20 or 22" and npm 7 or above ([ev-sysreq]); the repository's `.nvmrc` is 22.11.0. Node 18 and 20 are end of life. **Node 22 is in maintenance LTS until 2027-04-30**, not active LTS. Node 24 (maintenance since 2026-10-20) and 26 (active LTS since 2026-10-28) are not named by the Evidence docs ([node-schedule]).
+
+### Evidence 40.1.8: project
+- Template at the commit above: `package.json`, `package-lock.json`, `evidence.config.yaml`, `.npmrc` (`loglevel=error`, `audit=false`, `fund=false`), `pages/index.md`, `sources/needful_things/{connection.yaml,needful_things.duckdb,orders.sql}`, `.evidence/customization/custom-formatting.json`, `degit.json`, `.gitignore`.
+- Scripts: `build: evidence build`, `build:strict: evidence build:strict`, `dev: evidence dev --open /`, `sources: evidence sources`, `sources:strict: evidence sources --strict`, `preview: evidence preview`; `"type": "module"`.
+- Dependencies needed for DuckDB (inference: the other connectors can be left out of both files): `@evidence-dev/evidence` ^40.1.8, `@evidence-dev/core-components` ^5.4.2, `@evidence-dev/duckdb` ^2.0.1. The template's `overrides` are `jsonwebtoken` 9.0.0, `trim@<0.0.3` `>0.0.3`, `sqlite3` 5.1.5, `axios` ^1.7.4.
+- `evidence.config.yaml`: `appearance`, `theme`, and `plugins.components."@evidence-dev/core-components": {}`, `plugins.datasources."@evidence-dev/duckdb": {}`.
+- `sources/<name>/connection.yaml`: `name` (letters, digits, `_`, `-`), `type: duckdb`, `options.filename`; optional `buildOptions.batchSize` (default 1,000,000).
+  - `filename` is relative to the **source directory**; `:memory:` and `md:` are taken as they are. A file is opened `READ_ONLY`. An `initialize.sql` in the directory runs when the connection opens and is not a source query ([ev-duckdb]).
+  - `connection.options.yaml` holds secrets, base64-encoded, and overrides `options`; `EVIDENCE_SOURCE__<name>__<key>` overrides both ([ev-srcconfig]). DuckDB needs neither.
+- Each `sources/<source>/<query>.sql` becomes the table `<source>.<query>` ([ev-sources]).
+- **Numbers become floats.** The connector maps DECIMAL and BIGINT to a JavaScript number, and the parquet writer maps numbers to `Float64` and dates to `TimestampMillisecond` ([ev-duckdb], [ev-parquet]). Inference: compare with a tolerance or round first; integers above 2^53 lose digits.
+
+### Evidence 40.1.8: pages
+- Frontmatter: `title`, `description`, `og:image`, `queries` (files under `queries/`) ([ev-syntax]).
+- Query fence: ```` ```sql name ````, in DuckDB dialect. Chaining: `from ${other_query}`, compiled to a subquery; a circular or missing reference is a compiler error ([ev-queries]).
+- Inputs in SQL:
+
+  | Component | Form |
+  | --- | --- |
+  | Dropdown | `'${inputs.x.value}'`; with `multiple`: `in ${inputs.x.value}`, no quotes |
+  | ButtonGroup | `'${inputs.x}'` (source: `$inputs[name] = v?.value ?? null`) |
+  | TextInput | docs show `{inputs.x.value}` and `{inputs.x}`; the source sets an object with `toString`, `sql` (quoted and escaped) and `search` |
+  | DateRange | `'${inputs.x.start}'`, `'${inputs.x.end}'` |
+  | DateInput | `'${inputs.x.value}'`; with `range`: `.start`, `.end` |
+
+- An input that is not set yet is the text `(SELECT NULL WHERE 0 /* An Input has not been set */)` ([ev-layout]). **To be tested:** whether a `defaultValue` is already applied when the page is prerendered; no source read settles it for Dropdown and DateRange.
+- `fmt` takes an Excel format code (`fmt='#,##0.00'`), a built-in name or a custom one ([ev-fmt]). Built-in names include `num0` to `num4`, `num0k`, `pct0` to `pct3`, `usd2`, `eur0`, `shortdate`, `yyyy`, `id`. The currency list is usd, aud, brl, cad, cny, eur, gbp, jpy, inr, krw, ngn, rub, sek: **no vnd**, so use an Excel code ([ev-builtin]).
+
+### Evidence 40.1.8: components
+- `DataTable`: `data` (required), `rows` (10), `title`, `subtitle`, `totalRow` (false), `sort`, `search`, `downloadable`, `groupBy` (one column), `groupType` (`accordion`, `section`), `subtotals`, `subtotalFmt`, `emptySet` (`error`, `warn`, `pass`; default `error`), `emptyMessage` ([ev-datatable]).
+- `Column`: `id` (required), `title`, `align`, `fmt`, `fmtColumn`, `totalAgg` (`sum` by default, `mean`, `weightedMean`, `median`, `min`, `max`, `count`, `countDistinct`, or any string or value), `totalFmt`, `weightCol`, `contentType`, `colGroup`. A total from another query: `totalAgg={totals[0].revenue} totalFmt='#,##0'`.
+- `colGroup` gives a shared header above columns. No pivot component was found in the component list: pivot in SQL.
+- `BigValue`: `data`, `value` (required), `title`, `fmt`, `comparison`, `comparisonTitle`, `comparisonFmt`, `comparisonDelta`, `downIsGood`, `sparkline`, `emptySet` ([ev-bigvalue]).
+- `BarChart`: `data` (required), `x`, `y`, `y2`, `y2SeriesType`, `series`, `sort`, `type` (`stacked` by default, `grouped`, `stacked100`), `swapXY`, `xFmt`, `yFmt`, `title`, `subtitle`, `xAxisTitle`, `yAxisTitle`, `legend`, `labels`, `emptySet` ([ev-bar]). **`sort` is true by default**, so set `sort=false` to keep the query order. More than one `y`: `y={['a','b']}`.
+- `LineChart` ([ev-line]): the same data props, plus `step`, `markers`, `handleMissing` (`gap`, `connect`, `zero`). `AreaChart` ([ev-area]): `type` is `stacked` or `stacked100`. `ScatterPlot` ([ev-scatter]): `x`, `y`, `series`, `tooltipTitle`, `shape`, `pointSize`. Combined charts: `<Chart>` with `<Bar>`, `<Line>`, `<Area>`, `<Scatter>` ([ev-mixed]).
+- **No pie component.** The docs build one with `<ECharts config={{...}}/>` and a series of `type: 'pie'` whose rows are named `name` and `value` ([ev-echarts]).
+- `Dropdown`: `name` (required), `data`, `value`, `label`, `multiple`, `defaultValue`, `noDefault`, `selectAllByDefault`, `order`, `where`, `title`; `DropdownOption`: `value`, `valueLabel` ([ev-dropdown]). `ButtonGroup`: `name`, `data`, `value`, `label`, `defaultValue`, `order`, `display`; `ButtonGroupItem`: `value`, `valueLabel`, `default` ([ev-buttongroup]). `TextInput`: `name`, `title`, `placeholder`, and `defaultValue` in the source only ([ev-textinput]). `DateRange`: `name`, `data`, `dates`, `start`, `end`, `title`, `presetRanges`, `defaultValue` (a preset name) ([ev-daterange]). `DateInput`: the same, plus `range`.
+
+### Evidence 40.1.8: build
+- `npm run sources` first, then `npm run build` or `build:strict`. The output is always copied to `./build`; `EVIDENCE_BUILD_DIR` changes only the message ([ev-clijs]).
+- `build:strict` fails when a SQL query fails or a component renders an error. A component with a valid query without rows fails too, because `emptySet` defaults to `error` ([ev-deploy]). `sources --strict` rethrows errors of a source query; without it the CLI logs them and goes on.
+- Source data: `.evidence/template/static/data/<source>/<table>/<table>.parquet` and `<table>.schema.json`, listed in `static/data/manifest.json` under `renderedFiles`. The build moves each parquet file into a subdirectory named after its MD5 and rewrites the manifest ([ev-clijs], [ev-evalsources]).
+- Query results of a page: `api/<route_hash>/<additional_hash>/all-queries.json` maps a query name to a hash, and `api/prerendered_queries/<hash>.arrow` is Arrow IPC. They are written below `.svelte-kit/output/prerendered/dependencies` and the browser fetches them from `/api/...` ([ev-cache], [ev-layout]). Inference: after a build they are in `build/api/`. To be tested, with whether the numbers also stand in the HTML.
+- Network: DuckDB-WASM is bundled, at build and in the browser, and no remote URL was found in the files read (`app.html`, `+layout.js`, both DuckDB clients). Inference: a DuckDB-WASM extension that is not built in would be downloaded; to be tested by building without network.
+- **Telemetry is on by default** and goes to Segment. The opt-out is `"send_anonymous_usage_stats": "no"` in `evidence.settings.json`, read from the current directory. The environment variable `SEND_ANONYMOUS_USAGE_STATS` is read only when no settings object is passed, and `logQueryEvent` always passes one ([ev-telemetry]). `vite build` runs in `.evidence/template`, so whether the file in the project root covers that step is to be tested.
+- `npm ci --ignore-scripts`: the template's lockfile marks `hasInstallScript` on `@sveltejs/kit` 2.8.4, `esbuild` 0.25.12 and 0.21.5, `fsevents` 2.3.3, `sqlite3` 5.1.5 and `svelte-preprocess` 5.1.3.
+  - DuckDB needs no script: `@duckdb/node-api` 1.4.2-r.1 gets its binary from platform packages (`@duckdb/node-bindings-linux-x64`).
+  - esbuild works without its script when optional dependencies are installed ([esbuild]). The kit script only syncs a project with a `svelte.config.js`; the `svelte-preprocess` script only prints a message. `sqlite3` comes with the SQLite connector (inference), which is not needed.
+  - Inference: the flag works for a DuckDB-only project. To be tested.
+- The connector's DuckDB is 1.4.2, older than the harness's 1.5. DuckDB 1.0 to 1.5 write storage version 64 (v1.0.0) by default, and a newer format needs an explicit `STORAGE_VERSION` ([ev-ddb-storage]). Inference: 1.4.2 reads a file of 1.5 written with the default. To be tested.
+
+### Evidence 40.1.8: seen in a real build
+Built on 2026-12-28 with Node 22.24.0 on Linux: the reports of RET-001 and RET-002, with the lock file of the binding.
+- `npm ci --ignore-scripts`, `npm run sources` and `npm run build` work without any install script, and the DuckDB 1.4.2 of the connector reads the database file that DuckDB 1.5 wrote.
+- **The build needs the network.** The DuckDB-WASM of the build loads its Parquet extension from `extensions.duckdb.org`; without a network it waits and does not end. This answers the inference above.
+- The numbers in `all-queries.json` and the Arrow files are those of the pages for the `defaultValue` of each input, so a default is applied when a page is prerendered.
+- Components of a project: a Svelte file in `components/` is found by its name on every page when its module script says `export const evidenceInclude = true` (`@evidence-dev/sdk` 4.0.2, [ev-loader] L43 to L71). `QueryLoad`, which `@evidence-dev/core-components` 5.4.2 exports from `dist/atoms/query-load/index.js`, waits for a query, and `fmt(value, format)` of `@evidence-dev/component-utilities/formatting` formats a value with an Excel format code ([ev-formatting] L247).
+
+### Lightdash 3.556.1: content as code
+- Latest GitHub release: 3.556.1, 2026-12-27 ([ld-release]). The npm package `@lightdash/cli` was already at 3.563.0 a day later, needs Node 24 or later and has a `postinstall` that runs `track.sh` ([ld-cli]). Rendering needs neither.
+- JSON Schemas (draft-07) in `packages/common/src/schemas/json/`. The licence is MIT for everything outside `packages/backend/src/ee` ([ld-license]). All `$ref`s seen are internal (`#/$defs/...`). The Git blob ids below equal those of the vendored files; their sha256 values follow in the next section:
+
+  | File | Bytes | Git blob |
+  | --- | --- | --- |
+  | `chart-as-code-1.0.json` [ld-chart] | 233,528 | `b341a465430b9f836cd910c36f2e36d6958c50dd` |
+  | `dashboard-as-code-1.0.json` [ld-dash] | 70,302 | `b6e64638a84154e8c65c215f8d5a72b1a80d1bae` |
+  | `lightdash-dbt-2.0.json` [ld-dbt] | 116,080 | `44acafa69c3ed72ac35adda4310acf19d544933c` |
+
+- Folders: `lightdash/charts/*.yml` (SQL charts too), `lightdash/dashboards/*.yml`, `lightdash/spaces/*.space.yml`. New content needs `lightdash upload --force` ([ld-code]). `lightdash lint` checks files against these schemas ([ld-lint]).
+- **Chart**, required: `name`, `tableName`, `slug`, `spaceSlug`, `version` (always `1`), `chartConfig`, `metricQuery`. Optional: `contentType: chart`, `description`, `tableConfig` (`columnOrder`, required inside), `pivotConfig` (`columns` required, `rows`), `dashboardSlug`, `parameters`, `updatedAt`, `downloadedAt`, `access`, `verified`.
+  - `metricQuery`, required: `exploreName`, `dimensions`, `metrics`, `filters`, `sorts` (`fieldId`, `descending`), `limit`, `tableCalculations`. Optional: `additionalMetrics`, `customDimensions`, `metricOverrides`, `dimensionOverrides`, `timezone`.
+  - `chartConfig.type`: `big_number`, `cartesian`, `custom`, `data_app_viz`, `funnel`, `gauge`, `map`, `pie`, `sankey`, `table`, `treemap`.
+  - cartesian `config`: `layout` (`xField`, `yField` as a list, `flipAxes`, `stack`) and `eChartsConfig` (`series`, `xAxis`, `yAxis`). A series needs `type` (`line`, `bar`, `scatter`, `area`) and `encode` with `xRef.field` and `yRef.field` ([ld-saved]).
+  - big_number `config`: `selectedField`, `label`, `comparisonField`, `showComparison`. pie `config`: `groupFieldIds`, `metricId`, `isDonut`, `showLegend`.
+  - table `config`: `columns`, `showColumnCalculation`, `showRowCalculation`, `showSubtotals`, `metricsAsRows`, `showTableNames`, `hideRowNumbers`. Inference from the names: `showColumnCalculation` is the "Show column totals" option of the docs. Row totals exist only in pivot tables, and the server computes totals with its own queries ([ld-table]).
+- **SQL chart** (`contentType: sql_chart`), required: `name`, `description` (may be null), `slug`, `sql`, `limit`, `config`, `chartKind`, `spaceSlug`, `version`. It is in the same schema file and folder.
+- **Dashboard**, required: `name`, `slug`, `spaceSlug`, `version` (`1`), `tiles`, `tabs`. Optional: `contentType: dashboard`, `description`, `filters`, `config`, `parameters`, `updatedAt`, `downloadedAt`.
+  - Tile, required: `type`, `x` (0 to 35), `y`, `w` (1 to 36), `h`, `properties`; optional `tileSlug`, `tabSlug`, `tabUuid`, `uuid`. Types and required `properties`: `saved_chart` (`chartSlug`), `sql_chart` (`chartSlug`, `chartName`), `markdown` (`title`, `content`), `heading` (`text`), `loom`, `data_app`, `composer_chart`.
+  - Tab: `name`, `order` required; `uuid`, `slug`, `hidden`.
+  - `filters.dimensions[]`: `target` (`tableName`, `fieldId`) and `operator` required; `values`, `tileTargets`. Items of `metrics` and `tableCalculations` also need `id`. Operators include `equals`, `notEquals`, `include`, `inBetween`, `greaterThanOrEqual`, `inTheCurrent`.
+- **dbt YAML:** from dbt 1.10 on, `config.meta`; before that `meta` ([ld-metrics], [ld-dims]). Column: `columns[].config.meta.dimension` (`type`, `label`, `format`, `time_intervals`, `hidden`) and `columns[].config.meta.metrics.<name>`; model: `models[].config.meta.metrics.<name>`. `metrics` is a map, not a list.
+  - Metric types: `count`, `count_distinct`, `sum`, `sum_distinct`, `average`, `average_distinct`, `median`, `percentile`, `min`, `max`, `number`, `boolean`, `date`, `string`, `percent_of_previous`, `percent_of_total`, `running_total`.
+  - A ratio is `type: number` with `sql: ${total_revenue} / ${order_count}`. Aggregate types cannot reference other metrics.
+  - `format` takes a spreadsheet expression (`'[$$]#,##0.00'`); `round` is legacy and ignored next to one.
+- **Field id:** `<table>_<name>`, where a `.` in the name becomes `__` (`getItemId`, [ld-item]). The suffix of a time interval (`order_date_month`) is shown in the metrics docs as `${dimension_month}`.
+- `metricQuery.filters` has the optional keys `dimensions`, `metrics` and `tableCalculations`. Each is a group object, `{and: [...]}` or `{or: [...]}`, not a list. A rule needs `operator` and `target`; its `id` is generated on upload when absent. The keys of the rule's `target` were not read; the dashboard schema uses other ones.
+- Required keys of a metric in the dbt schema: `type` for a column metric; a model metric also needs `sql`. The two summaries of this file were not fully consistent, so check it in the vendored file.
+
+### Lightdash 3.556.1: parameters and metadata schemas
+Retrieved 2026-12-28 from https://docs.lightdash.com/guides/using-parameters.md , https://docs.lightdash.com/semantic-layer/dimensions.md and the release tag `3.556.1`.
+- Parameters stand in `lightdash.config.yml` under `parameters.<name>` (`label`, `type`: `string`, `number` or `date`, `default`, `options`, `options_from_dimension: {model, dimension}`, `allow_custom_values`), or in a model. One of the last three is needed, or nobody can set a value. SQL reads them as `${lightdash.parameters.<name>}`, always as quoted text, so other types need a cast. A `date` parameter shows a date picker and ignores `options_from_dimension`.
+- They work in the SQL of dimensions, additional dimensions and metrics. An additional dimension stands under `columns[].config.meta.additional_dimensions.<name>` (`type`, `sql`, `hidden`).
+- The project config schema requires the key `spotlight`.
+
+| Vendored file | sha256 |
+| --- | --- |
+| `chart-as-code-1.0.json` | `dd2c859b0d3aaff56cdf0598837b3f51bab05c35585153446b77666bf74a44c1` |
+| `dashboard-as-code-1.0.json` | `fdd5cc0a2bee66b75c9ac6067c6ee25b5c4e9044f8b873f25e36d2b784d2a068` |
+| `lightdash-dbt-2.0.json` | `883e14f6e60108adbcef3ea1556ff929bc88a7b39e4df95e264fff2620dfe45e` |
+| `lightdash-project-config-1.0.json` | `b410c96fa8684a3b066d626372bdfd6a612b148e8e99dfd25565bc1b0bb94ced` |
+
+### openpyxl 3.1.5: reproducible files
+- `save_workbook` sets `workbook.properties.modified` to the current time on every save (`openpyxl/writer/excel.py` L292), so setting `modified` before `wb.save()` has no effect. `properties.created` defaults to now and can be set (`openpyxl/packaging/core.py` L100-108).
+- Zip entry dates: `archive.writestr(name, ...)` takes the current time ([py-zip]); each worksheet goes through a temporary file and `archive.write` (`excel.py` L203), so it carries the time and mode of that file.
+- **No supported switch for a fixed time was found.** Way out: after saving, write every member again with `ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))`, `compress_type=ZIP_DEFLATED` and a fixed `external_attr`, and replace `dcterms:modified` in `docProps/core.xml`; or call `ExcelWriter(wb, archive).save()`, which skips L292, with fixed `properties.created` and `modified`, and then normalize the zip dates. Inference: another zlib build may compress differently, so compare the member contents across machines, not only the file hash.
+- `docProps/app.xml` holds `Microsoft Excel Compatible / Openpyxl 3.1.5` (`openpyxl/packaging/extended.py` L129): stable for one openpyxl version.
+
+### openpyxl 3.1.5: tables and charts
+- `ws.add_table(Table(displayName=..., ref=...))`. "Table headers and column headings must always contain strings", and names are unique in the workbook ([opx-tables]). A header that is not a string only gives a warning and is written as `str(value)` (`openpyxl/worksheet/_writer.py` L273-275), so the cell and the table differ: write header cells as strings. `displayName` cannot contain a space (`worksheet/table.py` L191).
+- In write-only mode the headings must be set by hand and match the cells, "otherwise Excel may consider the file invalid and remove the table" ([opx-tables]).
+- Totals row: `totalsRowCount`, `TableColumn.totalsRowFunction` (`sum`, `min`, `max`, `average`, `count`, `countNums`, `stdDev`, `var`, `custom`), `totalsRowLabel`. The docs do not cover it. The automatic filter takes the whole `ref` (`table.py` L329); inference: with a totals row, set `autoFilter` without that row.
+- Charts: `BarChart`, `LineChart`, `AreaChart`, `PieChart`, `ScatterChart`; default size 15 x 7.5 cm, anchor `E15`. One chart object cannot be on two sheets (`excel.py` L121).
+- **Axes:** `delete` defaults to `None` and the element is then left out (`openpyxl/chart/axis.py` L107). Set `chart.x_axis.delete = False` and `chart.y_axis.delete = False`. `Legend.overlay` and `Title.overlay` are left out in the same way; set them to `False`.
+- Users report missing axes and an overlaid title in Excel from 3.1.4 on. One of them fixed it by removing ` Compatible / Openpyxl` from `docProps/app.xml`; the maintainer calls it a bug in Excel ([opx-thread]). To be checked in real Excel, which CI does not have.
+
+### Contradictions with the repository (not changed here)
+- D-035 and SPEC 40 expect Evidence to be "built when Node is present". That holds only for the legacy npm version, which has had no release since 2026-02-06 and whose newest documented Node version ends on 2027-04-30. The current product cannot read a DuckDB file.
+
+[ev-core]: https://evidence.dev/blog/evidence-core
+[ev-migrate]: https://docs.evidence.dev/migration-guide.md
+[ev-repo]: https://api.github.com/repos/evidence-dev/evidence
+[ev-readme]: https://raw.githubusercontent.com/evidence-dev/evidence/main/README.md
+[ev-llms]: https://docs.evidence.dev/llms.txt
+[ev-motherduck]: https://docs.evidence.dev/direct-connectors/motherduck.md
+[ev-selfhost]: https://docs.evidence.dev/self-host/index.md
+[ev-cli]: https://docs.evidence.dev/cli.md
+[ev-npm]: https://registry.npmjs.org/@evidence-dev/evidence/latest
+[ev-releases]: https://api.github.com/repos/evidence-dev/evidence/releases?per_page=15
+[ev-template]: https://github.com/evidence-dev/template/tree/4b13d42e157bf0a5218ba8927912abe3f8f1c248
+[ev-sysreq]: https://legacy-docs.evidence.dev/guides/system-requirements
+[ev-duckdb]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/datasources/duckdb/index.cjs
+[ev-srcconfig]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/sdk/src/plugins/datasources/loadSourceConfig.js
+[ev-evalsources]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/sdk/src/plugins/datasources/evalSources.js
+[ev-parquet]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/universal-sql/src/build-parquet.js
+[ev-cache]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/universal-sql/src/cache-duckdb.js
+[ev-layout]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/sites/example-project/src/pages/+layout.js
+[ev-clijs]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/evidence/cli.js
+[ev-telemetry]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/telemetry/index.cjs
+[ev-builtin]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/component-utilities/src/builtInFormats.js
+[ev-sources]: https://legacy-docs.evidence.dev/core-concepts/data-sources
+[ev-syntax]: https://legacy-docs.evidence.dev/core-concepts/syntax
+[ev-queries]: https://legacy-docs.evidence.dev/core-concepts/queries
+[ev-fmt]: https://legacy-docs.evidence.dev/core-concepts/formatting
+[ev-datatable]: https://legacy-docs.evidence.dev/components/data/data-table
+[ev-bigvalue]: https://legacy-docs.evidence.dev/components/data/big-value
+[ev-bar]: https://legacy-docs.evidence.dev/components/charts/bar-chart
+[ev-line]: https://legacy-docs.evidence.dev/components/charts/line-chart
+[ev-area]: https://legacy-docs.evidence.dev/components/charts/area-chart
+[ev-scatter]: https://legacy-docs.evidence.dev/components/charts/scatter-plot
+[ev-mixed]: https://legacy-docs.evidence.dev/components/charts/mixed-type-charts
+[ev-echarts]: https://legacy-docs.evidence.dev/components/charts/custom-echarts
+[ev-dropdown]: https://legacy-docs.evidence.dev/components/inputs/dropdown
+[ev-buttongroup]: https://legacy-docs.evidence.dev/components/inputs/button-group
+[ev-textinput]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/ui/core-components/src/lib/atoms/inputs/text/TextInput.svelte
+[ev-daterange]: https://legacy-docs.evidence.dev/components/inputs/date-range
+[ev-deploy]: https://legacy-docs.evidence.dev/deployment/overview
+[ev-loader]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/sdk/src/plugins/components/loaders/file-loader.js
+[ev-formatting]: https://raw.githubusercontent.com/evidence-dev/evidence/%40evidence-dev/evidence%4040.1.8/packages/lib/component-utilities/src/formatting.js
+[ev-ddb-storage]: https://duckdb.org/docs/1.5/internals/storage
+[node-schedule]: https://raw.githubusercontent.com/nodejs/Release/main/schedule.json
+[esbuild]: https://esbuild.github.io/getting-started/
+[ld-release]: https://api.github.com/repos/lightdash/lightdash/releases/latest
+[ld-cli]: https://registry.npmjs.org/@lightdash/cli/latest
+[ld-license]: https://raw.githubusercontent.com/lightdash/lightdash/3.556.1/LICENSE
+[ld-chart]: https://raw.githubusercontent.com/lightdash/lightdash/3.556.1/packages/common/src/schemas/json/chart-as-code-1.0.json
+[ld-dash]: https://raw.githubusercontent.com/lightdash/lightdash/3.556.1/packages/common/src/schemas/json/dashboard-as-code-1.0.json
+[ld-dbt]: https://raw.githubusercontent.com/lightdash/lightdash/3.556.1/packages/common/src/schemas/json/lightdash-dbt-2.0.json
+[ld-code]: https://docs.lightdash.com/workflow/content-as-code.md
+[ld-lint]: https://docs.lightdash.com/workflow/cli/lint.md
+[ld-saved]: https://raw.githubusercontent.com/lightdash/lightdash/3.556.1/packages/common/src/types/savedCharts.ts
+[ld-table]: https://docs.lightdash.com/visualizations/table.md
+[ld-metrics]: https://docs.lightdash.com/references/metrics
+[ld-dims]: https://docs.lightdash.com/references/dimensions
+[ld-item]: https://raw.githubusercontent.com/lightdash/lightdash/3.556.1/packages/common/src/utils/item.ts
+[py-zip]: https://docs.python.org/3.12/library/zipfile.html
+[opx-tables]: https://openpyxl.readthedocs.io/en/stable/worksheet_tables.html
+[opx-thread]: https://groups.google.com/g/openpyxl-users/c/khC6BTqaH3Y

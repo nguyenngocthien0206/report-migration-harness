@@ -40,7 +40,7 @@ rules:
   - id: RPT-002
     title: Every replaced workbook is listed in a report spec or retired
     severity: error
-    applies_to: [report]
+    applies_to: [report, manifest]
     layer: core
     params: {}
     message: "{detail}"

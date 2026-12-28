@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "1261a43058cf49848135a0f17e62b3e4",
-  "git_sha": "2e48da25993cd616b855f98a464826f5847ea5b8",
-  "started_at": "2026-12-25T04:02:10Z",
-  "finished_at": "2026-12-25T04:03:08Z",
+  "run_id": "06fc74c2e0d54720a991fbd188d23955",
+  "git_sha": "96b7d6fe65673efba978745e20de29df3096d2d0",
+  "started_at": "2026-12-28T01:33:23Z",
+  "finished_at": "2026-12-28T01:35:00Z",
   "migration": "TEL-003",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -16,8 +16,8 @@
         "sha256": "c9baa7a5aea7f5f6508df492e618026ef850188708ef30fba449bbb3e6b5b5a1"
       },
       "marketing": {
-        "version": "0.1.0",
-        "sha256": "b0f4d3b1399e9c26f45edb83a7e11c05b429388ad834372727d1b6e7ceaa8a3f"
+        "version": "1.0.0",
+        "sha256": "c065ca88dc5a50454649591b160251014342edba19afc3e52c6871741dcf9db7"
       },
       "retail-ecommerce": {
         "version": "1.0.0",
@@ -78,8 +78,8 @@
     ]
   },
   "hashes": {
-    "oracle": "sha256:70866ae07dce266fb95f2cf6da8b97be7d40c8def08a1605a305feffb9056c7a",
-    "inputs": "sha256:82170e23f1d52087e8aa13d6509df4bb3fb3d7b34f5071b363de91c7fd151b58",
+    "oracle": "sha256:ee1dda47d01cddb6401cad0962666e91d96be899e53ba00044eafbe86d327278",
+    "inputs": "sha256:900498d0bb1a4990e9f65383639d4beef410cb6103ea0f1452729a16e98116af",
     "rendered": "sha256:d7166a23abd3ac8b08378d9941d6ad7cc3f94ccf9452fa44abb0c1d9c0014020"
   },
   "steps": [
@@ -87,7 +87,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 5071,
+      "duration_ms": 9633,
       "findings": [],
       "artifacts": []
     },
@@ -95,7 +95,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 202,
+      "duration_ms": 340,
       "findings": [],
       "artifacts": []
     },
@@ -103,7 +103,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 7,
+      "duration_ms": 11,
       "findings": [],
       "artifacts": []
     },
@@ -111,7 +111,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 4823,
+      "duration_ms": 6536,
       "findings": [],
       "artifacts": []
     },
@@ -119,7 +119,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 733,
+      "duration_ms": 1031,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/TEL-003/plain_sql."
@@ -128,7 +128,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 25440,
+      "duration_ms": 35603,
       "findings": [],
       "artifacts": []
     },
@@ -136,7 +136,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 552,
+      "duration_ms": 781,
       "findings": [],
       "artifacts": []
     },
@@ -144,7 +144,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 198,
+      "duration_ms": 322,
       "findings": [],
       "artifacts": []
     },
@@ -152,7 +152,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 15466,
+      "duration_ms": 21013,
       "findings": [],
       "artifacts": [],
       "note": "Metrics run through sql_views, metricflow."
@@ -161,7 +161,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 602,
+      "duration_ms": 857,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -200,7 +200,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 1548,
+      "duration_ms": 2245,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -209,11 +209,12 @@
     {
       "id": "V14",
       "name": "report parity",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 11593,
       "findings": [],
-      "artifacts": [],
-      "note": "Comes with the problem `report-layer`."
+      "artifacts": [
+        "evidence/report-parity.md"
+      ]
     }
   ],
   "parity": {

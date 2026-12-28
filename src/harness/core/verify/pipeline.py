@@ -23,6 +23,7 @@ from harness.core.oracle import find_migration
 from harness.core.project import Artifact, Project
 from harness.core.recon.relations import Schemas
 from harness.core.registry import discover_bindings, is_installed
+from harness.core.report.run import Reports
 from harness.core.transform.job import compile_job
 from harness.core.transform.schemas import Prefixes
 from harness.core.transform.state import now
@@ -33,6 +34,7 @@ from harness.core.verify.landing import ENV, Landed, ingest
 from harness.core.verify.metric import metric_step
 from harness.core.verify.parity import parity_step
 from harness.core.verify.recon import recon_step
+from harness.core.verify.report import report_step
 from harness.core.verify.sandbox import PLATFORM, clear
 from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform_ids
 from harness.core.verify.static import canonical_sql, integrity, standards
@@ -41,9 +43,9 @@ from harness.errors import ConfigError
 from harness.interfaces import Finding
 
 BUILT = ("V5", "V5b", "V6", "V7")
-ON_BUILD = ("V6", "V7", "V9", "V13")  # they read what was built, whatever failed before
+ON_BUILD = ("V6", "V7", "V9", "V13", "V14")  # they read what was built, whatever failed before
 # An unselected V4 or V5 reports its failures to the first of these.
-NEEDS_BUILD = (*BUILT, "V9", "V13")
+NEEDS_BUILD = (*BUILT, "V9", "V13", "V14")
 ON_FIXTURES = ("V8",)  # it runs canonical SQL on fixtures: only V1 to V3 failures stop it
 STATIC = ("V1", "V2", "V3")
 
@@ -215,7 +217,7 @@ class _Run:
         self.step("V5b", build_second)
 
     def later(self) -> None:
-        """V6, V7, V9 and V13 on the build, V8 on fixtures; the other steps belong to others."""
+        """V6, V7, V9, V13 and V14 on the build, V8 on fixtures. Other problems own the rest."""
         self.step("V6", lambda: schema_step(self.project, self.made["first"]))
         self.step(
             "V7", lambda: quality_step(self.project, self.made["first"], f"{self.base}checks")
@@ -227,6 +229,8 @@ class _Run:
                 self.step("V9", self._parity)
             elif step == "V13":
                 self.step("V13", self._reconcile)
+            elif step == "V14":
+                self.step("V14", self._report)
             else:
                 note = f"Comes with the problem `{OWNERS[step]}`."
                 self.results[step] = StepResult(step).skip(note)
@@ -242,9 +246,7 @@ class _Run:
     def _reconcile(self) -> StepResult:
         """V13 on the sandbox: the landing of V4 and the build of the first transform binding."""
         first = self.made["first"]
-        wanted = transform_ids(self.project, self.manifest)
-        if missing := [name for name in wanted if name not in first.built]:
-            note = f"Not run: {', '.join(f'`{name}`' for name in missing)} was not built."
+        if note := self._not_built():
             return StepResult("V13").skip(note)
         binding = first.binding
         schemas = Schemas(ENV, self.base, self._prefixes(binding), binding)
@@ -252,6 +254,24 @@ class _Run:
             self.project, self.config, self.manifest, schemas, self.environ
         )
         return step
+
+    def _report(self) -> StepResult:
+        """V14 on the marts that the first transform binding built."""
+        first = self.made["first"]
+        if note := self._not_built():
+            return StepResult("V14").skip(note)
+        reports = Reports(
+            self.project, self.config, ENV, first.binding, self._prefixes(first.binding)
+        )
+        return report_step(self.project, self.config, self.manifest, reports)
+
+    def _not_built(self) -> str | None:
+        """Why a step that reads every relation of the migration cannot run."""
+        first = self.made["first"]
+        wanted = transform_ids(self.project, self.manifest)
+        missing = [name for name in wanted if name not in first.built]
+        listed = ", ".join(f"`{name}`" for name in missing)
+        return f"Not run: {listed} was not built." if missing else None
 
     def _prefixes(self, binding: str) -> Prefixes:
         """The schemas that a transform binding reads and writes in the sandbox."""

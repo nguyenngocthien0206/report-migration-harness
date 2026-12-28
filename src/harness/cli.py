@@ -33,6 +33,7 @@ from harness.cli_oracle import oracle_app
 from harness.cli_packs import packs_app
 from harness.cli_recon import breaks_app, recon_app
 from harness.cli_refdata import refdata_app
+from harness.cli_report import report_app
 from harness.cli_sql import sql_app
 from harness.cli_standards import standards_app
 from harness.cli_transform import transform_app
@@ -309,6 +310,7 @@ app.add_typer(oracle_app, name="oracle")
 app.add_typer(governance_app, name="governance")
 app.add_typer(packs_app, name="packs")
 app.add_typer(metrics_app, name="metrics")
+app.add_typer(report_app, name="report")
 app.add_typer(standards_app, name="standards")
 app.command("verify")(verify)
 app.add_typer(workbook_app, name="workbook")

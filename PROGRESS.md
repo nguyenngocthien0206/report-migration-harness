@@ -27,7 +27,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `semantic-layer` | solved | 2026-12-23 | merged in PR #21 |
 | `industry-packs` | solved | 2026-12-24 | merged in PR #25; retail only since the split |
 | `telco-pack` | solved | 2026-12-25 | merged in PR #26 |
-| `marketing-pack` | solved | 2026-12-25 | branch `problem/marketing-pack` |
+| `marketing-pack` | solved | 2026-12-25 | merged in PR #27 |
 | `functional-packs` | open | 2026-12-22 | new, D-053 |
 | `financial-services-packs` | open | 2026-12-22 | new, D-053 |
 | `healthcare-packs` | open | 2026-12-22 | new, D-053 |
@@ -37,7 +37,9 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `public-sector-packs` | open | 2026-12-22 | new, D-053 |
 | `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
 | `agent-runtime` | open | | |
-| `report-layer` | open | | |
+| `report-layer` | solved | 2026-12-28 | branch `problem/report-layer`, marked solved by the owner |
+| `lightdash-live` | open | 2026-12-27 | new, split from `report-layer` |
+| `evidence-successor` | open | 2026-12-28 | new, after the main path |
 | `deliveries` | open | | |
 | `uat-and-environments` | open | | |
 | `monitoring-and-alerting` | open | | |
@@ -60,10 +62,18 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `marketing-pack` is solved: all 8 demo migrations are `implemented`. The other main-path problems follow; `/next-problem` picks the next one.
+- `report-layer` is solved; run `/next-problem` after the merge. All 8 demo migrations are `implemented`; the other main-path problems follow.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-27 (owner, plan of `report-layer`): a difference between a new report and the old workbook fails V14 for all 8 migrations, because the demo data does not change; each report is rendered as two workbooks, Vietnamese and English, with the same numbers; Node is installed for the user only, and CI must build the Evidence project.
+- 2026-12-28 (owner, `report-layer`): Evidence stays at the npm release 40.1.8 with a lock file, although new work goes into another product; the risk is in `docs/en/transforms.md`, and `evidence-successor` decides what follows.
+- 2026-12-28 (`report-layer`): the numbers of a report are added up in Python with Decimal, and SQL only reads the datasets. A binding is compared with another calculation than its own, and V14 compares both with what people saw.
+- 2026-12-28 (`report-layer`): V14 never builds a site, so the evidence is the same on every machine. The build is in the conformance suite and in `harness report test --build` (Q-133).
+- 2026-12-28 (owner, `report-layer`): the eight Excel reports were opened and are fine, the wording in English and Vietnamese is approved, and `StoreStatus` of RET-003 is dropped (SPEC 39): it is always OPEN in the old workbook.
+- 2026-12-28 (`report-layer`): on a sheet that is compared, every named column is compared or has its reason in `omitted` (Q-130), also outside the range. The evidence shows the reasons.
+- 2026-12-28 (`report-layer`): `report_parity` stays outside the signed oracle, so adding it to the manifests keeps G1 and G2 valid (Q-130).
+- 2026-12-28 (`report-layer`): a block that Lightdash cannot show with the same numbers becomes a note on its dashboard and a line in `unsupported.yaml`, never another number (Q-135). None of the 8 demo reports has one.
 - 2026-12-25 (owner, `marketing-pack`): all 14 marketing metric definitions and the rest of the pack are approved. CAC divides media cost by all new customers, with or without an ad, and a customer whom the shop does not know is not new; CPA divides by the orders that a campaign brought; `attributed_revenue` looks back 7 days by default; money converts at the rate of the first day of the month.
 - 2026-12-25 (owner, `marketing-pack`): three additions to the pack after its first approval are approved too: the check `rate_appears_twice`, the fixture `dollars_without_rate` of `ad_spend`, and the edge case that an amount of 0 without a rate gives null in `ad_spend`, `conversion_revenue` and `attributed_revenue`.
 - 2026-12-25 (owner, plan of `marketing-pack`): the orders that a macro of MKT-002 removes are declared as `legacy.oracle.deduplicate` (Q-122); a period with an amount that has no rate is empty, never a partial sum (Q-121); the transform finds the last touch and the metric filters by days. Both migrations stop at `implemented` and are signed in one go at the end.
@@ -212,6 +222,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-127 (ratios and chart aggregation), Q-128 (labels and rules), Q-129 (names of blocks), Q-130 (`report_parity`), Q-131 (metric datasets), Q-132 (`allowed_values_from`), Q-133 (V14 and the site build), Q-134 (languages), Q-135 (filters in Lightdash), from `report-layer`, each with a default in use. Q-028 and Q-029 are answered, Q-071 has its rule. SPEC changes to propose: 40.1 (ratio, labels, block names, metric datasets), 40.2 (languages, what V14 reads) and 5.3 (`report_parity`).
 - Q-121 (conversion in a metric), Q-122 (repeated rows in the oracle), Q-123 (measures that only the workbook computes), Q-124 (V4 for file and API sources), Q-125 (`timestamp_add`), Q-126 (hints for a rate and a lookback), from `marketing-pack`, each with a default in use; Q-035 got an addition. SPEC changes to propose: 15.2 (`convert`), 5.3 (`deduplicate`, `ingest_output` for a file or an API), 5.8 (computed measures), 7 (`timestamp_add`).
 - Q-119 (the pattern of the shared transform of TEL-002), Q-120 (what covers a table in V4), from `telco-pack`, each with a default in use; Q-035 (timestamps and `substring` on Databricks) and Q-083 (the hint `time` for a moved period) got additions. SPEC changes to propose: 32 rule 4 (TEL-002 uses `fact_periodic_snapshot`), 5.3 (a decision for a lookup table that reference data replaces).
 - Q-111 (parts of a ratio at another grain), Q-112 (the currency field of a metric, answers Q-051), Q-113 (`expect.first`), Q-114 (PAR-003 against a procedure snapshot, with Q-078), Q-115 (hints for ranks and whole numbers), Q-116 (switched-off filters in a bridge), Q-117 (one target product per legacy product), Q-118 (when a mart reads the calendar), from `industry-packs`, each with a default in use. SPEC changes to propose: 15.2 (`currency`, grain of the parts), 5.3 (one snapshot per case), 32 rule 4 (which marts read the calendar).
@@ -234,11 +245,23 @@ Memory between sessions. Update whenever a problem changes status and before lon
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
 ## New problems discovered
+- 2026-12-27 (owner, plan of `report-layer`): `lightdash-live`, the Lightdash server of the opt-in `bi` profile and the upload of the rendered YAML.
+- 2026-12-28 (owner, while solving `report-layer`): `evidence-successor`, another tool for the pinned Evidence 40.1.8, after the main path.
 - 2026-12-24 (owner, plan of `industry-packs`): `telco-pack` and `marketing-pack`, split from `industry-packs`. `report-layer` and `evals` now depend on both, because they need the marts of all 8 migrations.
 - 2026-12-22 (owner's request during `legacy-oracle`): new sources `postgres-mysql-sources`, `oracle-db-source`, `sap-hana-source`, `oracle-otbi-source`, `teradata-source`, `etl-tool-sources`, `bi-tool-sources`; new targets `doris-starrocks-targets`, `open-lakehouse-targets`, `redshift-target`. The source problems need one `/change-request` first ("legacy sources beyond SQL Server": the `legacy.tool` enum of SPEC 5.3, `tsql` in SPEC 6.6, the registry of SPEC 10); the target problems need the platform list of SPEC 10 opened. `legacy-oracle` makes the oracle layer dialect-neutral (owner) so the new sources plug in.
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
 ## Known gaps and follow-ups
+
+From `report-layer`:
+- No Lightdash server has read the files yet; a server may refuse what the schemas allow (`lightdash-live`). Two reports with one name in two domains would share slugs there.
+- `grain` of a metric dataset is refused (Q-131); no report needs it yet.
+- Evidence sends every row of the used columns to the browser. Row-level security comes with `access-and-privacy`.
+- `refresh.deliveries` of the 8 reports is empty until `deliveries`.
+- Reports are described in `docs/en/transforms.md`, because SPEC 23 fixes the list of pages. Propose a page of its own in the next change request.
+- V14 needs LibreOffice for MKT-001, whose workbook is an `.xls`.
+- V14 does not report a sheet of plain values that no entry, pivot or chart reads, such as `Ty gia` of MKT-001.
+
 From `marketing-pack`:
 - The draft campaign CP010 has 166 days of spend, 8,379.82 USD, that the legacy report hides and the mart too. The L2 bridge shows it. The owner should look at it (risk in the analysis of MKT-001).
 - V8 skips the fixtures with another currency than the constant of the input (D-054), so a mart is checked in one currency only. The conversion itself is checked by `harness metrics test`, parity and the control figures.
@@ -311,7 +334,7 @@ From `legacy-oracle`:
 
 From `excel-logic-extraction`:
 - The example fixture `evidence/summary.json` of RET-001 keeps the `specified` oracle hash it was verified with; the manifest records the new one after the owner's Q-072 change. G3 binds the summary by hash, so it is not rewritten.
-- PRS-001 enumerates workbook items only; result-set columns, sorting and totals of the object bundle wait for `report-layer` (Q-071).
+- PRS-001 enumerates workbook items, and since `report-layer` the result columns that parity does not use; sorting and totals of the object bundle are not enumerated (Q-071).
 - The goldens were written with LibreOffice 26.2; CI installs 24.2. The MKT-001 golden must be confirmed by the first CI run (`HARNESS_REQUIRE_SOFFICE=1` makes a missing LibreOffice fail there).
 - Wrong transforms named in `covers` are not run yet (`parity`). (Done by `parity` for RET-001.)
 - SPEC 5.4.1 still says `.xlsb` is converted (Q-064, change request).
@@ -405,7 +428,6 @@ From `artifact-validation`, SPEC texts that need a decision (`/change-request`):
 - The SPEC describes the classification, access, residency, purposes, change and retention policies only briefly, so their schemas are minimal. `standards/standards.yaml` holds only `version` and `name` (the org rule-set version for evidence, SPEC 5.10).
 
 From `artifact-validation`, for later problems:
-- `report-layer`: `replaces` in a report spec is not resolved to a workbook.
 - `pack-framework`: `provides` in `pack.yaml` is not compared with the files of the pack. References to reference entities and parity profiles resolve through `provides` only. (Solved by `pack-framework`: PCK-001 compares them both ways.)
 - `provided_at` in the control figure example has the offset +07:00, against D-038. It is an oracle that the business writes, and nothing computes with the time, so `reconciliation` left it. A change of the example needs the owner.
 - `monitoring-and-alerting`: argument names of ODCS `library` checks are not validated, and custom quality engines in a contract could carry tool syntax.
@@ -423,6 +445,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-28, `report-layer`: report specs with bindings `excel`, `evidence` and `lightdash`, `harness report render|test`, V14 against the old workbooks (1,202 numbers equal over eight migrations), RPT-002 and result columns in PRS-001, eight reports, Q-127 to Q-135. spec-guardian passed twice with follow-ups; all fixed with tests or recorded. Full suite 11503 passed, 2 skipped, with the real Evidence build, LibreOffice and the live SQL Server tests. The owner opened the Excel reports and approved the wording and marked it solved. Next: `/next-problem`.
 - 2026-12-25, `marketing-pack`: `marketing` 1.0.0 with 14 metrics, currency conversion in metrics, `timestamp_add`, `deduplicate` and computed measures in the oracle, V4 for file and API sources; MKT-001 and MKT-002 from source to mart with six wrong transforms, L0 to L2 and L4. The owner signed G1 and G2; both are `implemented`. Full suite after the signatures: 10771 passed, 2 skipped. The owner marked it solved.
 - 2026-12-25, `telco-pack`: `telco` 1.0.0 with 18 metrics, TEL-001 to TEL-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, eight wrong transforms, the daily status that replaces `usp_LoadSubscriberDaily`, V4 for replaced tables, Q-119 and Q-120. spec-guardian passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 10001 passed, 2 skipped, live SQL Server tests included. The last CI part is split in five after it ran into its time limit. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
 - 2026-12-24, `industry-packs`: `retail-ecommerce` 1.0.0 with 18 metrics, RET-001 to RET-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, five new wrong transforms, Q-111 to Q-118. spec-guardian blocked once, then passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 9375 passed, 2 skipped and 3 failed; the 3 compared the run time of V8 and pass since that is left out. The live SQL Server tests are part of it. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.

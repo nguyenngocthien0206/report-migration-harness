@@ -108,7 +108,19 @@ presentation:
   target_ref: marketing/conversion_revenue@1
 - ref: workbook:chuyen_doi_theo_kenh/pivots/pvtChannel/layout
   disposition: report
-  note: One row per channel with grand totals; for the report spec of report-layer
+  target_ref: rpt.marketing.channel_conversions#overview
+  note: One row per channel with grand totals
+reports:
+- reports/marketing/channel_conversions.report.yaml
+report_parity:
+- name: pvt_channel
+  report: rpt.marketing.channel_conversions
+  block: overview/by_channel
+  workbook: inventory/sources/workbooks/Chuyen doi theo kenh.xlsm
+  pivot: pvtChannel
+  parameters: {from_date: "2026-01-01", to_date: "2026-06-30"}
+  keys: {Channel: channel}
+  values: {OrderID: order_count, RevenueVND: revenue}
 distribution:
 - id: MKT-002#dist-1
   who_ran: role:marketing_analyst

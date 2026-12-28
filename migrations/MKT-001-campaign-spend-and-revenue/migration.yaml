@@ -134,6 +134,25 @@ presentation:
   disposition: semantic
   target_ref: marketing/roas@1
   note: The workbook shows an empty cell without spend, and so do the mart and the metric
+reports:
+- reports/marketing/campaign_roas.report.yaml
+report_parity:
+- name: roas_data
+  report: rpt.marketing.campaign_roas
+  block: overview/by_campaign
+  workbook: inventory/sources/workbooks/ROAS.xls
+  range: {sheet: Data, area: "A1:H10"}
+  parameters: {report_month: "2026-06"}
+  keys: {CampaignCode: campaign_code}
+  values:
+    CampaignName: campaign_name
+    StatusCode: status
+    SpendUSD: spend_usd
+    RevenueVND: attributed_revenue
+    SpendVND: spend
+    ROAS: roas
+  omitted:
+    SpendMonth: One month for every row; it is the parameter `report_month` of the report
 distribution:
 - id: MKT-001#dist-1
   who_ran: role:marketing_analyst

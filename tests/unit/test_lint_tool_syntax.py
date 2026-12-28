@@ -124,7 +124,11 @@ def test_tool_syntax_in_yaml_text_is_reported(
 @pytest.mark.parametrize(
     ("file", "old", "new"),
     [
-        (REPORT, "from monthly_net_revenue\n", "from {{ ref('monthly_net_revenue') }}\n"),
+        (
+            REPORT,
+            "from monthly_net_revenue\n      where",
+            "from {{ ref('monthly_net_revenue') }}\n      where",
+        ),
         (CONTRACT, "from ${table}\n", "from {{ table }}\n"),
     ],
 )

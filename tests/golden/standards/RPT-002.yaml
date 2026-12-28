@@ -1,0 +1,80 @@
+# RPT-002: every replaced workbook is listed in `replaces` of a report spec, or the migration was
+# dropped with approval (SPEC 14, 40.1). From `implemented`, each workbook of `legacy.workbooks` is
+# in `replaces` of a report that the manifest lists; a missing one is reported on the manifest.
+# `replaces` names a workbook that is there: one of the project files, or the source file of a
+# workbook bundle (the example project has bundles, but not the workbooks themselves). A wrong name
+# is reported on the report.
+rule: RPT-002
+fail:
+  - name: implemented migration without a report
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: reports, value: []}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, message: "Doanh thu theo thang.xlsx"}
+  - name: listed report that replaces nothing
+    patch:
+      - {file: reports/retail/monthly_net_revenue.report.yaml, remove: replaces}
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, message: "Doanh thu theo thang.xlsx"}
+  - name: only a report that the manifest does not list replaces the workbook
+    patch:
+      - &other_report
+        file: reports/retail/regions.report.yaml
+        write: |
+          id: rpt.retail.regions
+          title_en: Regions
+          title_vi: Các vùng
+          owner: retail-owner@example.com
+          audience: [group:retail-analysts]
+          datasets:
+            - name: regions
+              from: target.retail.revenue-reporting/monthly_net_revenue
+              select: select report_month, region, net_revenue from monthly_net_revenue
+          pages:
+            - name: only
+              title_en: Regions
+              title_vi: Các vùng
+              blocks:
+                - {type: table, dataset: regions}
+          refresh: {}
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: reports
+        value: [reports/retail/regions.report.yaml]
+    expect:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, message: "Doanh thu theo thang.xlsx"}
+  - name: replaces names a workbook that is not there
+    patch:
+      - file: reports/retail/monthly_net_revenue.report.yaml
+        set: replaces
+        value: ["inventory/sources/workbooks/Doanh thu theo thang.xlsx", "inventory/sources/workbooks/Khong co.xlsx"]
+    expect:
+      - {file: reports/retail/monthly_net_revenue.report.yaml, message: "Khong co.xlsx"}
+  - name: misspelled workbook, so the real one is not replaced either
+    patch:
+      - file: reports/retail/monthly_net_revenue.report.yaml
+        set: replaces
+        value: ["inventory/sources/workbooks/Doanh thu theo nam.xlsx"]
+    expect:
+      - {file: reports/retail/monthly_net_revenue.report.yaml, message: "Doanh thu theo nam.xlsx"}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, message: "Doanh thu theo thang.xlsx"}
+pass:
+  - name: example project (one report replaces the workbook)
+    patch: []
+  - name: migration before implemented has no report yet
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: status, value: specified}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: reports, value: []}
+  - name: dropped migration needs no report
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: status, value: retire_without_migration}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: reports, value: []}
+  - name: migration without a workbook
+    patch:
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: legacy.workbooks, value: []}
+      - {file: migrations/RET-001-monthly-net-revenue/migration.yaml, set: reports, value: []}
+  - name: the second of two listed reports replaces the workbook
+    patch:
+      - *other_report
+      - file: migrations/RET-001-monthly-net-revenue/migration.yaml
+        set: reports
+        value: [reports/retail/regions.report.yaml, reports/retail/monthly_net_revenue.report.yaml]

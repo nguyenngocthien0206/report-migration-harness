@@ -1,0 +1,61 @@
+# RET-002: replaces "Top san pham.xlsx" (pivot pvtProducts).
+id: rpt.retail.top_products
+title_en: Best-selling products
+title_vi: Sản phẩm bán chạy
+owner: retail-owner@example.com
+audience: [group:retail-category-managers, group:retail-analysts]
+replaces: ["inventory/sources/workbooks/Top san pham.xlsx"]
+parameters:
+  - {name: period_type, type: string, default: quarter, allowed_values_from: periods.period_type}
+  - {name: period_start, type: date, default: "2026-04-01", allowed_values_from: periods.period_start_date}
+  - {name: top_n, type: integer, default: 20}
+datasets:
+  - name: products
+    from: target.retail.revenue-reporting/top_products
+    select: |
+      select rank_number, product_code, product_name, quantity_net, revenue_net
+      from top_products
+      where period_type = :period_type
+        and period_start_date = :period_start
+        and rank_number <= :top_n
+      order by rank_number
+  - name: periods
+    from: target.retail.revenue-reporting/top_products
+    select: select distinct period_type, period_start_date from top_products
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: pivot
+        name: by_product
+        dataset: products
+        rows: [rank_number, product_code, product_name]
+        columns: []
+        values:
+          - {field: quantity_net, aggregation: sum}
+          - {field: revenue_net, aggregation: sum}
+        totals: {columns: true}
+      - type: text
+        name: notes
+        text_en: >-
+          Products are ranked by revenue after returns. Gifts keep their rank but are not listed, so
+          some ranks are missing. A quarter starts in January, April, July or October.
+        text_vi: >-
+          Sản phẩm được xếp hạng theo doanh thu sau khi trừ hàng trả lại. Quà tặng vẫn giữ thứ hạng
+          nhưng không hiện ra, nên sẽ thiếu vài thứ hạng. Quý bắt đầu vào tháng 1, 4, 7 hoặc 10.
+formatting:
+  labels:
+    rank_number: {en: Rank, vi: Hạng}
+    product_code: {en: Product code, vi: Mã sản phẩm}
+    product_name: {en: Product, vi: Sản phẩm}
+    quantity_net: {en: Units after returns, vi: Số lượng sau trả hàng}
+    revenue_net: {en: Revenue after returns, vi: Doanh thu sau trả hàng}
+    period_type: {en: Period (month or quarter), vi: "Loại kỳ (month: tháng, quarter: quý)"}
+    period_start: {en: First day of the period, vi: Ngày đầu kỳ}
+    period_start_date: {en: First day of the period, vi: Ngày đầu kỳ}
+    top_n: {en: Number of ranks, vi: Số thứ hạng}
+  numbers: {quantity_net: "#,##0", revenue_net: "#,##0"}
+  units: {revenue_net: VND}
+refresh:
+  schedule: {cron: "0 7 * * 1", timezone: Asia/Ho_Chi_Minh}

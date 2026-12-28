@@ -26,6 +26,7 @@ class Fault:
     recon: str  # the reconciliation that has to fail
     rows: str
     doubled: bool = False  # the rows are there twice, instead of not at all
+    reported: bool = False  # the old workbook shows the rows, so V14 has to fail as well
 
 
 WIDTH = 100  # the longest line of canonical SQL
@@ -85,10 +86,16 @@ def run_faults(
     return parallel({name: (lambda name=name: run(name)) for name in faults}, workers=workers)
 
 
-def assert_only_v13_notices(found: dict[str, Any], fault: Fault) -> None:
-    """Parity (V9) and the metrics (V8) stay green, so V13 is what stops a lost row."""
+def assert_v13_notices(found: dict[str, Any], fault: Fault) -> None:
+    """Parity (V9) and the metrics (V8) stay green, so V13 is what stops a lost row.
+
+    V14 sees it too when the report reads the broken mart and the old workbook has the rows.
+    """
     failed = [step for step, status in statuses(found).items() if status == "fail"]
     errors = [f for step in found["steps"] for f in step["findings"] if f["severity"] == "error"]
-    assert failed == (DOUBLED if fault.doubled else ["V13"]), (failed, errors[:5])
+    expected = [*(DOUBLED if fault.doubled else ["V13"]), *(["V14"] if fault.reported else [])]
+    assert failed == expected, (failed, errors[:5])
+    v14 = {item["rule"] for item in errors if item["rule"].startswith("V14/")}
+    assert v14 == ({"V14/workbook"} if fault.reported else set())
     recons = {item["id"]: item for item in found["reconciliation"]["recons"]}
     assert recons[fault.recon]["passed"] is False, recons[fault.recon]

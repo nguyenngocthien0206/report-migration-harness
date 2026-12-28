@@ -37,8 +37,10 @@ jobs:
           - "tests/conformance/transform --ignore-glob=*/test_[a-ip-z]*"
           - "tests/conformance/transform --ignore-glob=*/test_[a-oq-z]* --ignore-glob=*/test_p[b-z]*"
           - "tests/conformance/transform --ignore-glob=*/test_[a-o]* --ignore-glob=*/test_pa*"
-          - "tests/conformance/verify"
+          - "tests/conformance/verify --ignore=tests/conformance/verify/test_v14.py"
+          - "tests/conformance/verify/test_v14.py"
           - "tests/conformance/recon"
+          - "tests/conformance/report"
           # Wrong transforms, root verifies and the sign-off rehearsal copy and verify whole projects.
           - "tests/parity/test_wrong_transforms.py"
           - "tests/parity/test_wrong_transforms_telco.py"
@@ -61,7 +63,8 @@ jobs:
           # Criterion 26 links the `.xls` workbook of MKT-001, so it needs LibreOffice too.
           - "tests/workbooks tests/acceptance"
           - "tests/unit --ignore-glob=*/test_[p-z]*"
-          - "tests/unit --ignore-glob=*/test_[a-o]*"
+          - "tests/unit --ignore-glob=*/test_[a-o]* --ignore-glob=*/test_[s-z]*"
+          - "tests/unit --ignore-glob=*/test_[a-r]*"
           - "tests/conformance/sql"
           - "tests/semantic --ignore-glob=*/test_[d-z]*"
           - "tests/semantic --ignore-glob=*/test_[a-c]* --ignore-glob=*/test_[n-z]*"
@@ -74,6 +77,7 @@ jobs:
           - >-
             --ignore=tests/conformance/ingestion --ignore=tests/conformance/transform
             --ignore=tests/conformance/verify --ignore=tests/conformance/recon
+            --ignore=tests/conformance/report
             --ignore=tests/conformance/sql --ignore=tests/semantic --ignore=tests/unit
             --ignore=tests/parity --ignore=tests/integration
             --ignore=tests/workbooks --ignore=tests/acceptance --ignore=tests/oracle
@@ -86,13 +90,22 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked --extra dev-all
-      # LibreOffice converts the `.xls` workbooks (D-040); only this part needs it.
-      - if: matrix.part == 'tests/workbooks tests/acceptance'
+      # LibreOffice opens the rendered workbooks and converts the `.xls` of MKT-001 (D-040), which
+      # V14 reads in every verify of that migration.
+      - if: contains(matrix.part, 'acceptance') || contains(matrix.part, 'marketing') || contains(matrix.part, 'mkt001') || matrix.part == 'tests/conformance/report' || startsWith(matrix.part, 'tests/parity --ignore')
+        id: office
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc-nogui
+      # The Evidence site is built here with the locked npm packages.
+      - if: matrix.part == 'tests/conformance/report'
+        id: node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
       - run: uv run pytest ${{ matrix.part }}
         env:
-          # The workbook tests fail instead of skipping `.xls` when LibreOffice is missing.
-          HARNESS_REQUIRE_SOFFICE: ${{ matrix.part == 'tests/workbooks tests/acceptance' && '1' || '' }}
+          # The tests fail instead of skipping when a tool that was installed is missing.
+          HARNESS_REQUIRE_SOFFICE: ${{ steps.office.outcome == 'success' && '1' || '' }}
+          HARNESS_REQUIRE_NODE: ${{ steps.node.outcome == 'success' && '1' || '' }}
 
   # SPEC 22.1: the live oracle (SQL Server in Docker, pinned image) equals the emulated one.
   legacy-live:

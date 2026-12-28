@@ -53,6 +53,7 @@ Chi tiết: [Ingestion](ingestion.md#discover).
 | --- | --- |
 | `harness plan <spec> [--platform P] [--root DIR] [--json]` | Cho biết binding ingestion của mỗi nền tảng đang bật, binding dự phòng, và phần `harness.physical` không được hỗ trợ. Mã thoát 1 khi có nền tảng không làm được điều spec yêu cầu. |
 | `harness plan <transform> [--platform P] [--root DIR] [--json]` | Cho biết binding transform của mỗi nền tảng đang bật, đã render được ở đó chưa, và phần `physical` không được hỗ trợ. Mã thoát 1 khi không binding nào build được, hoặc một phần `physical` không optional không được hỗ trợ. |
+| `harness plan <report> [--platform P] [--root DIR] [--json]` | Liệt kê mọi binding báo cáo, cái nào dùng mặc định, và vì sao không hiển thị được báo cáo. Mã thoát 1 khi binding mặc định không làm được. |
 
 Chi tiết: [Ingestion](ingestion.md#binding), [Transforms](transforms.md#binding).
 
@@ -88,6 +89,15 @@ Chi tiết: [Canonical SQL](canonical-sql.md).
 | `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V10 tới V12 và V14 ghi `skipped`; V8 ghi `skipped` khi không cột mart nào có `harness.metricRef`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`, V13 ghi `evidence/recon.md`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
 
 Chi tiết: [Vòng đời](lifecycle.md#verify).
+
+## harness report
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness report render <report> [--binding B] [--param NAME=VALUE] [--env dev] [--sandbox] [--out DIR] [--root DIR] [--json]` | Ghi báo cáo bằng từng binding vào `build/reports/<report>/<binding>/`. Mặc định: các binding trong `bindings.report`. |
+| `harness report test [<report>...] [--all] [--binding B] [--param NAME=VALUE] [--build] [--env dev] [--sandbox] [--root DIR] [--json]` | Render, đọc lại và so với số đã tính. `--build` dựng luôn trang Evidence, cần Node và mạng. Mã thoát 1 khi có số lệch. |
+
+Xem [Báo cáo](transforms.md#báo-cáo).
 
 ## harness workbook
 

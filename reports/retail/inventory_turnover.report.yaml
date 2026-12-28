@@ -1,0 +1,61 @@
+# RET-003: replaces "Vong quay ton kho.xlsm" (sheet "Bao cao").
+id: rpt.retail.inventory_turnover
+title_en: Inventory turnover by store
+title_vi: Vòng quay hàng tồn kho theo cửa hàng
+owner: retail-owner@example.com
+audience: [group:retail-store-managers, group:supply-analysts]
+replaces: ["inventory/sources/workbooks/Vong quay ton kho.xlsm"]
+parameters:
+  - {name: quarter_start, type: date, default: "2026-04-01", allowed_values_from: quarters.quarter_start_date}
+datasets:
+  - name: turnover
+    from: target.retail.revenue-reporting/inventory_turnover
+    select: |
+      select store_code, store_name, cost_of_goods_sold, average_inventory_value,
+        inventory_turnover
+      from inventory_turnover
+      where quarter_start_date = :quarter_start
+      order by store_code
+  - name: quarters
+    from: target.retail.revenue-reporting/inventory_turnover
+    select: select distinct quarter_start_date from inventory_turnover
+pages:
+  - name: overview
+    title_en: Overview
+    title_vi: Tổng quan
+    blocks:
+      - type: table
+        name: by_store
+        dataset: turnover
+        columns:
+          [store_code, store_name, cost_of_goods_sold, average_inventory_value, inventory_turnover]
+      - type: chart
+        name: turnover_chart
+        chart: bar
+        dataset: turnover
+        x: store_name
+        y: inventory_turnover
+      - type: text
+        name: notes
+        text_en: >-
+          Turnover is the cost of goods sold divided by the average inventory value of the quarter.
+          Stores closed by the end of the quarter are not listed.
+        text_vi: >-
+          Vòng quay bằng giá vốn hàng bán chia cho giá trị tồn kho bình quân của quý. Cửa hàng đã
+          đóng tính đến cuối quý thì không có trong bảng.
+formatting:
+  labels:
+    store_code: {en: Store code, vi: Mã cửa hàng}
+    store_name: {en: Store, vi: Cửa hàng}
+    cost_of_goods_sold: {en: Cost of goods sold, vi: Giá vốn hàng bán}
+    average_inventory_value: {en: Average inventory value, vi: Giá trị tồn kho bình quân}
+    inventory_turnover: {en: Inventory turnover, vi: Vòng quay hàng tồn kho}
+    quarter_start: {en: First day of the quarter, vi: Ngày đầu quý}
+    quarter_start_date: {en: First day of the quarter, vi: Ngày đầu quý}
+  numbers:
+    cost_of_goods_sold: "#,##0"
+    average_inventory_value: "#,##0"
+    inventory_turnover: "0.00"
+  units: {cost_of_goods_sold: VND, average_inventory_value: VND}
+refresh:
+  schedule: {cron: "0 7 1 1,4,7,10 *", timezone: Asia/Ho_Chi_Minh}

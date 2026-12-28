@@ -9,13 +9,28 @@ from pathlib import Path
 from typing import Any
 
 from ruamel.yaml import YAML
+from ruamel.yaml.nodes import ScalarNode
+from ruamel.yaml.representer import SafeRepresenter
+from ruamel.yaml.scalarstring import SingleQuotedScalarString
 
 from harness.core.loading import DocumentError, parse_yaml
+
+
+class _Representer(SafeRepresenter):
+    """Writes a `SingleQuotedScalarString` with its quotes."""
+
+
+def _quoted(representer: SafeRepresenter, text: SingleQuotedScalarString) -> ScalarNode:
+    return representer.represent_scalar("tag:yaml.org,2002:str", str(text), style="'")
+
+
+_Representer.add_representer(SingleQuotedScalarString, _quoted)
 
 
 def to_yaml(data: Any, header: str) -> str:
     """Return YAML below a comment line. Keys keep their order, and a short list stays short."""
     yaml = YAML(typ="safe", pure=True)
+    yaml.Representer = _Representer
     yaml.default_flow_style = False
     yaml.allow_unicode = True
     yaml.sort_base_mapping_type_on_output = False  # type: ignore[assignment]
