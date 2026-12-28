@@ -1,7 +1,8 @@
 """`harness verify <ID>`: the steps of SPEC 11 in order, and the evidence they leave (SPEC 5.10).
 
 V1 to V5 fail fast; V6 and V7 run whenever something was built, also after a failure (Q-061).
-V8 needs no build: it runs after a V4 or V5 failure too, and stops only for V1 to V3.
+V8 needs no build: it runs after a V4 or V5 failure too, and stops only for V1 to V3. V12 reads
+files only and always runs.
 Everything is written to the sandbox of the migration (`sbx_<id>_*` on the reference engine),
 which is cleared first. When V4 or V5 is not selected, it still runs without a step of its own
 for the steps that need it, and its failures go to the first of those steps.
@@ -29,24 +30,37 @@ from harness.core.transform.schemas import Prefixes
 from harness.core.transform.state import now
 from harness.core.verify.build import Built, build, build_step, equivalence_step, schema_step
 from harness.core.verify.checks import quality_step
+from harness.core.verify.docs import docs_step
 from harness.core.verify.evidence import check_versions, compose, secret_values, write
 from harness.core.verify.landing import ENV, Landed, ingest
 from harness.core.verify.metric import metric_step
 from harness.core.verify.parity import parity_step
+from harness.core.verify.performance import performance_step
 from harness.core.verify.recon import recon_step
 from harness.core.verify.report import report_step
 from harness.core.verify.sandbox import PLATFORM, clear
 from harness.core.verify.scope import ingestion_files, sandbox_prefix, transform_ids
+from harness.core.verify.security import security_step
 from harness.core.verify.static import canonical_sql, integrity, standards
-from harness.core.verify.steps import FAST, ORDER, OWNERS, StepResult
+from harness.core.verify.steps import FAST, ORDER, StepResult
 from harness.errors import ConfigError
 from harness.interfaces import Finding
 
 BUILT = ("V5", "V5b", "V6", "V7")
-ON_BUILD = ("V6", "V7", "V9", "V13", "V14")  # they read what was built, whatever failed before
+# They read what was built, whatever failed before.
+ON_BUILD = (
+    "V6",
+    "V7",
+    "V9",
+    "V10",
+    "V11",
+    "V13",
+    "V14",
+)
 # An unselected V4 or V5 reports its failures to the first of these.
-NEEDS_BUILD = (*BUILT, "V9", "V13", "V14")
+NEEDS_BUILD = (*BUILT, "V9", "V10", "V11", "V13", "V14")
 ON_FIXTURES = ("V8",)  # it runs canonical SQL on fixtures: only V1 to V3 failures stop it
+ON_FILES = ("V12",)  # nothing stops it
 STATIC = ("V1", "V2", "V3")
 
 
@@ -147,6 +161,8 @@ class _Run:
             blocked = None if "first" in self.made else "nothing was built"
         elif step in ON_FIXTURES:
             blocked = f"{self.stopped} failed" if self.stopped in STATIC else None
+        elif step in ON_FILES:
+            blocked = None
         else:
             blocked = f"{self.stopped} failed" if self.stopped else None
         start = time.monotonic()
@@ -217,23 +233,17 @@ class _Run:
         self.step("V5b", build_second)
 
     def later(self) -> None:
-        """V6, V7, V9, V13 and V14 on the build, V8 on fixtures. Other problems own the rest."""
-        self.step("V6", lambda: schema_step(self.project, self.made["first"]))
-        self.step(
-            "V7", lambda: quality_step(self.project, self.made["first"], f"{self.base}checks")
-        )
-        for step in ORDER[ORDER.index("V8") :]:
-            if step == "V8":
-                self.step("V8", lambda: metric_step(self.project, self.config, self.manifest))
-            elif step == "V9":
-                self.step("V9", self._parity)
-            elif step == "V13":
-                self.step("V13", self._reconcile)
-            elif step == "V14":
-                self.step("V14", self._report)
-            else:
-                note = f"Comes with the problem `{OWNERS[step]}`."
-                self.results[step] = StepResult(step).skip(note)
+        """V6, V7, V9 to V11, V13 and V14 on the build, V8 on fixtures, V12 on files."""
+        project, manifest, environ = self.project, self.manifest, self.environ
+        self.step("V6", lambda: schema_step(project, self.made["first"]))
+        self.step("V7", lambda: quality_step(project, self.made["first"], f"{self.base}checks"))
+        self.step("V8", lambda: metric_step(project, self.config, manifest))
+        self.step("V9", self._parity)
+        self.step("V10", lambda: security_step(project, manifest, self.made["first"], environ))
+        self.step("V11", lambda: performance_step(project, manifest, self.made["first"]))
+        self.step("V12", lambda: docs_step(project, manifest))
+        self.step("V13", self._reconcile)
+        self.step("V14", self._report)
 
     def _parity(self) -> StepResult:
         """V9 on the build of the first transform binding."""

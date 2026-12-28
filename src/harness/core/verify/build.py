@@ -9,6 +9,7 @@ with the engine's message, not an infrastructure error: it is the usual mistake 
 from __future__ import annotations
 
 import shutil
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -50,6 +51,7 @@ class Built:
     errors: dict[str, str] = field(default_factory=dict)
     failure: str | None = None
     digest: str = ""
+    seconds: float = 0.0  # spent in the binding, for the budget of V11
 
 
 def build(
@@ -128,6 +130,7 @@ def build(
             full_refresh=True,
             run_at=run_at,
         )
+        start = time.monotonic()
         try:
             result = tool.execute(out, context)
         except InfrastructureError as error:
@@ -135,6 +138,8 @@ def build(
                 raise
             done.failure = f"{', '.join(batch)}: `{binding}` failed: {error}"
             return done
+        finally:
+            done.seconds += time.monotonic() - start
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"
             done.failure = f"{', '.join(batch)}: `{binding}` failed: {detail}"

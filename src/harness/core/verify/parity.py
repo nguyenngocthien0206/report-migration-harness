@@ -54,7 +54,7 @@ def parity_step(
     job = built.jobs.get(str(target.get("transform") or ""))
     if job is None or job.id not in built.built:
         return step.skip("Not run: the target transform was not built."), []
-    accepted = _accepted(migration, manifest.data.get("accepted_differences"))
+    accepted = accepted_of(migration, manifest.data.get("accepted_differences"))
     masked = masked_columns(project, contract.data)
     oracle = (manifest.data.get("legacy") or {}).get("oracle") or {}
     primary = str(oracle.get("mode") or "")
@@ -69,7 +69,7 @@ def parity_step(
     for case in parity.cases:
         where = f"{manifest.path}#parity.cases.{case.name}"
         try:
-            rows = _target_rows(project, parity, contract.data, job, case.target_filter, migration)
+            rows = target_rows(project, parity, contract.data, job, case.target_filter, migration)
         except CheckFailedError as error:
             step.add(_failure("V9/target", f"Case `{case.name}`: {error}", TOO_MANY, where))
             continue
@@ -129,7 +129,8 @@ def _separate(result: CaseResult, mode: str, *, gating: bool) -> CaseResult:
     return replace(result, findings=findings)
 
 
-def _accepted(migration: str, data: Any) -> list[AcceptedDifference]:
+def accepted_of(migration: str, data: Any) -> list[AcceptedDifference]:
+    """Read the `accepted_differences` of a manifest."""
     try:
         return ACCEPTED.validate_python(data or [])
     except ValidationError as error:
@@ -146,7 +147,7 @@ def _located(finding: Finding, path: str) -> Finding:
     )
 
 
-def _target_rows(
+def target_rows(
     project: Project,
     parity: Parity,
     contract: Mapping[str, Any],

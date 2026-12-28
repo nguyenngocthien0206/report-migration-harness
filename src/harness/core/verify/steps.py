@@ -44,12 +44,6 @@ NAMES = {
 }
 # Steps that fail fast: a failure skips the later ones of this list and the steps that need a build.
 FAST = ("V1", "V2", "V3", "V4", "V5")
-# Steps that another problem builds, as its scope says; until then verify reports them skipped.
-OWNERS = {
-    "V10": "agent-runtime",
-    "V11": "agent-runtime",
-    "V12": "agent-runtime",
-}
 
 
 @dataclass(slots=True)

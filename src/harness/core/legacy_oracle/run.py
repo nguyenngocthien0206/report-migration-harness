@@ -53,6 +53,7 @@ def run_oracle(
     case: str | None,
     *,
     mode: str | None = None,
+    params: Mapping[str, Any] | None = None,
     connector: Connector | None = None,
     env: Mapping[str, str] | None = None,
     read_range: RangeReader | None = None,
@@ -61,7 +62,8 @@ def run_oracle(
 
     `mode` defaults to `legacy.oracle.mode`. `connector` is the legacy server in mode `live`
     and the reference engine in mode `emulated`; by default they are opened from `harness.yaml`.
-    `case` may be None in mode `workbook_snapshot`, whose data has no parameters.
+    `case` may be None in mode `workbook_snapshot`, whose data has no parameters. `params` are the
+    parameters of a persona (V10); they win over those of the case.
     """
     context = load_context(project, migration, os.environ if env is None else env)
     chosen = mode or (context.oracle.mode if context.oracle else None)
@@ -71,7 +73,8 @@ def run_oracle(
         raise ConfigError(f"`{chosen}` is no oracle mode. Known: {', '.join(MODES)}.")
     selected = None if chosen == "workbook_snapshot" and case is None else context.case(case)
     # The data of a workbook snapshot is already computed: it needs parameters only for a case.
-    typed, raw = _parameters(context, selected.legacy_params) if selected else ({}, {})
+    given = {**(selected.legacy_params if selected else {}), **(params or {})}
+    typed, raw = _parameters(context, given) if selected else ({}, {})
     if chosen == "live":
         answer = modes.live(context, raw, connector, os.environ if env is None else env)
     elif chosen == "emulated":
