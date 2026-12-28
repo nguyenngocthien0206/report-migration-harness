@@ -37,7 +37,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `public-sector-packs` | open | 2026-12-22 | new, D-053 |
 | `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
 | `agent-runtime` | open | | |
-| `report-layer` | in-progress | 2026-12-27 | branch `problem/report-layer` |
+| `report-layer` | solved | 2026-12-28 | branch `problem/report-layer`, marked solved by the owner |
 | `lightdash-live` | open | 2026-12-27 | new, split from `report-layer` |
 | `evidence-successor` | open | 2026-12-28 | new, after the main path |
 | `deliveries` | open | | |
@@ -62,7 +62,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `report-layer` is in progress. All 8 demo migrations are `implemented`; the other main-path problems follow.
+- `report-layer` is solved; run `/next-problem` after the merge. All 8 demo migrations are `implemented`; the other main-path problems follow.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -445,7 +445,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-28, `report-layer`: report specs with bindings `excel`, `evidence` and `lightdash`, `harness report render|test`, V14 against the old workbooks (1,202 numbers equal over eight migrations), RPT-002 and result columns in PRS-001, eight reports, Q-127 to Q-135. spec-guardian passed twice with follow-ups; all fixed with tests or recorded. Full suite 11503 passed, 2 skipped, with the real Evidence build, LibreOffice and the live SQL Server tests. The owner opened the Excel reports and approved the wording. Next: the owner marks it solved, then `/next-problem`.
+- 2026-12-28, `report-layer`: report specs with bindings `excel`, `evidence` and `lightdash`, `harness report render|test`, V14 against the old workbooks (1,202 numbers equal over eight migrations), RPT-002 and result columns in PRS-001, eight reports, Q-127 to Q-135. spec-guardian passed twice with follow-ups; all fixed with tests or recorded. Full suite 11503 passed, 2 skipped, with the real Evidence build, LibreOffice and the live SQL Server tests. The owner opened the Excel reports and approved the wording and marked it solved. Next: `/next-problem`.
 - 2026-12-25, `marketing-pack`: `marketing` 1.0.0 with 14 metrics, currency conversion in metrics, `timestamp_add`, `deduplicate` and computed measures in the oracle, V4 for file and API sources; MKT-001 and MKT-002 from source to mart with six wrong transforms, L0 to L2 and L4. The owner signed G1 and G2; both are `implemented`. Full suite after the signatures: 10771 passed, 2 skipped. The owner marked it solved.
 - 2026-12-25, `telco-pack`: `telco` 1.0.0 with 18 metrics, TEL-001 to TEL-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, eight wrong transforms, the daily status that replaces `usp_LoadSubscriberDaily`, V4 for replaced tables, Q-119 and Q-120. spec-guardian passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 10001 passed, 2 skipped, live SQL Server tests included. The last CI part is split in five after it ran into its time limit. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
 - 2026-12-24, `industry-packs`: `retail-ecommerce` 1.0.0 with 18 metrics, RET-001 to RET-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, five new wrong transforms, Q-111 to Q-118. spec-guardian blocked once, then passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 9375 passed, 2 skipped and 3 failed; the 3 compared the run time of V8 and pass since that is left out. The live SQL Server tests are part of it. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
