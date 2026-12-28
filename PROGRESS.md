@@ -36,8 +36,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `manufacturing-packs` | open | 2026-12-22 | new, D-053 |
 | `public-sector-packs` | open | 2026-12-22 | new, D-053 |
 | `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
-| `agent-runtime` | open | | |
-| `report-layer` | solved | 2026-12-28 | branch `problem/report-layer`, marked solved by the owner |
+| `agent-runtime` | in-progress | 2026-12-28 | branch `problem/agent-runtime` |
+| `report-layer` | solved | 2026-12-28 | merged in PR #28 |
 | `lightdash-live` | open | 2026-12-27 | new, split from `report-layer` |
 | `evidence-successor` | open | 2026-12-28 | new, after the main path |
 | `deliveries` | open | | |
@@ -62,7 +62,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `report-layer` is solved; run `/next-problem` after the merge. All 8 demo migrations are `implemented`; the other main-path problems follow.
+- `agent-runtime` is in progress on `problem/agent-runtime`. Order: V10 to V12 and `verified`, the MCP server, skills and adapter, then `harness agent prepare|run|batch`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom

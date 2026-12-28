@@ -1,6 +1,6 @@
 # `agent-runtime`: An agent cannot run a migration end to end safely
 
-- **Status:** open
+- **Status:** in-progress
 - **Depends on:** [`parity`](parity.md), [`signoff`](signoff.md), [`industry-packs`](industry-packs.md)
 - **SPEC:** 16, 17
 
