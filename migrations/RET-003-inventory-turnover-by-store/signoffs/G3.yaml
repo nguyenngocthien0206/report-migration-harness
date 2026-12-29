@@ -1,0 +1,25 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: RET-003
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:41:03Z'
+review_bundle: build/signoff/RET-003/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:41:09Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/RET-003-inventory-turnover-by-store/evidence/diffs/q2_2026.csv
+    sha256: c58f5f78c7b0c17f8320b35ebbc54bbff9fe2d51240f3d10d34d859600490c3d
+  - path: migrations/RET-003-inventory-turnover-by-store/evidence/parity.md
+    sha256: 42e13f079a2362d4884b555547c2f39f1b2ac119477eae46cfc81adad439ded0
+  - path: migrations/RET-003-inventory-turnover-by-store/evidence/recon.md
+    sha256: ec7f2f687162b68f86012880954f74cf025b84441974cae79a11d41e599614f1
+  - path: migrations/RET-003-inventory-turnover-by-store/evidence/report-parity.md
+    sha256: 8ffcd45548535c77d86e84bfecb7196038a0a68d1afc4cc286b83e7b9c5121a7
+  - path: migrations/RET-003-inventory-turnover-by-store/evidence/summary.json
+    sha256: 607bb2b18793b71cf3b0960ad71376bc6a0c546a21c54afb6ed0ffbfd3e65140
+status: approved

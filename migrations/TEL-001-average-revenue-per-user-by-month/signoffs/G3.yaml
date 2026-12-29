@@ -1,0 +1,27 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: TEL-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:41:15Z'
+review_bundle: build/signoff/TEL-001/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:41:22Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/evidence/diffs/feb_boundary.csv
+    sha256: 07761ffdac54a5f0ab64e69b8c2cc3129eb32733d179b67cd52ef47fe592af1b
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/evidence/diffs/h1_2026.csv
+    sha256: 07761ffdac54a5f0ab64e69b8c2cc3129eb32733d179b67cd52ef47fe592af1b
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/evidence/parity.md
+    sha256: 823af5c8017e0166b36f769847728c1d0a4368c1993c7a1d6cd90bc5a2933566
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/evidence/recon.md
+    sha256: 6e67cbd9a13286d11df3eaf13cdd924f184f76881e565b065d3c07010496b1a3
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/evidence/report-parity.md
+    sha256: 967da48734307c9521dc227966ab3e225e36416a776d109d30888fddd90b97e2
+  - path: migrations/TEL-001-average-revenue-per-user-by-month/evidence/summary.json
+    sha256: 0e58645462c03208e6a252b27f135484ec01ea8c8789b5738f469a195a26a8b4
+status: approved

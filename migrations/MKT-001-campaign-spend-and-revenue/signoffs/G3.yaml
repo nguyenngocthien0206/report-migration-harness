@@ -1,0 +1,33 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: MKT-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:41:53Z'
+review_bundle: build/signoff/MKT-001/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:41:59Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/diffs/feb_2026_boundary.csv
+    sha256: ff209530dc8c19f83b3ec678f101baf2a9888284d456db5045cdda5b3138460b
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/diffs/jan_2026.csv
+    sha256: ff209530dc8c19f83b3ec678f101baf2a9888284d456db5045cdda5b3138460b
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/diffs/jun_2026.csv
+    sha256: ff209530dc8c19f83b3ec678f101baf2a9888284d456db5045cdda5b3138460b
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/diffs/mar_2026.csv
+    sha256: ff209530dc8c19f83b3ec678f101baf2a9888284d456db5045cdda5b3138460b
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/diffs/may_2026.csv
+    sha256: ff209530dc8c19f83b3ec678f101baf2a9888284d456db5045cdda5b3138460b
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/parity.md
+    sha256: 05c5e61f2cf0c6a2f0392abcfd1c9280e13eb37f0c8140a736a4ddfa08cad67e
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/recon.md
+    sha256: 5b23d3d534888a6d004b4826a7f889df62cfa1311813cdb7c4bf6ef463dd7f10
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/report-parity.md
+    sha256: 7e1afb09a2260c7c851b1a2f0744e18ebb275b0a87505856f7c59f722e0d5df2
+  - path: migrations/MKT-001-campaign-spend-and-revenue/evidence/summary.json
+    sha256: 252f22c98454c03bb07298006d6fb9eeade45df3eee7514500334b8fe7a94ca6
+status: approved
