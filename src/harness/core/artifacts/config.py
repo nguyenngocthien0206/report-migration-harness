@@ -214,6 +214,7 @@ class RunnerTemplate(Model):
 
     cmd: Text
     prompt_via: Literal["stdin", "argument", "file"]
+    provider: Slug | None = None  # checked against `llm_providers_allowed` (26.3)
 
 
 class AgentConfig(Model):

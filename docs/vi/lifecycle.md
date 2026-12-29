@@ -59,7 +59,7 @@ uv run harness state set RET-001 blocked --note "Đang chờ chủ báo cáo."
 
 Trạng thái ghi bằng tay chỉ bị phát hiện một phần: CI thấy việc lùi trạng thái, lint thấy thiếu `oracle_hash`. `harness signoff status` cho thấy cổng nào đã qua mà không có bản ghi hợp lệ.
 
-Một số điều kiện hiện chưa kiểm tra được. Cho tới khi problem phụ trách phần đó được giải, harness từ chối chuyển sang các trạng thái này thay vì tin lời người dùng. Hiện chạy được `extracted`, `analyzed` (khi có bản ghi G1 hợp lệ), `ingestion_ready` (sau khi `harness verify` cho thấy V4 và mọi L0, L1 đều đạt trên các file hiện tại), `implemented` (sau khi `harness verify` đã chạy trên các file hiện tại), `blocked`, `retire_without_migration`, và lùi trạng thái.
+Một số điều kiện hiện chưa kiểm tra được. Cho tới khi problem phụ trách phần đó được giải, harness từ chối chuyển sang các trạng thái này thay vì tin lời người dùng. Hiện chạy được `extracted`, `analyzed` (khi có bản ghi G1 hợp lệ), `ingestion_ready` (sau khi `harness verify` cho thấy V4 và mọi L0, L1 đều đạt trên các file hiện tại), `implemented` (sau khi `harness verify` đã chạy trên các file hiện tại), `verified` (khi có bản ghi G3 hợp lệ và mọi bước đều đạt), `blocked`, `retire_without_migration`, và lùi trạng thái.
 
 ## Verify
 
@@ -85,7 +85,9 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V9 parity | Oracle legacy của mọi case trong `parity.cases` so với mart đã build, như SPEC 11.1 mô tả. Xem [Parity](#parity). |
 | V13 reconciliation | L0, L1, L2 và L4 của migration trên những gì V4 đã nạp và V5 đã build. Note ghi tên mức nào chưa có đối soát; không có đối soát nào thì bước này ghi `skipped`. Bước này không đọc và không ghi các [break](pipelines.md#chỗ-lệch) của môi trường, nên break đã chấp nhận không làm nó xanh. |
 | V14 so báo cáo | Mọi báo cáo trong `reports` qua từng binding báo cáo đầy đủ, so với số harness tính, và các mục `report_parity` so với workbook cũ. Xem [Báo cáo](transforms.md#so-với-workbook-cũ). Bỏ qua kèm ghi chú khi manifest không liệt kê báo cáo nào. |
-| V10 tới V12 | Hiện ghi `skipped`. Note ghi tên problem sẽ làm bước đó. |
+| V10 bảo mật | Mỗi persona trong `security.personas`: kết quả legacy với tham số và postfilter của persona đó, so với mart đã lọc bằng `target_filter`, theo cách so của V9. Oracle mode không trả lời được cho persona thì bước này fail. Không có persona thì đạt, kèm ghi chú. |
+| V11 hiệu năng | Thời gian build mart và đọc mart, so với `performance.duckdb.max_seconds`. Không có ngân sách thì đạt, kèm ghi chú. DuckDB không đo được số byte đã đọc. |
+| V12 tài liệu | Mọi mục của `analysis.md` đều có nội dung, và contract, cột cùng transform của migration đều có mô tả. |
 
 - V1 tới V4 dừng ở bước fail đầu tiên; các bước sau nó ghi `skipped` kèm note. V5 chỉ chặn V5b khi chính việc build hỏng; transform nào bị bỏ ra thì V5 fail nhưng V5b vẫn so phần còn lại. V6 và V7 chạy mỗi khi có thứ đã được build, kể cả sau khi V5 fail, trên các relation đã build được (Q-061). V8 chạy trên fixture nên không cần build: nó chạy khi V1 tới V3 đã đạt, kể cả khi V4 hay V5 fail, và chạy trước V9, nên công thức mart bị sửa thì V8 fail trước. V9 chạy khi transform target đã được build, V13 khi mọi transform đã được build; nếu không thì ghi `skipped`.
 - Khi V4 hoặc V5 không được chọn, nó vẫn chạy cho các bước cần nó, và lỗi của nó được báo ở bước đầu tiên trong các bước đó.
@@ -118,7 +120,7 @@ Verify ghi `migrations/<thư mục>/evidence/summary.json`, được kiểm theo
 
 Không secret nào được ghi ra (SEC-003): giá trị của mọi biến mà một `*_secret_ref` trong `harness.yaml` trỏ tới đều bị che.
 
-`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại, và trong đó V1 tới V7 cùng V5b đều đã chạy và đạt (Q-060). Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. Bản ghi sign-off và `status`, `history` của manifest không nằm trong hash, nên việc yêu cầu ký duyệt hay chuyển trạng thái không làm evidence cũ đi. `ingestion_ready` cũng cần đúng hash đó, với V4 và mọi L0, L1 của migration đều đạt. `verified` còn chờ V8 và V10 tới V14.
+`implemented` cần một `summary.json` có hash `inputs` khớp với các file hiện tại, và trong đó V1 tới V7 cùng V5b đều đã chạy và đạt (Q-060). Sửa một contract, một spec hay một file SQL thì phải chạy verify lại. Bản ghi sign-off và `status`, `history` của manifest không nằm trong hash, nên việc yêu cầu ký duyệt hay chuyển trạng thái không làm evidence cũ đi. `ingestion_ready` cũng cần đúng hash đó, với V4 và mọi L0, L1 của migration đều đạt. `verified` cần evidence khớp với các file hiện tại, đã commit, và mọi bước trong đó đều đạt: `skipped` không được tính. Nó cũng cần một bản ghi G3 hợp lệ.
 
 [Break](pipelines.md#chỗ-lệch) critical chưa ai xử lý thì chặn `verified`, `approved` và `cut_over`.
 
@@ -238,6 +240,8 @@ File đã được duyệt ở một cổng mà migration đã đi qua thì khô
 uv run harness signoff check            # mã thoát 1, liệt kê những gì phải lùi
 uv run harness signoff check --apply    # một người ghi bước lùi, by harness, kèm danh sách file
 ```
+
+Mục "Parity diagnosis log" của `analysis.md` là ngoại lệ: nó được viết sau G1, nên thêm dòng mới vào cuối mục này thì G1 vẫn có hiệu lực. Mục này phải nằm cuối file, các dòng đã duyệt phải giữ nguyên, và dòng mới không được mở một mục khác (Q-143).
 
 Guard fail (SGN-001) cho tới khi bước lùi có trong pull request, và `signoff request` không cho tạo bản ghi mới cho tới lúc đó. Mỗi bước ghi một dòng vào audit log (`.harness/audit/audit.jsonl`). Sau đó báo cho chủ báo cáo và yêu cầu ký duyệt lại.
 

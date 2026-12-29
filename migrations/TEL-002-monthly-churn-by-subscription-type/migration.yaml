@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: high
 regulatory: false
-status: implemented
+status: verified
 history:
 - from: null
   to: inventoried
@@ -19,6 +19,7 @@ history:
 - {from: analyzed, to: ingestion_ready, at: "2026-12-25T04:03:16Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 - {from: ingestion_ready, to: specified, at: "2026-12-25T04:03:30Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:4cc0d43cbba01d32ba0f5637858deece5e522ea39f831b8ff83efe15091dc0dd", signoff: "signoffs/G2.yaml"}
 - {from: specified, to: implemented, at: "2026-12-25T04:03:44Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: implemented, to: verified, at: "2026-12-29T04:42:45Z", by: "nguyenngocthien0206@users.noreply.github.com", signoff: "signoffs/G3.yaml"}
 legacy:
   system: bssdb
   tool: sqlserver_object

@@ -242,6 +242,7 @@ def test_spec_is_protected_in_build_mode(hook: Hook) -> None:
 def check_fallback(hook: Hook) -> None:
     """Approved oracles are blocked. New files and other work are not."""
     assert hook.blocks(BUNDLE)
+    assert hook.blocks(TARGET), "nobody could say that it is still a draft"
     assert not hook.blocks(MART_SQL)
     assert not hook.blocks(NEW_LEGACY)
 
@@ -250,7 +251,7 @@ def check_fallback(hook: Hook) -> None:
 def test_static_rules_apply_when_the_cli_gives_no_answer(hook: Hook, answer: str) -> None:
     hook.uv(answer)
     check_fallback(hook)
-    assert len(hook.log.read_text(encoding="utf-8").splitlines()) == 3
+    assert len(hook.log.read_text(encoding="utf-8").splitlines()) == 4
 
 
 def test_static_rules_apply_without_uv(hook: Hook) -> None:

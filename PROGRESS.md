@@ -36,8 +36,8 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `manufacturing-packs` | open | 2026-12-22 | new, D-053 |
 | `public-sector-packs` | open | 2026-12-22 | new, D-053 |
 | `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
-| `agent-runtime` | open | | |
-| `report-layer` | solved | 2026-12-28 | branch `problem/report-layer`, marked solved by the owner |
+| `agent-runtime` | solved | 2026-12-29 | branch `problem/agent-runtime`, to be merged |
+| `report-layer` | solved | 2026-12-28 | merged in PR #28 |
 | `lightdash-live` | open | 2026-12-27 | new, split from `report-layer` |
 | `evidence-successor` | open | 2026-12-28 | new, after the main path |
 | `deliveries` | open | | |
@@ -62,10 +62,20 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `report-layer` is solved; run `/next-problem` after the merge. All 8 demo migrations are `implemented`; the other main-path problems follow.
+- `agent-runtime` is solved; its pull request has to be merged with a merge commit. All eight migrations are `verified`. Do not run `harness verify` at the root: it writes the evidence again, and G3 stops counting. Next: `/next-problem`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
+- 2026-12-28 (owner, `agent-runtime`): the diagnosis log of `analysis.md` may grow after G1 without a new sign-off; every other change of the file still invalidates G1 (Q-143). SPEC 27.2 needs a sentence.
+- 2026-12-28 (owner, plan of `agent-runtime`): data above the `ai_usage` ceiling is masked, and refused when it cannot be masked; the manual run ends when V1 to V14 are green and the agent asked for `verified`, nothing is signed in the copy; G3 of all eight migrations is signed in one go; prompts, answers and tool calls of headless runs stay in `.harness/`, without secrets, never in Git.
+- 2026-12-29 (owner, `agent-runtime`): `governance/policies/ai_usage.yaml` is approved with one change: the tools of `dev` are listed by name instead of `"*"`.
+- 2026-12-28 (`agent-runtime`): masking happens in the table before the query runs, not in the result, so a filter or a function never sees the value. Policy and classification come from the base branch and the working tree, whichever is stricter (Q-138).
+- 2026-12-28 (`agent-runtime`): `harness agent prepare` copies the last commit next to the project, not into it, because an agent can read the folders above its own. The commit of the copy is signed by the person who runs it, or the control figures of L4 would not count.
+- 2026-12-28 (`agent-runtime`): in `harness agent run` the harness of the main checkout judges, in a fresh checkout with the files of the agent and the source data of the main checkout. A change to the rules of the run (`.claude/`, `agent/`, `governance/`, `inventory/`, `packs/`, `platforms/`, `standards/`, `harness.yaml` and the like) or to the budget of V11 ends it like a change to an approved file.
+- 2026-12-28 (`agent-runtime`, review): levels follow the SQL. A column of a transform that is not on the base branch is as sensitive as what it reads, in `query_target` and in the evidence. `.harness/builds/` notes the SQL of every build, and a table from other SQL is refused (Q-139).
+- 2026-12-29 (`agent-runtime`, second review): conditions count too, since `where digit = substring(phone, 1, 1)` spells a value; two tables may still be joined on the same sensitive key. A column list after a table alias fails NEU-002, because it renames columns by their place. The judge of `harness agent run` is a clone with its own Git settings, a keeper process stops what the agent leaves running, and a file that changes during verify ends the run.
+- 2026-12-29 (`agent-runtime`, third review): an expression in `group by` or `partition by` labels rows, and `order by` gives them a place, so both count. `core/sql/origins.py` lists the parts of a query it follows and refuses the rest. The build record of a table covers the tables it was built from. A join inside another join fails NEU-002; the renderer lost it before. A row number counts as every column behind it, unless its partition and order hold the approved primary key, and `query_target` reads each table in a random order, because the place of a row in DuckDB is often its key (fourth to sixth review). The CLI prints no value that an engine quotes in an error. While `int_order_touches` is a draft, its channels and campaigns show as hashes: its row numbers run over a join whose key it does not name.
+- 2026-12-28 (`agent-runtime`, review): `security` of a manifest is protected from `specified` (Q-144). A persona without any row fails V10, and `verified` needs every file of the migration in Git.
 - 2026-12-27 (owner, plan of `report-layer`): a difference between a new report and the old workbook fails V14 for all 8 migrations, because the demo data does not change; each report is rendered as two workbooks, Vietnamese and English, with the same numbers; Node is installed for the user only, and CI must build the Evidence project.
 - 2026-12-28 (owner, `report-layer`): Evidence stays at the npm release 40.1.8 with a lock file, although new work goes into another product; the risk is in `docs/en/transforms.md`, and `evidence-successor` decides what follows.
 - 2026-12-28 (`report-layer`): the numbers of a report are added up in Python with Decimal, and SQL only reads the datasets. A binding is compared with another calculation than its own, and V14 compares both with what people saw.
@@ -222,6 +232,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-17 (`skeleton`): core and interfaces may not import `harness.agent` or `harness.cli` either, so a tool cannot reach them indirectly.
 
 ## Open questions added
+- Q-136 (V10 without personas or on a fixed oracle), Q-137 (how SEC-001 checks), Q-138 (which classification counts), Q-139 (a confidential column copied under a new name), Q-140 (an agent with a shell), Q-141 (rehearsing a solved migration), Q-142 (the same symptom), Q-143 (the log after G1), Q-144 (blocks that Appendix C does not name), from `agent-runtime`, each with a default in use. Q-009 and Q-034 are answered. SPEC changes to propose: 16.4 and D-043 (the local settings of the main checkout apply in a worktree), 16.6 (rehearsal, `provider` of a runner, the definition of a symptom), 11 (V10 without access policies), 27.2 (the log after G1).
 - Q-127 (ratios and chart aggregation), Q-128 (labels and rules), Q-129 (names of blocks), Q-130 (`report_parity`), Q-131 (metric datasets), Q-132 (`allowed_values_from`), Q-133 (V14 and the site build), Q-134 (languages), Q-135 (filters in Lightdash), from `report-layer`, each with a default in use. Q-028 and Q-029 are answered, Q-071 has its rule. SPEC changes to propose: 40.1 (ratio, labels, block names, metric datasets), 40.2 (languages, what V14 reads) and 5.3 (`report_parity`).
 - Q-121 (conversion in a metric), Q-122 (repeated rows in the oracle), Q-123 (measures that only the workbook computes), Q-124 (V4 for file and API sources), Q-125 (`timestamp_add`), Q-126 (hints for a rate and a lookback), from `marketing-pack`, each with a default in use; Q-035 got an addition. SPEC changes to propose: 15.2 (`convert`), 5.3 (`deduplicate`, `ingest_output` for a file or an API), 5.8 (computed measures), 7 (`timestamp_add`).
 - Q-119 (the pattern of the shared transform of TEL-002), Q-120 (what covers a table in V4), from `telco-pack`, each with a default in use; Q-035 (timestamps and `substring` on Databricks) and Q-083 (the hint `time` for a moved period) got additions. SPEC changes to propose: 32 rule 4 (TEL-002 uses `fact_periodic_snapshot`), 5.3 (a decision for a lookup table that reference data replaces).
@@ -240,7 +251,6 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - Q-037 (what proves that nothing ran for 180 days), Q-038 (permissions of the live scan) and Q-039 (is `inventory/plan.yaml` protected from agents), all from `legacy-sql-extraction` with a default in use. They could become a small change of SPEC 6.1.
 - Q-036 (SQL Server on ARM machines): the default stays. The live tests skip on ARM with a reason, and the `legacy-live` CI job runs them on x86-64.
 - Q-035 (canonical translations only a live engine settles: Fabric time zones, ClickHouse date_add, date_diff, greatest and round, ClickHouse Float64 to Decimal casts, Databricks month end, BigQuery FORMAT_DATETIME, Snowflake WEEK_START, `to_utc` at clock changes on BigQuery and Fabric, `round` of a double at a tie), to check in `platform-rendering`.
-- Q-034 (which mode applies in a Git worktree), to answer in `agent-runtime`.
 - Q-032 (Soda Core 4 licence) and Q-033 (oletools licence), both answered by the owner on 2026-12-17. Q-033 is applied (D-049). Q-032 still needs a `/change-request`:
   - before `monitoring-and-alerting`: D-030 and SPEC 10 say SodaCL, but Soda 4 uses contract YAML.
 
@@ -251,7 +261,27 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's request during `legacy-oracle`): new sources `postgres-mysql-sources`, `oracle-db-source`, `sap-hana-source`, `oracle-otbi-source`, `teradata-source`, `etl-tool-sources`, `bi-tool-sources`; new targets `doris-starrocks-targets`, `open-lakehouse-targets`, `redshift-target`. The source problems need one `/change-request` first ("legacy sources beyond SQL Server": the `legacy.tool` enum of SPEC 5.3, `tsql` in SPEC 6.6, the registry of SPEC 10); the target problems need the platform list of SPEC 10 opened. `legacy-oracle` makes the oracle layer dialect-neutral (owner) so the new sources plug in.
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
+## Manual run of RET-001 (`agent-runtime`)
+2026-12-29: Claude Code took RET-001 from `specified`, without its mart, to a green verify in a copy made by `harness agent prepare`, with `/run-migration RET-001`. The owner started it and gave no hints.
+- **Result:** V1 to V14 pass. `h1_2026` matches in 18 of 18 rows and `feb_boundary` in 3 of 3, against the emulated view and the workbook. The new report has the 56 numbers of the old pivot. The agent moved the migration to `implemented` and asked for `verified`; nothing was signed.
+- **Verify runs:** three. The first was red at V1, because the spec said `pattern: select` and the L2 reconciliation needs `fact_periodic_snapshot`. The second was green. The third renewed the evidence after a line in the log.
+- **Checked afterwards:** only the mart, its two entries in the manifest, two lines of the log and the evidence changed. The guard has no finding, the oracle is unchanged, and the commands of the session read nothing outside the copy but its own tool output. The SQL follows the same rules as the reference and was written anew.
+- **Learned:**
+  - `prepare` signs with the everyday key, so G1 and G2 did not count until the owner signed the copy again (now in the agent guide).
+  - The skill `author-mart-transform` now names the pattern of a mart with one row per period.
+  - The first try to read the local settings went through a shell, and the hook stopped it. The agent used its file reader next, as `/run-migration` now says.
+- **Questions of the agent for the owner:** whether pending orders are revenue (the legacy rule is kept, analysis approved with G1), whether VAT was 10 percent on every order, and whether amounts are after discounts, which the report says and the contract of the orders does not. V8 skips mixed VAT rates (D-054), and V10 and V11 had nothing to test.
+
 ## Known gaps and follow-ups
+
+From `agent-runtime`:
+- On a loaded machine `harness guard --hook` can need more than the 60 seconds that the hook waits. The hook then uses its static list, which now also holds contracts, ingestion, staging and reconciliations of the base branch (patch applied by the owner, 2026-12-29). Drafts of these kinds that are already on the base branch are blocked too until the harness answers again.
+- No automated test calls a real model. The runner `claude` follows the documented flags; `harness agent run --runner claude` has not been tried with a real model.
+- Masking covers the MCP server and the evidence, not a shell (Q-140). That is for `access-and-privacy`, before real data. An agent of `harness agent run` has the rights of the user, so the judge is no sandbox.
+- The key of a table counts only when the table is built as on the base branch. While staging is a draft, a mart that numbers its rows shows more masked columns than it must. Approve staging first (G2 comes before the mart), or derive the key from the SQL of the draft (`access-and-privacy`).
+- A worktree of `harness agent run` shares the Git history, so `git show` finds `evals/reference`. `prepare` has no such history; `evals` has to use it.
+- V11 has no budget in the eight manifests, and DuckDB does not measure bytes read, so the step passes with a note. V10 passes with a note, because no demo report has personas.
+- Agents of other vendors are described from their docs and not tried.
 
 From `report-layer`:
 - No Lightdash server has read the files yet; a server may refuse what the schemas allow (`lightdash-live`). Two reports with one name in two domains would share slugs there.
@@ -445,6 +475,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
+- 2026-12-29, `agent-runtime`: V10 to V12 and the entry criteria of `verified`; the MCP server with masking, the `ai_usage` policy and the audit log; SEC-001 and SEC-003 tests; `AGENTS.md` Part 2, 12 skills and the Claude Code adapter; `harness agent prepare|run|batch`; Q-136 to Q-144. spec-guardian blocked six times, mostly on ways to read a masked value through SQL, a build or an error; all fixed with tests, the limits are in Q-139 and Q-140. Claude Code did RET-001 again from `specified` to a green verify in a copy. The owner approved `ai_usage.yaml` and signed G3; all eight migrations are `verified`. The run after G3 found two more mistakes, in `prepare` and in the edit hook, both fixed. Full suite: 12414 passed, 5 skipped, live SQL Server tests included; the parts that a fix touched ran again after it. The owner marked it solved. Next: `/next-problem`.
 - 2026-12-28, `report-layer`: report specs with bindings `excel`, `evidence` and `lightdash`, `harness report render|test`, V14 against the old workbooks (1,202 numbers equal over eight migrations), RPT-002 and result columns in PRS-001, eight reports, Q-127 to Q-135. spec-guardian passed twice with follow-ups; all fixed with tests or recorded. Full suite 11503 passed, 2 skipped, with the real Evidence build, LibreOffice and the live SQL Server tests. The owner opened the Excel reports and approved the wording and marked it solved. Next: `/next-problem`.
 - 2026-12-25, `marketing-pack`: `marketing` 1.0.0 with 14 metrics, currency conversion in metrics, `timestamp_add`, `deduplicate` and computed measures in the oracle, V4 for file and API sources; MKT-001 and MKT-002 from source to mart with six wrong transforms, L0 to L2 and L4. The owner signed G1 and G2; both are `implemented`. Full suite after the signatures: 10771 passed, 2 skipped. The owner marked it solved.
 - 2026-12-25, `telco-pack`: `telco` 1.0.0 with 18 metrics, TEL-001 to TEL-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, eight wrong transforms, the daily status that replaces `usp_LoadSubscriberDaily`, V4 for replaced tables, Q-119 and Q-120. spec-guardian passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 10001 passed, 2 skipped, live SQL Server tests included. The last CI part is split in five after it ran into its time limit. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.

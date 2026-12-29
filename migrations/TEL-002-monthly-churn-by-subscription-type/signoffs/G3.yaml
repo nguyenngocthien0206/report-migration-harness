@@ -1,0 +1,27 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: TEL-002
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:41:28Z'
+review_bundle: build/signoff/TEL-002/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:41:34Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/evidence/diffs/feb_2026_boundary.csv
+    sha256: 0da228b2c7b4dc03a5107e5c05adcdc8a141b4923947e2316325e8279f4ffe29
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/evidence/diffs/jun_2026.csv
+    sha256: 0da228b2c7b4dc03a5107e5c05adcdc8a141b4923947e2316325e8279f4ffe29
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/evidence/parity.md
+    sha256: 58becea73afc07b079a0e274e9ebb6c87bce5b0455f6b4e47fff3c5605ea70e4
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/evidence/recon.md
+    sha256: 65b5ed8423265b5ce12f612a53d70570d3eda904c3a56284ea5a9479d767f76b
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/evidence/report-parity.md
+    sha256: cfcd227e1547c037da9e5580855a6dc47887af993a742aa492bbc23273fb86ec
+  - path: migrations/TEL-002-monthly-churn-by-subscription-type/evidence/summary.json
+    sha256: 2cb99fa53a02fd7b52dba218bd73dd4393fefbfd2e520b8f0bce64abb21dcd4f
+status: approved

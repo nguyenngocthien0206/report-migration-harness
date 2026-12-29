@@ -12,11 +12,12 @@ from typing import Any
 
 from harness.core.lint.quality import ENGINE, pack_check
 from harness.core.project import Project, custom_property
+from harness.core.reference import PLATFORM, open_target, quote, relation
 from harness.core.sql.files import render_text
 from harness.core.transform.models import TransformJob
 from harness.core.verify.build import Built
 from harness.core.verify.quality import check_rule
-from harness.core.verify.sandbox import PLATFORM, open_target, quote, refused, relation
+from harness.core.verify.sandbox import refused
 from harness.core.verify.steps import StepResult
 from harness.errors import ConfigError, InfrastructureError
 from harness.interfaces import Finding

@@ -50,6 +50,19 @@ def database_address(root: Path, ref: str, default: str | None, secrets: Mapping
     return url
 
 
+def source_address(
+    root: Path, config: ProjectConfig, connection: DatabaseConnection, environ: Mapping[str, str]
+) -> str:
+    """Return the address of a legacy database, through the secrets binding of the project."""
+    ref = connection.url_secret_ref
+    # Only the local demo file has an address in `harness.yaml`.
+    local = (connection.default_url or "").startswith("duckdb:")
+    secret = environ.get(ref)
+    if not secret and not local:
+        secret = load("secrets", config.secrets.binding)(environ).resolve(ref)
+    return database_address(root, ref, connection.default_url, {ref: secret} if secret else {})
+
+
 def open_database(name: str, url: str, dialect: str, *, read_only: bool = True) -> Any:
     """Open an address with the connector for it. Only a DuckDB file can be opened for writing."""
     if url.startswith(DUCKDB):

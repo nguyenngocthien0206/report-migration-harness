@@ -1,4 +1,8 @@
-"""Options and output helpers shared by the command modules of the CLI."""
+"""Options and output helpers shared by the command modules of the CLI.
+
+An engine quotes the value that breaks a query. Agents run these commands too, so no value of an
+engine message is printed (SPEC 26.3).
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,7 @@ from typing import Annotated
 
 import typer
 
+from harness.core.agent.engine import without_values
 from harness.errors import ConfigError, HarnessError
 from harness.interfaces import Finding
 
@@ -26,13 +31,15 @@ JsonOption = Annotated[bool, typer.Option("--json", help="Print JSON instead of 
 
 def print_json(data: object) -> None:
     """Print JSON with stable key order."""
+    data = without_values(data)
     typer.echo(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
 
 
 def print_findings(findings: Iterable[Finding]) -> None:
     """Print one finding per line, with its hint below."""
     for finding in findings:
-        typer.echo(f"{finding.location}: {finding.severity} {finding.rule}: {finding.message}")
+        message = without_values(finding.message)
+        typer.echo(f"{finding.location}: {finding.severity} {finding.rule}: {message}")
         if finding.hint:
             typer.echo(f"    {finding.hint}")
 
@@ -45,9 +52,10 @@ def handles_errors[**P](command: Callable[P, None]) -> Callable[P, None]:
         try:
             command(*args, **kwargs)
         except HarnessError as error:
+            message = without_values(str(error))
             if kwargs.get("json_output"):
-                print_json({"error": {"message": str(error), "type": type(error).__name__}})
-            typer.echo(f"Error: {error}", err=True)
+                print_json({"error": {"message": message, "type": type(error).__name__}})
+            typer.echo(f"Error: {message}", err=True)
             raise typer.Exit(error.exit_code) from error
 
     return wrapper

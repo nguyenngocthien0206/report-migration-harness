@@ -8,14 +8,13 @@ A transform has one `.sql` file next to its spec. The file holds one `SELECT`, w
 
 ```sql
 select
-    format_year_month(to_local(ordered_at, :business_timezone)) as report_month,
-    region_code as region,
-    round(sum(gross_amount / 1.1), 0) as net_revenue,
-    count(*) as order_count
-from orders
-where order_status <> 'cancelled'
-    and not is_deleted
-group by format_year_month(to_local(ordered_at, :business_timezone)), region_code
+    store_id,
+    format_year_month(to_local(returned_at, :business_timezone)) as return_month,
+    sum(quantity) as units_returned,
+    count(*) as return_count
+from returns
+where not is_deleted
+group by store_id, format_year_month(to_local(returned_at, :business_timezone))
 ```
 
 ## Rules
@@ -31,7 +30,7 @@ group by format_year_month(to_local(ordered_at, :business_timezone)), region_cod
 | Identifiers are unquoted lowercase snake_case | The name to write. |
 | No clock or randomness (`current_date`, `now`, `getdate`, `random`, ...) and no session names (`current_user`, `session_user`, `user`, `current_schema`, ...) | Pass the date as a `:parameter`; qualify a column with such a name. |
 | `select *` only in staging; `order by` and `limit` only in the final select (windows order their own rows) | List the columns; use `row_number()`. |
-| Only the syntax of an ANSI select: CTEs, joins, set operations, `case`, `cast`, `group by`/`having`, windows, `in`, `between`, `like`, `is`, `exists`, `any`/`all`, `+ - * /`. Everything else fails, such as `qualify`, `ilike`, `at time zone`, `\|\|`, `%`, `collate`, `interval`, `pivot`, `unnest`, `@variables`, table hints, `filter (where ...)`, `with recursive`, `rollup`, `cube`, `grouping sets`, `offset` and `fetch first` | The canonical way to write it. |
+| Only the syntax of an ANSI select: CTEs, joins, set operations, `case`, `cast`, `group by`/`having`, windows, `in`, `between`, `like`, `is`, `exists`, `any`/`all`, `+ - * /`. Everything else fails, such as `qualify`, `ilike`, `at time zone`, `\|\|`, `%`, `collate`, `interval`, `pivot`, `unnest`, `@variables`, table hints, `filter (where ...)`, `with recursive`, `rollup`, `cube`, `grouping sets`, `offset`, `fetch first`, `union by name`, a join inside another join and a column list after a table alias | The canonical way to write it. |
 | No text compared with a date column, no `+` or `-` on a date column or literal | Write `cast('2026-01-01' as date)`; use `date_add` or `date_diff`. |
 | No tool templating (`{{ }}`, `ref()`) | Use input aliases and `:parameters`. |
 | Functions get the right number of arguments; a literal time zone is an IANA name | The signature in the catalog. |
@@ -54,7 +53,7 @@ The catalog is [`platforms/_canonical/functions.yaml`](../../platforms/_canonica
 Meanings that differ from some platforms:
 
 - `/` divides as doubles on every platform; integers are never truncated. A quotient is not exact: `round(1.65 / 1.1, 0)` is 1, because the quotient is 1.4999999999999998.
-- `round` rounds half away from zero (D-038). `round_half_even` rounds half to even. Both are exact for decimals only: on a double, such as a quotient, a tie may round differently on each platform (Q-035). The example above rounds a sum of doubles, so it is one of these cases. To keep money exact, cast each quotient to a decimal before summing, such as `sum(cast(gross_amount / 1.1 as number(18, 6)))`; how a platform casts a double is itself part of Q-035.
+- `round` rounds half away from zero (D-038). `round_half_even` rounds half to even. Both are exact for decimals only: on a double, such as a quotient, a tie may round differently on each platform (Q-035). To keep money exact, cast each quotient to a decimal before summing, such as `sum(cast(refund_amount / 3 as number(18, 6)))`; how a platform casts a double is itself part of Q-035.
 - `greatest` and `least` ignore null arguments; they return null only when every argument is null.
 - `date_trunc`, `date_add` and `date_trunc_week` return a date. Units are `day`, `week`, `month`, `quarter`, `year`. A `week` starts on Monday (ISO); `date_trunc_week(d, 'sunday')` starts it on Sunday.
 - `date_diff(unit, start, end)` counts the boundaries crossed, so `date_diff('month', '2026-01-31', '2026-02-01')` is 1. It does not accept `week`.

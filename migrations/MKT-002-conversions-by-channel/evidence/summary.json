@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "3e21e768a86e4e0b884288ea8a891d3d",
-  "git_sha": "96b7d6fe65673efba978745e20de29df3096d2d0",
-  "started_at": "2026-12-28T01:37:22Z",
-  "finished_at": "2026-12-28T01:39:11Z",
+  "run_id": "4be2462920734fbba1bd4ead5a895fc2",
+  "git_sha": "f9a321bebc23f356066118e6f390026e923f6ad3",
+  "started_at": "2026-12-29T03:50:25Z",
+  "finished_at": "2026-12-29T03:51:57Z",
   "migration": "MKT-002",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -94,7 +94,7 @@
   },
   "hashes": {
     "oracle": "sha256:3f62ddcaff2a7ad3c529783bc6d582ca622b7b14663bc08681ac5066353a4fe4",
-    "inputs": "sha256:58812e8f7e4ae1eb1648040d248a712787a56042ffa76b11663d32502dcfa591",
+    "inputs": "sha256:218a6309813a289a318aa1af9ad3a444ac02e2c09aeb30ae78e9195f674e0969",
     "rendered": "sha256:79eedb162e212da3240c16328069741de627b03faad427c50d6a6da4cd7cfba9"
   },
   "steps": [
@@ -102,7 +102,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 8921,
+      "duration_ms": 7936,
       "findings": [],
       "artifacts": []
     },
@@ -110,7 +110,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 496,
+      "duration_ms": 383,
       "findings": [],
       "artifacts": []
     },
@@ -118,7 +118,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 29,
+      "duration_ms": 22,
       "findings": [],
       "artifacts": []
     },
@@ -126,7 +126,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 17143,
+      "duration_ms": 13469,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 2409,
+      "duration_ms": 1933,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/MKT-002/plain_sql."
@@ -143,7 +143,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 43301,
+      "duration_ms": 36636,
       "findings": [],
       "artifacts": []
     },
@@ -151,7 +151,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 1215,
+      "duration_ms": 1287,
       "findings": [],
       "artifacts": []
     },
@@ -159,7 +159,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 466,
+      "duration_ms": 487,
       "findings": [],
       "artifacts": []
     },
@@ -167,7 +167,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 21741,
+      "duration_ms": 17715,
       "findings": [],
       "artifacts": [],
       "note": "marketing/conversion_revenue@1 local_month_and_rate: local_month_and_rate: `currency_code` is USD in a fixture row, but the input has the const VND; the case is skipped (D-054). marketing/conversion_revenue@1 month_without_rate: month_without_rate: `currency_code` is USD in a fixture row, but the input has the const VND; the case is skipped (D-054). Metrics run through sql_views, metricflow."
@@ -176,7 +176,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 506,
+      "duration_ms": 806,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -187,35 +187,34 @@
     {
       "id": "V10",
       "name": "security",
-      "status": "skipped",
+      "status": "pass",
       "duration_ms": 0,
       "findings": [],
       "artifacts": [],
-      "note": "Comes with the problem `agent-runtime`."
+      "note": "There are no personas: the manifest declares no row-level access."
     },
     {
       "id": "V11",
       "name": "performance",
-      "status": "skipped",
+      "status": "pass",
       "duration_ms": 0,
       "findings": [],
       "artifacts": [],
-      "note": "Comes with the problem `agent-runtime`."
+      "note": "There is no budget in seconds for `duckdb`."
     },
     {
       "id": "V12",
       "name": "docs",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 26,
       "findings": [],
-      "artifacts": [],
-      "note": "Comes with the problem `agent-runtime`."
+      "artifacts": []
     },
     {
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 4825,
+      "duration_ms": 5432,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -225,7 +224,7 @@
       "id": "V14",
       "name": "report parity",
       "status": "pass",
-      "duration_ms": 1297,
+      "duration_ms": 1407,
       "findings": [],
       "artifacts": [
         "evidence/report-parity.md"

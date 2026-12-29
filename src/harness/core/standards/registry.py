@@ -39,7 +39,6 @@ OWNED_BY: Mapping[str, str] = {
     "NEU-004": "docs-and-ci",
     "PHY-001": "platform-rendering",
     "PRV-001": "access-and-privacy",
-    "SEC-001": "agent-runtime",
 }
 
 # SPEC 14 counts four NAM ids for three checks (Q-054).

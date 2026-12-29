@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "harness": {
+      "command": "uv",
+      "args": ["run", "--extra", "dev-all", "harness", "mcp", "serve", "--root", "${CLAUDE_PROJECT_DIR:-.}"],
+      "timeout": 900000
+    }
+  }
+}

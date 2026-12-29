@@ -32,7 +32,7 @@ class LegacyDialect(Protocol):
         """Return reference engine SQL for a definition (`view`, `procedure`, `emulation`)."""
         ...
 
-    def transpile(self, sql: str) -> str:
+    def transpile(self, sql: str, columns: Columns | None = None) -> str:
         """Return one legacy SELECT as reference engine SQL."""
         ...
 
@@ -76,6 +76,9 @@ def dialect_of(name: str) -> LegacyDialect:
     return found
 
 
-def transpile(sql: str, dialect: str) -> str:
-    """Return one legacy SELECT, without variables, as reference engine SQL."""
-    return dialect_of(dialect).transpile(sql)
+def transpile(sql: str, dialect: str, columns: Columns | None = None) -> str:
+    """Return one legacy SELECT, without variables, as reference engine SQL.
+
+    With `columns`, what depends on a type is translated by it, such as `+` between texts.
+    """
+    return dialect_of(dialect).transpile(sql, columns)

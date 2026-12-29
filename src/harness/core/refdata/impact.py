@@ -28,6 +28,7 @@ from harness.core.refdata.versions import (
     files_now,
     slug_of,
 )
+from harness.core.reference import PLATFORM, open_target
 from harness.core.transform.graph import build_order
 from harness.core.transform.job import compile_job
 from harness.core.transform.lookup import builder_of, inputs_of
@@ -35,7 +36,7 @@ from harness.core.transform.models import TransformJob
 from harness.core.transform.run import check_output
 from harness.core.transform.schemas import Prefixes, default_binding
 from harness.core.verify.build import Built, build
-from harness.core.verify.sandbox import PLATFORM, clear, columns_of, open_target
+from harness.core.verify.sandbox import clear, columns_of
 from harness.errors import CheckFailedError, ConfigError
 
 ENV = "dev"

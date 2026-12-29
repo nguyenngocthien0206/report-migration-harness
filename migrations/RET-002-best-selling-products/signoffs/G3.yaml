@@ -1,0 +1,27 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: RET-002
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:40:50Z'
+review_bundle: build/signoff/RET-002/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:40:57Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/RET-002-best-selling-products/evidence/diffs/mar_2026_boundary.csv
+    sha256: 48eaf5cf7cf51d9a9caf9cfb25a71958b318f49260378145509b1186040342ca
+  - path: migrations/RET-002-best-selling-products/evidence/diffs/q2_2026.csv
+    sha256: 48eaf5cf7cf51d9a9caf9cfb25a71958b318f49260378145509b1186040342ca
+  - path: migrations/RET-002-best-selling-products/evidence/parity.md
+    sha256: 912f390cc96170fee26ada33e97afb95ef6a36d9edb0e600d8a0c63e16a3c953
+  - path: migrations/RET-002-best-selling-products/evidence/recon.md
+    sha256: 843606407db8e300b10a3acecbe0074ca681860eb111fe55d49c5694d1aebf1f
+  - path: migrations/RET-002-best-selling-products/evidence/report-parity.md
+    sha256: 8cd5f7cbbabce73bbb36a20d0a92b8ccc14e30a5795ac3a46722b3835fe9e94e
+  - path: migrations/RET-002-best-selling-products/evidence/summary.json
+    sha256: 6e08210e98d7e381e300542db371d22ce64ee762946a175f3e6a5352697117e5
+status: approved

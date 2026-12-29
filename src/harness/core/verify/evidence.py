@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from importlib.metadata import PackageNotFoundError, packages_distributions, version
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from harness import __version__
 from harness.core.artifacts.config import ProjectConfig
@@ -29,6 +31,10 @@ from harness.core.verify.steps import ORDER, StepResult
 from harness.errors import ConfigError, HarnessError
 
 REFERENCE_ENGINE = "duckdb"
+# Variables that hold a secret by their name, although `harness.yaml` does not name them.
+SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?)$", re.IGNORECASE)
+URL_PASSWORD = re.compile(r"[a-z][a-z0-9+.-]*://[^\s/:@]*:([^\s/@]+)@", re.I)
+LONG_ENOUGH = 8  # a shorter value would cut ordinary words out of the evidence
 NO_COMMIT = "0000000"  # outside Git: the evidence names no commit
 
 
@@ -96,10 +102,11 @@ def write(project: Project, manifest: Artifact, document: Mapping[str, Any]) -> 
 
 
 def secret_values(config: ProjectConfig, environ: Mapping[str, str]) -> list[str]:
-    """The values of every secret that `harness.yaml` names through a `*_secret_ref`.
+    """The values of every secret that `harness.yaml` names, and those the environment holds.
 
-    They are resolved through the project's secrets binding, as the connections resolve them; a
-    secret that is not set cannot leak and is skipped.
+    A `*_secret_ref` is resolved through the project's secrets binding, as the connections resolve
+    it; a secret that is not set cannot leak and is skipped. A variable named like a secret counts
+    too, such as the key of an agent, and so does the password inside a URL.
     """
     resolver = load("secrets", config.secrets.binding)(environ)
     found = set()
@@ -110,7 +117,18 @@ def secret_values(config: ProjectConfig, environ: Mapping[str, str]) -> list[str
             continue
         if value:
             found.add(value)
+            found.update(_passwords(value))
+    for name, value in environ.items():
+        if SECRET_NAME.search(name) and len(value) >= LONG_ENOUGH:
+            found.add(value)
+        found.update(item for item in _passwords(value) if len(item) >= LONG_ENOUGH)
     return sorted(found, key=len, reverse=True)
+
+
+def _passwords(text: str) -> set[str]:
+    """Return the password of a URL, as it is written and as it is meant."""
+    written = URL_PASSWORD.findall(text)
+    return {item for one in written for item in (one, unquote(one))}
 
 
 def _secret_refs(data: Any) -> Iterable[str]:

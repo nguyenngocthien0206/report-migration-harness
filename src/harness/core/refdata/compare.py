@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from harness.core.reference import quote, relation
 from harness.core.transform.models import TransformJob
-from harness.core.verify.sandbox import quote, relation
 
 MEASURES = ("integer", "number")
 GROUPS = 100_000

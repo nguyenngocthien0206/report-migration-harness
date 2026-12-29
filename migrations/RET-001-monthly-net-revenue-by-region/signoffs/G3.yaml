@@ -1,0 +1,31 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: RET-001
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:40:37Z'
+review_bundle: build/signoff/RET-001/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:40:44Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/diffs/feb_boundary.csv
+    sha256: 6aeb52e64d7e21e72d03c1d18200d988e6d8d7d7fec94b642f4994f972300c8d
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/diffs/feb_boundary.workbook_snapshot.csv
+    sha256: 6aeb52e64d7e21e72d03c1d18200d988e6d8d7d7fec94b642f4994f972300c8d
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/diffs/h1_2026.csv
+    sha256: 6aeb52e64d7e21e72d03c1d18200d988e6d8d7d7fec94b642f4994f972300c8d
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/diffs/h1_2026.workbook_snapshot.csv
+    sha256: 6aeb52e64d7e21e72d03c1d18200d988e6d8d7d7fec94b642f4994f972300c8d
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/parity.md
+    sha256: 57ed4ab689b738798b021c6a6c12cc8ab5e4ddd37fcd980d38d2050016a85eed
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/recon.md
+    sha256: 883285e92fd8ebfd5df1c60453b3b0b4ba7e983e5df035c32b43f399a7f9344f
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/report-parity.md
+    sha256: a11043bd7a48b8d2941569afbb9472af5676c394371bff282623d2640d4906ab
+  - path: migrations/RET-001-monthly-net-revenue-by-region/evidence/summary.json
+    sha256: 6dccaf65c9d1e181a9c05e23e30e09227544ab2180f823524c4662e692c194c7
+status: approved

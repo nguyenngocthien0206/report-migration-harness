@@ -13,13 +13,14 @@ from pydantic import TypeAdapter, ValidationError
 from harness.core.artifacts.migration import AcceptedDifference, Parity
 from harness.core.legacy_oracle import run_oracle
 from harness.core.parity.compare import CaseResult, Side, compare_case
-from harness.core.parity.report import diff_csv, diff_name, masked_columns, parity_markdown
+from harness.core.parity.masked import compared_masks
+from harness.core.parity.report import diff_csv, diff_name, parity_markdown
 from harness.core.parity.spec import resolve
 from harness.core.project import Artifact, Project, custom_property
+from harness.core.reference import PLATFORM, open_target, relation
 from harness.core.sql.check import SqlContext, check_sql
 from harness.core.sql.files import catalog_of, render_text
 from harness.core.verify.build import Built
-from harness.core.verify.sandbox import PLATFORM, open_target, relation
 from harness.core.verify.scope import EVIDENCE
 from harness.core.verify.steps import StepResult
 from harness.errors import CheckFailedError, ConfigError
@@ -54,8 +55,8 @@ def parity_step(
     job = built.jobs.get(str(target.get("transform") or ""))
     if job is None or job.id not in built.built:
         return step.skip("Not run: the target transform was not built."), []
-    accepted = _accepted(migration, manifest.data.get("accepted_differences"))
-    masked = masked_columns(project, contract.data)
+    accepted = accepted_of(migration, manifest.data.get("accepted_differences"))
+    masked = compared_masks(project, manifest, contract.data)
     oracle = (manifest.data.get("legacy") or {}).get("oracle") or {}
     primary = str(oracle.get("mode") or "")
     # SPEC 6.6: the workbook snapshot is compared too, reported separately, gating only if set.
@@ -69,7 +70,7 @@ def parity_step(
     for case in parity.cases:
         where = f"{manifest.path}#parity.cases.{case.name}"
         try:
-            rows = _target_rows(project, parity, contract.data, job, case.target_filter, migration)
+            rows = target_rows(project, parity, contract.data, job, case.target_filter, migration)
         except CheckFailedError as error:
             step.add(_failure("V9/target", f"Case `{case.name}`: {error}", TOO_MANY, where))
             continue
@@ -129,7 +130,8 @@ def _separate(result: CaseResult, mode: str, *, gating: bool) -> CaseResult:
     return replace(result, findings=findings)
 
 
-def _accepted(migration: str, data: Any) -> list[AcceptedDifference]:
+def accepted_of(migration: str, data: Any) -> list[AcceptedDifference]:
+    """Read the `accepted_differences` of a manifest."""
     try:
         return ACCEPTED.validate_python(data or [])
     except ValidationError as error:
@@ -146,7 +148,7 @@ def _located(finding: Finding, path: str) -> Finding:
     )
 
 
-def _target_rows(
+def target_rows(
     project: Project,
     parity: Parity,
     contract: Mapping[str, Any],

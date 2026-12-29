@@ -1,0 +1,27 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: TEL-003
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:41:41Z'
+review_bundle: build/signoff/TEL-003/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:41:47Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/evidence/diffs/first_of_june_boundary.csv
+    sha256: 44df81bcf648471f3d31319c4cb00db620f8a9d8db5bf858b07b1e3b187aa6cf
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/evidence/diffs/h1_2026.csv
+    sha256: 44df81bcf648471f3d31319c4cb00db620f8a9d8db5bf858b07b1e3b187aa6cf
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/evidence/parity.md
+    sha256: 744ab885beebe71337e6e8c59b3649e23ff35aaa85cdce6741b84109e210d759
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/evidence/recon.md
+    sha256: b64bb8f348cc0cdbfa62817d3234bb6359eaa9b34b5bfdb7bae5a3d0756fdc30
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/evidence/report-parity.md
+    sha256: 0ee8a391d6f865a4a513e9e6cfec5d112460ef1fdb1fee9f8972dee4069b238c
+  - path: migrations/TEL-003-recharges-by-hour-and-channel/evidence/summary.json
+    sha256: b92b233d670f84d361edd62a401dc4a9e80f4d0089211eba64c3da90eefb9b4d
+status: approved

@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "1186ea6510a4443681500926795547ec",
-  "git_sha": "a345120b3179c7461206fbd26e2e02b2781351f1",
-  "started_at": "2026-12-28T03:27:09Z",
-  "finished_at": "2026-12-28T03:28:05Z",
+  "run_id": "f66aeb0546f646e98b553336c4a99007",
+  "git_sha": "f9a321bebc23f356066118e6f390026e923f6ad3",
+  "started_at": "2026-12-29T03:38:10Z",
+  "finished_at": "2026-12-29T03:39:09Z",
   "migration": "RET-001",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -85,7 +85,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 6700,
+      "duration_ms": 8630,
       "findings": [],
       "artifacts": []
     },
@@ -93,7 +93,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 237,
+      "duration_ms": 276,
       "findings": [],
       "artifacts": []
     },
@@ -101,7 +101,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 5,
+      "duration_ms": 6,
       "findings": [],
       "artifacts": []
     },
@@ -109,7 +109,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 5861,
+      "duration_ms": 5524,
       "findings": [],
       "artifacts": []
     },
@@ -117,7 +117,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 555,
+      "duration_ms": 636,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-001/plain_sql."
@@ -126,7 +126,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 16581,
+      "duration_ms": 16319,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 352,
+      "duration_ms": 349,
       "findings": [],
       "artifacts": []
     },
@@ -142,7 +142,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 156,
+      "duration_ms": 168,
       "findings": [],
       "artifacts": []
     },
@@ -150,7 +150,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 17491,
+      "duration_ms": 17421,
       "findings": [],
       "artifacts": [],
       "note": "retail-ecommerce/net_revenue@1 mixed_tax_rates: mixed_tax_rates: `tax_rate` is 0.08 in a fixture row, but the input has the const 0.1; the case is skipped (D-054). Metrics run through sql_views, metricflow."
@@ -159,7 +159,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 587,
+      "duration_ms": 923,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -172,35 +172,34 @@
     {
       "id": "V10",
       "name": "security",
-      "status": "skipped",
+      "status": "pass",
       "duration_ms": 0,
       "findings": [],
       "artifacts": [],
-      "note": "Comes with the problem `agent-runtime`."
+      "note": "There are no personas: the manifest declares no row-level access."
     },
     {
       "id": "V11",
       "name": "performance",
-      "status": "skipped",
+      "status": "pass",
       "duration_ms": 0,
       "findings": [],
       "artifacts": [],
-      "note": "Comes with the problem `agent-runtime`."
+      "note": "There is no budget in seconds for `duckdb`."
     },
     {
       "id": "V12",
       "name": "docs",
-      "status": "skipped",
-      "duration_ms": 0,
+      "status": "pass",
+      "duration_ms": 31,
       "findings": [],
-      "artifacts": [],
-      "note": "Comes with the problem `agent-runtime`."
+      "artifacts": []
     },
     {
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 1626,
+      "duration_ms": 2043,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -210,7 +209,7 @@
       "id": "V14",
       "name": "report parity",
       "status": "pass",
-      "duration_ms": 498,
+      "duration_ms": 1204,
       "findings": [],
       "artifacts": [
         "evidence/report-parity.md"

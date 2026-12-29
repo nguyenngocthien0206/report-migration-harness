@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Iterator
 
-from harness.core.oracle import file_digest
+from harness.core.loading import DocumentError, decode
+from harness.core.oracle import file_digest, text_digest
 from harness.core.project import Artifact, Project
 from harness.core.protection import used_files, used_recons
 
 FIGURES = "reconciliations/control_figures/"
+ANALYSIS = "analysis.md"
+LOG = "## Parity diagnosis log"
+# What would start a new section of the document: `# x`, `## x`, or a line of `===` or `---`.
+SECTION = re.compile(r" {0,3}(#{1,2}(\s|$)|(=+|-+)\s*$)")
+# Raw HTML, or the target of a link such as `[proof]: ...`, can change how the text above reads.
+# Both also work inside a quote, a list or a line of text.
+REACHING = re.compile(r"<[a-z!/?]|\]:", re.IGNORECASE)
 
 GATE_STATE = {
     "G1": "analyzed",
@@ -43,7 +52,7 @@ def default_evidence(
     """
     found: set[str] = set()
     if gate == "G1":
-        found.add(f"{manifest.folder}/analysis.md")
+        found.add(f"{manifest.folder}/{ANALYSIS}")
     if gate == "G2":
         for recon in used_recons(project, manifest):
             found.update(path for path in _strings(recon.data) if path.startswith(FIGURES))
@@ -93,3 +102,28 @@ def hashes(project: Project, paths: Iterable[str]) -> list[dict[str, str]]:
 def digest(project: Project, path: str) -> str:
     """Return the sha256 of a file of the project, or `missing`."""
     return file_digest(project.root / path)
+
+
+def still_approved(project: Project, path: str, sha256: str) -> bool:
+    """Tell whether a file is what was approved.
+
+    The diagnosis log of an analysis is written after G1, so it may grow (Q-143): the file still
+    counts when it is the approved text with lines added at the end of that log, its last section.
+    """
+    if digest(project, path) == sha256:
+        return True
+    if not (path.startswith("migrations/") and path.endswith(f"/{ANALYSIS}")):
+        return False
+    try:
+        text = decode((project.root / path).read_bytes())
+    except (OSError, DocumentError):
+        return False
+    lines = text.splitlines(keepends=True)
+    sections = [number for number, line in enumerate(lines) if SECTION.match(line)]
+    if not sections or lines[sections[-1]].strip() != LOG:
+        return False
+    for end in range(sections[-1] + 1, len(lines)):
+        approved = "".join(lines[:end])
+        if sha256 in (text_digest(approved), text_digest(approved.removesuffix("\n"))):
+            return not any(REACHING.search(line) for line in lines[end:])
+    return False

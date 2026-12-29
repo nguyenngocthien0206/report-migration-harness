@@ -62,3 +62,4 @@ The report has no personal data. `VisitorID` is a pseudonymous key that joins to
 - A month without a rate has no spend in VND and no ROAS, and never a partial sum. The workbook shows `#N/A` there. All six months have a rate, so a fixture of `marketing/ad_spend` checks this rule in V8 (wrong transform `missing_rate_is_zero`).
 
 ## Parity diagnosis log
+- 2026-12-28 (`agent-runtime`): all five cases green against the emulated procedure: `jan_2026`, `feb_2026_boundary`, `mar_2026`, `may_2026` and `jun_2026`, 9 campaigns each.

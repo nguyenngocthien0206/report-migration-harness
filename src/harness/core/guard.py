@@ -20,6 +20,7 @@ from harness.core.project import Project, files_of, find
 from harness.core.protection import (
     AGENT_READ_ONLY,
     APPROVED_ON_BASE,
+    CHECK_BLOCKS,
     HARNESS_ONLY,
     INPUT_BLOCKS,
     MANIFEST_BLOCKS,
@@ -66,9 +67,15 @@ class GuardReport:
 
 
 def check_changes(
-    root: Path, base: str, labels: Sequence[str] = (), env: Mapping[str, str] | None = None
+    root: Path,
+    base: str,
+    labels: Sequence[str] = (),
+    env: Mapping[str, str] | None = None,
+    changed: Sequence[str] | None = None,
 ) -> GuardReport:
     """Check every change since the base. What is protected is decided by the base alone.
+
+    `changed` names the files that differ, for a caller that does not believe `git diff`.
 
     The label approves oracle changes. It never approves a sign-off finding or a formula change
     without a major version (PCK-003), a breaking contract change without one (CON-012), or a
@@ -77,7 +84,7 @@ def check_changes(
     root = Path(os.path.realpath(root))
     commit = merge_base(root, base)
     before, after = project_at(root, commit), Project.load(root)
-    changed = changed_files(root, commit)
+    changed = changed_files(root, commit) if changed is None else changed
     protected = _approved_files(before)
     closed = closed_folders(before)
     reserved = reserved_ids(before)
@@ -165,7 +172,7 @@ def _check_manifest(
         number = document.line(where) if document else None
         return f"{path}:{number}" if number else path
 
-    for block, since in {**MANIFEST_BLOCKS, **INPUT_BLOCKS}.items():
+    for block, since in {**MANIFEST_BLOCKS, **INPUT_BLOCKS, **CHECK_BLOCKS}.items():
         if state is not None and not reached(state, since):
             continue
         if _values(old.data, block) != _values(new.data, block):

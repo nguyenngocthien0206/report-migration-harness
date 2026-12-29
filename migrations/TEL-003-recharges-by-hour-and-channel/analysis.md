@@ -52,3 +52,4 @@ The report has no personal data. The source has a subscriber key and no phone nu
 - The two codes without a mapping, `KIOSK9` and `GW-TEST`, stay in `OTHER`, as the owner decided for the reference data. `GW-TEST` looks like a test gateway; the legacy report counts it, and so does the mart.
 
 ## Parity diagnosis log
+- 2026-12-28 (`agent-runtime`): both cases green against the emulated view: `h1_2026` (2397 rows) and `first_of_june_boundary` (11 rows).

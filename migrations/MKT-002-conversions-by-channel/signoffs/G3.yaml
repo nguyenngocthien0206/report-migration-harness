@@ -1,0 +1,27 @@
+# written by harness signoff; approvers add to it with `harness signoff record`
+gate: G3
+migration: MKT-002
+governance_profile: solo
+break_glass: false
+requested_at: '2026-12-29T04:42:06Z'
+review_bundle: build/signoff/MKT-002/G3/
+approvals:
+- role: migration_lead
+  principal: nguyenngocthien0206@users.noreply.github.com
+  at: '2026-12-29T04:42:12Z'
+  decision: approve
+  conditions: []
+  evidence:
+  - path: migrations/MKT-002-conversions-by-channel/evidence/diffs/feb_boundary.csv
+    sha256: 72622b2b4fea567ab7f69ef6e6b168d05e40e68fabdb3cd0a629a6b8e4ef3816
+  - path: migrations/MKT-002-conversions-by-channel/evidence/diffs/h1_2026.csv
+    sha256: 72622b2b4fea567ab7f69ef6e6b168d05e40e68fabdb3cd0a629a6b8e4ef3816
+  - path: migrations/MKT-002-conversions-by-channel/evidence/parity.md
+    sha256: a88ab7694540a7aae7ade86b521f794d9fa9c246c35dfbd9c25fc0ae75801ab9
+  - path: migrations/MKT-002-conversions-by-channel/evidence/recon.md
+    sha256: 33a787a009f3e0da4f7378d697deb840203ecc9b6417595e437707f4f4a87d9d
+  - path: migrations/MKT-002-conversions-by-channel/evidence/report-parity.md
+    sha256: 080a2db26dd3273c1ad8a042f6dfb17575060d691bdfc850414e5ffee2bb27f7
+  - path: migrations/MKT-002-conversions-by-channel/evidence/summary.json
+    sha256: de71fbe3678929693e7b9f89f1efe92e73768e012f3e6843dfa8f27995262421
+status: approved

@@ -9,12 +9,14 @@ from collections.abc import Iterator
 from typing import Any
 
 from harness.core.artifacts.config import ProjectConfig
-from harness.core.oracle import file_digest
+from harness.core.git import has_local_changes, show_file
+from harness.core.oracle import content_digest, file_digest
 from harness.core.project import Artifact, Project, files_of, texts
 from harness.core.protection import used_files
 from harness.core.recon.scope import migration_recons
 from harness.core.refdata.data import refdata_files, refdata_named
 from harness.core.transform.graph import build_order
+from harness.core.verify.steps import ORDER
 from harness.errors import ConfigError
 
 EVIDENCE = "evidence"
@@ -175,3 +177,42 @@ def verify_ran(project: Project, manifest: Artifact) -> str | None:
         run = f"Run: harness verify {manifest.data.get('id')} --steps V1-V7"
         return f"`{path}` does not show {', '.join(missing)} passing. {run}"
     return None
+
+
+def verify_green(project: Project, manifest: Artifact) -> Iterator[str]:
+    """Yield every reason why the evidence does not open `verified` (SPEC 9).
+
+    Every step passed on the current files, V5b compared two transform bindings, and the evidence
+    and every file that it stands for are committed, so that G3 reviews what is in Git.
+    """
+    data, reason = current_evidence(project, manifest)
+    if data is None:
+        yield str(reason)
+        return
+    folder = f"{manifest.folder}/{EVIDENCE}"
+    statuses = step_statuses(data)
+    missing = [f"{step} ({statuses.get(step, 'not run')})" for step in ORDER]
+    missing = [item for item in missing if not item.endswith("(pass)")]
+    if missing:
+        run = f"Run: harness verify {manifest.data.get('id')}"
+        yield f"`{folder}/{SUMMARY}` does not show every step passing: {', '.join(missing)}. {run}"
+    versions = (data.get("versions") or {}).get("bindings") or []
+    if sum(1 for item in versions if item.get("layer") == "transform") < 2:
+        yield "The evidence names one transform binding only. Install the second one for V5b."
+    try:
+        dirty = has_local_changes(project.root, folder)
+        open_files = [
+            path for path in migration_files(project, manifest) if not _committed(project, path)
+        ]
+    except ConfigError:
+        dirty, open_files = True, []  # no Git: nothing is committed
+    if dirty:
+        yield f"`{folder}/` has changes that are not committed. Commit the evidence first."
+    if open_files:
+        yield f"The evidence stands for files that are not committed: {', '.join(open_files)}."
+
+
+def _committed(project: Project, path: str) -> bool:
+    """Compare a file with HEAD itself: the index can be told to hide a change."""
+    content = show_file(project.root, "HEAD", path)
+    return content is not None and content_digest(content) == file_digest(project.root / path)

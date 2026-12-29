@@ -1,0 +1,36 @@
+# governance/policies/ai_usage.yaml
+# What an agent may see and do through the MCP server and the headless runner (SPEC 26.3).
+owner: governance@example.com
+review_date: "2027-12-28"
+max_unmasked_classification: internal      # public < internal < confidential < restricted
+environments_allowed_for_agents: [dev]     # never uat or prod data in this phase (D-006)
+mcp_tools_allowed_by_env:                  # by name: a new tool stays closed until it is added here
+  dev:
+    - check_sql
+    - check_standards
+    - discover_schema
+    - get_contract
+    - get_metric
+    - get_migration_context
+    - get_platform_profile
+    - get_product
+    - get_reference_contract
+    - get_standards
+    - lineage
+    - list_bindings
+    - list_migrations
+    - plan
+    - profile_table
+    - query_legacy
+    - query_target
+    - render
+    - render_sql
+    - request_state_change
+    - search_glossary
+    - verify
+  uat: []
+  prod: []
+llm_providers_allowed:
+  - {provider: anthropic, regions: ["*"]}
+logging: {prompts: true, responses: true, tool_calls: true}   # in .harness/, never in Git
+retention_class: audit_long

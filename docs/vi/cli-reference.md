@@ -86,7 +86,7 @@ Chi tiết: [Canonical SQL](canonical-sql.md).
 
 | Lệnh | Việc |
 | --- | --- |
-| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả, với V10 tới V12 và V14 ghi `skipped`; V8 ghi `skipped` khi không cột mart nào có `harness.metricRef`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`, V13 ghi `evidence/recon.md`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
+| `harness verify <ID> [--steps V1-V7] [--binding transform=B] [--platform duckdb] [--root DIR] [--json]` | Chạy các bước kiểm của một migration trong sandbox `sbx_<id>_*` của nó và ghi `evidence/summary.json`. `--steps` nhận một khoảng, một danh sách hoặc một bước; mặc định là tất cả; V8 ghi `skipped` khi không cột mart nào có `harness.metricRef`. V1 tới V5 dừng ở lỗi đầu tiên. V9 ghi `evidence/parity.md` và `evidence/diffs/`, V13 ghi `evidence/recon.md`. `--json` in ra evidence. Mã thoát 1 khi có bước fail, 2 khi migration không tồn tại, `--steps` hoặc `--binding` sai, nền tảng khác `duckdb` hoặc khối parity không khớp với oracle hay contract, 3 khi không kết nối được server legacy ở mode `live`. |
 
 Chi tiết: [Vòng đời](lifecycle.md#verify).
 
@@ -202,6 +202,26 @@ Mọi lệnh nhận `--root DIR` và `--json`. `--by P` cho biết ai làm (mặ
 | `harness signoff check [<ID>] [--apply]` | Liệt kê migration đã qua một cổng mà evidence đã đổi; mã thoát 1. `--apply` lùi trạng thái, by `harness`, và ghi audit log. Agent không được chạy `--apply`. |
 
 Chi tiết: [Vòng đời](lifecycle.md#ký-duyệt).
+
+## harness mcp
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness mcp serve [--env dev] [--root DIR]` | Phục vụ các tool MCP qua stdio. Dữ liệu trả về đã che theo `governance/policies/ai_usage.yaml`; môi trường mà policy không cho phép thì từng lần gọi bị từ chối. Cần extra `mcp`. |
+
+Chi tiết: [Hướng dẫn cho agent](agent-guide.md#mcp-server).
+
+## harness agent
+
+Mọi lệnh nhận `--root DIR` và `--json`. Agent bị từ chối ở mọi lệnh (mã thoát 1).
+
+| Lệnh | Việc |
+| --- | --- |
+| `harness agent prepare <ID> [--to DIR]` | Chép commit cuối sang một thư mục mới, nơi migration trở lại `specified` và không có lời giải. Mặc định: `<project>-<id>` cạnh project. Mã thoát 2 khi thư mục không trống hoặc migration chưa từng `specified`. |
+| `harness agent run <ID> --runner NAME` | Cho agent làm việc trong một Git worktree tới khi verify xanh hoặc chạm giới hạn. Mã thoát 0 chỉ khi xanh, 1 cho mọi kết thúc khác và khi policy hoặc build mode từ chối, 2 khi runner không có hoặc trạng thái không đúng, 3 khi lệnh không khởi động được. |
+| `harness agent batch <ID>... --runner NAME [--jobs 2]` | Như trên cho nhiều migration cùng lúc. Một cái không bắt đầu được thì các cái khác vẫn chạy. Mã thoát 1 khi có một cái không xanh. |
+
+Chi tiết: [Hướng dẫn cho agent](agent-guide.md#chạy-không-cần-người).
 
 ## harness governance
 

@@ -18,7 +18,7 @@ from typing import Any
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.artifacts.operations import BridgeItem, ReconSpec
 from harness.core.connect import open_database
-from harness.core.parity.report import masked_columns
+from harness.core.parity.masked import masked_columns
 from harness.core.project import Project, custom_property
 from harness.core.recon.explain import explained, told
 from harness.core.recon.figures import FOLDER, check_signed, read_figures, rows_of
@@ -30,10 +30,11 @@ from harness.core.recon.relations import (
     quarantine_of,
     relation_of,
 )
+from harness.core.reference import PLATFORM, open_target, relation
 from harness.core.sql.check import SqlContext, check_sql
 from harness.core.sql.expressions import column_names
 from harness.core.sql.files import TIMEZONE, catalog_of, render_text
-from harness.core.verify.sandbox import PLATFORM, open_target, refused, relation
+from harness.core.verify.sandbox import refused
 from harness.errors import ConfigError, InfrastructureError
 
 ALIAS = "recon_side"

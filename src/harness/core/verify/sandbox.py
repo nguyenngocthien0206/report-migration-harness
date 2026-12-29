@@ -4,17 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any
 
-from harness.core.connect import open_database
-
-LOCAL = ".local/"
-PLATFORM = "duckdb"
-
-
-def open_target(root: Path, database: str, *, read_only: bool = True) -> Any:
-    """Open a DuckDB file of the project through the connector."""
-    return open_database(PLATFORM, f"duckdb:///{root / database}", PLATFORM, read_only=read_only)
+from harness.core.reference import LOCAL, open_target, quote
 
 
 def clear(root: Path, databases: Iterable[str], prefix: str) -> list[str]:
@@ -65,16 +56,6 @@ def columns_of(root: Path, database: str, schema: str, name: str) -> list[str]:
         return [item.name for item in target.describe(schema, name)]
     finally:
         target.close()
-
-
-def quote(name: str) -> str:
-    """Return a name in double quotes."""
-    return '"' + name.replace('"', '""') + '"'
-
-
-def relation(schema: str, name: str) -> str:
-    """Return `schema.name`, both quoted."""
-    return f"{quote(schema)}.{quote(name)}"
 
 
 # DuckDB errors that come from the statement, not from the file or the machine: the SQL or the

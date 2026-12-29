@@ -26,7 +26,7 @@ from harness.core.oracle import (
 from harness.core.project import Artifact, Project, texts
 from harness.core.protection import main_state, reached
 from harness.core.recon.gate import BREAK_STATES, break_problems, ingestion_problems
-from harness.core.verify.scope import verify_ran
+from harness.core.verify.scope import verify_green, verify_ran
 from harness.core.writing import parsed, write_bytes
 from harness.errors import CheckFailedError, ConfigError
 
@@ -48,10 +48,6 @@ GATES = {
 }
 # Criteria of SPEC 9 that nothing can check yet -> the problems that add the check.
 PENDING = {
-    "verified": (
-        "that verify V8 to V14 is green (V10 to V12 are not built yet)",
-        "`agent-runtime`",
-    ),
     "uat": ("the promotion to `uat`", "`uat-and-environments`"),
     "approved": ("that the business reviewed the UAT cases", "`uat-and-environments`"),
     "shadow": ("the promotion to `prod`", "`uat-and-environments`"),
@@ -123,8 +119,24 @@ def _unmet(project: Project, manifest: Artifact, to: str) -> Iterator[str]:
         yield from _valid(project, _contracts(project, manifest, "target"), "target contract")
     elif to == "implemented" and (reason := verify_ran(project, manifest)):
         yield reason
+    elif to == "verified":
+        yield from verify_green(project, manifest)
+        yield from _live_platforms(project, manifest)
     if to in BREAK_STATES:
         yield from break_problems(project, manifest, os.environ)
+
+
+def _live_platforms(project: Project, manifest: Artifact) -> Iterator[str]:
+    """SPEC 9 asks for a green verify in `dev` too, on every target platform with credentials."""
+    config = _config(project.root)
+    if config is None:
+        return
+    targets = {*texts(manifest.data, "target.platforms.*")} - {config.platforms.reference_engine}
+    for name in sorted(targets & {*config.platforms.live_credentials}):
+        yield (
+            f"`{name}` has live credentials, but verify cannot run there until "
+            "`platform-rendering` is solved."
+        )
 
 
 def _contracts(project: Project, manifest: Artifact, side: str) -> list[str]:

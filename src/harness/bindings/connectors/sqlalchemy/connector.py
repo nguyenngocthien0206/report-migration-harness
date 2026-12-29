@@ -81,12 +81,18 @@ class SqlAlchemyConnector:
         )
 
     def query(
-        self, sql: str, params: Mapping[str, Any] | None = None, *, max_rows: int
+        self,
+        sql: str,
+        params: Mapping[str, Any] | None = None,
+        *,
+        max_rows: int,
+        timeout_seconds: float | None = None,
     ) -> QueryResult:
-        """Run a SELECT and return at most `max_rows` rows."""
+        """Run a SELECT and return at most `max_rows` rows, within a time limit."""
         self._check(sql)
         try:
             with self._engine.connect() as connection:
+                _limit(connection, timeout_seconds)
                 result = self._run(connection, sql, params)
                 rows = result.fetchmany(max_rows + 1)
                 columns = tuple(result.keys())
@@ -202,6 +208,15 @@ class SqlAlchemyConnector:
         if "Can't open lib" in text or "no default driver" in text:
             hint = " Install the Microsoft ODBC driver for SQL Server first."
         return f"connection `{self._label}`: {text[:400]}{hint}"
+
+
+def _limit(connection: sa.Connection, seconds: float | None) -> None:
+    """Set the time limit of a query. `timeout` is an attribute of pyodbc connections (PEP 249
+    has none); other drivers run without a limit of their own.
+    """
+    raw = connection.connection.driver_connection
+    if raw is not None and hasattr(raw, "timeout"):
+        raw.timeout = int(seconds or 0)
 
 
 def _type_name(text: str) -> str:

@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: implemented
+status: verified
 history:
 - from: null
   to: inventoried
@@ -19,6 +19,7 @@ history:
 - {from: analyzed, to: ingestion_ready, at: "2026-12-25T09:52:04Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 - {from: ingestion_ready, to: specified, at: "2026-12-25T09:52:15Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:3f62ddcaff2a7ad3c529783bc6d582ca622b7b14663bc08681ac5066353a4fe4", signoff: "signoffs/G2.yaml"}
 - {from: specified, to: implemented, at: "2026-12-25T09:52:27Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: implemented, to: verified, at: "2026-12-29T04:43:06Z", by: "nguyenngocthien0206@users.noreply.github.com", signoff: "signoffs/G3.yaml"}
 legacy:
   system: mktdb
   tool: sqlserver_object

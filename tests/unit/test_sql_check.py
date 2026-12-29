@@ -96,6 +96,27 @@ def fails(sql: str, *texts: str, line: int | None = None, **changes: Any) -> lis
     return matching
 
 
+def test_a_table_alias_renames_no_columns() -> None:
+    fails("select t.b as b from orders as t(a, b)", "column list", line=1)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "(orders as o join customers as c on o.customer_id = c.customer_id)",
+        "orders as o join customers as c join orders as p on p.customer_id = c.customer_id "
+        "on o.customer_id = c.customer_id",
+    ],
+)
+def test_a_join_inside_a_join_is_refused(source: str) -> None:
+    """The renderer reads the joins of a SELECT, and would lose this one."""
+    fails(f"select o.region as region from {source}", "join inside")  # noqa: S608
+
+
+def test_a_set_operation_matches_by_place() -> None:
+    fails("select region from orders union all by name select region from customers", "by name")
+
+
 # --- One SELECT statement ---------------------------------------------------------------------
 
 
@@ -472,6 +493,10 @@ DATED = {"ordered_at": "timestamp", "order_date": "date", "amount": "number"}
             "qualify",
         ),
         ("select region, count(*) as n from orders group by all", "group by all"),
+        (
+            "select region, status from orders union all by name select status, region from orders",
+            "by name",
+        ),
         ("select distinct on (region) region from orders", "distinct on"),
         ("select order_id from orders where region ilike 'h%'", "ilike"),
         ("select order_id from orders where region rlike '^H'", "regular expression"),

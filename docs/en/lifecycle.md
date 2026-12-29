@@ -59,7 +59,7 @@ uv run harness state set RET-001 blocked --note "Waiting for the owner."
 
 A state written by hand is only partly detected: CI sees a step back, and lint sees a missing `oracle_hash`. `harness signoff status` shows a gate passed without a valid record.
 
-Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today `extracted`, `analyzed` (with a valid G1 record), `ingestion_ready` (after `harness verify` showed V4 and every L0 and L1 passing on the current files), `implemented` (after `harness verify` ran on the current files), `blocked`, `retire_without_migration` and moving back work.
+Some entry criteria cannot be checked yet. Until the problem that adds the check is solved, the harness refuses these states instead of trusting you. Today `extracted`, `analyzed` (with a valid G1 record), `ingestion_ready` (after `harness verify` showed V4 and every L0 and L1 passing on the current files), `implemented` (after `harness verify` ran on the current files), `verified` (with a valid G3 record and every step passed), `blocked`, `retire_without_migration` and moving back work.
 
 ## Verify
 
@@ -85,7 +85,9 @@ uv run harness verify RET-001 --steps V1-V7 --binding transform=dbt --json
 | V9 parity | The legacy oracle of every case of `parity.cases` against the built mart, as SPEC 11.1 describes. See [Parity](#parity). |
 | V13 reconciliation | L0, L1, L2 and L4 of the migration on what V4 landed and V5 built. The note names a level that has no reconciliation; without any, the step is `skipped`. It never reads or writes the [breaks](pipelines.md#breaks) of an environment, so an accepted break does not turn it green. |
 | V14 report parity | Every report of `reports` through each full report binding, against the numbers that the harness computed, and the entries of `report_parity` against the old workbooks. See [Reports](transforms.md#compare-with-the-old-workbooks). Skipped with a note when the manifest lists no report. |
-| V10 to V12 | `skipped` for now. The note names the problem that adds the step. |
+| V10 security | Every persona of `security.personas`: the legacy answer with the parameters and the postfilter of the persona, against the mart filtered with `target_filter`, compared like V9. An oracle mode that cannot answer as a persona fails. Without personas the step passes with a note. |
+| V11 performance | The time to build the mart and to read it, against `performance.duckdb.max_seconds`. Without a budget the step passes with a note. DuckDB does not measure bytes read. |
+| V12 documentation | Every section of `analysis.md` has content, and the contracts, columns and transforms of the migration have a description. |
 
 - V1 to V4 stop at the first failing step; the steps after it are `skipped` with a note. V5 stops V5b only when the build itself failed; a transform left out fails V5 but V5b still compares the rest. V6 and V7 run whenever something was built, also after V5 failed, on the relations that were built (Q-061). V8 runs on fixtures, so it needs no build: it runs after V1 to V3 passed, also when V4 or V5 failed, and before V9, so a changed mart formula fails V8 first. V9 runs when the target transform was built and V13 when every transform was; otherwise they are `skipped`.
 - When V4 or V5 is not selected, it still runs for the steps that need it, and its failures are reported by the first of those steps.
@@ -118,7 +120,7 @@ Verify writes `migrations/<folder>/evidence/summary.json`, checked against `evid
 
 No secret is written (SEC-003): the value of every variable that a `*_secret_ref` of `harness.yaml` names is masked.
 
-`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `ingestion_ready` needs the same hash, with V4 and every L0 and L1 of the migration passed. `verified` waits for V8 and V10 to V14.
+`implemented` needs a `summary.json` whose `inputs` hash matches the current files, and in which V1 to V7 and V5b ran and passed (Q-060). Change a contract, a spec or a SQL file and verify must run again. Sign-off records and the manifest's `status` and `history` are not part of the hash, so requesting a gate or moving a state keeps the evidence current. `ingestion_ready` needs the same hash, with V4 and every L0 and L1 of the migration passed. `verified` needs evidence that matches the current files, is committed, and in which every step passed: `skipped` does not count. It also needs a valid G3 record.
 
 A critical [break](pipelines.md#breaks) that nobody settled blocks `verified`, `approved` and `cut_over`.
 
@@ -237,6 +239,8 @@ A file approved at a gate that the migration has passed must not change. If it d
 uv run harness signoff check            # exit 1 lists what must move back
 uv run harness signoff check --apply    # a human writes the step back, by harness, with the files
 ```
+
+The "Parity diagnosis log" of `analysis.md` is the exception: it is written after G1, so new lines at the end of it keep G1 valid. The log must be the last section, its approved lines must stay, and a new line may not open a section (Q-143).
 
 The guard fails (SGN-001) until the step back is in the pull request, and `signoff request` refuses a new record until then. Each step writes a line to the audit log (`.harness/audit/audit.jsonl`). Then tell the owner and request the gate again.
 

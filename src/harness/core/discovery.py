@@ -18,7 +18,7 @@ from harness.core.artifacts.config import (
     FileConnection,
     ProjectConfig,
 )
-from harness.core.connect import database_address, open_database
+from harness.core.connect import open_database, source_address
 from harness.core.ingestion.http import ApiReader
 from harness.core.ingestion.models import ApiInput
 from harness.core.ingestion.readers import FileProblem, matching_files, read_records
@@ -115,17 +115,7 @@ def discover(
     resolver = load("secrets", config.secrets.binding)(environ)
     if isinstance(connection, DatabaseConnection):
         _refuse(request, "name", "pattern", "endpoint", "record_path")
-        # Only the local demo file has an address in `harness.yaml`.
-        local = (connection.default_url or "").startswith("duckdb:")
-        secret = environ.get(connection.url_secret_ref)
-        if not secret and not local:
-            secret = resolver.resolve(connection.url_secret_ref)
-        url = database_address(
-            project.root,
-            connection.url_secret_ref,
-            connection.default_url,
-            {connection.url_secret_ref: secret} if secret else {},
-        )
+        url = source_address(project.root, config, connection, environ)
         connector = open_database(request.connection, url, connection.dialect)
         try:
             found = _tables(project, connector, connection, request, result.warnings)

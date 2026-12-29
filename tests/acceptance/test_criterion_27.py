@@ -234,8 +234,8 @@ def test_v14_is_green_in_the_committed_evidence(migration: str) -> None:
     (step,) = [item for item in summary["steps"] if item["id"] == "V14"]
     assert (step["status"], step["findings"]) == ("pass", [])
     # `--steps V14` writes evidence too, without the proof that the marts below are right.
-    skipped = {item["id"] for item in summary["steps"] if item["status"] == "skipped"}
-    assert skipped <= {"V10", "V11", "V12"}, "the evidence is not of a whole verify"
+    skipped = [item["id"] for item in summary["steps"] if item["status"] == "skipped"]
+    assert skipped == [], "the evidence is not of a whole verify"
     assert "evidence/report-parity.md" in step["artifacts"]
     text = (evidence / "report-parity.md").read_text(encoding="utf-8")
     entries = manifest(migration).data["report_parity"]

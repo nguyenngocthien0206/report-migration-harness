@@ -63,9 +63,23 @@ alerting:
 
 agent:
   limits: {max_rows: 1000, timeout_seconds: 60, max_iterations: 5, budget_minutes: 45}
-  runners:                               # verify flags against vendor docs (Q-009)
-    claude: {cmd: "claude -p --output-format json", prompt_via: stdin}
-    generic: {cmd: "${AGENT_CMD:-agent}", prompt_via: stdin}
+  # `harness agent run --runner <name>`. The flags come from the vendor docs (Q-009, docs/REFERENCES.md).
+  # `provider` must be in `llm_providers_allowed` of governance/policies/ai_usage.yaml.
+  runners:
+    claude:
+      provider: anthropic
+      prompt_via: stdin
+      # Hooks and skills stay on. What is not allowed here is denied, because nobody can answer.
+      # --settings wins over the local settings of the main checkout, which a worktree reads (Q-034).
+      cmd: >-
+        claude -p --output-format stream-json --verbose
+        --permission-mode acceptEdits --permission-prompts none
+        --allowedTools "mcp__harness__*" "Bash(uv run harness *)"
+        "Bash(git status *)" "Bash(git diff *)" "Bash(git add *)" "Bash(git commit *)"
+        --disallowedTools "Bash(uv run harness signoff record *)" "Bash(uv run harness agent *)"
+        --mcp-config .mcp.json --strict-mcp-config
+        --settings '{"env": {"HARNESS_MODE": "runtime", "HARNESS_ALLOW_SPEC_EDIT": "0"}}'
+    generic: {cmd: "${AGENT_CMD:-agent}", prompt_via: stdin}   # add `provider` before you use it
 
 shadow: {cycles: 0}
 evidence: {commit_diffs: false}

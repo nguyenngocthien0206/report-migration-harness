@@ -9,15 +9,19 @@ with the engine's message, not an infrastructure error: it is the usual mistake 
 from __future__ import annotations
 
 import shutil
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from harness.core.agent.engine import without_values
 from harness.core.artifacts.config import ProjectConfig
 from harness.core.planner import read_profile
 from harness.core.project import Project, files_of
 from harness.core.refdata.data import refdata_named
+from harness.core.reference import PLATFORM, relation
 from harness.core.registry import load, require
+from harness.core.transform.builds import build_finished, build_started
 from harness.core.transform.graph import build_order, levels
 from harness.core.transform.job import compile_job
 from harness.core.transform.models import TransformJob
@@ -25,7 +29,7 @@ from harness.core.transform.plan import as_artifacts, built_twice, plan_transfor
 from harness.core.transform.run import TypeProblem, check_output, type_problems
 from harness.core.transform.schemas import Prefixes
 from harness.core.verify.evidence import tree_hash
-from harness.core.verify.sandbox import PLATFORM, columns_of, differences, refused, relation
+from harness.core.verify.sandbox import columns_of, differences, refused
 from harness.core.verify.steps import StepResult
 from harness.errors import InfrastructureError
 from harness.interfaces import ExecContext, Finding
@@ -50,6 +54,7 @@ class Built:
     errors: dict[str, str] = field(default_factory=dict)
     failure: str | None = None
     digest: str = ""
+    seconds: float = 0.0  # spent in the binding, for the budget of V11
 
 
 def build(
@@ -110,7 +115,7 @@ def build(
             except InfrastructureError as error:
                 if not refused(error):
                     raise
-                done.errors[name] = str(error)
+                done.errors[name] = without_values(str(error))
                 done.left_out[name] = "the engine refuses its SELECT"
                 continue
             if found:
@@ -128,17 +133,23 @@ def build(
             full_refresh=True,
             run_at=run_at,
         )
+        written = [done.jobs[name] for name in batch]
+        build_started(project, written, done.jobs)
+        start = time.monotonic()
         try:
             result = tool.execute(out, context)
         except InfrastructureError as error:
             if not refused(error):
                 raise
-            done.failure = f"{', '.join(batch)}: `{binding}` failed: {error}"
+            done.failure = f"{', '.join(batch)}: `{binding}` failed: {without_values(str(error))}"
             return done
+        finally:
+            done.seconds += time.monotonic() - start
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"
-            done.failure = f"{', '.join(batch)}: `{binding}` failed: {detail}"
+            done.failure = f"{', '.join(batch)}: `{binding}` failed: {without_values(detail)}"
             return done
+        build_finished(project, written, done.jobs, full_refresh=True)
         done.built += batch
     return done
 
