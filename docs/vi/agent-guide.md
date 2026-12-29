@@ -49,16 +49,17 @@ Claude Code không cần cài thêm gì: `.claude/skills` trỏ tới `agent/ski
 | chưa phân loại, hoặc không có trong contract nào | không có gì: cột bị bỏ ra, câu query gọi tên nó thì bị từ chối |
 
 - Phân loại lấy từ contract trên nhánh gốc: `HARNESS_BASE_REF`, không có thì `origin/main`, rồi `main`. Mỗi phiên chỉ đọc nhánh này một lần. Bản nháp có thể làm một cột chặt hơn, không thể làm nó thoáng hơn.
-- Transform chưa được duyệt không mở thêm gì. Mỗi cột nó ghi ra nhạy cảm bằng các cột nó đọc và các cột trong điều kiện của nó, dù contract ghi gì. Thứ hạng thì tính như cột dùng để sắp xếp, số thứ tự dòng thì tính như mọi cột đứng sau nó. Hãy kết thúc `order by` của số thứ tự dòng bằng khóa chính của bảng: khi đó nó chỉ tính như thứ tự của nó, và kết quả giống nhau trên mọi engine. Phép đếm đơn thuần, hay gom nhóm theo một cột nguyên vẹn, không mang theo giá trị. Hai bảng được join trên cùng một khóa nhạy cảm. Khi transform đã nằm trên nhánh gốc thì contract của nó mới được tính.
+- Transform chưa được duyệt không mở thêm gì. Mỗi cột nó ghi ra nhạy cảm bằng các cột nó đọc và các cột trong điều kiện của nó, dù contract ghi gì. Thứ hạng thì tính như cột dùng để sắp xếp, số thứ tự dòng thì tính như mọi cột đứng sau nó. Hãy kết thúc `order by` của số thứ tự dòng bằng khóa chính của bảng: khi bảng được build đúng như bản đã duyệt, nó chỉ tính như thứ tự của nó, và kết quả giống nhau trên mọi engine. Phép đếm đơn thuần, hay gom nhóm theo một cột nguyên vẹn, không mang theo giá trị. Hai bảng được join trên cùng một khóa nhạy cảm. Khi transform đã nằm trên nhánh gốc thì contract của nó mới được tính.
 - `query_target` từ chối bảng được build từ SQL khác với SQL hiện có, bảng của một lần build bị lỗi, và bảng của transform không còn nữa. Các bảng mà nó được build từ đó cũng được tính. `.harness/builds/` giữ ghi chép này. Hãy build lại bảng, hoặc chạy `verify`.
 - Evidence và kết quả in ra của `verify` ghi `***` cho đúng những cột đó.
 - Một query là một câu `SELECT` trên các bảng đã biết. Nó trả về tối đa `agent.limits.max_rows` dòng và dừng sau `timeout_seconds`.
-- Thông báo lỗi của engine trả về không kèm giá trị.
+- Thông báo lỗi của engine trả về không kèm giá trị, ở đây và trong các lệnh của CLI.
 
 ### Việc che dữ liệu không lo được gì
 
 - Nó chỉ bảo vệ những gì đi qua MCP server. Agent có shell vẫn mở được file trên cùng máy. `AGENTS.md` cấm việc đó nhưng không có gì chặn về mặt kỹ thuật, nên trên máy chỉ để dữ liệu giả hoặc dữ liệu đã được phép.
 - Agent thấy được có những dòng nào, có bao nhiêu dòng và những giá trị đã che nào bằng nhau. SQL Server trả dòng theo thứ tự khóa khi query không nêu thứ tự; bảng DuckDB thì được đọc theo thứ tự ngẫu nhiên. Hãy review SQL của agent như mọi đoạn code khác.
+- Nó chặn việc chép, đổi tên và các cách thường gặp để đánh vần ra giá trị. Nó không chứng minh được gì trước người cố tình viết SQL để suy ra giá trị: dữ liệu thật còn cần chính sách truy cập trong database.
 - Contract đã duyệt thì được tin. Nếu một transform đã review chép cột mật và contract ghi bản chép là `internal`, từ đó giá trị sẽ hiện ra. Hãy xem phân loại cùng lúc với SQL.
 
 ### Policy và audit
