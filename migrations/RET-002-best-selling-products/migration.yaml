@@ -7,7 +7,7 @@ reviewers:
 - platform-owner@example.com
 priority: medium
 regulatory: false
-status: implemented
+status: verified
 history:
 - from: null
   to: inventoried
@@ -19,6 +19,7 @@ history:
 - {from: analyzed, to: ingestion_ready, at: "2026-12-24T08:55:28Z", by: "nguyenngocthien0206@users.noreply.github.com"}
 - {from: ingestion_ready, to: specified, at: "2026-12-24T08:55:38Z", by: "nguyenngocthien0206@users.noreply.github.com", oracle_hash: "sha256:ab2e83449927829b72f3bdba0b9f9a2d58f21e99672135dacef12a96b7e9a829", signoff: "signoffs/G2.yaml"}
 - {from: specified, to: implemented, at: "2026-12-24T08:55:47Z", by: "nguyenngocthien0206@users.noreply.github.com"}
+- {from: implemented, to: verified, at: "2026-12-29T04:42:25Z", by: "nguyenngocthien0206@users.noreply.github.com", signoff: "signoffs/G3.yaml"}
 legacy:
   system: salesdb
   tool: sqlserver_object
