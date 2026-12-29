@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "1d4d5c2b00634d37a9e7eb34563e9aed",
-  "git_sha": "b3330b20e7ebc9ed11e7cd5e5195c3eec7e52a5a",
-  "started_at": "2026-12-28T13:07:56Z",
-  "finished_at": "2026-12-28T13:11:09Z",
+  "run_id": "3ab213b306d24855b726d583d36776bd",
+  "git_sha": "f9a321bebc23f356066118e6f390026e923f6ad3",
+  "started_at": "2026-12-29T03:41:29Z",
+  "finished_at": "2026-12-29T03:43:21Z",
   "migration": "RET-003",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -99,7 +99,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 11544,
+      "duration_ms": 7749,
       "findings": [],
       "artifacts": []
     },
@@ -107,7 +107,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 840,
+      "duration_ms": 496,
       "findings": [],
       "artifacts": []
     },
@@ -115,7 +115,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 49,
+      "duration_ms": 33,
       "findings": [],
       "artifacts": []
     },
@@ -123,7 +123,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 37003,
+      "duration_ms": 25416,
       "findings": [],
       "artifacts": []
     },
@@ -131,7 +131,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 4685,
+      "duration_ms": 2318,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/RET-003/plain_sql."
@@ -140,7 +140,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 71341,
+      "duration_ms": 31975,
       "findings": [],
       "artifacts": []
     },
@@ -148,7 +148,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 2825,
+      "duration_ms": 1566,
       "findings": [],
       "artifacts": []
     },
@@ -156,7 +156,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 1033,
+      "duration_ms": 580,
       "findings": [],
       "artifacts": []
     },
@@ -164,7 +164,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 46152,
+      "duration_ms": 26353,
       "findings": [],
       "artifacts": [],
       "note": "retail-ecommerce/inventory_turnover@1 quarter_boundary: not compared: a derived metric does not add up over 2 mart rows. retail-ecommerce/inventory_turnover@1 no_stock_or_no_sales: not compared: a derived metric does not add up over 3 mart rows. retail-ecommerce/inventory_turnover@1 stores_from_totals: not compared: a derived metric does not add up over 2 mart rows. Metrics run through sql_views, metricflow."
@@ -173,7 +173,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 194,
+      "duration_ms": 564,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -202,7 +202,7 @@
       "id": "V12",
       "name": "docs",
       "status": "pass",
-      "duration_ms": 51,
+      "duration_ms": 31,
       "findings": [],
       "artifacts": []
     },
@@ -210,7 +210,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 9900,
+      "duration_ms": 7319,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -220,7 +220,7 @@
       "id": "V14",
       "name": "report parity",
       "status": "pass",
-      "duration_ms": 858,
+      "duration_ms": 2096,
       "findings": [],
       "artifacts": [
         "evidence/report-parity.md"

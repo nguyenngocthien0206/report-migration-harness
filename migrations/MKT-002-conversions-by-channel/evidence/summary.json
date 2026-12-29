@@ -1,9 +1,9 @@
 {
   "harness_version": "0.1.0",
-  "run_id": "2280d386c9724061bc518abd6659213f",
-  "git_sha": "495d354e6ec62fa8c5772bab087fde3eef1f6674",
-  "started_at": "2026-12-28T13:56:27Z",
-  "finished_at": "2026-12-28T13:59:41Z",
+  "run_id": "4be2462920734fbba1bd4ead5a895fc2",
+  "git_sha": "f9a321bebc23f356066118e6f390026e923f6ad3",
+  "started_at": "2026-12-29T03:50:25Z",
+  "finished_at": "2026-12-29T03:51:57Z",
   "migration": "MKT-002",
   "platform": "duckdb",
   "reference_engine": "duckdb",
@@ -102,7 +102,7 @@
       "id": "V1",
       "name": "standards",
       "status": "pass",
-      "duration_ms": 17458,
+      "duration_ms": 7936,
       "findings": [],
       "artifacts": []
     },
@@ -110,7 +110,7 @@
       "id": "V2",
       "name": "integrity",
       "status": "pass",
-      "duration_ms": 821,
+      "duration_ms": 383,
       "findings": [],
       "artifacts": []
     },
@@ -118,7 +118,7 @@
       "id": "V3",
       "name": "canonical SQL",
       "status": "pass",
-      "duration_ms": 219,
+      "duration_ms": 22,
       "findings": [],
       "artifacts": []
     },
@@ -126,7 +126,7 @@
       "id": "V4",
       "name": "ingestion coverage",
       "status": "pass",
-      "duration_ms": 26303,
+      "duration_ms": 13469,
       "findings": [],
       "artifacts": []
     },
@@ -134,7 +134,7 @@
       "id": "V5",
       "name": "render + build",
       "status": "pass",
-      "duration_ms": 3825,
+      "duration_ms": 1933,
       "findings": [],
       "artifacts": [],
       "note": "Rendered with `plain_sql` in build/verify/MKT-002/plain_sql."
@@ -143,7 +143,7 @@
       "id": "V5b",
       "name": "binding equivalence",
       "status": "pass",
-      "duration_ms": 80465,
+      "duration_ms": 36636,
       "findings": [],
       "artifacts": []
     },
@@ -151,7 +151,7 @@
       "id": "V6",
       "name": "schema conformance",
       "status": "pass",
-      "duration_ms": 3541,
+      "duration_ms": 1287,
       "findings": [],
       "artifacts": []
     },
@@ -159,7 +159,7 @@
       "id": "V7",
       "name": "quality",
       "status": "pass",
-      "duration_ms": 1097,
+      "duration_ms": 487,
       "findings": [],
       "artifacts": []
     },
@@ -167,7 +167,7 @@
       "id": "V8",
       "name": "metric conformance",
       "status": "pass",
-      "duration_ms": 38221,
+      "duration_ms": 17715,
       "findings": [],
       "artifacts": [],
       "note": "marketing/conversion_revenue@1 local_month_and_rate: local_month_and_rate: `currency_code` is USD in a fixture row, but the input has the const VND; the case is skipped (D-054). marketing/conversion_revenue@1 month_without_rate: month_without_rate: `currency_code` is USD in a fixture row, but the input has the const VND; the case is skipped (D-054). Metrics run through sql_views, metricflow."
@@ -176,7 +176,7 @@
       "id": "V9",
       "name": "parity",
       "status": "pass",
-      "duration_ms": 925,
+      "duration_ms": 806,
       "findings": [],
       "artifacts": [
         "evidence/parity.md",
@@ -206,7 +206,7 @@
       "id": "V12",
       "name": "docs",
       "status": "pass",
-      "duration_ms": 54,
+      "duration_ms": 26,
       "findings": [],
       "artifacts": []
     },
@@ -214,7 +214,7 @@
       "id": "V13",
       "name": "reconciliation",
       "status": "pass",
-      "duration_ms": 8087,
+      "duration_ms": 5432,
       "findings": [],
       "artifacts": [
         "evidence/recon.md"
@@ -224,7 +224,7 @@
       "id": "V14",
       "name": "report parity",
       "status": "pass",
-      "duration_ms": 1887,
+      "duration_ms": 1407,
       "findings": [],
       "artifacts": [
         "evidence/report-parity.md"
