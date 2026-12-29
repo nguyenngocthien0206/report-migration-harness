@@ -12,6 +12,10 @@ INPUTS = {
     "orders": ("order_id", "person_id", "amount"),
     "archive": ("id", "name", "city"),
 }
+PEOPLE = {"people.id", "people.name", "people.city"}
+CITY = {"people.city"}
+CITY_ID = {"people.city", "people.id"}
+ORDER = {"orders.amount", "orders.order_id"}
 
 
 def carried(sql: str, column: str = "x") -> set[str]:
@@ -45,8 +49,46 @@ def equal(sql: str, column: str = "x") -> set[str]:
         # A rank among 1, 2, 3 is the value.
         ("select dense_rank() over (order by id) as x from people", {"people.id"}),
         (
-            "select row_number() over (partition by city order by name) as x from people",
+            "select rank() over (partition by city order by name) as x from people",
             {"people.name"},
+        ),
+        ("select sum(amount) over (order by order_id) as x from orders", ORDER),
+        # Without a strict order, the number of a row is the place where it is stored.
+        ("select row_number() over () as x from people", PEOPLE),
+        ("select row_number() over (order by city) as x from people", PEOPLE),
+        ("select lag(city) over (order by city) as x from people", PEOPLE),
+        (
+            "select sum(1) over (order by city rows between unbounded preceding and current row) "
+            "as x from people",
+            PEOPLE,
+        ),
+        # Groups are stored in the order of their key.
+        (
+            "with a as (select id from people group by id) "
+            "select row_number() over (order by 1) as x from a",
+            {"people.id"},
+        ),
+        ("select city, row_number() over (order by city) as x from people group by city", CITY),
+        (
+            "with a as (select distinct id from people) select row_number() over () as x from a",
+            PEOPLE,
+        ),
+        ("select 1 as x from people limit 1", PEOPLE),
+        # The usual way to keep one row of several.
+        (
+            "with a as (select city, row_number() over (partition by id order by name) as n "
+            "from people) select city as x from a where n = 1",
+            {"people.city", "people.name"},
+        ),
+        (
+            "with a as (select id, city, row_number() over (partition by id order by name) as n "
+            "from people) select max(case when n = 1 then city end) as x from a group by id",
+            {"people.city", "people.name"},
+        ),
+        (
+            "with a as (select city, row_number() over (partition by id order by name) as n "
+            "from people) select city as x from a where n = 2",
+            PEOPLE,
         ),
         # A count of what is left after a comparison tells the value.
         ("select nullif(id, 152) is null as x from people", {"people.id"}),
@@ -70,7 +112,7 @@ def equal(sql: str, column: str = "x") -> set[str]:
             "(select city as x, name as y from archive) order by y limit 1",
             {"people.city", "people.name", "archive.city", "archive.name"},
         ),
-        ("select 1 as x from people limit (select max(id) from people)", {"people.id"}),
+        ("select 1 as x from people order by city limit (select max(id) from people)", CITY_ID),
         # An expression that puts rows together labels them. A column does not.
         ("select count(*) as x from people group by name", set()),
         ("select count(*) as x from people group by id > 100", {"people.id"}),
@@ -162,6 +204,7 @@ def test_the_columns_behind_a_column(sql: str, expected: set[str]) -> None:
             {"orders.person_id = people.id"},
         ),
         ("select 1 as x from people where name = city", {"people.city = people.name"}),
+        ("select 1 as x from people join archive using (id)", {"archive.id = people.id"}),
         (
             "with a as (select id as k from people) select 1 as x from orders o "
             "left join a on (o.person_id = a.k)",
@@ -202,7 +245,7 @@ def test_a_star_of_a_cte_keeps_the_names_of_the_cte() -> None:
         "from archive",
         "select p as x from people as p",  # a whole row
         "select t.city as x from people as t(id, city, name)",  # renamed by place
-        "select o.amount as x from orders o join archive a using (id)",
+        "select o.amount as x from orders o join archive a using (nowhere)",
         "select rank() over w as x from people window w as (order by name)",
         # A join inside another one.
         "select 1 as x from (people p join orders o on p.id = o.person_id)",

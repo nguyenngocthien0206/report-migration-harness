@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from harness.core.agent.classification import Shown
-from harness.core.agent.masking import masked_query
+from harness.core.agent.masking import is_keyed, masked_query
 from harness.core.sql.reading import TableName, masked_select, names_in
 from harness.errors import RefusedError
 
@@ -28,11 +28,6 @@ class Table:
     def masked(self) -> list[str]:
         """Return the columns that are shown masked."""
         return [item.name for item in self.columns if item.treatment not in ("plain", "refuse")]
-
-    @property
-    def keyed(self) -> bool:
-        """Tell whether the masked query needs the key of the session."""
-        return any(item.treatment == "hash" for item in self.columns)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,5 +62,5 @@ def prepare(sql: str, dialect: str, find_table: Callable[[TableName], Table]) ->
     masked = {name for table in used.values() for name in table.masked}
     omitted = {name for table in used.values() for name in table.refused if named.star}
     seen = {name for name in masked if named.star or name.lower() in named.columns}
-    keyed = any(table.keyed for table in used.values())
+    keyed = any(is_keyed(table.columns, dialect) for table in used.values())
     return Prepared(rewritten, tuple(sorted(seen)), tuple(sorted(omitted)), keyed)

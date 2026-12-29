@@ -370,3 +370,14 @@ def test_many_rows_in_one_text_do_not_get_around_the_limit(reader: Agent) -> Non
     assert result["row_count"] == 1
     whole = reader.target(f"select repeat('x', 300000) as t from {ORDERS}")
     assert isinstance(whole.error, CheckFailedError)
+
+
+def test_the_place_of_a_row_tells_nothing(reader: Agent) -> None:
+    """A table is often stored in the order of its key, so the number of a row can be the key."""
+    sql = f"select order_id, row_number() over () as n from {ORDERS} order by n limit 50"
+    found = [row[0] for row in reader.target(sql).rows]
+    assert len(set(found)) == 50
+    assert found != sorted(found)
+    assert found == [row[0] for row in reader.target(sql).rows], "the same within one session"
+    other = Agent(reader.root)
+    assert found != [row[0] for row in other.target(sql).rows]

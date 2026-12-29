@@ -38,7 +38,16 @@ def masked_query(relation: str, columns: Sequence[Shown], dialect: str) -> str:
             "No column of this table may be shown: none has a known classification on the base "
             "branch that is below the ceiling or can be masked."
         )
-    return f"select {', '.join(listed)} from {relation}"  # noqa: S608 - quoted names only
+    query = f"select {', '.join(listed)} from {relation}"  # noqa: S608 - quoted names only
+    if dialect != "duckdb":
+        return query
+    # Tables are often stored in the order of their key, so the place of a row can be its key.
+    return f"{query} as harness_row order by hash(harness_row, ${KEY})"
+
+
+def is_keyed(columns: Sequence[Shown], dialect: str) -> bool:
+    """Tell whether the masked query of a table needs the key of the session."""
+    return dialect == "duckdb" or any(item.treatment == "hash" for item in columns)
 
 
 def _shown(item: Shown, dialect: str) -> str:

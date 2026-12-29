@@ -13,7 +13,7 @@ from typing import Any
 
 from harness.core.agent.calls import Call, tool
 from harness.core.agent.engine import plain, rows_allowed, run
-from harness.core.agent.masking import KEY, masked_query
+from harness.core.agent.masking import KEY, is_keyed, masked_query
 from harness.core.agent.sources import Legacy, Target
 from harness.core.agent.tables import Prepared, Table, prepare
 from harness.core.connect import DUCKDB, check_connection, open_database, source_address
@@ -217,7 +217,9 @@ def _profile(
         parts += [f"count({name})", f"count(distinct {name})", *ends]
     listed = ", ".join(f"{part} as c{number}" for number, part in enumerate(parts))
     sql = f"select {listed} from ({masked_query(table.relation, table.columns, dialect)}) as t"  # noqa: S608
-    row = _run(call, connector, sql, dialect, keyed=table.keyed, max_rows=1).rows[0]
+    row = _run(
+        call, connector, sql, dialect, keyed=is_keyed(table.columns, dialect), max_rows=1
+    ).rows[0]
     rows = int(row[0])
     columns = []
     for number, item in enumerate(shown):

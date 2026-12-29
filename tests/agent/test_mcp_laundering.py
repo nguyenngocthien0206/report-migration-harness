@@ -102,6 +102,11 @@ def test_a_sensitive_value_under_another_name_is_masked(repo: GitRepo, sql: str)
         "(select '1' as digit union all select '2' as digit) as d "
         "where d.digit = substring(cast(customer_id as string), 1, 1)",
         f"{HEAD}region_code{TAIL} where full_name = 'x'",
+        # Groups are stored in the order of their key, so the number of a group is the key.
+        "with g as (select customer_id from orders group by customer_id), r as (select "
+        f"customer_id, row_number() over () as n from g) {HEAD}cast(r.n as string) as region, "
+        "1 as net_revenue, 1 as order_count from orders as o join r "
+        "on r.customer_id = o.customer_id",
         f"{HEAD}cast(count(nullif(customer_id, 152)) as string){TAIL} group by region_code",
         f"{HEAD}t.b as region, 1 as net_revenue, 1 as order_count from orders as t(a, b)",
     ],
