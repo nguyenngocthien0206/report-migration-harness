@@ -18,7 +18,7 @@ from harness.core.agent.engine import DEFAULTS, without_values
 from harness.core.agent.masking import new_key
 from harness.core.agent.policy import Permissions
 from harness.core.artifacts.config import ProjectConfig
-from harness.core.base import Base, base_of
+from harness.core.base import Base, base_of, pinned
 from harness.core.config import load_config
 from harness.core.governance.audit import log_event
 from harness.core.project import Project
@@ -101,7 +101,8 @@ class Session:
             environ=self._environ,
             key=self._key,
         )
-        return found.function(call, **found.arguments(given))
+        with pinned(call.base):  # `verify` hides the same columns as a query
+            return found.function(call, **found.arguments(given))
 
     def _permissions(self, project: Project) -> Permissions:
         base = self._on_base()

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from harness.core.sql.origins import origins
+from harness.core.sql.origins import Flow, origins
 from harness.errors import CheckFailedError
 
 INPUTS = {
@@ -15,7 +15,13 @@ INPUTS = {
 
 
 def carried(sql: str, column: str = "x") -> set[str]:
-    return {f"{alias}.{name}" for alias, name in origins(sql, INPUTS)[column]}
+    return {f"{alias}.{name}" for alias, name in origins(sql, INPUTS)[column].columns}
+
+
+def equal(sql: str, column: str = "x") -> set[str]:
+    """The columns that the rows show to be equal."""
+    pairs = origins(sql, INPUTS)[column].pairs
+    return {" = ".join(f"{alias}.{name}" for alias, name in pair) for pair in pairs}
 
 
 @pytest.mark.parametrize(
@@ -29,14 +35,40 @@ def carried(sql: str, column: str = "x") -> set[str]:
         ("select case when name = 'A' then 1 else 0 end as x from people", {"people.name"}),
         (
             "select sum(amount) over (partition by person_id) as x from orders",
-            {"orders.amount", "orders.person_id"},
+            {"orders.amount"},
         ),
         ("select 'a' as x from people", set()),
         ("select count(name) as x from people", set()),
         ("select count(distinct name) as x from people", set()),
         ("select name is not null as x from people", set()),
-        ("select row_number() over (partition by city order by name) as x from people", set()),
-        ("select city as x from people where name = 'A'", {"people.city"}),
+        ("select count(*) over (partition by name) as x from people", set()),
+        # A rank among 1, 2, 3 is the value.
+        ("select dense_rank() over (order by id) as x from people", {"people.id"}),
+        (
+            "select row_number() over (partition by city order by name) as x from people",
+            {"people.name"},
+        ),
+        # A count of what is left after a comparison tells the value.
+        ("select nullif(id, 152) is null as x from people", {"people.id"}),
+        ("select count(nullif(id, 152)) as x from people", {"people.id"}),
+        ("select count(case when id = 152 then 1 end) as x from people", {"people.id"}),
+        ("select count(case when city = 'A' then name end) as x from people", {"people.city"}),
+        # The rows that are there tell that the condition held.
+        ("select city as x from people where name = 'A'", {"people.city", "people.name"}),
+        ("select 1 as x from people where name = 'A'", {"people.name"}),
+        ("select 1 as x from people group by city having max(name) > 'A'", {"people.name"}),
+        ("select city as x from people order by name limit 1", {"people.city", "people.name"}),
+        ("select city as x from people order by name", {"people.city"}),
+        (
+            "with a as (select 1 as n from people where name = 'A') select count(*) as x from a "
+            "cross join orders",
+            {"people.name"},
+        ),
+        (
+            "select d.digit as x from people as p join (values ('1'), ('2')) as d(digit) "
+            "on d.digit = substring(p.name, 1, 1)",
+            {"people.name"},
+        ),
         (
             "select o.amount as x from orders o join people p on p.id = o.person_id",
             {"orders.amount"},
@@ -72,6 +104,9 @@ def carried(sql: str, column: str = "x") -> set[str]:
         ),
         ("with d as (select 1 as n union all select 2 as n) select n as x from d", set()),
         ("select t.x as x from (values (1), (2)) as t(x)", set()),
+        # Columns renamed by their place.
+        ("select t.x as x from (select city, name from people) as t(y, x)", {"people.name"}),
+        ("with a(y, x) as (select city, name from people) select x from a", {"people.name"}),
         ("select coalesce(count(name), max(name)) as x from people", {"people.name"}),
         ("select name as a, a as x from people", {"people.name"}),
     ],
@@ -80,14 +115,38 @@ def test_the_columns_behind_a_column(sql: str, expected: set[str]) -> None:
     assert carried(sql) == expected
 
 
+@pytest.mark.parametrize(
+    ("sql", "expected"),
+    [
+        (
+            "select o.amount as x from orders o join people p on p.id = o.person_id",
+            {"orders.person_id = people.id"},
+        ),
+        ("select 1 as x from people where name = city", {"people.city = people.name"}),
+        (
+            "with a as (select id as k from people) select 1 as x from orders o "
+            "left join a on (o.person_id = a.k)",
+            {"orders.person_id = people.id"},
+        ),
+        ("select 1 as x from people where name = 'A'", set()),
+    ],
+)
+def test_two_equal_columns_are_a_pair(sql: str, expected: set[str]) -> None:
+    """Whoever asks decides whether one of them is more sensitive."""
+    assert equal(sql) == expected
+
+
 def test_a_star_gives_every_column() -> None:
     found = origins("select * from people", INPUTS)
-    assert found == {name: {("people", name)} for name in INPUTS["people"]}
+    assert found == {name: Flow(frozenset({("people", name)})) for name in INPUTS["people"]}
 
 
 def test_a_star_of_a_cte_keeps_the_names_of_the_cte() -> None:
     sql = "with a as (select name as city, id from people) select * from a"
-    assert origins(sql, INPUTS) == {"city": {("people", "name")}, "id": {("people", "id")}}
+    assert origins(sql, INPUTS) == {
+        "city": Flow(frozenset({("people", "name")})),
+        "id": Flow(frozenset({("people", "id")})),
+    }
 
 
 @pytest.mark.parametrize(
@@ -103,6 +162,9 @@ def test_a_star_of_a_cte_keeps_the_names_of_the_cte() -> None:
         "select city as x, id as y from people union all by name select id as y, name as x "
         "from archive",
         "select p as x from people as p",  # a whole row
+        "select t.city as x from people as t(id, city, name)",  # renamed by place
+        "select o.amount as x from orders o join archive a using (id)",
+        "select rank() over w as x from people window w as (order by name)",
     ],
 )
 def test_what_is_not_clear_is_said(sql: str) -> None:

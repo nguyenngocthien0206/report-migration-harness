@@ -6,7 +6,9 @@ local one, and a run names the commit itself in `HARNESS_BASE_REF`.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -20,8 +22,24 @@ from harness.errors import ConfigError
 BASES = ("refs/remotes/origin/main", "refs/heads/main")
 
 
+# The commit that counts while one tool of an agent runs; `()` when nobody fixed it.
+_PINNED: ContextVar[tuple[str | None, ...]] = ContextVar("harness_base", default=())
+
+
+@contextmanager
+def pinned(base: Base | None) -> Iterator[None]:
+    """Use this base for everything inside, whatever the branches say by now."""
+    token = _PINNED.set((base.commit if base is not None else None,))
+    try:
+        yield
+    finally:
+        _PINNED.reset(token)
+
+
 def base_commit(root: Path, environ: Mapping[str, str]) -> str | None:
     """Return the commit of the base branch, None without Git or without that branch."""
+    if fixed := _PINNED.get():
+        return fixed[0]
     named = setting(root, "HARNESS_BASE_REF", environ)
     for ref in (named,) if named else BASES:
         try:

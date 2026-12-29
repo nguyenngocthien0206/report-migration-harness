@@ -18,7 +18,7 @@ from harness.core.loading import read_text
 from harness.core.naming import snake
 from harness.core.project import Artifact, Project, custom_property, files_of, find
 from harness.core.refdata.data import refdata_named
-from harness.core.sql.origins import Origin, Origins, origins
+from harness.core.sql.origins import Flow, Origin, Origins, origins
 from harness.core.transform.lookup import builder_of, column_names, inputs_of
 from harness.core.transform.patterns import SNAPSHOT_FROM, SNAPSHOT_TO
 from harness.errors import HarnessError
@@ -86,9 +86,11 @@ class Exposure:
     def _follow(self, target: str, column: str) -> Carried:
         builder = builder_of(self._working, target)
         if builder is None:
-            return self._landed(target, column)
+            # A transform that was removed leaves its table behind.
+            built = self._base is not None and builder_of(self._base, target) is not None
+            return UNCLEAR if built else self._landed(target, column)
         if refdata_named(self._working, builder) is not None:
-            return NOTHING  # a steward approved the data together with its contract
+            return NOTHING  # its data is a file of the project
         spec = self._working.by_id("transform")[builder]
         if spec.data.get("pattern") != "calendar" and column in _managed(spec):
             return NOTHING
@@ -96,25 +98,36 @@ class Exposure:
         if read is None:
             return UNCLEAR
         inputs = inputs_of(spec.data)
-        found = [self.of(inputs[alias], name) for alias, name in read]
-        if self.changed(builder):
-            found += [self._declared(inputs[alias], name) for alias, name in read]
+        draft = self.changed(builder)
+
+        def level(origin: Origin) -> Carried:
+            alias, name = origin
+            found = self.of(inputs[alias], name)
+            return found | self._declared(inputs[alias], name) if draft else found
+
+        found = [level(origin) for origin in sorted(read.columns)]
+        for one, other in sorted(read.pairs):
+            first, second = level(one), level(other)
+            if first != second:  # the open column spells the sensitive one
+                found += [first, second]
         return reduce(Carried.__or__, found, NOTHING)
 
-    def _read(self, builder: str, spec: Artifact, column: str) -> list[Origin] | None:
-        """Return alias and column of every input column behind an output column."""
+    def _read(self, builder: str, spec: Artifact, column: str) -> Flow | None:
+        """Return the input columns that an output column tells something about."""
         if spec.data.get("pattern") == "calendar":
             # It writes the days itself and takes no more than the names of holidays.
-            names = inputs_of(spec.data)
-            return [(a, n) for a, target in names.items() for n in self._columns(target)]
+            return self._everything(spec)
         known = self._origins_of(builder, spec)
         if known is not None and column in known:
-            return sorted(known[column])
+            return known[column]
         if self.changed(builder):
             return None
         # Approved SQL that is not followed: only what other changes put into its inputs counts.
-        inputs = inputs_of(spec.data) if known is None else {}
-        return [(a, n) for a, target in inputs.items() for n in self._columns(target)]
+        return self._everything(spec) if known is None else Flow()
+
+    def _everything(self, spec: Artifact) -> Flow:
+        inputs = inputs_of(spec.data).items()
+        return Flow(frozenset((a, n) for a, target in inputs for n in self._columns(target)))
 
     def _origins_of(self, builder: str, spec: Artifact) -> Origins | None:
         if builder not in self._origins:
@@ -180,7 +193,14 @@ class Exposure:
         return contracts[written].data if written in contracts else None
 
     def changed(self, builder: str) -> bool:
-        """Tell whether a transform is not the one of the base branch."""
+        """Tell whether a transform is not the one of the base branch.
+
+        Reference data may change: it shows what its file says. Only a new table counts.
+        """
+        table = refdata_named(self._working, builder)
+        if table is not None:
+            old = refdata_named(self._base, builder) if self._base is not None else None
+            return old is None or old.data.get("contract") != table.data.get("contract")
         now = self._working.by_id("transform").get(builder)
         before = self._base.by_id("transform").get(builder) if self._base is not None else None
         if self._approved is None or now is None or before is None or now.data != before.data:

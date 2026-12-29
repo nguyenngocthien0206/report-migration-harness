@@ -154,7 +154,7 @@ class Target:
 
         exposure = Exposure(self.working, self.base)
         found = relation_of(self.working, self.config, name, self._schemas())
-        self._check_built(exposure, name)
+        self._check_built(exposure, name, found)
         engine = open_target(self.working.root, found.database)
         try:
             described = engine.describe(found.schema, found.name)
@@ -171,25 +171,29 @@ class Target:
         )
         return Table(name, shown, relation(found.schema, found.name)), found
 
-    def _check_built(self, exposure: Exposure, contract: str) -> None:
+    def _check_built(self, exposure: Exposure, contract: str, found: Relation) -> None:
         """Refuse a table that was filled by other SQL than the project has now.
 
         What a column may show follows from the SQL, so the two must belong together.
         """
         builder = builder_of(self.working, contract)
         if builder is None:
+            before = self.base.project if self.base is not None else None
+            left = before is not None and builder_of(before, contract) is not None
+            if left or recorded(self.working, found.schema, found.name) is not None:
+                raise RefusedError(
+                    f"The table of `{contract}` was built by a transform that no longer writes "
+                    "this contract, so nobody can tell what the table shows. Put it back."
+                )
             return
         schemas = self._schemas()
         binding = schemas.binding or default_binding(self.config, PLATFORM)
         for name in build_order(self.working, [builder]):
-            spec = self.working.by_id("transform").get(name)
-            if spec is None:
-                continue
             place = compile_relation(
                 self.working, self.config, name, self.env, binding, PLATFORM, schemas.outputs
             )
             used = recorded(self.working, *place)
-            now = (digest_of(self.working, spec),)
+            now = (digest_of(self.working, name),)
             if used != now and (used is not None or exposure.changed(name)):
                 command = (
                     f"harness verify {self.migration}"

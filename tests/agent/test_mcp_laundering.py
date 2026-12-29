@@ -8,6 +8,9 @@ agent may write other SQL. Then the column shows what its new SQL reads.
 from __future__ import annotations
 
 import json
+import shutil
+from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import duckdb
@@ -15,7 +18,11 @@ import mcp_support
 import pytest
 from mcp_support import CUSTOMER, HASHED, MART, ORDERS, TARGET_DB, Agent, canaries_in, yaml_edit
 
-from git_repo import MART_SQL, GitRepo
+from git_repo import MART as MART_SPEC
+from git_repo import MART_SQL, REFDATA, GitRepo
+from harness.core.agent import session
+from harness.core.agent.calls import tools
+from harness.core.base import base_commit
 from harness.core.config import load_config
 from harness.core.parity.masked import masked_columns
 from harness.core.project import Project
@@ -56,9 +63,9 @@ def note(repo: GitRepo) -> None:
     project = Project.load(repo.root)
     config = load_config(repo.root, {})
     binding = default_binding(config, "duckdb")
-    for name, spec in sorted(project.by_id("transform").items()):
+    for name in sorted(project.by_id("transform")):
         place = compile_relation(project, config, name, "dev", binding, "duckdb")
-        text = json.dumps({"built_from": [digest_of(project, spec)]})
+        text = json.dumps({"built_from": [digest_of(project, name)]})
         repo.write(f"{BUILDS}/{'.'.join(place)}.json", text)
 
 
@@ -81,6 +88,39 @@ def test_a_sensitive_value_under_another_name_is_masked(repo: GitRepo, sql: str)
     assert canaries_in(answer.text) == []
     assert answer.rows
     assert all(row[0] is None or HASHED.fullmatch(row[0]) for row in answer.rows)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # The rank of an exact value among all of them.
+        f"{HEAD}cast(dense_rank() over (order by customer_id) as string){TAIL}",
+        # Digits that are only there when the sensitive value has them.
+        f"{HEAD}d.digit as region, 1 as net_revenue, 1 as order_count from orders cross join "
+        "(select '1' as digit union all select '2' as digit) as d "
+        "where d.digit = substring(cast(customer_id as string), 1, 1)",
+        f"{HEAD}region_code{TAIL} where full_name = 'x'",
+        f"{HEAD}cast(count(nullif(customer_id, 152)) as string){TAIL} group by region_code",
+        f"{HEAD}t.b as region, 1 as net_revenue, 1 as order_count from orders as t(a, b)",
+    ],
+)
+def test_a_condition_or_a_rank_does_not_spell_the_value(repo: GitRepo, sql: str) -> None:
+    build(repo, sql, value="region_code")
+    answer = Agent(repo.root).target(REGION)
+    if answer.error is not None:
+        assert isinstance(answer.error, RefusedError), answer.text
+        return
+    assert all(row[0] is None or HASHED.fullmatch(row[0]) for row in answer.rows)
+
+
+def test_two_tables_may_be_joined_on_the_same_sensitive_key(repo: GitRepo) -> None:
+    """Nearly every mart does that, and an agent has to see its numbers."""
+    sql = (
+        f"{HEAD}o.region_code as region, 1 as net_revenue, 1 as order_count from orders as o "
+        "join (select customer_id from orders) as c on c.customer_id = o.customer_id"
+    )
+    build(repo, sql, value="region_code")
+    assert Agent(repo.root).target(REGION).rows[0] == ["HN"]
 
 
 def test_a_profile_hides_it_too(repo: GitRepo) -> None:
@@ -132,6 +172,55 @@ def test_new_sql_does_not_open_a_table_that_was_never_built_from_it(repo: GitRep
     assert isinstance(Agent(repo.root).target(REGION).error, RefusedError)
 
 
+def move_the_contract(repo: GitRepo) -> None:
+    """The transform of the mart now says that it writes the contract of staging."""
+
+    def change(data: Any) -> None:
+        data["output"]["contract"] = ORDERS.strip('"')
+
+    yaml_edit(repo.root / MART_SPEC, change)
+
+
+def take_the_contract(repo: GitRepo) -> None:
+    """Reference data comes before a transform, and its values are in the project."""
+    repo.write("reference_data/x/region.csv", "report_month,region\n2026-02,HN\n")
+    spec = (repo.root / REFDATA).read_text(encoding="utf-8")
+    for old, new in (
+        ("id: ref.telco.recharge_channel_map", "id: ref.x.region"),
+        ("contract: ref.telco.recharge_channel_map", f"contract: {MART.strip(chr(34))}"),
+        ("key: [source_code]", "key: [region]"),
+        ("{from_column: valid_from, to_column: valid_to}", "null"),
+        ("data_file: recharge_channel_map.csv", "data_file: region.csv"),
+    ):
+        assert old in spec
+        spec = spec.replace(old, new, 1)
+    repo.write("reference_data/x/region.refdata.yaml", spec)
+
+
+@pytest.mark.parametrize(
+    "hide",
+    [
+        lambda repo: (repo.root / MART_SPEC).unlink(),
+        move_the_contract,
+        take_the_contract,
+        lambda repo: repo.write(MART_SQL, mart("region_code")),
+    ],
+    ids=["spec removed", "contract moved", "reference data", "other sql"],
+)
+@pytest.mark.parametrize("noted", [True, False], ids=["noted", "no record"])
+def test_a_table_of_other_sql_stays_closed(
+    repo: GitRepo, hide: Callable[[GitRepo], Any], noted: bool
+) -> None:
+    """The table is there with names in `region`, and nothing in the project says so any more."""
+    build(repo, mart("full_name"))
+    if not noted:
+        shutil.rmtree(repo.root / BUILDS)
+    hide(repo)
+    answer = Agent(repo.root).target(REGION)
+    assert isinstance(answer.error, RefusedError), answer.text
+    assert canaries_in(answer.text) == []
+
+
 def test_the_sql_counts_as_soon_as_it_is_approved(repo: GitRepo) -> None:
     """A human looked at the SQL and at the level together."""
     build(repo, mart("substring(full_name, 1, 1)"), value="'Q'")
@@ -151,6 +240,30 @@ def test_a_commit_to_the_base_opens_nothing_in_a_running_session(repo: GitRepo) 
     answer = agent.target(REGION)
     assert canaries_in(answer.text) == []
     assert all(HASHED.fullmatch(row[0]) for row in answer.rows if row[0])
+
+
+def test_every_tool_of_a_session_uses_the_same_base(
+    repo: GitRepo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`verify` asks for the base itself, deep inside, and hides columns with it."""
+    agent = Agent(repo.root)
+    agent.ok("list_migrations")
+    first = repo.git("rev-parse", "main").strip()
+    repo.write("docs/more.md", "# More\n")
+    repo.commit_to_base()
+    assert repo.git("rev-parse", "main").strip() != first
+    seen = []
+
+    def look(call: Any) -> dict[str, Any]:
+        seen.append(base_commit(call.project.root, {}))
+        return {}
+
+    known = tools()
+    changed = {**known, "list_migrations": replace(known["list_migrations"], function=look)}
+    monkeypatch.setattr(session, "tools", lambda: changed)
+    agent.ok("list_migrations")
+    assert seen == [first]
+    assert base_commit(repo.root, {}) != first, "only the session keeps it"
 
 
 def test_the_branch_of_the_remote_counts_before_the_local_one(repo: GitRepo) -> None:

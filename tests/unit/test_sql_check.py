@@ -96,6 +96,14 @@ def fails(sql: str, *texts: str, line: int | None = None, **changes: Any) -> lis
     return matching
 
 
+def test_a_table_alias_renames_no_columns() -> None:
+    fails("select t.b as b from orders as t(a, b)", "column list", line=1)
+
+
+def test_a_set_operation_matches_by_place() -> None:
+    fails("select region from orders union all by name select region from customers", "by name")
+
+
 # --- One SELECT statement ---------------------------------------------------------------------
 
 

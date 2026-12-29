@@ -21,7 +21,7 @@ from harness.core.project import Project, files_of
 from harness.core.refdata.data import refdata_named
 from harness.core.reference import PLATFORM, relation
 from harness.core.registry import load, require
-from harness.core.transform.builds import record_build
+from harness.core.transform.builds import build_finished, build_started
 from harness.core.transform.graph import build_order, levels
 from harness.core.transform.job import compile_job
 from harness.core.transform.models import TransformJob
@@ -133,8 +133,8 @@ def build(
             full_refresh=True,
             run_at=run_at,
         )
-        for name in batch:
-            record_build(project, done.jobs[name], full_refresh=True)
+        written = [done.jobs[name] for name in batch]
+        build_started(project, written)
         start = time.monotonic()
         try:
             result = tool.execute(out, context)
@@ -149,6 +149,7 @@ def build(
             detail = "; ".join(item.message for item in result.findings) or "no detail"
             done.failure = f"{', '.join(batch)}: `{binding}` failed: {without_values(detail)}"
             return done
+        build_finished(project, written, full_refresh=True)
         done.built += batch
     return done
 
