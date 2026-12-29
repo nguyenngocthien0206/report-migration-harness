@@ -276,6 +276,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 ## Known gaps and follow-ups
 
 From `agent-runtime`:
+- On a loaded machine `harness guard --hook` can need more than the 60 seconds that the hook waits. The hook then uses its static list, which now also holds contracts, ingestion, staging and reconciliations of the base branch (patch applied by the owner, 2026-12-29). Drafts of these kinds that are already on the base branch are blocked too until the harness answers again.
 - No automated test calls a real model. The runner `claude` follows the documented flags; `harness agent run --runner claude` has not been tried with a real model.
 - Masking covers the MCP server and the evidence, not a shell (Q-140). That is for `access-and-privacy`, before real data. An agent of `harness agent run` has the rights of the user, so the judge is no sandbox.
 - The key of a table counts only when the table is built as on the base branch. While staging is a draft, a mart that numbers its rows shows more masked columns than it must. Approve staging first (G2 comes before the mart), or derive the key from the SQL of the draft (`access-and-privacy`).

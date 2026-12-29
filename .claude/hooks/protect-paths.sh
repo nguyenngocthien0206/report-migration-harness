@@ -82,13 +82,15 @@ except (FileNotFoundError, subprocess.TimeoutExpired):
     pass
 
 # Static fallback: oracle files that already exist on the base branch are approved, hence read-only.
+# The state is unknown here, so files that only some states protect are blocked as well.
 ORACLES = [
     "migrations/*/legacy/*", "migrations/*/legacy/**",
     "migrations/*/evidence/*", "migrations/*/evidence/**",
     "migrations/*/signoffs/*",
-    "catalog/contracts/legacy/*",
+    "catalog/contracts/**",
+    "ingestion/**", "transforms/staging/**",
     "inventory/sources/*", "inventory/sources/**",
-    "reconciliations/control_figures/**",
+    "reconciliations/**",
     "packs/*/metrics/fixtures/**",
     "evals/reference/**",
     "standards/waivers.yaml",
