@@ -71,6 +71,9 @@ def carried(sql: str, column: str = "x") -> set[str]:
             {"people.name"},
         ),
         ("with d as (select 1 as n union all select 2 as n) select n as x from d", set()),
+        ("select t.x as x from (values (1), (2)) as t(x)", set()),
+        ("select coalesce(count(name), max(name)) as x from people", {"people.name"}),
+        ("select name as a, a as x from people", {"people.name"}),
     ],
 )
 def test_the_columns_behind_a_column(sql: str, expected: set[str]) -> None:
@@ -95,6 +98,11 @@ def test_a_star_of_a_cte_keeps_the_names_of_the_cte() -> None:
         "select x.name from",
         "select name as x, city as x from people",
         "drop table people",
+        "select v.x as x from (values ((select max(name) from people))) as v(x)",
+        "select v.x as x from people p cross join (values (p.name)) as v(x)",
+        "select city as x, id as y from people union all by name select id as y, name as x "
+        "from archive",
+        "select p as x from people as p",  # a whole row
     ],
 )
 def test_what_is_not_clear_is_said(sql: str) -> None:

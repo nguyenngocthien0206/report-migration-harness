@@ -65,7 +65,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - `agent-runtime` is in progress on `problem/agent-runtime`. Order: V10 to V12 and `verified`, the MCP server, skills and adapter, then `harness agent prepare|run|batch`.
 - `agent-runtime`, stopped on 2026-12-28 in the middle of the review. All parts are built and committed. The first spec-guardian review blocked; every finding is fixed (commits ae85c7f to 6d1ddc9), and the second review was stopped before it gave a verdict. Next, in this order:
   1. Run the tests that were cut off or not started: `tests/conformance/verify/` (`test_verify_ret001`, `test_v14`, `test_verify_negative`, `test_verify_recon`) and the recon tests. Green after the fixes: `test_rehearsal`, `test_verify_v10_v12`, `test_criterion_09`, `test_skills_adapter`, `tests/agent`.
-  2. Ask spec-guardian for a second review of `git diff e2bf4ab..HEAD`, above all `core/exposure.py` and `core/sql/origins.py`. Fix first, a lead of the stopped review that is not proven yet: `origins` treats every `VALUES` as rows without an origin, also when a subquery or a column stands in it, so a sensitive value could come out unmasked.
+  2. Ask spec-guardian for a second review of `git diff e2bf4ab..HEAD`, above all `core/exposure.py` and `core/sql/origins.py`.
   3. Verify all eight migrations again (one after another; MKT needs the demo API), then the checks of `ci.yml`, the detect-secrets baseline for the new test files, and the full suite.
   4. Owner: review `governance/policies/ai_usage.yaml`, run `harness agent prepare RET-001` and `/run-migration RET-001` in the copy, then sign G3 for all eight.
   5. Log in the problem file, session log, COVERAGE and the PR text.

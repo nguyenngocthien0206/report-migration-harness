@@ -472,6 +472,10 @@ DATED = {"ordered_at": "timestamp", "order_date": "date", "amount": "number"}
             "qualify",
         ),
         ("select region, count(*) as n from orders group by all", "group by all"),
+        (
+            "select region, status from orders union all by name select status, region from orders",
+            "by name",
+        ),
         ("select distinct on (region) region from orders", "distinct on"),
         ("select order_id from orders where region ilike 'h%'", "ilike"),
         ("select order_id from orders where region rlike '^H'", "regular expression"),

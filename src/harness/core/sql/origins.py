@@ -21,6 +21,8 @@ type Origin = tuple[str, str]  # input alias and column
 type Origins = dict[str, frozenset[Origin]]
 
 NOTHING: frozenset[Origin] = frozenset()
+# `union by name` pairs the columns by their names, not by their places.
+MATCHED_BY_NAME = ("by_name", "side", "kind", "on")
 RANKS = (exp.RowNumber, exp.Rank, exp.DenseRank)
 
 
@@ -60,6 +62,8 @@ class _Reader:
     def _read(self, scope: Scope) -> Origins:
         query = scope.expression
         if isinstance(query, exp.SetOperation):
+            if any(query.args.get(name) for name in MATCHED_BY_NAME):
+                raise CheckFailedError("A union that matches columns by name is not followed.")
             first, second = (self.outputs(part) for part in scope.set_operation_scopes)
             if len(first) != len(second):
                 raise CheckFailedError("The parts of a union have different columns.")
@@ -103,6 +107,8 @@ class _Reader:
         if isinstance(source, exp.Table):
             return frozenset({(source.name, column.name)})
         if isinstance(source.expression, exp.Values):
+            if source.expression.find(exp.Column, exp.Query) is not None:
+                raise CheckFailedError("`values` with a column or a subquery is not followed.")
             return NOTHING  # rows written in the SQL
         known = self.outputs(source)
         if column.name not in known:
