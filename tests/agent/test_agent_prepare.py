@@ -32,6 +32,7 @@ from harness.core.project import Project
 clean_machine = mcp_support.clean_machine
 
 ANSWER = (EXAMPLES / MART_SQL).read_text(encoding="utf-8")
+LATER = f"{FOLDER}/signoffs/G3.yaml"
 SIGNED = [f"{FOLDER}/signoffs/G1.yaml", f"{FOLDER}/signoffs/G2.yaml"]
 
 
@@ -106,6 +107,13 @@ def test_the_approval_still_holds(copy: Path, source: Bench) -> None:
     assert oracle_hash(project, manifest, approved.state) == approved.value
     for path in SIGNED:
         assert (copy / path).read_bytes() == (source.root / path).read_bytes()
+
+
+def test_no_later_sign_off_comes_along(copy: Path, source: Bench) -> None:
+    """A G3 approves the evidence, which the copy does not have: V1 would be red from the start."""
+    assert (source.root / LATER).is_file()
+    found = sorted(path.name for path in (copy / FOLDER / "signoffs").iterdir())
+    assert found == [Path(path).name for path in SIGNED]
 
 
 def test_the_state_command_works_in_the_copy(copy: Path, source: Bench) -> None:

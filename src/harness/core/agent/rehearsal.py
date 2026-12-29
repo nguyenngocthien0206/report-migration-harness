@@ -32,6 +32,7 @@ LEFT_OUT = ("evals/", "tests/", "demo/", "docs/examples/", "docs/problems/", "PR
 LOCAL = (".local/legacy", ".local/drops")  # synthetic sources; the target is built again
 HEADER = "copy for a rehearsal, made by `harness agent prepare`"
 GATE = "G2"
+SIGNOFFS = "signoffs"
 NO_HOOKS = ("-c", "core.hooksPath=/dev/null")
 
 
@@ -67,7 +68,9 @@ def prepare(root: Path, migration: str, target: Path, environ: Mapping[str, str]
     left_out = (*LEFT_OUT, f"{manifest.folder}/{EVIDENCE}/", *removed)
     try:
         _extract(root, target, left_out)
-        write_text(target / manifest.path, to_yaml(_before(manifest.data, removed), HEADER))
+        before = _before(manifest.data, removed)
+        write_text(target / manifest.path, to_yaml(before, HEADER))
+        _drop_later_records(target / manifest.folder, before["history"])
         _keep_wrong(root, target)
         for name in LOCAL:
             if (root / name).is_dir():
@@ -132,6 +135,17 @@ def _before(data: Mapping[str, Any], removed: list[str]) -> dict[str, Any]:
         "transforms": [name for name in data.get("transforms") or [] if name not in removed],
         "target": target,
     }
+
+
+def _drop_later_records(folder: Path, history: list[dict[str, Any]]) -> None:
+    """Remove the sign-offs that the kept history does not name.
+
+    G3 and later approve files that the copy leaves out, such as the evidence.
+    """
+    kept = {str(entry["signoff"]) for entry in history if entry.get("signoff")}
+    for path in sorted((folder / SIGNOFFS).glob("*")):
+        if path.relative_to(folder).as_posix() not in kept:
+            path.unlink()
 
 
 def _keep_wrong(root: Path, target: Path) -> None:

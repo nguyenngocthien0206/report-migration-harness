@@ -190,6 +190,8 @@ def setup(target: Path, *, drafts: bool = True) -> Project:
     copy_the_rest(target)
     if drafts:
         as_drafts(target)
+    else:
+        before_g3(target)
     assert (target / FOLDER / "migration.yaml").is_file()
     assert (target / "packs.lock").is_file()
     harness(project, "ingest", "run", SALES).ok()
@@ -198,6 +200,23 @@ def setup(target: Path, *, drafts: bool = True) -> Project:
     git(target, "add", "-A")
     git(target, "commit", "-q", "-m", "workspace")
     return project
+
+
+def before_g3(target: Path) -> None:
+    """Take every migration that is past G3 back to `implemented`.
+
+    G3 approves the evidence files, and a copy has none: a new verify writes them.
+    """
+    for path in sorted((target / "migrations").glob("*/migration.yaml")):
+        (path.parent / "signoffs" / "G3.yaml").unlink(missing_ok=True)
+
+        def change(data: Any) -> None:
+            entered = [entry["to"] for entry in data["history"]]
+            if "verified" in entered:
+                del data["history"][entered.index("verified") :]
+                data["status"] = data["history"][-1]["to"]
+
+        Project(target).edit(path.relative_to(target).as_posix(), change)
 
 
 def as_drafts(target: Path, *, figures: bool = False) -> None:
@@ -227,7 +246,8 @@ def workspace(
 ) -> Iterator[Project]:
     """A loaded project for one module; its folder, copies included, goes when the module ends.
 
-    Without `drafts`, the migrations keep the states and the sign-off records of the repository.
+    Without `drafts`, the migrations keep the states and the sign-off records of the repository,
+    up to `implemented`.
     With `api`, the web analytics API of the demo runs on a free port, for the copies as well.
     """
     folder = factory.mktemp(name)

@@ -75,7 +75,7 @@ Claude Code không cần cài thêm gì: `.claude/skills` trỏ tới `agent/ski
 
 ## Thử agent trên một migration đã làm xong
 
-`harness agent prepare RET-001` ghi một bản sao của commit cuối vào một thư mục mới nằm cạnh project. Ở đó migration trở lại `specified`: mart, evidence, test, lời giải mẫu và lịch sử Git đều bị bỏ ra. Bản sao nằm trên nhánh `rehearsal/ret-001`, nên `main` của nó vẫn là bản đã duyệt. Chỉ con người chạy được lệnh này.
+`harness agent prepare RET-001` ghi một bản sao của commit cuối vào một thư mục mới nằm cạnh project. Ở đó migration trở lại `specified`: mart, evidence, các lần duyệt sau đó, test, lời giải mẫu và lịch sử Git đều bị bỏ ra. Bản sao nằm trên nhánh `rehearsal/ret-001`, nên `main` của nó vẫn là bản đã duyệt. Chỉ con người chạy được lệnh này.
 
 ```bash
 uv run harness agent prepare RET-001

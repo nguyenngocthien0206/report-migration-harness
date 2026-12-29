@@ -75,7 +75,7 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 
 ## Try an agent on a solved migration
 
-`harness agent prepare RET-001` writes a copy of the last commit to a new folder next to the project. There the migration is `specified` again: the mart, the evidence, the tests, the reference solutions and the Git history are left out. The copy is on the branch `rehearsal/ret-001`, so its `main` stays what was approved. Only a human can run the command.
+`harness agent prepare RET-001` writes a copy of the last commit to a new folder next to the project. There the migration is `specified` again: the mart, the evidence, later sign-offs, the tests, the reference solutions and the Git history are left out. The copy is on the branch `rehearsal/ret-001`, so its `main` stays what was approved. Only a human can run the command.
 
 ```bash
 uv run harness agent prepare RET-001
