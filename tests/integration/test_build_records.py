@@ -38,6 +38,10 @@ def test_a_build_that_fails_leaves_the_table_unknown(tmp_path: Path) -> None:
     file.write_text(good.replace("count(*)", bad), encoding="utf-8")
     failed = project.json("transform", "build", MART)
     assert "Conversion Error" in failed.text, failed.text
+    assert "'HN'" not in failed.text, "the engine quotes the value, and an agent reads this"
+    other = project.json("transform", "build", MART, "--binding", "dbt")
+    assert other.code != 0
+    assert "'HN'" not in other.text, other.text
     changed, noted = state()
     assert changed != approved
     assert set(noted or ()) == {approved, changed, UNFINISHED}

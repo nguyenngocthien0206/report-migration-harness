@@ -19,6 +19,7 @@ from harness.core.naming import snake
 from harness.core.project import Artifact, Project, custom_property, files_of, find
 from harness.core.refdata.data import refdata_named
 from harness.core.sql.origins import Flow, Origin, Origins, origins
+from harness.core.transform.graph import build_order
 from harness.core.transform.lookup import builder_of, column_names, inputs_of
 from harness.core.transform.patterns import SNAPSHOT_FROM, SNAPSHOT_TO
 from harness.errors import HarnessError
@@ -142,13 +143,32 @@ class Exposure:
         return self._origins[builder]
 
     def _key(self, target: str) -> Sequence[str]:
-        """Return the primary key of an approved contract. A draft could name any column."""
+        """Return the primary key of an approved contract.
+
+        A draft could name any column, and other SQL need not keep the key that the contract says.
+        """
+        builder = builder_of(self._working, target)
+        if builder is None:
+            made = self._loaded_as_approved(target)
+        else:
+            made = not any(self.changed(name) for name in build_order(self._working, [builder]))
+        if not made:
+            return ()
         contract = self._contract(self._base, target) if self._base is not None else None
         return [
             str(column["name"])
             for _, column in find((contract or {}).get("schema") or [], "*.properties.*")
             if isinstance(column, Mapping) and column.get("primaryKey") is True
         ]
+
+    def _loaded_as_approved(self, contract: str) -> bool:
+        """Tell whether the loads of a landing table are those of the base branch."""
+
+        def loads(project: Project) -> list[Any]:
+            found = sorted(project.by_id("ingest").items())
+            return [i.data for _, i in found if _landing_of(i) == contract]
+
+        return self._base is not None and loads(self._working) == loads(self._base)
 
     def _columns(self, target: str) -> Sequence[str]:
         contract = self._contract(self._working, target)
@@ -161,7 +181,7 @@ class Exposure:
         """Follow a landing column to the source when the load is not the approved one."""
         found = NOTHING
         for name, spec in sorted(self._working.by_id("ingest").items()):
-            if (spec.data.get("landing") or {}).get("contract") != contract:
+            if _landing_of(spec) != contract:
                 continue
             before = self._base.by_id("ingest").get(name) if self._base is not None else None
             if before is not None and before.data == spec.data:
@@ -223,6 +243,10 @@ class Exposure:
             file = self._working.root / path
             return read_text(file) if file.is_file() else None
         return None
+
+
+def _landing_of(spec: Artifact) -> Any:
+    return (spec.data.get("landing") or {}).get("contract")
 
 
 def _managed(spec: Artifact) -> set[str]:

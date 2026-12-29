@@ -337,4 +337,12 @@ def test_a_draft_that_keeps_the_first_row_shows_its_numbers(repo: GitRepo) -> No
     assert Agent(repo.root).target(REGION).rows[0] == ["HN"]
     build(repo, first.format("order_date") + rest + "where n = 1", value="region_code")
     # The number can now follow every column of the table, and one of them has no level at all.
+    closed = Agent(repo.root).target(REGION)
+    assert isinstance(closed.error, RefusedError)
+
+    # The approved contract names the key, and staging no longer keeps it.
+    build(repo, first.format("order_id") + rest + "where n = 1", value="region_code")
+    text = (repo.root / STAGING_SQL).read_text(encoding="utf-8")
+    repo.write(STAGING_SQL, text + "-- other SQL\n")
+    note(repo)
     assert isinstance(Agent(repo.root).target(REGION).error, RefusedError)
