@@ -215,3 +215,11 @@ def test_the_project_starts_the_server_of_the_harness() -> None:
     assert "harness mcp serve" in line
     assert problem_with(line[line.index("harness ") :]) is None
     assert "_URL" not in json.dumps(server.get("env", {})), "no address or secret in Git"
+
+
+def test_the_policy_names_every_tool() -> None:
+    """The owner wants names, no `*` (2026-12-29): a new tool is a decision, not a side effect."""
+    policy = YAML(typ="safe").load(ROOT / "governance" / "policies" / "ai_usage.yaml")
+    allowed = policy["mcp_tools_allowed_by_env"]
+    assert set(allowed["dev"]) == TOOLS
+    assert (allowed["uat"], allowed["prod"]) == ([], [])

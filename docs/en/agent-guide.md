@@ -66,7 +66,7 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 | Field of `ai_usage.yaml` | Does |
 | --- | --- |
 | `environments_allowed_for_agents` | Other environments are refused |
-| `mcp_tools_allowed_by_env` | Tools per environment; `"*"` means all |
+| `mcp_tools_allowed_by_env` | Tools per environment, by name. A new tool stays closed until it is listed; `"*"` would open all |
 | `llm_providers_allowed` | Which `provider` a runner may have |
 | `logging` | Whether the prompts and responses of a run are kept |
 

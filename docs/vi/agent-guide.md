@@ -66,7 +66,7 @@ Claude Code không cần cài thêm gì: `.claude/skills` trỏ tới `agent/ski
 | Field của `ai_usage.yaml` | Việc |
 | --- | --- |
 | `environments_allowed_for_agents` | Môi trường khác thì bị từ chối |
-| `mcp_tools_allowed_by_env` | Tool theo từng môi trường; `"*"` là tất cả |
+| `mcp_tools_allowed_by_env` | Tool theo từng môi trường, ghi bằng tên. Tool mới chưa có trong danh sách thì vẫn đóng; `"*"` là mở tất cả |
 | `llm_providers_allowed` | Runner được mang `provider` nào |
 | `logging` | Có giữ prompt và câu trả lời của một lần chạy hay không |
 

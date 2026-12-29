@@ -67,13 +67,14 @@ Memory between sessions. Update whenever a problem changes status and before lon
   1. Run the tests that were cut off or not started: `tests/conformance/verify/` (`test_verify_ret001`, `test_v14`, `test_verify_negative`, `test_verify_recon`) and the recon tests. Green after the fixes: `test_rehearsal`, `test_verify_v10_v12`, `test_criterion_09`, `test_skills_adapter`, `tests/agent`.
   2. Ask spec-guardian for a second review of `git diff e2bf4ab..HEAD`, above all `core/exposure.py` and `core/sql/origins.py`.
   3. Verify all eight migrations again (one after another; MKT needs the demo API), then the checks of `ci.yml`, the detect-secrets baseline for the new test files, and the full suite.
-  4. Owner: review `governance/policies/ai_usage.yaml`, run `harness agent prepare RET-001` and `/run-migration RET-001` in the copy, then sign G3 for all eight.
+  4. Owner: run `harness agent prepare RET-001` and `/run-migration RET-001` in the copy, then sign G3 for all eight.
   5. Log in the problem file, session log, COVERAGE and the PR text.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
 - 2026-12-28 (owner, `agent-runtime`): the diagnosis log of `analysis.md` may grow after G1 without a new sign-off; every other change of the file still invalidates G1 (Q-143). SPEC 27.2 needs a sentence.
 - 2026-12-28 (owner, plan of `agent-runtime`): data above the `ai_usage` ceiling is masked, and refused when it cannot be masked; the manual run ends when V1 to V14 are green and the agent asked for `verified`, nothing is signed in the copy; G3 of all eight migrations is signed in one go; prompts, answers and tool calls of headless runs stay in `.harness/`, without secrets, never in Git.
+- 2026-12-29 (owner, `agent-runtime`): `governance/policies/ai_usage.yaml` is approved with one change: the tools of `dev` are listed by name instead of `"*"`.
 - 2026-12-28 (`agent-runtime`): masking happens in the table before the query runs, not in the result, so a filter or a function never sees the value. Policy and classification come from the base branch and the working tree, whichever is stricter (Q-138).
 - 2026-12-28 (`agent-runtime`): `harness agent prepare` copies the last commit next to the project, not into it, because an agent can read the folders above its own. The commit of the copy is signed by the person who runs it, or the control figures of L4 would not count.
 - 2026-12-28 (`agent-runtime`): in `harness agent run` the harness of the main checkout judges, in a fresh checkout with the files of the agent and the source data of the main checkout. A change to the rules of the run (`.claude/`, `agent/`, `governance/`, `inventory/`, `packs/`, `platforms/`, `standards/`, `harness.yaml` and the like) or to the budget of V11 ends it like a change to an approved file.
