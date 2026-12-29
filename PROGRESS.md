@@ -63,11 +63,10 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Current focus
 - `agent-runtime` is in progress on `problem/agent-runtime`. Order: V10 to V12 and `verified`, the MCP server, skills and adapter, then `harness agent prepare|run|batch`.
-- `agent-runtime`: all parts are built and committed. The first spec-guardian review blocked; every finding is fixed (commits ae85c7f to 6d1ddc9). Next, in this order:
-  1. Second to sixth review (2026-12-29): blocked, every finding is fixed.
-  2. The test parts of CI, the checks of `ci.yml`, the detect-secrets baseline for the new test files, and verify of all eight migrations (one after another; MKT needs the demo API).
-  3. Owner: run `harness agent prepare RET-001` and `/run-migration RET-001` in the copy, then sign G3 for all eight.
-  4. Log in the problem file, session log, COVERAGE and the PR text.
+- `agent-runtime`: all parts are built, and the findings of six spec-guardian reviews are fixed with tests. The test parts of CI and the live SQL Server tests are green on the last code. Next, in this order:
+  1. Owner: run `harness agent prepare RET-001` and `/run-migration RET-001` in the copy. The summary of that run goes into this file.
+  2. Owner: sign G3 for all eight migrations, then move them to `verified`.
+  3. Session log and the PR text.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom

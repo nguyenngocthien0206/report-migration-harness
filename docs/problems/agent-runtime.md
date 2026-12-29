@@ -31,4 +31,11 @@ This is the point of the whole project.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-29: everything of the scope is built.
+  - V10 to V12, and the entry criteria of `verified`.
+  - The MCP server with all tools of SPEC 16.3, masking, the `ai_usage` policy (approved by the owner) and the audit log; SEC-001 and the tests of SEC-003.
+  - `AGENTS.md` Part 2, 12 skills, `agent/prompts/migrate.md`, the Claude Code adapter, `docs/en|vi/agent-guide.md`.
+  - `harness agent prepare|run|batch`.
+  - Six spec-guardian reviews. Most findings were ways to read a masked value through SQL, a build or an error message; each is fixed with a test. What masking does not stop is in Q-139 and Q-140.
+  - Left: the manual run of RET-001 and G3 of all eight migrations, both by the owner.
 - 2026-12-28: plan approved. Owner decisions: mask above the ceiling and refuse what cannot be masked; the manual run ends at green with a request for `verified`; G3 of all eight migrations in one go at the end; prompts, answers and tool calls are logged outside Git. Status in-progress.
