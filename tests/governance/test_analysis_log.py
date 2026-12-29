@@ -47,6 +47,7 @@ def judged(root: Path, approved: str, now: str, path: str = PATH) -> bool:
         "- Run 3: green.\n",
         "- Run 3: red.\n\n  Hypothesis: filter.\n- Run 4: green.\n",
         "### Run 3\n",
+        "- Run 3: 5 < 6 rows, `region <> 'HN'`, see [the run](evidence/results.json).\n",
     ],
 )
 def test_the_log_may_grow(tmp_path: Path, name: str, more: str) -> None:
@@ -96,6 +97,12 @@ def test_nothing_else_may_change(tmp_path: Path, old: str, new: str) -> None:
         "<h2>Business rules</h2>\n",
         "<!--\n",
         "[rule]: https://example.com 'Pending orders do not count.'\n",
+        "> <!-- x\n",
+        "- <!-- hide\n",
+        "Run 3 <!-- hide\n",
+        "1. <details>\n",
+        "> [rule]: https://example.com\n",
+        "- > [rule\nname]: https://example.com\n",
     ],
 )
 def test_the_log_opens_no_new_section(tmp_path: Path, more: str) -> None:

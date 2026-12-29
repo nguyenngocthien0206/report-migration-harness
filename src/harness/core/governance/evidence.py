@@ -16,7 +16,8 @@ LOG = "## Parity diagnosis log"
 # What would start a new section of the document: `# x`, `## x`, or a line of `===` or `---`.
 SECTION = re.compile(r" {0,3}(#{1,2}(\s|$)|(=+|-+)\s*$)")
 # Raw HTML, or the target of a link such as `[proof]: ...`, can change how the text above reads.
-REACHING = re.compile(r"\s*(<[a-z!/?]|\[[^\]]+\]:)", re.IGNORECASE)
+# Both also work inside a quote, a list or a line of text.
+REACHING = re.compile(r"<[a-z!/?]|\]:", re.IGNORECASE)
 
 GATE_STATE = {
     "G1": "analyzed",
@@ -124,5 +125,5 @@ def still_approved(project: Project, path: str, sha256: str) -> bool:
     for end in range(sections[-1] + 1, len(lines)):
         approved = "".join(lines[:end])
         if sha256 in (text_digest(approved), text_digest(approved.removesuffix("\n"))):
-            return not any(REACHING.match(line) for line in lines[end:])
+            return not any(REACHING.search(line) for line in lines[end:])
     return False
