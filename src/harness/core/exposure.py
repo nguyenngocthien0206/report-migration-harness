@@ -137,8 +137,18 @@ class Exposure:
                 alias: self._columns(target) for alias, target in inputs_of(spec.data).items()
             }
             with suppress(HarnessError):  # V2 says what is wrong with the SQL
-                self._origins[builder] = origins(text, inputs) if text is not None else None
+                keys = {alias: self._key(target) for alias, target in inputs_of(spec.data).items()}
+                self._origins[builder] = origins(text, inputs, keys) if text is not None else None
         return self._origins[builder]
+
+    def _key(self, target: str) -> Sequence[str]:
+        """Return the primary key of an approved contract. A draft could name any column."""
+        contract = self._contract(self._base, target) if self._base is not None else None
+        return [
+            str(column["name"])
+            for _, column in find((contract or {}).get("schema") or [], "*.properties.*")
+            if isinstance(column, Mapping) and column.get("primaryKey") is True
+        ]
 
     def _columns(self, target: str) -> Sequence[str]:
         contract = self._contract(self._working, target)

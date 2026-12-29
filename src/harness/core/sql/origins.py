@@ -10,12 +10,10 @@ Not everything counts, or nothing useful would be left to see:
 - `a = b` between two plain columns is a pair. It tells nothing new when both are equally
   sensitive, which the caller decides: two tables may be joined on a confidential key.
 - a count, or a test for null, of a plain column tells only that a value is there.
-- `row_number() ... = 1`, the way to keep one row of several, counts as its order says.
 
-A row number is another matter: engines store groups and tables in the order of their keys, so
-without a strict order the number of a row is its key. It counts as every column behind it.
-
-Only the parts of a query that are listed here are followed. Everything else is refused.
+A row number is another matter: engines store groups and tables in the order of their keys, so when
+two rows are equal in its order, their numbers tell which key comes first. It counts as every column
+behind it, unless its partition and order hold the whole key of the rows.
 """
 
 from __future__ import annotations
@@ -57,8 +55,15 @@ RANKS = (exp.Rank, exp.DenseRank)
 STEADY = (*RANKS, exp.Sum, exp.Count, exp.Min, exp.Max, exp.Avg)
 
 
-def origins(text: str, inputs: Mapping[str, Sequence[str]]) -> Origins:
-    """Return what each output column tells. Raise when that is not clear."""
+def origins(
+    text: str,
+    inputs: Mapping[str, Sequence[str]],
+    keys: Mapping[str, Sequence[str]] | None = None,
+) -> Origins:
+    """Return what each output column tells. Raise when that is not clear.
+
+    `inputs` has the columns of each input, `keys` those that tell its rows apart, when known.
+    """
     schema: dict[str, object] = {
         alias: dict.fromkeys(names, "text") for alias, names in inputs.items()
     }
@@ -78,7 +83,7 @@ def origins(text: str, inputs: Mapping[str, Sequence[str]]) -> Origins:
         raise CheckFailedError(f"The SQL cannot be read: {error}") from error
     if scope is None:
         raise CheckFailedError("The SQL is no SELECT.")
-    reader = _Reader(inputs)
+    reader = _Reader(inputs, keys or {})
     rows = reader.rows(scope)
     return {name: flow | rows for name, flow in reader.values(scope).items()}
 
@@ -91,8 +96,11 @@ def _union(flows: Iterator[Flow]) -> Flow:
 
 
 class _Reader:
-    def __init__(self, inputs: Mapping[str, Sequence[str]]) -> None:
+    def __init__(
+        self, inputs: Mapping[str, Sequence[str]], keys: Mapping[str, Sequence[str]]
+    ) -> None:
         self._inputs = inputs
+        self._keys = keys
         self._values: dict[int, Origins] = {}
         self._rows: dict[int, Flow] = {}
 
@@ -240,16 +248,51 @@ class _Reader:
         source = _source(found, place)
         return (source.name, found.name) if isinstance(source, exp.Table) else None
 
-    def _first_row(self, node: exp.EQ, scope: Scope) -> Flow | None:
-        """Return what `row_number() ... = 1` tells, None for another comparison."""
-        for one, other in ((node.this, node.expression), (node.expression, node.this)):
-            window, place = self._behind(one, scope)
-            if not isinstance(window, exp.Window) or not isinstance(window.this, exp.RowNumber):
-                continue
-            if isinstance(other, exp.Literal) and other.name == "1":
-                inside = self._column_rows(one, scope) if one is not window else NOTHING
-                return inside | self._ordered(window, place)
-        return None
+    # --- keys ------------------------------------------------------------------------------------
+
+    def _is_strict(self, window: exp.Window, scope: Scope) -> bool:
+        """Tell whether no two rows are equal in the partition and the order of a window."""
+        order = window.args.get("order")
+        listed = [*(window.args.get("partition_by") or [])]
+        listed += [item.this for item in order.expressions] if order is not None else []
+        key = self._key(scope)
+        return key is not None and key <= {_named(i) for i in listed if isinstance(i, exp.Column)}
+
+    def _key(self, scope: Scope) -> frozenset[Origin] | None:
+        """Return the columns that tell the rows apart which a SELECT reads or groups."""
+        query = scope.expression
+        if (group := query.args.get("group")) is not None:
+            items = [part for item in group.expressions for part in meant(item, query)]
+            if not items or not all(isinstance(item, exp.Column) for item in items):
+                return None
+            return frozenset(_named(item) for item in items)
+        found: set[Origin] = set()
+        for alias, (_, source) in scope.selected_sources.items():
+            if isinstance(source, Scope):
+                names = self._key_left_by(source)
+            else:
+                names = frozenset(name.lower() for name in self._keys.get(source.name, ()))
+            if not names:
+                return None
+            found.update((alias.lower(), name) for name in names)
+        return frozenset(found) or None
+
+    def _key_left_by(self, scope: Scope) -> frozenset[str]:
+        """Return the output columns that tell the rows of a query apart, none when unknown."""
+        query = scope.expression
+        if not isinstance(query, exp.Select):
+            return frozenset()
+        if query.args.get("distinct"):
+            return frozenset(item.alias_or_name.lower() for item in query.expressions)
+        names = {
+            _named(item.unalias()): item.alias_or_name.lower()
+            for item in query.expressions
+            if isinstance(item.unalias(), exp.Column)
+        }
+        key = self._key(scope)
+        if key is None or not key <= names.keys():
+            return frozenset()
+        return frozenset(names[column] for column in key)
 
     # --- expressions -----------------------------------------------------------------------------
 
@@ -264,11 +307,10 @@ class _Reader:
             found = NOTHING if isinstance(node.this, RANKS) else self._told(node.this, scope)
             spec = node.args.get("spec")
             by_place = spec is not None and str(spec.args.get("kind")).upper() != "RANGE"
-            if by_place or not isinstance(node.this, STEADY):
+            by_place = by_place or not isinstance(node.this, STEADY)
+            if by_place and not self._is_strict(node, scope):
                 found |= self._stored(scope)
             return found | self._ordered(node, scope)
-        if isinstance(node, exp.EQ) and (first := self._first_row(node, scope)) is not None:
-            return first
         if isinstance(node, exp.Column):
             return self._column(node, scope)
         if isinstance(node, exp.Query) and not isinstance(node, exp.Subquery):
@@ -315,6 +357,11 @@ class _Reader:
     def _column_rows(self, column: exp.Expr, scope: Scope) -> Flow:
         source = _source(column, scope)
         return self.rows(source) if isinstance(source, Scope) else NOTHING
+
+
+def _named(column: exp.Expr) -> Origin:
+    """Return the source and the name of a column as it is written."""
+    return column.text("table").lower(), column.name.lower()
 
 
 def _source(column: exp.Expr, scope: Scope) -> exp.Table | Scope:

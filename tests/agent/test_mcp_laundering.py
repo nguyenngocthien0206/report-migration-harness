@@ -327,3 +327,14 @@ def test_the_evidence_hides_the_same_columns(repo: GitRepo) -> None:
     assert hidden() == {"region"}
     repo.write(MART_SQL, mart("region_code"))
     assert hidden() == set()
+
+
+def test_a_draft_that_keeps_the_first_row_shows_its_numbers(repo: GitRepo) -> None:
+    """The order ends with the approved key of the table, so the place of a row has no say."""
+    first = "with a as (select *, row_number() over (partition by region_code order by {}) as n "
+    rest = f"from orders) {HEAD}region_code as region, 1 as net_revenue, 1 as order_count from a "
+    build(repo, first.format("order_id") + rest + "where n = 1", value="region_code")
+    assert Agent(repo.root).target(REGION).rows[0] == ["HN"]
+    build(repo, first.format("order_date") + rest + "where n = 1", value="region_code")
+    # The number can now follow every column of the table, and one of them has no level at all.
+    assert isinstance(Agent(repo.root).target(REGION).error, RefusedError)

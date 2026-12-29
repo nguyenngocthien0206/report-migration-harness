@@ -12,6 +12,7 @@ INPUTS = {
     "orders": ("order_id", "person_id", "amount"),
     "archive": ("id", "name", "city"),
 }
+KEYS = {"people": ("id",), "orders": ("order_id",)}
 PEOPLE = {"people.id", "people.name", "people.city"}
 CITY = {"people.city"}
 CITY_ID = {"people.city", "people.id"}
@@ -19,12 +20,12 @@ ORDER = {"orders.amount", "orders.order_id"}
 
 
 def carried(sql: str, column: str = "x") -> set[str]:
-    return {f"{alias}.{name}" for alias, name in origins(sql, INPUTS)[column].columns}
+    return {f"{alias}.{name}" for alias, name in origins(sql, INPUTS, KEYS)[column].columns}
 
 
 def equal(sql: str, column: str = "x") -> set[str]:
     """The columns that the rows show to be equal."""
-    pairs = origins(sql, INPUTS)[column].pairs
+    pairs = origins(sql, INPUTS, KEYS)[column].pairs
     return {" = ".join(f"{alias}.{name}" for alias, name in pair) for pair in pairs}
 
 
@@ -74,20 +75,49 @@ def equal(sql: str, column: str = "x") -> set[str]:
             PEOPLE,
         ),
         ("select 1 as x from people limit 1", PEOPLE),
-        # The usual way to keep one row of several.
+        # The first row of several: which one that is follows from the place, or from the key.
         (
-            "with a as (select city, row_number() over (partition by id order by name) as n "
+            "with a as (select city, row_number() over (partition by city order by city) as n "
             "from people) select city as x from a where n = 1",
-            {"people.city", "people.name"},
+            PEOPLE,
         ),
         (
-            "with a as (select id, city, row_number() over (partition by id order by name) as n "
-            "from people) select max(case when n = 1 then city end) as x from a group by id",
-            {"people.city", "people.name"},
+            "with a as (select city, row_number() over (partition by city order by name, id) as n "
+            "from people) select city as x from a where n = 1",
+            PEOPLE,
         ),
         (
-            "with a as (select city, row_number() over (partition by id order by name) as n "
-            "from people) select city as x from a where n = 2",
+            "with a as (select city, row_number() over (partition by id order by city) as n "
+            "from people) select city as x from a where n = 1",
+            CITY,
+        ),
+        # The key of the groups, and the key of a join is that of both sides.
+        (
+            "with a as (select city, count(*) as c from people group by city) "
+            "select row_number() over (order by c, city) as x from a",
+            CITY,
+        ),
+        (
+            "select row_number() over (order by o.order_id) as x from orders o "
+            "join people p on p.id = o.person_id",
+            PEOPLE | {"orders.order_id", "orders.person_id", "orders.amount"},
+        ),
+        (
+            "select row_number() over (partition by p.id order by o.order_id) as x from orders o "
+            "join people p on p.id = o.person_id",
+            {"orders.order_id"},
+        ),
+        # One bit for every pair of keys is a whole sort.
+        (
+            "with s as (select a.id as i, b.id as j, a.city, row_number() over (partition by "
+            "a.city, b.city order by a.city) as n from people a join people b on a.city <> b.city)"
+            " select count(*) as x from s where n = 1 group by city",
+            PEOPLE,
+        ),
+        # The same input twice: its key counts for each side.
+        (
+            "select row_number() over (order by a.id) as x from people a join people b "
+            "on a.city = b.city",
             PEOPLE,
         ),
         # A count of what is left after a comparison tells the value.
@@ -225,7 +255,7 @@ def test_a_star_gives_every_column() -> None:
 
 def test_a_star_of_a_cte_keeps_the_names_of_the_cte() -> None:
     sql = "with a as (select name as city, id from people) select * from a"
-    assert origins(sql, INPUTS) == {
+    assert origins(sql, INPUTS, KEYS) == {
         "city": Flow(frozenset({("people", "name")})),
         "id": Flow(frozenset({("people", "id")})),
     }
@@ -257,4 +287,4 @@ def test_a_star_of_a_cte_keeps_the_names_of_the_cte() -> None:
 )
 def test_what_is_not_clear_is_said(sql: str) -> None:
     with pytest.raises(CheckFailedError):
-        origins(sql, INPUTS)
+        origins(sql, INPUTS, KEYS)
