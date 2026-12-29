@@ -49,7 +49,7 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 | without a classification, or in no contract | nothing: the column is left out, and a query that names it is refused |
 
 - The classification comes from the contract on the base branch: `HARNESS_BASE_REF`, else `origin/main`, else `main`. It is read once per session. A draft can make a column stricter, not more open.
-- A transform that is not approved yet opens nothing. Every column it writes is as sensitive as the columns it reads and the columns in its conditions, whatever its contract says. A rank counts as the column that orders it; a plain count, or grouping by a plain column, carries nothing. Two tables may be joined on the same sensitive key. Once the transform is on the base branch, its contract counts.
+- A transform that is not approved yet opens nothing. Every column it writes is as sensitive as the columns it reads and the columns in its conditions, whatever its contract says. A rank counts as the column that orders it, and a row number as every column behind it, unless it only keeps the first row (`= 1`). A plain count, or grouping by a plain column, carries nothing. Two tables may be joined on the same sensitive key. Once the transform is on the base branch, its contract counts.
 - `query_target` refuses a table that was built from other SQL than the project has now, by a build that failed, or by a transform that is gone. The tables it was built from count too. `.harness/builds/` keeps the record. Build the table again, or run `verify`.
 - The evidence and the output of `verify` write `***` for the same columns.
 - A query is one `SELECT` on known tables. It returns at most `agent.limits.max_rows` rows and stops after `timeout_seconds`.
@@ -58,7 +58,7 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 ### What the masking does not cover
 
 - It protects what goes through the MCP server. An agent with a shell can open files on the same machine. `AGENTS.md` forbids it, but nothing stops it technically, so keep only synthetic or approved data there.
-- An agent sees which rows exist, how many there are and which masked values are equal. An engine can write rows in the order of a sensitive key. Review the SQL of an agent like any other code.
+- An agent sees which rows exist, how many there are and which masked values are equal. SQL Server returns rows in the order of their key when a query names no order; DuckDB tables are read in a random order. Review the SQL of an agent like any other code.
 - An approved contract is believed. If a reviewed transform copies a confidential column and its contract calls the copy `internal`, the value is shown from then on. Review classifications together with the SQL.
 
 ### Policy and audit
