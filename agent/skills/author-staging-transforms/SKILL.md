@@ -25,6 +25,7 @@ Staging cleans one landing table and changes no business number. Marts read only
 - Only functions of `platforms/_canonical/functions.yaml`; `docs/en/canonical-sql.md` explains them.
 - Tables are the aliases of `inputs`. No schema names, no templates of a tool.
 - `:business_timezone` instead of a time zone in the text.
+- End the `order by` of a `row_number()` with the primary key of its table.
 
 ## Done when
 `check_sql` has no finding, L1 has no break, and both transform bindings build the same rows

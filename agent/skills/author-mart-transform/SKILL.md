@@ -20,6 +20,8 @@ The target contract and the parity block are approved. Your SQL has to fit them,
    `docs/en/transforms.md` lists the patterns. Read only what stands in `target.inputs`.
 2. The `.sql` file next to it. Canonical SQL only: functions of `platforms/_canonical/functions.yaml`, the
    aliases of `inputs` as tables, `:business_timezone` for the time zone, every column by name.
+   End the `order by` of a `row_number()` with the primary key of its table, or the result depends on the
+   engine and its columns may be masked for you.
 3. Aggregate in the order of the legacy: round after the sum when it does so. Convert time to the business
    time zone before you cut it to a day or month.
 4. In `migration.yaml`: add the spec to `transforms`, and set `target.transform` to its id.
