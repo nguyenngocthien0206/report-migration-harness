@@ -265,6 +265,17 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-22 (owner's request during `legacy-oracle`): new sources `postgres-mysql-sources`, `oracle-db-source`, `sap-hana-source`, `oracle-otbi-source`, `teradata-source`, `etl-tool-sources`, `bi-tool-sources`; new targets `doris-starrocks-targets`, `open-lakehouse-targets`, `redshift-target`. The source problems need one `/change-request` first ("legacy sources beyond SQL Server": the `legacy.tool` enum of SPEC 5.3, `tsql` in SPEC 6.6, the registry of SPEC 10); the target problems need the platform list of SPEC 10 opened. `legacy-oracle` makes the oracle layer dialect-neutral (owner) so the new sources plug in.
 - 2026-12-22 (owner's change request during `pack-framework`, D-053): `functional-packs`, `financial-services-packs`, `healthcare-packs`, `mining-utilities-packs`, `transport-accommodation-packs`, `manufacturing-packs`, `public-sector-packs`, `consumer-media-packs`, each depending on `industry-packs`.
 
+## Manual run of RET-001 (`agent-runtime`)
+2026-12-29: Claude Code took RET-001 from `specified`, without its mart, to a green verify in a copy made by `harness agent prepare`, with `/run-migration RET-001`. The owner started it and gave no hints.
+- **Result:** V1 to V14 pass. `h1_2026` matches in 18 of 18 rows and `feb_boundary` in 3 of 3, against the emulated view and the workbook. The new report has the 56 numbers of the old pivot. The agent moved the migration to `implemented` and asked for `verified`; nothing was signed.
+- **Verify runs:** three. The first was red at V1, because the spec said `pattern: select` and the L2 reconciliation needs `fact_periodic_snapshot`. The second was green. The third renewed the evidence after a line in the log.
+- **Checked afterwards:** only the mart, its two entries in the manifest, two lines of the log and the evidence changed. The guard has no finding, the oracle is unchanged, and the commands of the session read nothing outside the copy but its own tool output. The SQL follows the same rules as the reference and was written anew.
+- **Learned:**
+  - `prepare` signs with the everyday key, so G1 and G2 did not count until the owner signed the copy again (now in the agent guide).
+  - The skill `author-mart-transform` now names the pattern of a mart with one row per period.
+  - The first try to read the local settings went through a shell, and the hook stopped it. The agent used its file reader next, as `/run-migration` now says.
+- **Questions of the agent for the owner:** whether pending orders are revenue (the legacy rule is kept, analysis approved with G1), whether VAT was 10 percent on every order, and whether amounts are after discounts, which the report says and the contract of the orders does not. V8 skips mixed VAT rates (D-054), and V10 and V11 had nothing to test.
+
 ## Known gaps and follow-ups
 
 From `agent-runtime`:
