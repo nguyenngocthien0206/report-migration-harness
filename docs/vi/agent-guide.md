@@ -85,6 +85,14 @@ uv sync --extra dev-all
 
 Commit duy nhất của bản sao được tạo và ký bằng chính cấu hình Git của bạn, vì một lần duyệt chỉ được tính khi người duyệt đã ký commit chứa nó. Lệnh sẽ cảnh báo khi G2 không được tính ở đó.
 
+Lệnh cảnh báo khi bạn có một khóa chỉ dùng để duyệt, như [lifecycle](lifecycle.md) đề nghị, vì Git ký bằng khóa hằng ngày. Hãy ký lại commit bằng khóa duyệt, ngay trong bản sao và trước khi bật agent:
+
+```bash
+git -c gpg.format=ssh -c user.signingKey="$HOME/.ssh/harness_signoff" commit --amend --no-edit -S
+git branch -f main HEAD
+uv run harness signoff status RET-001
+```
+
 Mở bản sao trong một cửa sổ mới, bật agent ở đó và giao RET-001. Bản gốc không thay đổi. Xong việc thì xóa bản sao. Nếu project là public, agent vào được web vẫn có thể tìm thấy lời giải cũ trên mạng.
 
 ## Chạy không cần người

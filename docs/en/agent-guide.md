@@ -85,6 +85,14 @@ uv sync --extra dev-all
 
 The one commit of the copy is made and signed with your own Git settings, because a sign-off counts only in a commit that its approver signed. The command warns when G2 does not count there.
 
+It warns when you keep a key only for sign-offs, as [lifecycle](lifecycle.md) proposes, because Git signs with your everyday key. Sign the commit again with the sign-off key, in the copy and before the agent starts:
+
+```bash
+git -c gpg.format=ssh -c user.signingKey="$HOME/.ssh/harness_signoff" commit --amend --no-edit -S
+git branch -f main HEAD
+uv run harness signoff status RET-001
+```
+
 Open the copy in a new window, start the agent there and ask for RET-001. The original does not change. Delete the copy when you are done. If the project is public, an agent with web access can still find the old solution online.
 
 ## Run without a person
