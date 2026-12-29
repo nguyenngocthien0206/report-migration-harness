@@ -1,6 +1,6 @@
 # `agent-runtime`: An agent cannot run a migration end to end safely
 
-- **Status:** in-progress
+- **Status:** solved
 - **Depends on:** [`parity`](parity.md), [`signoff`](signoff.md), [`industry-packs`](industry-packs.md)
 - **SPEC:** 16, 17
 
@@ -31,6 +31,7 @@ This is the point of the whole project.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-29: the owner marked it solved.
 - 2026-12-29: the test run after G3 found that `harness agent prepare` copied the G3 record without the evidence that it approves, so a rehearsal of a `verified` migration started red. Later sign-offs stay out of the copy now.
 - 2026-12-29: the owner ran `/run-migration RET-001` in a copy. Claude Code wrote the mart and reached V1 to V14 green in three verify runs, one of them red (summary in `PROGRESS.md`). The owner signed G3, and all eight migrations are `verified`. Nothing of the scope is left.
 - 2026-12-29: everything of the scope is built.

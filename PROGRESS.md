@@ -36,7 +36,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `manufacturing-packs` | open | 2026-12-22 | new, D-053 |
 | `public-sector-packs` | open | 2026-12-22 | new, D-053 |
 | `consumer-media-packs` | open | 2026-12-22 | new, D-053 |
-| `agent-runtime` | in-progress | 2026-12-28 | branch `problem/agent-runtime` |
+| `agent-runtime` | solved | 2026-12-29 | branch `problem/agent-runtime`, to be merged |
 | `report-layer` | solved | 2026-12-28 | merged in PR #28 |
 | `lightdash-live` | open | 2026-12-27 | new, split from `report-layer` |
 | `evidence-successor` | open | 2026-12-28 | new, after the main path |
@@ -62,8 +62,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 | `redshift-target` | open | 2026-12-22 | new, owner's request during `legacy-oracle` |
 
 ## Current focus
-- `agent-runtime` is in progress on `problem/agent-runtime`. Order: V10 to V12 and `verified`, the MCP server, skills and adapter, then `harness agent prepare|run|batch`.
-- `agent-runtime`: everything is built and reviewed, the manual run of RET-001 is done, and all eight migrations are `verified` with signed G3. The owner reads the summary and marks it solved. Do not run `harness verify` at the root: it writes the evidence again, and G3 stops counting.
+- `agent-runtime` is solved; its pull request has to be merged with a merge commit. All eight migrations are `verified`. Do not run `harness verify` at the root: it writes the evidence again, and G3 stops counting. Next: `/next-problem`.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -476,7 +475,7 @@ From the kickoff review (2026-12-17), still open:
 
 ## Session log
 <!-- newest first: date, problem, what changed, what is next -->
-- 2026-12-29, `agent-runtime`: V10 to V12 and the entry criteria of `verified`; the MCP server with masking, the `ai_usage` policy and the audit log; SEC-001 and SEC-003 tests; `AGENTS.md` Part 2, 12 skills and the Claude Code adapter; `harness agent prepare|run|batch`; Q-136 to Q-144. spec-guardian blocked six times, mostly on ways to read a masked value through SQL, a build or an error; all fixed with tests, the limits are in Q-139 and Q-140. Claude Code did RET-001 again from `specified` to a green verify in a copy. The owner approved `ai_usage.yaml` and signed G3; all eight migrations are `verified`. The run after G3 found two more mistakes, in `prepare` and in the edit hook, both fixed. Full suite: 12414 passed, 5 skipped, live SQL Server tests included; the parts that a fix touched ran again after it.
+- 2026-12-29, `agent-runtime`: V10 to V12 and the entry criteria of `verified`; the MCP server with masking, the `ai_usage` policy and the audit log; SEC-001 and SEC-003 tests; `AGENTS.md` Part 2, 12 skills and the Claude Code adapter; `harness agent prepare|run|batch`; Q-136 to Q-144. spec-guardian blocked six times, mostly on ways to read a masked value through SQL, a build or an error; all fixed with tests, the limits are in Q-139 and Q-140. Claude Code did RET-001 again from `specified` to a green verify in a copy. The owner approved `ai_usage.yaml` and signed G3; all eight migrations are `verified`. The run after G3 found two more mistakes, in `prepare` and in the edit hook, both fixed. Full suite: 12414 passed, 5 skipped, live SQL Server tests included; the parts that a fix touched ran again after it. The owner marked it solved. Next: `/next-problem`.
 - 2026-12-28, `report-layer`: report specs with bindings `excel`, `evidence` and `lightdash`, `harness report render|test`, V14 against the old workbooks (1,202 numbers equal over eight migrations), RPT-002 and result columns in PRS-001, eight reports, Q-127 to Q-135. spec-guardian passed twice with follow-ups; all fixed with tests or recorded. Full suite 11503 passed, 2 skipped, with the real Evidence build, LibreOffice and the live SQL Server tests. The owner opened the Excel reports and approved the wording and marked it solved. Next: `/next-problem`.
 - 2026-12-25, `marketing-pack`: `marketing` 1.0.0 with 14 metrics, currency conversion in metrics, `timestamp_add`, `deduplicate` and computed measures in the oracle, V4 for file and API sources; MKT-001 and MKT-002 from source to mart with six wrong transforms, L0 to L2 and L4. The owner signed G1 and G2; both are `implemented`. Full suite after the signatures: 10771 passed, 2 skipped. The owner marked it solved.
 - 2026-12-25, `telco-pack`: `telco` 1.0.0 with 18 metrics, TEL-001 to TEL-003 `implemented` with signed G1 and G2, V8 active, L0 to L2 and L4 for all three, eight wrong transforms, the daily status that replaces `usp_LoadSubscriberDaily`, V4 for replaced tables, Q-119 and Q-120. spec-guardian passed with follow-ups; all fixed with tests or recorded. Full suite after the signatures: 10001 passed, 2 skipped, live SQL Server tests included. The last CI part is split in five after it ran into its time limit. The owner approved the pack, signed and marked it solved. Next: `/next-problem`.
