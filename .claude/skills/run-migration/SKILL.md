@@ -5,7 +5,7 @@ disable-model-invocation: true
 argument-hint: <migration ID, e.g. RET-001>
 ---
 
-First check the mode: read `.claude/settings.local.json` (if it exists) and the environment variable `HARNESS_MODE`. If either says `build`, stop and tell the user to run `.claude/mode.sh runtime` in a terminal in this worktree and start a new conversation, because build mode unlocks oracles and makes the test meaningless.
+First check the mode: read `.claude/settings.local.json` (if it exists) with your file reader, because the hook stops a shell command that names it, and look at the environment variable `HARNESS_MODE` in the shell. If either says `build`, stop and tell the user to run `.claude/mode.sh runtime` in a terminal in this worktree and start a new conversation, because build mode unlocks oracles and makes the test meaningless.
 
 Migrate $ARGUMENTS following AGENTS.md Part 2 and `agent/prompts/migrate.md`.
 - Start with the `migration-orient` skill and `harness state show $ARGUMENTS`. The skill names the one for each next step.

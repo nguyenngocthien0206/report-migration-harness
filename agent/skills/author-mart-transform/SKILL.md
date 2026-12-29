@@ -18,6 +18,8 @@ The target contract and the parity block are approved. Your SQL has to fit them,
 1. `transforms/mart/<domain>/<name>.transform.yaml` with `id`, `layer: mart`, `pattern`, `description`,
    `output.contract`, `inputs` (alias to contract id), `sql`, `materialization`, `grain`, `owner`.
    `docs/en/transforms.md` lists the patterns. Read only what stands in `target.inputs`.
+   One row per period and dimension is a `fact_periodic_snapshot` with `snapshot_period`, not a `select`:
+   the reconciliation of the mart with its input is made from it.
 2. The `.sql` file next to it. Canonical SQL only: functions of `platforms/_canonical/functions.yaml`, the
    aliases of `inputs` as tables, `:business_timezone` for the time zone, every column by name.
    End the `order by` of a `row_number()` with the primary key of its table, or the result depends on the
