@@ -67,9 +67,15 @@ class GuardReport:
 
 
 def check_changes(
-    root: Path, base: str, labels: Sequence[str] = (), env: Mapping[str, str] | None = None
+    root: Path,
+    base: str,
+    labels: Sequence[str] = (),
+    env: Mapping[str, str] | None = None,
+    changed: Sequence[str] | None = None,
 ) -> GuardReport:
     """Check every change since the base. What is protected is decided by the base alone.
+
+    `changed` names the files that differ, for a caller that does not believe `git diff`.
 
     The label approves oracle changes. It never approves a sign-off finding or a formula change
     without a major version (PCK-003), a breaking contract change without one (CON-012), or a
@@ -78,7 +84,7 @@ def check_changes(
     root = Path(os.path.realpath(root))
     commit = merge_base(root, base)
     before, after = project_at(root, commit), Project.load(root)
-    changed = changed_files(root, commit)
+    changed = changed_files(root, commit) if changed is None else changed
     protected = _approved_files(before)
     closed = closed_folders(before)
     reserved = reserved_ids(before)

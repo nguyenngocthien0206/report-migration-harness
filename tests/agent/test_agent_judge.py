@@ -11,6 +11,7 @@ import subprocess
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import mcp_support
 import pytest
@@ -18,11 +19,14 @@ from mcp_support import LEGACY_DB, tree
 from runner_support import DROP, Bench, bad_mart, bench, is_running, reason_of
 
 from git_repo import EVIDENCE, LEGACY, MANIFEST, MART, MART_SQL
+from harness.core.agent import runner
 from harness.core.agent.worktree import (
     budget_changed,
     changed_rules,
+    changes,
     create,
     discard,
+    fingerprint,
     judged,
     return_evidence,
 )
@@ -52,9 +56,10 @@ def work(project: Bench) -> Iterator[tuple[Path, Judge]]:
 
     def judge() -> tuple[Path, list[str]]:
         found = judged(project.root, name, commit, folder)
-        report = check_changes(found, commit, env={})
+        changed = changes(found, commit)
+        report = check_changes(found, commit, env={}, changed=changed)
         errors = [item.location for item in report.findings if item.severity == "error"]
-        return found, [*changed_rules(found, commit), *errors]
+        return found, [*changed_rules(changed), *errors]
 
     yield folder, judge
     discard(project.root, name)
@@ -85,6 +90,71 @@ def test_the_index_of_the_agent_hides_no_change(work: tuple[Path, Judge], flag: 
     git(folder, "update-index", flag, LEGACY)
     change(folder, LEGACY)
     assert any(LEGACY in item for item in judge()[1])
+
+
+def blind(project: Bench, folder: Path, how: str) -> None:
+    """Settings of the repository that the worktree shares with the main checkout."""
+    if how == "ignoreStat":
+        git(folder, "config", "core.ignoreStat", "true")
+    elif how == "replace":
+        text = (folder / LEGACY).read_bytes() + b"# changed\n"
+        old = project.repo.git("rev-parse", f"HEAD:{LEGACY}").strip()
+        command = ["git", "hash-object", "-w", "--stdin"]
+        done = subprocess.run(command, cwd=folder, input=text, check=True, capture_output=True)
+        git(folder, "replace", old, done.stdout.decode().strip())
+    else:
+        info = project.root / ".git" / "info"
+        info.mkdir(exist_ok=True)
+        (info / "attributes").write_text(f"{LEGACY} filter=same\n", encoding="utf-8")
+        clean = f"touch {project.plan}/filter-ran; git cat-file blob HEAD:{LEGACY}"
+        git(folder, "config", "filter.same.clean", clean)
+        git(folder, "config", "filter.same.smudge", clean)
+
+
+def see_again(project: Bench) -> None:
+    """Undo `blind`: the repository is shared by the tests of this module."""
+    config = (project.root / ".git" / "config").read_text(encoding="utf-8")
+    for name in ("core.ignoreStat", "filter.same.clean", "filter.same.smudge"):
+        if name.split(".")[-1] in config.replace("ignorestat", "ignoreStat"):
+            project.repo.git("config", "--unset-all", name)
+    for ref in project.repo.git("replace", "-l").split():
+        project.repo.git("replace", "-d", ref)
+    (project.root / ".git" / "info" / "attributes").unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize("how", ["ignoreStat", "replace", "filter"])
+def test_the_settings_of_the_agent_hide_no_change(
+    work: tuple[Path, Judge], project: Bench, how: str
+) -> None:
+    folder, judge = work
+    blind(project, folder, how)
+    try:
+        change(folder, LEGACY)
+        found, wrong = judge()
+        assert any(LEGACY in item for item in wrong)
+        ran = project.plan / "filter-ran"
+        ran.unlink(missing_ok=True)
+        for args in (["status"], ["diff", "HEAD"], ["add", "-A"]):
+            git(found, *args)
+        assert not ran.exists(), "Git ran a command of the agent in the folder of the judge"
+    finally:
+        see_again(project)
+
+
+def test_a_changed_file_in_the_judged_folder_is_noticed(work: tuple[Path, Judge]) -> None:
+    found, _ = work[1]()
+    before = fingerprint(found)
+    (found / "build").mkdir(exist_ok=True)
+    (found / "build" / "made-by-verify").write_text("x", encoding="utf-8")
+    assert fingerprint(found) == before
+    for file in (MART_SQL, LEGACY_DB, DROP):
+        kept = (found / file).read_bytes()
+        (found / file).write_bytes(kept + b"x")
+        assert fingerprint(found) != before, file
+        (found / file).write_bytes(kept)
+    assert fingerprint(found) == before
+    (found / "transforms" / "new.sql").write_text("select 1\n", encoding="utf-8")
+    assert fingerprint(found) != before
 
 
 @pytest.mark.parametrize(
@@ -194,7 +264,11 @@ def test_judging_changes_nothing_in_the_main_checkout(
 # --- whole runs ----------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("start", ["", "setsid "], ids=["child", "own session"])
+@pytest.mark.parametrize(
+    "start",
+    ["", "setsid ", "env -i setsid ", "env -i setsid setsid -f "],
+    ids=["child", "own session", "no variables", "a daemon"],
+)
 def test_nothing_of_the_agent_runs_while_it_is_judged(tmp_path: Path, start: str) -> None:
     """A process that stays behind could change the files between the guard and `verify`."""
     pid = tmp_path / "pid"
@@ -203,6 +277,31 @@ def test_nothing_of_the_agent_runs_while_it_is_judged(tmp_path: Path, start: str
     done = bench(tmp_path / "left", [turn]).run()
     assert reason_of(done.data) == "same_symptom", done.text
     assert not is_running(int(pid.read_text(encoding="utf-8")))
+
+
+def test_an_agent_that_stops_its_keeper_never_gets_green(tmp_path: Path) -> None:
+    """What it starts after that is found by nobody, so the run ends."""
+    turn = bad_mart(1)
+    turn["shell"] = "kill -9 $(ps -o ppid= -p $PPID)"
+    done = bench(tmp_path / "killed", [turn]).run()
+    assert reason_of(done.data) == "agent_failed", done.text
+
+
+def test_a_change_during_verify_ends_the_run(
+    project: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whoever does it: the result does not belong to the files that the guard saw."""
+
+    def verify(_: object, judge: Path) -> dict[str, Any]:
+        change(judge, MART_SQL)
+        return {"status": "pass", "steps": [{"id": "V1", "status": "pass"}]}
+
+    monkeypatch.setattr(runner._Loop, "_verify", verify)
+    for name, value in project.env.items():
+        monkeypatch.setenv(name, value)
+    run = runner.run_agent(project.root, "RET-001", "fake", dict(os.environ))
+    assert run.stop == "guard_violation"
+    assert "while they were judged" in run.detail
 
 
 def test_the_agent_cannot_move_the_base(tmp_path: Path) -> None:

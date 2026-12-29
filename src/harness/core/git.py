@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import subprocess
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -10,6 +12,9 @@ from harness.core.layout import kind_of
 from harness.core.loading import decode
 from harness.core.project import Project
 from harness.errors import ConfigError, InfrastructureError
+
+# Modes of a tree entry that are no plain file.
+LINK, EXECUTABLE, MODULE = "120000", "100755", "160000"
 
 
 def _git(root: Path, *args: str, stdin: bytes | None = None) -> bytes:
@@ -107,6 +112,37 @@ def changed_files(root: Path, commit: str) -> list[str]:
         *_names(_git(root, "ls-files", "--others", "--exclude-standard", "-z")),
     }
     return sorted(found)
+
+
+def blobs_of(root: Path, commit: str) -> dict[str, tuple[str, str]]:
+    """Return mode and blob id of every file of a commit, whatever replaces it in the repository."""
+    found = {}
+    for entry in _names(_git(root, "--no-replace-objects", "ls-tree", "-r", "-z", commit)):
+        meta, _, path = entry.partition("\t")
+        mode, _, blob = meta.split()
+        found[path] = (mode, blob)
+    return found
+
+
+def write_blobs(root: Path, blobs: Mapping[str, tuple[str, str]], folder: Path) -> None:
+    """Write files as Git holds them, without the filters and attributes of the repository."""
+    contents = _read_blobs(root, sorted({blob for mode, blob in blobs.values() if mode != MODULE}))
+    for path, (mode, blob) in blobs.items():
+        target = folder / path
+        if mode == MODULE:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if mode == LINK:
+            target.symlink_to(contents[blob].decode("utf-8", "surrogateescape"))
+        else:
+            target.write_bytes(contents[blob])
+            target.chmod(0o755 if mode == EXECUTABLE else 0o644)
+
+
+def blob_id(content: bytes, like: str) -> str:
+    """Return the id that Git gives a content, with the hash of another id."""
+    digest = hashlib.sha256 if len(like) == 64 else hashlib.sha1
+    return digest(b"blob %d\0" % len(content) + content).hexdigest()
 
 
 def tracked_files(root: Path) -> list[str]:

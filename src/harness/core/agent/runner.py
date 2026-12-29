@@ -25,8 +25,10 @@ from harness.core.agent.process import RUN, ask, limited
 from harness.core.agent.worktree import (
     budget_changed,
     changed_rules,
+    changes,
     create,
     discard,
+    fingerprint,
     judged,
     return_evidence,
 )
@@ -234,9 +236,13 @@ class _Loop:
             if answer.code != 0:
                 self.run.detail = f"The agent ended with exit code {answer.code}."
                 return "agent_failed"
+            files = fingerprint(judge)
             evidence = self._verify(judge)
             if evidence is None:
                 return "budget"
+            if fingerprint(judge) != files:
+                self.run.detail = "Files changed while they were judged."
+                return "guard_violation"
             return_evidence(judge, self.folder, self.place)
             self._log(
                 f"iteration-{number}/verify.json",
@@ -272,14 +278,15 @@ class _Loop:
         judge = self.root
         try:
             judge = judged(self.root, self.run.id, self.run.commit, self.folder)
+            changed = changes(judge, self.run.commit)
             found = [
                 f"{path}: the rules of a run may not change in it"
-                for path in changed_rules(judge, self.run.commit)
+                for path in changed_rules(changed)
             ]
             manifest = f"{self.place}/migration.yaml"
             if budget_changed(judge, self.run.commit, manifest):
                 found.append(f"{manifest}: the budget in `performance` may not change in a run")
-            report = check_changes(judge, self.run.commit, env=self.environ)
+            report = check_changes(judge, self.run.commit, env=self.environ, changed=changed)
         except (HarnessError, OSError) as error:
             return judge, [str(error)]
         found += [

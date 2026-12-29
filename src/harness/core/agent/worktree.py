@@ -7,14 +7,24 @@ started from, next to source data from the main checkout, and only that copy is 
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import stat
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from threading import Lock
 
-from harness.core.git import changed_files, resolve, run_git, show_file, tracked_files
+from harness.core.git import (
+    LINK,
+    MODULE,
+    blob_id,
+    blobs_of,
+    resolve,
+    run_git,
+    show_file,
+    write_blobs,
+)
 from harness.core.layout import path_regex
 from harness.core.loading import decode, load_document, parse_yaml
 from harness.errors import RefusedError
@@ -63,25 +73,57 @@ def create(root: Path, run: str, branch: str) -> tuple[Path, str]:
 
 
 def judged(root: Path, run: str, commit: str, work: Path) -> Path:
-    """Return a fresh checkout of the commit with the files of the agent in it."""
+    """Return a fresh checkout of the commit with the files of the agent in it.
+
+    The agent can change the settings of the repository, and with them what Git shows and runs. So
+    this is a clone, which takes the objects and branches but no settings, filters, hooks or
+    replacements.
+    """
     folder = root / JUDGES / run
     discard(root, run)
     folder.parent.mkdir(parents=True, exist_ok=True)
-    with _GIT:
-        run_git(root, *NO_HOOKS, "worktree", "add", "--quiet", "--detach", str(folder), commit)
-    _take_over(work, folder)
+    clone = ("clone", "--quiet", "--shared", "--no-checkout", "--template=")
+    run_git(root, *NO_HOOKS, *clone, str(root), str(folder))
+    run_git(folder, "update-ref", "--no-deref", "HEAD", commit)
+    run_git(folder, "read-tree", commit)
+    blobs = blobs_of(folder, commit)
+    write_blobs(folder, blobs, folder)
+    _take_over(work, folder, blobs)
     # What Git ignores would be there without the guard seeing it, so it does not count.
     run_git(folder, "clean", "-ffdXq")
     _source_data(root, folder)
     return folder
 
 
+def changes(folder: Path, commit: str) -> list[str]:
+    """Return the files of the checkout that are not those of the commit, by their content."""
+    blobs = blobs_of(folder, commit)
+    found, seen = [], set()
+    for path, kind in _files(folder):
+        seen.add(path)
+        mode, blob = blobs.get(path, ("", ""))
+        link = stat.S_ISLNK(kind)
+        content = os.fsencode((folder / path).readlink()) if link else (folder / path).read_bytes()
+        if (mode == LINK) != link or blob_id(content, blob) != blob:
+            found.append(path)
+    gone = [path for path in blobs if path not in seen and not _left_out(path)]
+    return sorted([*found, *(path for path in gone if blobs[path][0] != MODULE)])
+
+
+def fingerprint(folder: Path) -> dict[str, str]:
+    """Return the hash of everything that verify reads, to see whether somebody touched it."""
+    places = [path for path, kind in _files(folder) if stat.S_ISREG(kind)]
+    for name in LOCAL:
+        files = sorted((folder / name).rglob("*"))
+        places += [path.relative_to(folder).as_posix() for path in files if path.is_file()]
+    return {path: hashlib.sha256((folder / path).read_bytes()).hexdigest() for path in places}
+
+
 def discard(root: Path, run: str) -> None:
     """Remove the checkout of the judge."""
     folder = root / JUDGES / run
     if folder.exists():
-        with _GIT:
-            run_git(root, "worktree", "remove", "--force", str(folder))
+        shutil.rmtree(folder)
 
 
 def return_evidence(judge: Path, work: Path, folder: str) -> None:
@@ -95,13 +137,9 @@ def return_evidence(judge: Path, work: Path, folder: str) -> None:
         shutil.copytree(source, target)
 
 
-def changed_rules(folder: Path, commit: str) -> Sequence[str]:
+def changed_rules(changed: Sequence[str]) -> list[str]:
     """Return the files that set the rules of the run and were changed by it."""
-    return [
-        path
-        for path in changed_files(folder, commit)
-        if path.startswith(RULES) or path.startswith(f"{HIDDEN}/")
-    ]
+    return [path for path in changed if path.startswith(RULES) or path.startswith(f"{HIDDEN}/")]
 
 
 def budget_changed(folder: Path, commit: str, manifest: str) -> bool:
@@ -120,11 +158,15 @@ def _source_data(root: Path, folder: Path) -> None:
             shutil.copytree(root / name, folder / name, dirs_exist_ok=True)
 
 
-def _take_over(work: Path, folder: Path) -> None:
+def _left_out(path: str) -> bool:
+    return path.partition("/")[0] in LEFT_OUT or EVIDENCE.match(path) is not None
+
+
+def _take_over(work: Path, folder: Path, blobs: Mapping[str, tuple[str, str]]) -> None:
     """Make the files of the checkout those of the agent. The index of its worktree is not read."""
     wanted = dict(_files(work))
-    for path in tracked_files(folder):
-        if path not in wanted and not path.startswith(f"{HIDDEN}/") and not EVIDENCE.match(path):
+    for path in blobs:
+        if path not in wanted and not path.startswith(f"{HIDDEN}/") and not _left_out(path):
             (folder / path).unlink(missing_ok=True)
     for path, kind in wanted.items():
         source, target = work / path, folder / path
@@ -138,12 +180,19 @@ def _take_over(work: Path, folder: Path) -> None:
         elif any(parent.is_symlink() for parent in _parents(target, folder)):
             raise RefusedError(f"{path}: a folder of the project was a link, and now holds files.")
         else:
+            if target.is_file() and _same_text(source, target):
+                continue  # Git may write other line ends than it keeps
             if target.is_symlink():
                 target.unlink()
             elif target.is_dir():  # it held files that the agent removed
                 shutil.rmtree(target)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target, follow_symlinks=False)
+
+
+def _same_text(one: Path, other: Path) -> bool:
+    first, second = one.read_bytes(), other.read_bytes()
+    return first == second or first.replace(b"\r\n", b"\n") == second.replace(b"\r\n", b"\n")
 
 
 def _files(work: Path) -> Iterator[tuple[str, int]]:

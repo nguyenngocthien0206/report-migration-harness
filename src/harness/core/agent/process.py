@@ -5,8 +5,10 @@ from __future__ import annotations
 import contextlib
 import os
 import shlex
+import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Iterator, Mapping, Sequence
@@ -14,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
+from harness.core.agent import keeper
 from harness.core.artifacts.config import RunnerTemplate
 from harness.errors import ConfigError, InfrastructureError
 
@@ -33,7 +36,11 @@ class Answer:
 def ask(
     template: RunnerTemplate, prompt: str, folder: Path, env: Mapping[str, str], seconds: float
 ) -> Answer:
-    """Run the command of an agent once. When this returns, nothing that it started still runs."""
+    """Run the command of an agent once, and stop what it leaves running.
+
+    `keeper` finds every process that comes from the command. That needs Linux. An agent that
+    stops the keeper itself ends with an error, and processes with its variable are stopped here.
+    """
     command = _command(template)
     given = None
     if template.prompt_via == "stdin":
@@ -45,8 +52,14 @@ def ask(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(prompt, encoding="utf-8")
         command.append(str(path))
+    if (
+        shutil.which(command[0], path=env.get("PATH")) is None
+        and not (folder / command[0]).exists()
+    ):
+        raise InfrastructureError(f"`{command[0]}` does not start: there is no such command.")
+    kept = [sys.executable, "-I", keeper.__file__, *command]
     try:
-        return limited(command, folder, env, seconds, given)
+        return limited(kept, folder, env, seconds, given)
     finally:
         if marker := env.get(RUN):
             _stop_marked(marker)
