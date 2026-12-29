@@ -11,6 +11,8 @@ from harness.core.transform.builds import UNFINISHED, digest_of, recorded
 
 MART = "tr.mart.retail.monthly_net_revenue"
 SQL = "transforms/mart/retail/mart_monthly_net_revenue.sql"
+STAGING = "tr.staging.sales.stg_salesdb__sales_order"
+STAGING_SQL = "transforms/staging/sales/stg_salesdb__sales_order.sql"
 PLACE = ("dev_marts", "mart_monthly_net_revenue")
 
 
@@ -43,3 +45,16 @@ def test_a_build_that_fails_leaves_the_table_unknown(tmp_path: Path) -> None:
     file.write_text(good, encoding="utf-8")
     project.json("transform", "build", MART).ok()
     assert state() == (approved, (approved,))
+
+    # Staging changes, the mart is built from it, and only staging goes back.
+    file = project.root / STAGING_SQL
+    good = file.read_text(encoding="utf-8")
+    assert good.count("trim(region_code)") == 1
+    changed = good.replace("trim(region_code)", "upper(trim(region_code))")
+    file.write_text(changed, encoding="utf-8")
+    project.json("transform", "build", MART, "--full-refresh").ok()
+    now, noted = state()
+    assert noted == (now,) != (approved,)
+    file.write_text(good, encoding="utf-8")
+    project.json("transform", "build", STAGING, "--full-refresh").ok()
+    assert state() == (approved, noted), "the mart still holds what the other staging gave"

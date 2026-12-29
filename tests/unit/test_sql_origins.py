@@ -58,7 +58,46 @@ def equal(sql: str, column: str = "x") -> set[str]:
         ("select 1 as x from people where name = 'A'", {"people.name"}),
         ("select 1 as x from people group by city having max(name) > 'A'", {"people.name"}),
         ("select city as x from people order by name limit 1", {"people.city", "people.name"}),
-        ("select city as x from people order by name", {"people.city"}),
+        # A table keeps the order in which it was written, and the place of a row is a rank.
+        ("select city as x from people order by name", {"people.city", "people.name"}),
+        ("select city as x, name as y from people order by y", {"people.city", "people.name"}),
+        ("select city as x, name as y from people order by 2", {"people.city", "people.name"}),
+        ("select city as x, id as y from people order by -id", {"people.city", "people.id"}),
+        # A name after `order by` is the alias, also when the input has such a column.
+        ("select 1 as x, name as city from people order by city", {"people.name"}),
+        (
+            "(select city as x, name as y from people) union all "
+            "(select city as x, name as y from archive) order by y limit 1",
+            {"people.city", "people.name", "archive.city", "archive.name"},
+        ),
+        ("select 1 as x from people limit (select max(id) from people)", {"people.id"}),
+        # An expression that puts rows together labels them. A column does not.
+        ("select count(*) as x from people group by name", set()),
+        ("select count(*) as x from people group by id > 100", {"people.id"}),
+        ("select count(*) as x from people group by rollup (city)", {"people.city"}),
+        ("select count(*) as x, id > 100 as y from people group by y", {"people.id"}),
+        (
+            "select count(*) over (partition by case when id = 152 then 0 else 1 end) as x "
+            "from people",
+            {"people.id"},
+        ),
+        (
+            "with a as (select case when id = 152 then 0 else 1 end as k from people) "
+            "select count(*) as x from a group by k",
+            {"people.id"},
+        ),
+        (
+            "with a as (select order_id as v from orders union all select id as v from people) "
+            "select count(*) over (partition by v) as x from a",
+            {"orders.order_id", "people.id"},
+        ),
+        ("select count(*) as x from (select distinct id > 1 as k from people) as a", {"people.id"}),
+        ("select count(*) as x from (select distinct id from people) as a", set()),
+        (
+            "select count(*) as x from (select id > 1 as k from people union select 1 as k "
+            "from archive) as a",
+            {"people.id"},
+        ),
         (
             "with a as (select 1 as n from people where name = 'A') select count(*) as x from a "
             "cross join orders",
@@ -165,6 +204,12 @@ def test_a_star_of_a_cte_keeps_the_names_of_the_cte() -> None:
         "select t.city as x from people as t(id, city, name)",  # renamed by place
         "select o.amount as x from orders o join archive a using (id)",
         "select rank() over w as x from people window w as (order by name)",
+        # A join inside another one.
+        "select 1 as x from (people p join orders o on p.id = o.person_id)",
+        "select 1 as x from people p join orders o join archive a on a.id = o.order_id "
+        "on p.id = o.person_id",
+        "select 1 as x from (people) as p",
+        "select 1 as x from people tablesample (10 percent)",
     ],
 )
 def test_what_is_not_clear_is_said(sql: str) -> None:

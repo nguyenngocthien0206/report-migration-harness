@@ -134,7 +134,7 @@ def build(
             run_at=run_at,
         )
         written = [done.jobs[name] for name in batch]
-        build_started(project, written)
+        build_started(project, written, done.jobs)
         start = time.monotonic()
         try:
             result = tool.execute(out, context)
@@ -149,7 +149,7 @@ def build(
             detail = "; ".join(item.message for item in result.findings) or "no detail"
             done.failure = f"{', '.join(batch)}: `{binding}` failed: {without_values(detail)}"
             return done
-        build_finished(project, written, full_refresh=True)
+        build_finished(project, written, done.jobs, full_refresh=True)
         done.built += batch
     return done
 

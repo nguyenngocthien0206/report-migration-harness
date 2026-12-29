@@ -160,12 +160,12 @@ def build_transforms(
             run_at=run_at,
         )
         written = [by_id[name] for name in context.select]
-        build_started(project, written)
+        build_started(project, written, by_id)
         result = tool.execute(out, context) if context.select else ExecResult(success=True)
         if not result.success:
             detail = "; ".join(item.message for item in result.findings) or "no detail"
             raise CheckFailedError(f"{', '.join(level)}: `{chosen}` failed: {detail}")
-        build_finished(project, written, full_refresh=full_refresh)
+        build_finished(project, written, by_id, full_refresh=full_refresh)
         for job in batch:
             done = TransformReport(
                 id=job.id,

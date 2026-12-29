@@ -114,6 +114,9 @@ def _node_problems(
     elif isinstance(node, exp.Table) and node.alias_column_names:
         message = "A column list after a table alias renames columns by their place."
         yield line_of(node), message, "Rename with `as` in a SELECT."
+    elif isinstance(node, exp.Join) and not isinstance(node.parent, exp.Select):
+        message = "A join inside another join is not canonical SQL."
+        yield line_of(node), message, "Write one join after the other, or use a `with` query."
     elif isinstance(node, exp.SetOperation) and node.args.get("by_name"):
         yield line_of(node), "`by name` is not canonical SQL.", "List the columns in one order."
     elif isinstance(node, exp.Group) and node.args.get("all"):

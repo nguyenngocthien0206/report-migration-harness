@@ -58,12 +58,14 @@ def build(repo: GitRepo, sql: str, *, value: str = "full_name") -> None:
     note(repo)
 
 
-def note(repo: GitRepo) -> None:
+def note(repo: GitRepo, only: str = "") -> None:
     """What a build writes down, also for SQL that the short function catalog here refuses."""
     project = Project.load(repo.root)
     config = load_config(repo.root, {})
     binding = default_binding(config, "duckdb")
     for name in sorted(project.by_id("transform")):
+        if only and f".{only}." not in name:
+            continue
         place = compile_relation(project, config, name, "dev", binding, "duckdb")
         text = json.dumps({"built_from": [digest_of(project, name)]})
         repo.write(f"{BUILDS}/{'.'.join(place)}.json", text)
@@ -111,6 +113,19 @@ def test_a_condition_or_a_rank_does_not_spell_the_value(repo: GitRepo, sql: str)
         assert isinstance(answer.error, RefusedError), answer.text
         return
     assert all(row[0] is None or HASHED.fullmatch(row[0]) for row in answer.rows)
+
+
+def test_a_mart_from_an_old_staging_stays_closed(repo: GitRepo) -> None:
+    """Its own SQL never changed, and staging is built again from the approved SQL."""
+    approved = (repo.root / STAGING_SQL).read_text(encoding="utf-8")
+    repo.edit(STAGING_SQL, "trim(region_code) as", "cast(customer_id as string) as")
+    note(repo)
+    repo.write(STAGING_SQL, approved)
+    note(repo, only="staging")
+    answer = Agent(repo.root).target(REGION)
+    assert isinstance(answer.error, RefusedError), answer.text
+    note(repo)
+    assert Agent(repo.root).target(REGION).rows[0] == ["HN"]
 
 
 def test_two_tables_may_be_joined_on_the_same_sensitive_key(repo: GitRepo) -> None:

@@ -5,14 +5,18 @@ substring(phone, 1, 1)` the harmless column `digit` spells the phone number. So 
 query also carries the columns in its conditions, and in the conditions of the queries it reads.
 
 Not everything counts, or nothing useful would be left to see:
+- a plain column in `group by` or `partition by` only puts rows together. An expression there labels
+  them, so it counts.
 - `a = b` between two plain columns is a pair. It tells nothing new when both are equally
   sensitive, which the caller decides: two tables may be joined on a confidential key.
 - a count, or a test for null, of a plain column tells only that a value is there.
+
+Only the parts of a query that are listed here are followed. Everything else is refused.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 import sqlglot
@@ -42,8 +46,25 @@ class Flow:
 type Origins = dict[str, Flow]
 
 NOTHING = Flow()
-# `union by name` pairs the columns by their names, not by their places.
-MATCHED_BY_NAME = ("by_name", "side", "kind", "on")
+# The parts of each construct that this module reads.
+FOLLOWED: dict[type[exp.Expr], frozenset[str]] = {
+    exp.Select: frozenset(
+        {"with_", "expressions", "distinct", "from_", "joins", "where", "group", "having"}
+        | {"qualify", "order", "limit", "offset"}
+    ),
+    exp.SetOperation: frozenset(
+        {"with_", "this", "expression", "distinct", "order", "limit", "offset"}
+    ),
+    exp.Table: frozenset({"this", "alias"}),
+    exp.Subquery: frozenset({"this", "alias"}),
+    exp.Values: frozenset({"expressions", "alias"}),
+    exp.From: frozenset({"this"}),
+    exp.Join: frozenset({"this", "on", "side", "kind"}),
+    exp.Group: frozenset({"expressions"}),
+    exp.Distinct: frozenset({"expressions"}),
+    exp.Window: frozenset({"this", "partition_by", "order", "spec", "over"}),
+}
+SOURCES = (exp.Table, exp.Subquery, exp.Values)
 RANKS = (exp.RowNumber, exp.Rank, exp.DenseRank)
 
 
@@ -54,9 +75,7 @@ def origins(text: str, inputs: Mapping[str, Sequence[str]]) -> Origins:
     }
     try:
         written = sqlglot.parse_one(text, read=Canonical)
-        for table in written.find_all(exp.Table):
-            if table.alias_column_names:
-                raise CheckFailedError("A table alias with a column list is not followed.")
+        _check_followed(written)
         tree = qualify(
             written,
             schema=schema,
@@ -73,6 +92,20 @@ def origins(text: str, inputs: Mapping[str, Sequence[str]]) -> Origins:
     reader = _Reader()
     rows = reader.rows(scope)
     return {name: flow | rows for name, flow in reader.values(scope).items()}
+
+
+def _check_followed(written: exp.Expr) -> None:
+    """Refuse a query with a part that nobody reads here."""
+    for node in written.walk():
+        for parts in (parts for kind, parts in FOLLOWED.items() if isinstance(node, kind)):
+            if other := sorted(k for k, v in node.args.items() if v and k not in parts):
+                raise CheckFailedError(f"`{node.key}` with `{other[0]}` is not followed.")
+        if isinstance(node, exp.Table) and node.alias_column_names:
+            raise CheckFailedError("A table alias with a column list is not followed.")
+        if isinstance(node, exp.From | exp.Join) and not isinstance(node.this, SOURCES):
+            raise CheckFailedError(f"`{node.this.key}` as a source is not followed.")
+        if isinstance(node, exp.Subquery) and not isinstance(node.this, exp.Query | exp.Values):
+            raise CheckFailedError("A table in parentheses is not followed.")
 
 
 def _union(flows: Iterator[Flow]) -> Flow:
@@ -106,8 +139,6 @@ class _Reader:
     def _read(self, scope: Scope) -> Origins:
         query = scope.expression
         if isinstance(query, exp.SetOperation):
-            if any(query.args.get(name) for name in MATCHED_BY_NAME):
-                raise CheckFailedError("A union that matches columns by name is not followed.")
             first, second = (self.values(part) for part in scope.set_operation_scopes)
             if len(first) != len(second):
                 raise CheckFailedError("The parts of a union have different columns.")
@@ -129,21 +160,46 @@ class _Reader:
         query = scope.expression
         if isinstance(query, exp.SetOperation):
             parts = scope.set_operation_scopes
-            found = _union(self.rows(part) for part in parts)
-            if not isinstance(query, exp.Union):  # which rows stay depends on every column
-                found |= _union(flow for part in parts for flow in self.values(part).values())
-            return found
+            found = _union(self.rows(part) for part in parts) | self._limits(query, scope)
+            if isinstance(query, exp.Union) and not query.args.get("order"):
+                if query.args.get("distinct"):
+                    found |= _union(self._made(part) for part in parts)
+                return found
+            # Which rows stay, or their order, depends on every column.
+            return found | _union(flow for part in parts for flow in self.values(part).values())
         if isinstance(query, exp.Values):
             return NOTHING
-        if query.args.get("windows"):
-            raise CheckFailedError("A named window is not followed. Write it after `over`.")
         found = _union(self._condition(part, scope) for part in _conditions(query))
+        found |= self._limits(query, scope)
+        if (group := query.args.get("group")) is not None:
+            for item in group.expressions:
+                found |= self._grouped(_meant(item, query), scope)
+        if query.args.get("distinct"):
+            found |= self._made(scope)
+        if (order := query.args.get("order")) is not None:
+            # A table keeps the order in which it was written: the place of a row is a rank.
+            for item in order.expressions:
+                for part in _meant(item.this, query):
+                    found |= self._told(part, scope)
         for _, source in scope.selected_sources.values():
             if isinstance(source, Scope):
                 found |= self.rows(source)
-        if query.args.get("limit") is not None and query.args.get("order") is not None:
-            found |= self._told(query.args["order"], scope)
         return found
+
+    def _limits(self, query: exp.Expr, scope: Scope) -> Flow:
+        limits = (query.args.get(name) for name in ("limit", "offset"))
+        return _union(self._told(part, scope) for part in limits if part is not None)
+
+    def _grouped(self, items: Iterable[exp.Expr], scope: Scope) -> Flow:
+        """Return what it tells that rows are put together by these values."""
+        return _union(self._told(i, scope) for i in items if self._plain(i, scope) is None)
+
+    def _made(self, scope: Scope) -> Flow:
+        """Return what it tells which rows of a query are different."""
+        if isinstance(scope.expression, exp.Select):
+            items = [item.unalias() for item in scope.expression.expressions]
+            return self._grouped(items, scope)
+        return _union(iter(self.values(scope).values()))
 
     # --- conditions ------------------------------------------------------------------------------
 
@@ -187,10 +243,11 @@ class _Reader:
         if isinstance(node, exp.Is) and isinstance(node.expression, exp.Null):
             return self._there(node.this, scope)
         if isinstance(node, exp.Window):
-            # A partition only groups rows. Their order tells the value: a rank among 1, 2, 3.
-            ordered = node.args.get("order")
+            # The order of the rows tells the value: a rank among 1, 2, 3.
             found = NOTHING if isinstance(node.this, RANKS) else self._told(node.this, scope)
-            return found | (self._told(ordered, scope) if ordered is not None else NOTHING)
+            found |= self._grouped(node.args.get("partition_by") or [], scope)
+            parts = (node.args.get(name) for name in ("order", "spec"))
+            return found | _union(self._told(part, scope) for part in parts if part is not None)
         if isinstance(node, exp.Column):
             return self._column(node, scope)
         if isinstance(node, exp.Query) and not isinstance(node, exp.Subquery):
@@ -250,13 +307,29 @@ def _source(column: exp.Expr, scope: Scope) -> exp.Table | Scope:
     raise CheckFailedError(f"It is not clear where `{column.sql()}` comes from.")
 
 
+def _meant(item: exp.Expr, query: exp.Expr) -> Iterator[exp.Expr]:
+    """Yield what a part of `group by` or `order by` can mean: itself, a position or an alias.
+
+    An engine may read a name as a column of the input or as an alias, so both count.
+    """
+    listed = query.expressions
+    if isinstance(item, exp.Literal) and item.is_int:
+        place = int(item.name)
+        if 0 < place <= len(listed):
+            yield listed[place - 1].unalias()
+        return
+    aliases = {part.alias.lower(): part.this for part in listed if isinstance(part, exp.Alias)}
+    names = {column.name.lower() for column in item.find_all(exp.Column)}
+    yield from (aliases[name] for name in sorted(names & aliases.keys()))
+    if not (isinstance(item, exp.Column) and not item.table and item.name.lower() in aliases):
+        yield item
+
+
 def _conditions(query: exp.Expr) -> Iterator[exp.Expr]:
     """Yield the conditions that decide which rows a SELECT has."""
     for name in ("where", "having", "qualify"):
         if (part := query.args.get(name)) is not None:
             yield part.this
     for join in query.args.get("joins") or []:
-        if join.args.get("using") or join.args.get("method"):
-            raise CheckFailedError("A join without its condition is not followed.")
         if (part := join.args.get("on")) is not None:
             yield part
