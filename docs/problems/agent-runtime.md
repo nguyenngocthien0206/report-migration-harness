@@ -31,6 +31,7 @@ This is the point of the whole project.
 
 ## Log
 <!-- newest first: date, what changed, what is left -->
+- 2026-12-29: the owner ran `/run-migration RET-001` in a copy. Claude Code wrote the mart and reached V1 to V14 green in three verify runs, one of them red (summary in `PROGRESS.md`). The owner signed G3, and all eight migrations are `verified`. Nothing of the scope is left.
 - 2026-12-29: everything of the scope is built.
   - V10 to V12, and the entry criteria of `verified`.
   - The MCP server with all tools of SPEC 16.3, masking, the `ai_usage` policy (approved by the owner) and the audit log; SEC-001 and the tests of SEC-003.
