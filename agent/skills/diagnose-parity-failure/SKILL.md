@@ -38,7 +38,7 @@ other numbers point to units, rounding or nulls. One region or one day points to
 3. Change one thing. Run `verify` again.
 4. Add a line at the end of "Parity diagnosis log": date, step, hypothesis, what you saw, result. Never
    change a line that is there, or any other section: a human approved them at G1. Write plain text there:
-   no HTML, no headings of level 1 or 2, no `[name]: link`.
+   no HTML, no headings of level 1 or 2, no `[name]: link`. Put a space after `<`, and never write `]:`.
 
 ## Stop
 - Two runs with the same symptom: stop changing. Summarize what is ruled out, what is left and the options.
