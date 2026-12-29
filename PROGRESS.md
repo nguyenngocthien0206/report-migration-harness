@@ -63,12 +63,11 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 ## Current focus
 - `agent-runtime` is in progress on `problem/agent-runtime`. Order: V10 to V12 and `verified`, the MCP server, skills and adapter, then `harness agent prepare|run|batch`.
-- `agent-runtime`, stopped on 2026-12-28 in the middle of the review. All parts are built and committed. The first spec-guardian review blocked; every finding is fixed (commits ae85c7f to 6d1ddc9), and the second review was stopped before it gave a verdict. Next, in this order:
-  1. Run the tests that were cut off or not started: `tests/conformance/verify/` (`test_verify_ret001`, `test_v14`, `test_verify_negative`, `test_verify_recon`) and the recon tests. Green after the fixes: `test_rehearsal`, `test_verify_v10_v12`, `test_criterion_09`, `test_skills_adapter`, `tests/agent`.
-  2. Ask spec-guardian for a second review of `git diff e2bf4ab..HEAD`, above all `core/exposure.py` and `core/sql/origins.py`.
-  3. Verify all eight migrations again (one after another; MKT needs the demo API), then the checks of `ci.yml`, the detect-secrets baseline for the new test files, and the full suite.
-  4. Owner: run `harness agent prepare RET-001` and `/run-migration RET-001` in the copy, then sign G3 for all eight.
-  5. Log in the problem file, session log, COVERAGE and the PR text.
+- `agent-runtime`: all parts are built and committed. The first spec-guardian review blocked; every finding is fixed (commits ae85c7f to 6d1ddc9). Next, in this order:
+  1. Second review (2026-12-29): blocked, every finding is fixed. A third short review follows.
+  2. The test parts of CI, the checks of `ci.yml`, the detect-secrets baseline for the new test files, and verify of all eight migrations (one after another; MKT needs the demo API).
+  3. Owner: run `harness agent prepare RET-001` and `/run-migration RET-001` in the copy, then sign G3 for all eight.
+  4. Log in the problem file, session log, COVERAGE and the PR text.
 - Order (owner, 2026-12-22): finish the main path to the SPEC 24 demo first. The new source and target problems and the eight D-053 pack problems wait until `docs-and-ci` and the other main-path problems are solved.
 
 ## Decisions taken within the spec's freedom
@@ -79,6 +78,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 - 2026-12-28 (`agent-runtime`): `harness agent prepare` copies the last commit next to the project, not into it, because an agent can read the folders above its own. The commit of the copy is signed by the person who runs it, or the control figures of L4 would not count.
 - 2026-12-28 (`agent-runtime`): in `harness agent run` the harness of the main checkout judges, in a fresh checkout with the files of the agent and the source data of the main checkout. A change to the rules of the run (`.claude/`, `agent/`, `governance/`, `inventory/`, `packs/`, `platforms/`, `standards/`, `harness.yaml` and the like) or to the budget of V11 ends it like a change to an approved file.
 - 2026-12-28 (`agent-runtime`, review): levels follow the SQL. A column of a transform that is not on the base branch is as sensitive as what it reads, in `query_target` and in the evidence. `.harness/builds/` notes the SQL of every build, and a table from other SQL is refused (Q-139).
+- 2026-12-29 (`agent-runtime`, second review): conditions count too, since `where digit = substring(phone, 1, 1)` spells a value; two tables may still be joined on the same sensitive key. A column list after a table alias fails NEU-002, because it renames columns by their place. The judge of `harness agent run` is a clone with its own Git settings, a keeper process stops what the agent leaves running, and a file that changes during verify ends the run.
 - 2026-12-28 (`agent-runtime`, review): `security` of a manifest is protected from `specified` (Q-144). A persona without any row fails V10, and `verified` needs every file of the migration in Git.
 - 2026-12-27 (owner, plan of `report-layer`): a difference between a new report and the old workbook fails V14 for all 8 migrations, because the demo data does not change; each report is rendered as two workbooks, Vietnamese and English, with the same numbers; Node is installed for the user only, and CI must build the Evidence project.
 - 2026-12-28 (owner, `report-layer`): Evidence stays at the npm release 40.1.8 with a lock file, although new work goes into another product; the risk is in `docs/en/transforms.md`, and `evidence-successor` decides what follows.
@@ -269,7 +269,7 @@ Memory between sessions. Update whenever a problem changes status and before lon
 
 From `agent-runtime`:
 - No automated test calls a real model. The runner `claude` follows the documented flags; `harness agent run --runner claude` has not been tried with a real model.
-- Masking covers the MCP server and the evidence, not a shell (Q-140). A filter can still tell something about a value (Q-139). Both are for `access-and-privacy`, before real data.
+- Masking covers the MCP server and the evidence, not a shell (Q-140). That is for `access-and-privacy`, before real data. An agent of `harness agent run` has the rights of the user, so the judge is no sandbox.
 - A worktree of `harness agent run` shares the Git history, so `git show` finds `evals/reference`. `prepare` has no such history; `evals` has to use it.
 - V11 has no budget in the eight manifests, and DuckDB does not measure bytes read, so the step passes with a note. V10 passes with a note, because no demo report has personas.
 - Agents of other vendors are described from their docs and not tried.

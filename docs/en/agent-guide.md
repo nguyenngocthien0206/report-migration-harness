@@ -49,8 +49,8 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 | without a classification, or in no contract | nothing: the column is left out, and a query that names it is refused |
 
 - The classification comes from the contract on the base branch: `HARNESS_BASE_REF`, else `origin/main`, else `main`. It is read once per session. A draft can make a column stricter, not more open.
-- A transform that is not approved yet opens nothing. Every column it writes is as sensitive as the columns it reads, whatever its contract says. Counts and ranks carry nothing. Once the transform is on the base branch, its contract counts.
-- `query_target` refuses a table that was built from other SQL than the project has now. Build it again, or run `verify`.
+- A transform that is not approved yet opens nothing. Every column it writes is as sensitive as the columns it reads and the columns in its conditions, whatever its contract says. A rank counts as the column that orders it; a plain count carries nothing. Two tables may be joined on the same sensitive key. Once the transform is on the base branch, its contract counts.
+- `query_target` refuses a table that was built from other SQL than the project has now, by a build that failed, or by a transform that is gone. `.harness/builds/` keeps the record. Build the table again, or run `verify`.
 - The evidence and the output of `verify` write `***` for the same columns.
 - A query is one `SELECT` on known tables. It returns at most `agent.limits.max_rows` rows and stops after `timeout_seconds`.
 - Error messages of the engine come back without values.
@@ -58,7 +58,7 @@ Claude Code needs no setup: `.claude/skills` links to `agent/skills`, `.mcp.json
 ### What the masking does not cover
 
 - It protects what goes through the MCP server. An agent with a shell can open files on the same machine. `AGENTS.md` forbids it, but nothing stops it technically, so keep only synthetic or approved data there.
-- A condition can tell something about a value: `where customer_id = 42` changes a count, and the count is shown. Review the SQL of an agent like any other code.
+- An agent sees which rows exist, how many there are and which masked values are equal. Review the SQL of an agent like any other code.
 - An approved contract is believed. If a reviewed transform copies a confidential column and its contract calls the copy `internal`, the value is shown from then on. Review classifications together with the SQL.
 
 ### Policy and audit
@@ -95,14 +95,16 @@ uv run harness agent batch RET-001 RET-002 --runner claude --jobs 2
 
 Each run has a Git worktree in `.harness/worktrees/` and a branch `agent/<id>/<run>`, both from the last commit. After every answer of the agent, the harness of the main checkout judges the work and sends the open findings back as the next prompt.
 
-The judge trusts nothing in the worktree. It stops every process that the agent started, puts the files of the agent into a fresh checkout, takes the source data from the main checkout, and runs the guard and verify there. Files that Git ignores do not count. Verify runs inside the budget too.
+The judge trusts nothing in the worktree, nor the Git settings that it shares with the main checkout. It stops what the agent left running, puts the files of the agent into a fresh clone, takes the source data from the main checkout, and runs the guard and verify there. Files that Git ignores do not count. When a file changes while it is judged, the run ends. Verify runs inside the budget too.
+
+The agent still runs as your user. This finds mistakes and shortcuts; it is no wall against a program that attacks your machine. Processes that clear their variables are found on Linux only.
 
 | `stop` | Means | Next |
 | --- | --- | --- |
 | `green` | every step of verify passed | review the branch, then the gate |
 | `same_symptom` | two red verifies in a row with the same findings | read `analysis.md` and decide |
 | `max_iterations`, `budget` | a limit of `agent.limits` was reached | look at the last findings |
-| `guard_violation` | the agent changed an approved file or the rules of the run | do not merge; find out why |
+| `guard_violation` | an approved file or the rules of the run changed, or a file changed while it was judged | do not merge; find out why |
 | `agent_failed` | the command of the agent ended with an error | read `response.txt` |
 
 - Exit 0 only for `green`. Nothing is approved, pushed or merged.
